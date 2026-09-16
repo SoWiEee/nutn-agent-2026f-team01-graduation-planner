@@ -9,8 +9,8 @@
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
 | 專案階段 | Week 1：問題探索與 Proposal |
 | 組別 | 個人組，組別編號待補 |
-| 組員 | 姓名與學號待補 |
-| 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試 |
+| 組員 | S11259043 鄭珽升 |
+| 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
 | 題目 | NUTN Student Administration Procedure Discovery & Guidance Agent |
 
 ## 📌 Problem
