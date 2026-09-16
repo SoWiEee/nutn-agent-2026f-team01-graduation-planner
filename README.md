@@ -109,7 +109,7 @@ Agent 可以先詢問使用者需要確認的是學分、成績、課程公告�
 
 | 系統 | 用途 | 連結 |
 | --- | --- | --- |
-| Ecourse | 課程公告與學習相關資訊 | 依 NUTN 校內入口使用 |
+| Ecourse | 課程公告與學習相關資訊 | [開啟 Ecourse](https://ecourse.nutn.edu.tw/) |
 | iSTU | 教務學生系統，例如課程、選課與成績相關功能 | [開啟 iSTU](https://academics.nutn.edu.tw/iSTU/) |
 | iOSA | 學務線上管理系統，例如缺曠、請假與其他學生事務 | [開啟 iOSA](https://student.nutn.edu.tw/iOSA/) |
 | ActReg | 校園活動資訊與報名，暫不納入本專案 MVP | [開啟 ActReg](https://campus.nutn.edu.tw/ActReg/) |
