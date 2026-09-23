@@ -7,11 +7,14 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 1：問題探索與 Proposal |
+| 專案階段 | Week 3：Baseline 規格與驗證 |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
 | 題目 | NUTN Graduation Requirement Planner & Procedure Guidance Agent |
+| Baseline Declaration | [Week 3 Baseline Declaration](docs/baseline-declaration.md) |
+
+> Week 3 baseline：以 NUTN 資工系大三學生的畢業規劃作為固定情境，使用 deterministic fixture-backed baseline，先驗證輸入、輸出、schema 與 grounding，再處理 LLM 或 Agent workflow。這份 declaration 定義了同一個情境下的 HTTP 200、422、502 驗收案例，以及一個可重現的 known failure。
 
 ## 📌 Problem
 
