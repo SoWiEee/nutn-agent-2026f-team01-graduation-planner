@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
             _, registry, fixtures = load_data()
             self._json(HTTPStatus.OK, {"source": registry["sources"][0], "examples": [case["query"] for case in fixtures["queries"]]})
             return
-        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css")}
+        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
         if path not in files:
             self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
             return

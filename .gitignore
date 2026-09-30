@@ -4,3 +4,7 @@ slides/
 .env
 .env.*
 !.env.example
+
+# Local browser verification artifacts
+.playwright-cli/
+__pycache__/

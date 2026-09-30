@@ -1,1 +1,20 @@
-:root{--paper:oklch(96% .012 88);--surface:oklch(99% .005 88);--ink:oklch(22% .025 75);--muted:oklch(43% .018 73);--rule:oklch(82% .015 82);--accent:oklch(44% .085 160);--accent-soft:oklch(89% .04 160);--warning:oklch(47% .105 65);--warning-soft:oklch(93% .04 70);--font-display:Georgia,'Noto Serif TC',serif;--font-body:'Segoe UI','Noto Sans TC',sans-serif;--font-data:Consolas,monospace;--space-sm:8px;--space-md:16px;--space-lg:24px;--space-xl:32px;--text-sm:.875rem;--text-base:1rem;--text-display:clamp(2.35rem,4.4vw,4.5rem);--ease-out:cubic-bezier(.2,.8,.2,1);--dur-fast:150ms;--radius-sm:6px;--radius-md:14px}
+:root {
+  --paper: #f7f8fc;
+  --surface: #ffffff;
+  --ink: #202737;
+  --muted: #697386;
+  --rule: #e4e8f0;
+  --accent: #4f5ed8;
+  --accent-hover: #3b49bb;
+  --accent-soft: #edf0ff;
+  --success: #217657;
+  --success-soft: #edf8f2;
+  --warning: #996020;
+  --warning-soft: #fff6e8;
+  --font-body: 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  --font-data: 'Cascadia Code', Consolas, monospace;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --dur-fast: 180ms;
+}
