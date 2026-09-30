@@ -1,0 +1,216 @@
+"""Local same-origin web interface for the Week 4 syllabus RAG slice."""
+
+from __future__ import annotations
+
+import json
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .generation import generate
+from .service import run_query
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+ASPECT_LABELS = {
+    "course_approach": "教學方式與目標",
+    "course_topics": "課程主題",
+    "final_outcome": "期末成果",
+    "project_format": "專題指定形式",
+    "assessment": "評量方式",
+    "course_identity": "課程身分與學分",
+    "prerequisites": "先備知識",
+    "weekly_sequence": "每週學習順序",
+}
+
+
+def load_data() -> tuple[dict, dict, dict]:
+    return tuple(
+        json.loads((ROOT / path).read_text(encoding="utf-8"))
+        for path in ("data/corpus.json", "data/source_registry.json", "eval/fixed_queries.json")
+    )
+
+
+def classify_question(question: str, fixtures: dict) -> dict | None:
+    """Small, explicit intent router; not a general-purpose question classifier."""
+    for case in fixtures["queries"]:
+        if question.strip() == case["query"]:
+            return case
+    q = question.casefold()
+    if any(term in q for term in ("畢業", "已修", "還差", "未來開課", "下學期", "授課老師", "教授")):
+        return None
+    if any(term in q for term in ("unity", "3d 遊戲", "指定作品", "一定要做")):
+        aspects = ["project_format"]
+    else:
+        aspects = []
+        for aspect, terms in (
+            ("course_approach", ("opengl", "怎麼學", "教學", "目標")),
+            ("course_topics", ("學什麼", "學到", "內容", "主題", "技術", "知識")),
+            ("final_outcome", ("期末", "成果", "做出", "專題")),
+            ("assessment", ("評分", "成績", "評量", "比例")),
+            ("course_identity", ("學分", "必修", "選修")),
+            ("prerequisites", ("先備", "前置", "基礎")),
+            ("weekly_sequence", ("每週", "進度", "順序")),
+        ):
+            if any(term in q for term in terms):
+                aspects.append(aspect)
+    if not aspects:
+        return None
+    return {"case_id": "web-custom", "query": question, "required_aspects": aspects}
+
+
+def answer_question(question: str, mode: str = "offline") -> dict:
+    corpus, registry, fixtures = load_data()
+    if not question.strip() or len(question) > 500:
+        raise ValueError("問題需為 1–500 個字元。")
+    if mode not in ("offline", "gemini_live"):
+        raise ValueError("不支援的回答模式。")
+    case = classify_question(question.strip(), fixtures)
+    if case is None:
+        return {
+            "status": "unsupported",
+            "reason": "目前只支援這份計算機圖學課綱的課程內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
+            "answer": None,
+            "retrieval": None,
+            "generation": None,
+        }
+    result = run_query(case, corpus, registry, top_k=fixtures["top_k"])
+    chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
+    source = registry["sources"][0]
+    candidates = [
+        {
+            **row,
+            "locator": chunk_by_id[row["chunk_id"]]["locator"],
+            "text": chunk_by_id[row["chunk_id"]]["text"],
+            "supported_aspects": chunk_by_id[row["chunk_id"]]["supported_aspects"],
+            "selected": row["chunk_id"] in result["selected_context"],
+        }
+        for row in result["candidate_chunks"]
+    ]
+    evidence = {
+        aspect: [
+            row["chunk_id"] for row in candidates
+            if aspect in row["supported_aspects"]
+        ]
+        for aspect in case["required_aspects"]
+    }
+    retrieval = {
+        "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
+        "top_k": fixtures["top_k"],
+        "index_version": result["index_version"],
+        "latency_ms": result["latency_ms"],
+        "required_aspects": case["required_aspects"],
+        "aspect_evidence": evidence,
+        "covered": sum(bool(ids) for ids in evidence.values()),
+        "total": len(evidence),
+        "missing_aspects": result["missing_aspects"],
+        "candidates": candidates,
+        "selected_context": result["selected_context"],
+        "citations": result["citations"],
+    }
+    if not result["can_answer"]:
+        return {
+            "status": "insufficient_evidence",
+            "reason": "前 3 個檢索片段沒有覆蓋所有必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
+            "answer": None,
+            "retrieval": retrieval,
+            "generation": {"mode": mode, "llm_actually_called": False},
+        }
+    try:
+        generated = generate(result, corpus, mode=mode)
+    except RuntimeError as exc:
+        return {
+            "status": "generation_failed",
+            "reason": str(exc),
+            "answer": None,
+            "retrieval": retrieval,
+            "generation": {"mode": mode, "llm_actually_called": mode == "gemini_live"},
+        }
+    return {
+        "status": "answered",
+        "reason": "必要面向都有檢索證據。" + ("已完成 Gemini 生成與事實覆蓋檢查。" if mode == "gemini_live" else "目前顯示原始證據摘要，未呼叫 LLM。"),
+        "answer": generated["answer"],
+        "retrieval": retrieval,
+        "generation": {key: generated.get(key) for key in (
+            "mode", "provider", "llm_actually_called", "fact_coverage",
+            "citation_validation", "answer_completion", "unsupported_numeric_claims",
+        )},
+    }
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, status: HTTPStatus, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, status: HTTPStatus, payload: dict) -> None:
+        self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def do_GET(self) -> None:
+        path = urlsplit(self.path).path
+        if path == "/api/meta":
+            _, registry, fixtures = load_data()
+            self._json(HTTPStatus.OK, {"source": registry["sources"][0], "examples": [case["query"] for case in fixtures["queries"]]})
+            return
+        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css")}
+        if path not in files:
+            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
+            return
+        name, mime = files[path]
+        self._send(HTTPStatus.OK, (WEB / name).read_bytes(), f"{mime}; charset=utf-8")
+
+    def do_POST(self) -> None:
+        if urlsplit(self.path).path != "/api/ask":
+            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
+            return
+        try:
+            origin = self.headers.get("Origin")
+            host = self.headers.get("Host", "")
+            if origin and origin not in (f"http://{host}", f"https://{host}"):
+                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受同源頁面的請求。"})
+                return
+            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
+                self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "請使用 application/json。"})
+                return
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 4096:
+                raise ValueError("請送出小於 4 KB 的 JSON 問題。")
+            data = json.loads(self.rfile.read(size))
+            if not isinstance(data, dict) or not isinstance(data.get("question"), str):
+                raise ValueError("question 必須是文字。")
+            result = answer_question(data["question"], data.get("mode", "offline"))
+            self._json(HTTPStatus.OK, result)
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except Exception:
+            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "服務暫時無法處理問題，請稍後再試。"})
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="本機課綱 RAG 問答介面")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    if args.host not in ("127.0.0.1", "localhost", "::1"):
+        parser.error("此展示服務只允許本機位址；請勿直接公開部署。")
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    print(f"Open http://{args.host}:{args.port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

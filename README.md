@@ -202,3 +202,15 @@ python -m unittest discover -s tests -v
 預設執行會將固定查詢與 Offline／Fixture 比較寫到 `artifacts/week03-generator-comparison.json`，不會發出 API 請求。加上 `--live` 才會實際呼叫 Gemini；這會使用 Gemini quota，回答與用量也會寫入同一個 artifact。這個小型 RAG 實驗不代表完整畢業規劃產品已完成，也不取代 Week 3 的畢業要求 baseline。
 
 Live 模式先讀 `GEMINI_API_KEY` 環境變數，若沒有設定才讀 repo 根目錄的本機 `.env`；範本見 `.env.example`。`.env` 已列入 `.gitignore`，不可提交或分享。
+
+### 本機問答介面
+
+從 repo 根目錄啟動：
+
+```powershell
+python -m nutn_agent.web
+```
+
+開啟 `http://127.0.0.1:8765`。頁面會顯示本次課綱的課程屬性、先備知識與評量摘要；可用三個固定案例或自行提問。回答區分「證據足夠」「證據不足」「超出範圍」與「生成失敗」，並列出引用。下方的檢索明細顯示必要面向的 evidence coverage、前 3 個候選的 BM25、稀疏 TF-IDF cosine 相似度、RRF 分數與採用狀態。這些分數是本次查詢的相對排序訊號，不是回答正確率。
+
+預設為不耗用 API 額度的證據摘要；選擇 Gemini 才會在本機服務端讀取 `GEMINI_API_KEY` 並發出呼叫。瀏覽器不會收到金鑰。自由提問只用明確關鍵詞判定必要面向，不是通用意圖理解；無法辨識的問題會拒答。此服務只監聽本機位址，**不適合原封不動公開部署**：若要對外提供 Gemini 模式，還需加入身分驗證、用量限制與正式服務部署方式。網頁不讀取學生個人資料，也不保存提問紀錄。

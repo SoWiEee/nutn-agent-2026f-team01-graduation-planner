@@ -1,0 +1,39 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+本機／課堂展示優先；使用 Python 標準函式庫提供同源 API 與靜態前端，不另裝前端框架。
+
+## Users
+
+主要是想提早了解資工系課程、規劃未來修課的大二下至大四學生。本週的使用情境是用單一課綱檢查 RAG 回答是否有證據。
+
+## Product Purpose
+
+讓學生對課程內容及可預期的成果形成較具體的認識；本切片同時讓課堂審查者看見檢索、覆蓋與拒答過程。
+
+## Operating Context
+
+目前只載入 NUTN 資工系 115-1「計算機圖學」一份官方課綱的五個人工摘要片段。
+
+## Capabilities and Constraints
+
+- BM25 與 TF-IDF 詞彙餘弦相似度經 RRF 融合；沒有 embedding 或語意 reranker。
+- 只有必要面向有證據時才回答；Gemini 為可選生成模式，金鑰不得送到瀏覽器。
+- 不判定畢業資格、不讀取個人修課資料、不保證未來開課。
+
+## Evidence on Hand
+
+`data/corpus.json`、`data/source_registry.json`、`eval/fixed_queries.json` 與 Week 4 驗收腳本。沒有其他課程的可驗證內容。
+
+## Product Principles
+
+- 答案與來源同時出現。
+- 找不到證據時說明缺口，不用推測補齊。
+- 檢索分數要有正確名稱與可追溯片段。

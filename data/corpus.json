@@ -10,7 +10,8 @@
       "supported_aspects": ["course_approach", "course_identity", "prerequisites"],
       "claims": {
         "course_approach": "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。",
-        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分選修課。"
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分選修課。",
+        "prerequisites": "課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。"
       }
     },
     {

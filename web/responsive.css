@@ -1,0 +1,14 @@
+/* Corrective layer for intrinsic sizing and accessible metadata text. */
+.ticket small, .metrics small { font-size: .875rem; letter-spacing: .04em; }
+.ticket, .intro > div, .workspace > .panel { min-width: 0; }
+.ticket dd { overflow-wrap: anywhere; }
+@media (max-width: 880px) {
+  .intro, .workspace { grid-template-columns: minmax(0, 1fr); }
+  .ticket { width: 100%; }
+}
+@media (max-width: 520px) {
+  .intro > div > p { font-size: 1rem; }
+  .ticket dl div { gap: 10px; }
+  .ticket dt { flex: 0 0 auto; }
+  .ticket dd { min-width: 0; }
+}
