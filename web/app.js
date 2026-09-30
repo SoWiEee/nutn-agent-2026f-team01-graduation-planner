@@ -91,7 +91,11 @@ function renderResult(data) {
       const link = node('a', '', `[${c.chunk_id}] ${c.locator}`); link.href = c.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; cites.append(link);
     }); result.append(cites);
   }
-  if (data.generation) result.append(node('p', 'hint', `生成：${data.generation.mode === 'gemini_live' ? 'Gemini' : '證據摘要'} · LLM ${data.generation.llm_actually_called ? '已呼叫' : '未呼叫'}${data.generation.fact_coverage ? ' · 事實覆蓋 ' + data.generation.fact_coverage : ''}`));
+  if (data.generation) {
+    const usage = data.generation.usage;
+    const tokenNote = usage?.total_tokens != null ? ` · Token ${usage.input_tokens ?? '—'} / ${usage.output_tokens ?? '—'} / ${usage.total_tokens}` : '';
+    result.append(node('p', 'hint', `生成：${data.generation.mode === 'gemini_enterprise' ? 'Gemini · Google Cloud' : '證據摘要'}${data.generation.model ? ' · ' + data.generation.model : ''} · LLM ${data.generation.llm_actually_called ? '已呼叫' : '未呼叫'}${data.generation.fact_coverage ? ' · 事實覆蓋 ' + data.generation.fact_coverage : ''}${tokenNote}`));
+  }
 }
 function renderInspector(info) {
   const panel = $('inspector'); panel.hidden = !info; if (!info) return;

@@ -95,7 +95,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.976,
+      "latency_ms": 1.339,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -140,7 +140,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.976,
+        "latency_ms": 1.339,
         "gate_result": {
           "can_answer": true,
           "covered_aspects": 3,
@@ -238,7 +238,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.361,
+      "latency_ms": 0.43,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -283,7 +283,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.361,
+        "latency_ms": 0.43,
         "gate_result": {
           "can_answer": true,
           "covered_aspects": 2,
@@ -325,7 +325,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.352,
+      "latency_ms": 0.404,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -346,7 +346,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.352,
+        "latency_ms": 0.404,
         "gate_result": {
           "can_answer": false,
           "covered_aspects": 0,
@@ -467,12 +467,12 @@
   },
   "gemini_live_probe": {
     "mode": "gemini_live",
-    "provider": "Google Gemini API",
+    "provider": "Google Gemini Enterprise Agent Platform",
     "model": "gemini-3.5-flash-lite",
     "llm_actually_called": true,
     "provider_call_state": "api_call_succeeded",
-    "http_status": 200,
-    "answer": "- 課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。 [cg-overview]\n- 課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。 [cg-topics]\n- 第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。 [cg-final-project]",
+    "http_status": null,
+    "answer": "根據提供的課綱證據，相關資訊如下：\n\n* 課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。 [cg-overview]\n* 課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。 [cg-topics]\n* 第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。 [cg-final-project]",
     "selected_evidence": [
       "cg-overview",
       "cg-topics",
@@ -531,9 +531,9 @@
     },
     "unsupported_numeric_claims": [],
     "usage": {
-      "input_tokens": 469,
-      "output_tokens": 106,
-      "total_tokens": 575
+      "input_tokens": 468,
+      "output_tokens": 117,
+      "total_tokens": 585
     }
   }
 }

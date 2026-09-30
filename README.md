@@ -199,11 +199,13 @@ python scripts/run_studio_generator_lab.py
 python -m unittest discover -s tests -v
 ```
 
-預設執行會將固定查詢與 Offline／Fixture 比較寫到 `artifacts/week03-generator-comparison.json`，不會發出 API 請求。加上 `--live` 才會實際呼叫 Gemini；這會使用 Gemini quota，回答與用量也會寫入同一個 artifact。這個小型 RAG 實驗不代表完整畢業規劃產品已完成，也不取代 Week 3 的畢業要求 baseline。
+預設執行會將固定查詢與 Offline／Fixture 比較寫到 `artifacts/week03-generator-comparison.json`，不會發出 API 請求。加上 `--live` 才會實際呼叫 Gemini；Live 與網站 QA 共用標準 Agent Platform + 本機 ADC，使用 `GEMINI_MODEL`、`GOOGLE_CLOUD_PROJECT` 與 `GOOGLE_CLOUD_LOCATION` 設定。Live 會使用該 GCP 專案的配額／帳務，回答與用量也會寫入同一個 artifact。這個小型 RAG 實驗不代表完整畢業規劃產品已完成，也不取代 Week 3 的畢業要求 baseline。
 
-Live 模式先讀 `GEMINI_API_KEY` 環境變數，若沒有設定才讀 repo 根目錄的本機 `.env`；範本見 `.env.example`。`.env` 已列入 `.gitignore`，不可提交或分享。
+generator lab 的 `--live` 與下方網頁 QA 使用同一條 Google Cloud Agent Platform 呼叫路徑，認證方式都是本機 ADC，不使用 Gemini Developer API Key。`.env` 已列入 `.gitignore`，不可提交或分享；下載的 OAuth Client JSON 也不需要放進 repo。
 
 ### 本機問答介面
+
+Gemini 模型由 `GEMINI_MODEL` 設定，預設為 `gemini-3.5-flash-lite`，本機 `.env` 可覆寫；Project ID 與 Location 則分別使用 `GOOGLE_CLOUD_PROJECT`、`GOOGLE_CLOUD_LOCATION`。範本見 `.env.example`。網站 QA 與 generator lab 都使用本機 ADC；程式不讀取 `GEMINI_API_KEY`，也不需要把 ADC 憑證或 OAuth Client JSON 放進 `.env` 或 repo。
 
 網站採用完整的修課規劃產品版型，左側導覽包含總覽、課程探索、修課計畫、畢業進度、方向探索與資料來源。目前「課程探索」可實際使用，其他分頁會顯示開發中框與預計提供的功能。切換分頁會保留本次回答，也支援瀏覽器上一頁與直接開啟分頁連結（例如 `/#plan`）。手機版使用收合導覽，課程概要後即可提問；回答依據與 RAG 明細可按需展開。
 
@@ -215,4 +217,19 @@ python -m nutn_agent.web
 
 開啟 `http://127.0.0.1:8765`。頁面會顯示本次課綱的課程屬性、先備知識與評量摘要；可用三個固定案例或自行提問。回答區分「證據足夠」「證據不足」「超出範圍」與「生成失敗」，並列出引用。下方的檢索明細顯示必要面向的 evidence coverage、前 3 個候選的 BM25、稀疏 TF-IDF cosine 相似度、RRF 分數與採用狀態。這些分數是本次查詢的相對排序訊號，不是回答正確率。
 
-預設為不耗用 API 額度的證據摘要；選擇 Gemini 才會在本機服務端讀取 `GEMINI_API_KEY` 並發出呼叫。瀏覽器不會收到金鑰。自由提問只用明確關鍵詞判定必要面向，不是通用意圖理解；無法辨識的問題會拒答。此服務只監聽本機位址，**不適合原封不動公開部署**：若要對外提供 Gemini 模式，還需加入身分驗證、用量限制與正式服務部署方式。網頁不讀取學生個人資料，也不保存提問紀錄。
+預設為不耗用 API 額度的證據摘要；選擇「Gemini · Google Cloud」才會由本機服務使用 Google Gen AI SDK 呼叫 Gemini Enterprise Agent Platform。Project ID 由 `GOOGLE_CLOUD_PROJECT` 指定，預設 location 為 `global`；認證使用本機 ADC，不需要把 API Key 放進瀏覽器或 repo。呼叫會計入該 GCP 專案的用量／帳務。設定方式：
+
+1. 安裝 Python SDK 依賴：`uv sync`。
+2. 安裝 [Google Cloud CLI（Windows 官方安裝方式）](https://cloud.google.com/sdk/docs/install-sdk#windows)，並在 PowerShell 設定專案與 ADC：
+
+   ```powershell
+   gcloud init
+   gcloud config set project project-15f84873-0226-4ce0-afc
+   gcloud auth application-default login
+   ```
+
+   ADC（Application Default Credentials）是 Google Cloud SDK 自動尋找本機登入憑證的機制；`gcloud auth application-default login` 會開啟瀏覽器，讓你登入並授權本機程式使用該帳號。它與 `gcloud auth login` 的 CLI 登入狀態分開管理。登入需授權 `cloud-platform` 範圍；若 gcloud 回報 scope changed 且只取得 `openid`／`userinfo.email`，ADC 不會建立可呼叫 Vertex AI 的憑證。請改用有此專案權限、且允許授權 Cloud Platform 範圍的帳號；若使用學校 Workspace 帳號，可能需要管理員允許 Google Cloud CLI 的 OAuth 存取。不要用放寬 scope 檢查的方式繞過，因為憑證仍缺少 Cloud API 權限。
+3. 在 repo 根目錄的本機 `.env` 設定 `GOOGLE_CLOUD_PROJECT=project-15f84873-0226-4ce0-afc`、`GOOGLE_CLOUD_LOCATION=global`（範本見 `.env.example`）。確認 Google Cloud Console 已對此專案啟用 Agent Platform（Vertex AI）API，且 ADC 登入帳號有 `roles/aiplatform.user` 或等效權限。若組織政策停用 API Key，ADC 是本專案使用 Gemini 的認證方式；不要改用 OAuth Client JSON 來替代 API Key。
+4. 啟動：`uv run python -m nutn_agent.web`。
+
+網站不讀取學生個人資料，也不保存提問紀錄。自由提問只用明確關鍵詞判定必要面向，不是通用意圖理解；無法辨識的問題會拒答。此服務只監聽本機位址，**不適合原封不動公開部署**：若要對外提供 Gemini 模式，還需加入身分驗證、用量限制與正式服務部署方式。

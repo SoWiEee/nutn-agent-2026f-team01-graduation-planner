@@ -4,6 +4,9 @@ slides/
 .env
 .env.*
 !.env.example
+.venv/
+# Downloaded OAuth client secret files
+client_secret_*.json
 
 # Local browser verification artifacts
 .playwright-cli/

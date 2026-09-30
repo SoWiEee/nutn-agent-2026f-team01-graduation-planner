@@ -65,7 +65,7 @@ def answer_question(question: str, mode: str = "offline") -> dict:
     corpus, registry, fixtures = load_data()
     if not question.strip() or len(question) > 500:
         raise ValueError("問題需為 1–500 個字元。")
-    if mode not in ("offline", "gemini_live"):
+    if mode not in ("offline", "gemini_enterprise"):
         raise ValueError("不支援的回答模式。")
     case = classify_question(question.strip(), fixtures)
     if case is None:
@@ -126,15 +126,19 @@ def answer_question(question: str, mode: str = "offline") -> dict:
             "reason": str(exc),
             "answer": None,
             "retrieval": retrieval,
-            "generation": {"mode": mode, "llm_actually_called": mode == "gemini_live"},
+            "generation": {
+                "mode": mode,
+                "llm_actually_called": getattr(exc, "request_sent", False),
+            },
         }
     return {
         "status": "answered",
-        "reason": "必要面向都有檢索證據。" + ("已完成 Gemini 生成與事實覆蓋檢查。" if mode == "gemini_live" else "目前顯示原始證據摘要，未呼叫 LLM。"),
+        "reason": "必要面向都有檢索證據。" + ("已完成 Gemini Enterprise 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
         "answer": generated["answer"],
         "retrieval": retrieval,
         "generation": {key: generated.get(key) for key in (
-            "mode", "provider", "llm_actually_called", "fact_coverage",
+            "mode", "provider", "model", "llm_actually_called", "usage",
+            "provider_call_state", "fact_coverage",
             "citation_validation", "answer_completion", "unsupported_numeric_claims",
         )},
     }

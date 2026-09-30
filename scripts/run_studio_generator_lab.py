@@ -102,7 +102,7 @@ def main() -> None:
     print(f"PASS: {len(results)} fixed queries; no-answer gate stopped before generation")
     print(f"PASS: Offline vs Gemini Fixture; evidence and citations match, coverage {fixture['fact_coverage']}")
     if live_result is not None:
-        print(f"PASS: Gemini live call via {live_result['model']}; HTTP {live_result['http_status']}")
+        print(f"PASS: Gemini live call via Agent Platform + ADC; model {live_result['model']}")
         print(
             "PASS: Gemini live answer fact coverage "
             f"{live_result['answer_coverage_before_completion']['fact_coverage']} -> "

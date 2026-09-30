@@ -2,7 +2,8 @@ import json
 import os
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from nutn_agent.generation import generate
 from nutn_agent.retrieval import retrieve
@@ -10,22 +11,6 @@ from nutn_agent.service import run_query
 
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-class FakeHttpResponse:
-    status = 200
-
-    def __init__(self, payload: dict) -> None:
-        self.payload = json.dumps(payload).encode("utf-8")
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_args) -> None:
-        return None
-
-    def read(self) -> bytes:
-        return self.payload
 
 
 def load(name: str) -> dict:
@@ -105,60 +90,72 @@ class Week4RagTests(unittest.TestCase):
 
         self.assertEqual([], rows)
 
-    def test_live_gemini_uses_server_side_key_header(self) -> None:
-        payload = {
-            "candidates": [{
-                "content": {"parts": [{"text": "OpenGL 是課程目標之一。[cg-overview]"}]},
-                "finishReason": "STOP",
-            }],
-            "usageMetadata": {"promptTokenCount": 12, "candidatesTokenCount": 8, "totalTokenCount": 20},
-        }
+    def test_live_gemini_uses_agent_platform_adc_client(self) -> None:
         result = self.results["RAG-Q01-normal"]
+        response = SimpleNamespace(
+            text="OpenGL 是課程目標之一。[cg-overview]",
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=12,
+                candidates_token_count=8,
+                total_token_count=20,
+            ),
+        )
+        client = Mock()
+        client.models.generate_content.return_value = response
         with (
-            patch.dict(os.environ, {"GEMINI_API_KEY": "unit-test-key"}),
+            patch.dict(os.environ, {
+                "GEMINI_API_KEY": "must-not-be-used",
+                "GOOGLE_CLOUD_PROJECT": "test-project",
+                "GOOGLE_CLOUD_LOCATION": "global",
+                "GEMINI_MODEL": "gemini-3.5-flash-lite",
+            }),
             patch(
-                "nutn_agent.generation.urllib.request.urlopen",
-                return_value=FakeHttpResponse(payload),
-            ) as urlopen,
+                "nutn_agent.generation._create_agent_platform_client",
+                return_value=client,
+            ) as create_client,
         ):
             response = generate(result, self.corpus, "gemini_live")
 
-        request = urlopen.call_args.args[0]
-        headers = {name.lower(): value for name, value in request.header_items()}
-        self.assertEqual("unit-test-key", headers["x-goog-api-key"])
-        self.assertNotIn("unit-test-key", request.data.decode("utf-8"))
+        create_client.assert_called_once_with("test-project", "global")
+        client.models.generate_content.assert_called_once()
+        self.assertEqual("gemini-3.5-flash-lite", client.models.generate_content.call_args.kwargs["model"])
+        client.close.assert_called_once()
         self.assertTrue(response["llm_actually_called"])
-        self.assertEqual("gemini-3.5-flash-lite", response["model"])
+        self.assertEqual("Google Gemini Enterprise Agent Platform", response["provider"])
+        self.assertEqual("gemini_live", response["mode"])
         self.assertEqual([], response["citation_validation"]["unsupported_citation_ids"])
         self.assertEqual(20, response["usage"]["total_tokens"])
         self.assertEqual("3/3", response["fact_coverage"])
 
     def test_live_answer_completes_missing_required_fact_from_evidence(self) -> None:
-        payload = {
-            "candidates": [{
-                "content": {
-                    "parts": [{
-                        "text": (
-                            "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。"
-                            "[cg-topics]\n"
-                            "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、"
-                            "可見面判定，以及色彩、亮度與陰影等主題。[cg-topics]\n"
-                            "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。"
-                            "[cg-final-project]"
-                        )
-                    }]
-                },
-                "finishReason": "STOP",
-            }],
-            "usageMetadata": {"promptTokenCount": 30, "candidatesTokenCount": 25, "totalTokenCount": 55},
-        }
         result = self.results["RAG-Q01-normal"]
         expected_claim = self.corpus["chunks"][0]["claims"]["course_approach"]
+        response = SimpleNamespace(
+            text=(
+                "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。"
+                "[cg-topics]\n"
+                "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、"
+                "可見面判定，以及色彩、亮度與陰影等主題。[cg-topics]\n"
+                "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。"
+                "[cg-final-project]"
+            ),
+            usage_metadata=SimpleNamespace(
+                prompt_token_count=30,
+                candidates_token_count=25,
+                total_token_count=55,
+            ),
+        )
+        client = Mock()
+        client.models.generate_content.return_value = response
         with (
-            patch.dict(os.environ, {"GEMINI_API_KEY": "unit-test-key"}),
+            patch.dict(os.environ, {
+                "GOOGLE_CLOUD_PROJECT": "test-project",
+                "GOOGLE_CLOUD_LOCATION": "global",
+                "GEMINI_MODEL": "gemini-3.5-flash-lite",
+            }),
             patch(
-                "nutn_agent.generation.urllib.request.urlopen",
-                return_value=FakeHttpResponse(payload),
+                "nutn_agent.generation._create_agent_platform_client",
+                return_value=client,
             ),
         ):
             response = generate(result, self.corpus, "gemini_live")
@@ -183,10 +180,10 @@ class Week4RagTests(unittest.TestCase):
         result = self.results["RAG-Q03-no-answer"]
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch("nutn_agent.generation.urllib.request.urlopen") as urlopen,
+            patch("nutn_agent.generation._create_agent_platform_client") as create_client,
         ):
             response = generate(result, self.corpus, "gemini_live")
-        urlopen.assert_not_called()
+        create_client.assert_not_called()
         self.assertFalse(response["llm_actually_called"])
         self.assertEqual("not_called_evidence_gate", response["provider_call_state"])
 
