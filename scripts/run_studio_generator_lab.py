@@ -61,9 +61,17 @@ def main() -> None:
     live_result = generate(normal_result, corpus, "gemini_live") if args.live else None
     if not comparison["same_citations"] or fixture["fact_coverage"] != "3/3" or comparison["unsupported_numeric_claims"]:
         raise SystemExit("Generator comparison acceptance failed")
+    if live_result is not None:
+        required_fact_coverage = f"{len(normal_result['required_aspects'])}/{len(normal_result['required_aspects'])}"
+        if live_result["fact_coverage"] != required_fact_coverage:
+            raise SystemExit("Gemini live answer does not cover every required fact")
+        if not live_result["citation_validation"]["all_cited_ids_are_selected_evidence"]:
+            raise SystemExit("Gemini live answer cites evidence outside the frozen selection")
+        if live_result["unsupported_numeric_claims"]:
+            raise SystemExit("Gemini live answer contains unsupported numeric claims")
 
     artifact = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "evaluation_id": evaluation["evaluation_id"],
         "source_id": registry["sources"][0]["source_id"],
         "index_version": corpus["index_version"],
@@ -80,6 +88,14 @@ def main() -> None:
     }
     if live_result is not None:
         artifact["gemini_live_probe"] = live_result
+        artifact["acceptance"].update(
+            {
+                "gemini_live_fact_coverage": live_result["fact_coverage"],
+                "gemini_live_fact_coverage_pass": True,
+                "gemini_live_citations_pass": True,
+                "gemini_live_unsupported_numeric_claims": [],
+            }
+        )
     output = ROOT / "artifacts" / "week03-generator-comparison.json"
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(artifact, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -87,6 +103,14 @@ def main() -> None:
     print(f"PASS: Offline vs Gemini Fixture; evidence and citations match, coverage {fixture['fact_coverage']}")
     if live_result is not None:
         print(f"PASS: Gemini live call via {live_result['model']}; HTTP {live_result['http_status']}")
+        print(
+            "PASS: Gemini live answer fact coverage "
+            f"{live_result['answer_coverage_before_completion']['fact_coverage']} -> "
+            f"{live_result['fact_coverage']}"
+        )
+        if live_result["answer_completion"]["applied"]:
+            completed = ", ".join(live_result["answer_completion"]["completed_aspects"])
+            print(f"PASS: completed missing evidence-backed aspect(s): {completed}")
         print(live_result["answer"])
     print(f"Artifact: {output.relative_to(ROOT)}")
 

@@ -157,18 +157,18 @@ Week 4 用一門 NUTN 資工系課程驗證：檢索到的課綱證據能不能�
 
 RAG 的工作是從這份固定課綱中找出和問題相關的段落，確認回答所需的資訊面向都有證據，再把同一組證據交給回答器。它不負責計算畢業學分、預測未來開課，也不跨 Ecourse、iSTU 等網站抓取資料；這個切片也沒有自動爬蟲或向量資料庫。
 
-目前使用 BM25 字詞相關度，加上一個教學用的 `dense_stub` 詞頻 cosine 相似度，再以 RRF 融合排名：
+目前使用兩種本機詞彙檢索訊號：BM25 字詞相關度與稀疏 TF-IDF cosine 相似度。兩者各自排名後，以 RRF 融合並取 top-k：
 
 ```text
 課綱 chunks + 使用者問題
   → 中文雙字詞／英文詞元切分
-  → BM25 排名 + dense_stub 排名
+  → BM25 排名 + TF-IDF cosine 排名
   → RRF 融合，取 top-k（本組固定查詢為 3）
   → Evidence gate 檢查必要資訊面向
   → 通過才產生回答；不足就停止
 ```
 
-`dense_stub` 不是訓練過的 embedding，也不具備真正的語意檢索能力；在這個小型 corpus 裡，它只是詞頻向量相似度的示範。RRF 將兩種排名合併，分數為 `1 / (60 + BM25 名次) + 1 / (60 + dense_stub 名次)`。Evidence gate 依每個查詢列出的必要面向檢查 chunks 的 metadata；缺少任一面向就回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。回答中的引用 ID 也會檢查是否屬於本次選出的 evidence；這項檢查不能取代人工確認內容是否完全正確。
+這裡的 Hybrid Search 是 BM25 與 TF-IDF 兩種詞彙方法的融合，不是 dense/vector search，也不具備 embedding 的語意泛化能力。中文以重疊雙字詞切分；TF-IDF 使用稀疏詞項權重與 cosine 相似度。RRF 分數為 `1 / (60 + BM25 名次) + 1 / (60 + TF-IDF 名次)`；若某一檢索訊號沒有命中，該路不貢獻分數，兩路都沒有命中時就不回傳候選。最後只保留 top-k（固定查詢設定為 3）。這個切片不呼叫 embedding API，也沒有額外 reranker。Evidence gate 依每個查詢列出的必要面向檢查 chunks 的 metadata；缺少任一面向就回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。回答中的引用 ID 也會檢查是否屬於本次選出的 evidence；這項檢查不能取代人工確認內容是否完全正確。
 
 ### 固定查詢與範例結果
 
@@ -178,9 +178,19 @@ RAG 的工作是從這份固定課綱中找出和問題相關的段落，確認�
 | 改述問法：「這門課會帶我從 OpenGL 學到哪些圖學技術？」 | 選出 `cg-weekly-foundations`、`cg-overview`、`cg-topics`；必要面向覆蓋 2/2 | 可回答，引用 OpenGL 課程目標與課綱主題 |
 | 無答案問法：「期末專題一定要用 Unity 做 3D 遊戲嗎？」 | 缺少明確標記為 `project_format` 的證據 | 回傳 `MISSING_REQUIRED_ASPECT`，不附引用，也不呼叫模型 |
 
-第一次一般問法的 Gemini live 範例回答了：課綱列出幾何轉換、2D／3D 圖形、曲線與曲面、可見面判定、色彩與陰影等主題；第 18 週安排 Final Project Demo & Presentation，課綱沒有指定必須使用 Unity 或製作 3D 遊戲。回答引用 `cg-topics` 與 `cg-final-project`；本次引用 ID 檢查通過，沒有檢出的無來源數字。這代表輸出符合這組固定案例的檢查，不代表模型對其他問題都不會出錯。
+本次 Gemini live 回答逐項涵蓋 OpenGL 課程目標、課綱主題與期末專題成果，並分別引用 `cg-overview`、`cg-topics`、`cg-final-project`。回答沒有宣稱課綱未載明的 Unity 或 3D 遊戲要求。
 
-目前有三種回答路徑：Offline 顯示本次選出的 chunks 內容；Gemini Fixture 用固定文字做可重現比較，**不會呼叫 API**；`--live` 才會把通過 gate 的 evidence 送到 Gemini 3.5 Flash-Lite。Offline 與 Fixture 共用相同的選取證據和引用；本次 live 試跑回報 evidence coverage 3/3、輸入 309 tokens、輸出 148 tokens。完整檢索 trace、回答與用量記錄在 `artifacts/week03-generator-comparison.json`。
+目前有三種回答路徑：Offline 顯示本次選出的 chunks 內容；Gemini Fixture 用固定文字做可重現比較，**不會呼叫 API**；`--live` 才會把通過 gate 的 evidence 送到 Gemini 3.5 Flash-Lite。Offline 與 Fixture 共用相同的選取證據和引用；live 的回答也只根據同一份 frozen evidence 產生。完整檢索 trace、原始與補全後的事實覆蓋率、回答與用量記錄在 `artifacts/week03-generator-comparison.json`。
+
+### 本週評量摘要
+
+依 [Week4 簡報 PDF 第 47–50 頁（頁尾投影片 50–53，標示 Week 03 Project Studio Gate）](slides/Week4-Agentic_AI_Engineering_RAG.pdf)，目前驗收狀態如下：
+
+- **提案與來源卡：已整理在 repo。** README 已說明使用者、問題範圍與拒答界線；`data/source_registry.json` 記錄 authority、permission 狀態、更新頻率、有效範圍、PII、保留與撤回／重建索引規則。README 作為提案內容即可，不另要求一頁版文件；來源授權仍明確標記為未確認。
+- **固定檢索評測：主要流程已完成。** 使用 5 個摘要 chunks、3 個 normal／paraphrase／no-answer 查詢，`top_k=3`；檢索 ID、分數、排名與 gate 結果保存在 artifact，acceptable IDs 列於 `eval/fixed_queries.json`。Q01 以 3 個 chunks 支撐 3 個必要面向；Q03 找不到 `project_format` 證據，回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。Q01 同時作為多證據案例；acceptable IDs 與結果 trace 分開存放，但可由 `case_id` 對照。
+- **Offline／Fixture／Live 比較：驗收通過。** Offline 與 Fixture 使用相同 selected evidence 和 citations；Fixture fact coverage 為 3/3。本次 Gemini live HTTP 200，回答在補全前 fact coverage 為 3/3，補全後仍為 3/3；本次沒有觸發補文，引用 ID 均屬於 selected evidence，`unsupported_numeric_claims` 為空。另有單元測試刻意讓 Gemini 漏掉 `course_approach`，確認程式記錄原始 coverage 2/3，再從 `cg-overview` 補上有來源的標準事實，最終 coverage 為 3/3。
+
+**檢查方式與限制：** Gemini live 必須逐項包含每個 required aspect 的標準 claim 與對應 chunk citation。若回答漏掉某項，系統會從本次 selected evidence 補上該 claim，並記錄補全前後的 coverage 與來源 chunk。這是固定資料集上的明確 claim 檢查，不是一般語意事實驗證；`evidence_coverage` 仍代表生成前 gate 覆蓋率，`unsupported_numeric_claims` 只檢查數字。Q03 no-answer 與 live 漏答補全測試已作為拒答與 failure observation。整體流程可重現，授權狀態與未來課程適用性仍須依來源確認。
 
 從 repo 根目錄執行：
 

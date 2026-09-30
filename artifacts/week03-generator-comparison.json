@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "evaluation_id": "week4-computer-graphics-rag-v1",
   "source_id": "nutn-csie-cg-1151",
   "index_version": "nutn-csie-cg-1151-v1",
@@ -13,30 +13,30 @@
         {
           "chunk_id": "cg-final-project",
           "bm25_score": 6.193017,
-          "dense_stub_score": 0.210526,
+          "tfidf_cosine_score": 0.164089,
           "rrf_score": 0.03278689,
           "bm25_rank": 1,
-          "dense_stub_rank": 1,
+          "tfidf_rank": 1,
           "source_id": "nutn-csie-cg-1151",
           "locator": "第 18 週進度／補充說明與評量方式"
         },
         {
           "chunk_id": "cg-overview",
           "bm25_score": 5.69787,
-          "dense_stub_score": 0.197674,
+          "tfidf_cosine_score": 0.134079,
           "rrf_score": 0.03225806,
           "bm25_rank": 2,
-          "dense_stub_rank": 2,
+          "tfidf_rank": 2,
           "source_id": "nutn-csie-cg-1151",
           "locator": "課程基本資料／課程目標"
         },
         {
           "chunk_id": "cg-topics",
           "bm25_score": 3.322228,
-          "dense_stub_score": 0.139942,
+          "tfidf_cosine_score": 0.080828,
           "rrf_score": 0.03174603,
           "bm25_rank": 3,
-          "dense_stub_rank": 3,
+          "tfidf_rank": 3,
           "source_id": "nutn-csie-cg-1151",
           "locator": "課程目標／課程內容"
         }
@@ -95,7 +95,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.769,
+      "latency_ms": 0.976,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -103,30 +103,30 @@
           {
             "chunk_id": "cg-final-project",
             "bm25_score": 6.193017,
-            "dense_stub_score": 0.210526,
+            "tfidf_cosine_score": 0.164089,
             "rrf_score": 0.03278689,
             "bm25_rank": 1,
-            "dense_stub_rank": 1,
+            "tfidf_rank": 1,
             "source_id": "nutn-csie-cg-1151",
             "locator": "第 18 週進度／補充說明與評量方式"
           },
           {
             "chunk_id": "cg-overview",
             "bm25_score": 5.69787,
-            "dense_stub_score": 0.197674,
+            "tfidf_cosine_score": 0.134079,
             "rrf_score": 0.03225806,
             "bm25_rank": 2,
-            "dense_stub_rank": 2,
+            "tfidf_rank": 2,
             "source_id": "nutn-csie-cg-1151",
             "locator": "課程基本資料／課程目標"
           },
           {
             "chunk_id": "cg-topics",
             "bm25_score": 3.322228,
-            "dense_stub_score": 0.139942,
+            "tfidf_cosine_score": 0.080828,
             "rrf_score": 0.03174603,
             "bm25_rank": 3,
-            "dense_stub_rank": 3,
+            "tfidf_rank": 3,
             "source_id": "nutn-csie-cg-1151",
             "locator": "課程目標／課程內容"
           }
@@ -140,7 +140,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.769,
+        "latency_ms": 0.976,
         "gate_result": {
           "can_answer": true,
           "covered_aspects": 3,
@@ -159,30 +159,30 @@
         {
           "chunk_id": "cg-weekly-foundations",
           "bm25_score": 1.42594,
-          "dense_stub_score": 0.128388,
+          "tfidf_cosine_score": 0.048063,
           "rrf_score": 0.03278689,
           "bm25_rank": 1,
-          "dense_stub_rank": 1,
+          "tfidf_rank": 1,
           "source_id": "nutn-csie-cg-1151",
           "locator": "每週課程進度，第 1–9 週"
         },
         {
           "chunk_id": "cg-overview",
           "bm25_score": 1.139198,
-          "dense_stub_score": 0.098693,
+          "tfidf_cosine_score": 0.034943,
           "rrf_score": 0.03225806,
           "bm25_rank": 2,
-          "dense_stub_rank": 2,
+          "tfidf_rank": 2,
           "source_id": "nutn-csie-cg-1151",
           "locator": "課程基本資料／課程目標"
         },
         {
           "chunk_id": "cg-topics",
           "bm25_score": 0.309459,
-          "dense_stub_score": 0.040757,
+          "tfidf_cosine_score": 0.010938,
           "rrf_score": 0.03174603,
           "bm25_rank": 3,
-          "dense_stub_rank": 3,
+          "tfidf_rank": 3,
           "source_id": "nutn-csie-cg-1151",
           "locator": "課程目標／課程內容"
         }
@@ -238,7 +238,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.247,
+      "latency_ms": 0.361,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -246,30 +246,30 @@
           {
             "chunk_id": "cg-weekly-foundations",
             "bm25_score": 1.42594,
-            "dense_stub_score": 0.128388,
+            "tfidf_cosine_score": 0.048063,
             "rrf_score": 0.03278689,
             "bm25_rank": 1,
-            "dense_stub_rank": 1,
+            "tfidf_rank": 1,
             "source_id": "nutn-csie-cg-1151",
             "locator": "每週課程進度，第 1–9 週"
           },
           {
             "chunk_id": "cg-overview",
             "bm25_score": 1.139198,
-            "dense_stub_score": 0.098693,
+            "tfidf_cosine_score": 0.034943,
             "rrf_score": 0.03225806,
             "bm25_rank": 2,
-            "dense_stub_rank": 2,
+            "tfidf_rank": 2,
             "source_id": "nutn-csie-cg-1151",
             "locator": "課程基本資料／課程目標"
           },
           {
             "chunk_id": "cg-topics",
             "bm25_score": 0.309459,
-            "dense_stub_score": 0.040757,
+            "tfidf_cosine_score": 0.010938,
             "rrf_score": 0.03174603,
             "bm25_rank": 3,
-            "dense_stub_rank": 3,
+            "tfidf_rank": 3,
             "source_id": "nutn-csie-cg-1151",
             "locator": "課程目標／課程內容"
           }
@@ -283,7 +283,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.247,
+        "latency_ms": 0.361,
         "gate_result": {
           "can_answer": true,
           "covered_aspects": 2,
@@ -302,32 +302,12 @@
         {
           "chunk_id": "cg-final-project",
           "bm25_score": 9.157417,
-          "dense_stub_score": 0.29802,
+          "tfidf_cosine_score": 0.259971,
           "rrf_score": 0.03278689,
           "bm25_rank": 1,
-          "dense_stub_rank": 1,
+          "tfidf_rank": 1,
           "source_id": "nutn-csie-cg-1151",
           "locator": "第 18 週進度／補充說明與評量方式"
-        },
-        {
-          "chunk_id": "cg-overview",
-          "bm25_score": 0.0,
-          "dense_stub_score": 0.0,
-          "rrf_score": 0.03225806,
-          "bm25_rank": 2,
-          "dense_stub_rank": 2,
-          "source_id": "nutn-csie-cg-1151",
-          "locator": "課程基本資料／課程目標"
-        },
-        {
-          "chunk_id": "cg-topics",
-          "bm25_score": 0.0,
-          "dense_stub_score": 0.0,
-          "rrf_score": 0.03174603,
-          "bm25_rank": 3,
-          "dense_stub_rank": 3,
-          "source_id": "nutn-csie-cg-1151",
-          "locator": "課程目標／課程內容"
         }
       ],
       "selected_context": [],
@@ -345,7 +325,7 @@
         "115-1"
       ],
       "index_version": "nutn-csie-cg-1151-v1",
-      "latency_ms": 0.228,
+      "latency_ms": 0.352,
       "trace": {
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
@@ -353,32 +333,12 @@
           {
             "chunk_id": "cg-final-project",
             "bm25_score": 9.157417,
-            "dense_stub_score": 0.29802,
+            "tfidf_cosine_score": 0.259971,
             "rrf_score": 0.03278689,
             "bm25_rank": 1,
-            "dense_stub_rank": 1,
+            "tfidf_rank": 1,
             "source_id": "nutn-csie-cg-1151",
             "locator": "第 18 週進度／補充說明與評量方式"
-          },
-          {
-            "chunk_id": "cg-overview",
-            "bm25_score": 0.0,
-            "dense_stub_score": 0.0,
-            "rrf_score": 0.03225806,
-            "bm25_rank": 2,
-            "dense_stub_rank": 2,
-            "source_id": "nutn-csie-cg-1151",
-            "locator": "課程基本資料／課程目標"
-          },
-          {
-            "chunk_id": "cg-topics",
-            "bm25_score": 0.0,
-            "dense_stub_score": 0.0,
-            "rrf_score": 0.03174603,
-            "bm25_rank": 3,
-            "dense_stub_rank": 3,
-            "source_id": "nutn-csie-cg-1151",
-            "locator": "課程目標／課程內容"
           }
         ],
         "selected_context": [],
@@ -386,7 +346,7 @@
         "source_versions": [
           "115-1"
         ],
-        "latency_ms": 0.228,
+        "latency_ms": 0.352,
         "gate_result": {
           "can_answer": false,
           "covered_aspects": 0,
@@ -499,7 +459,11 @@
     "same_selected_evidence": true,
     "same_citations": true,
     "fact_coverage": "3/3",
-    "unsupported_numeric_claims": []
+    "unsupported_numeric_claims": [],
+    "gemini_live_fact_coverage": "3/3",
+    "gemini_live_fact_coverage_pass": true,
+    "gemini_live_citations_pass": true,
+    "gemini_live_unsupported_numeric_claims": []
   },
   "gemini_live_probe": {
     "mode": "gemini_live",
@@ -508,7 +472,7 @@
     "llm_actually_called": true,
     "provider_call_state": "api_call_succeeded",
     "http_status": 200,
-    "answer": "根據提供的課綱證據，計算機圖學的課綱主題和期末專題成果如下：\n\n* **課綱主題**：包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容 [cg-topics]。\n* **期末專題成果**：第 18 週安排期末專題展示與報告（Final Project Demo & Presentation） [cg-final-project]。課綱並未說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式 [cg-final-project]。",
+    "answer": "- 課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。 [cg-overview]\n- 課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。 [cg-topics]\n- 第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。 [cg-final-project]",
     "selected_evidence": [
       "cg-overview",
       "cg-topics",
@@ -543,17 +507,33 @@
     "citation_validation": {
       "cited_chunk_ids": [
         "cg-final-project",
+        "cg-overview",
         "cg-topics"
       ],
       "unsupported_citation_ids": [],
       "all_cited_ids_are_selected_evidence": true
     },
     "evidence_coverage": "3/3",
+    "answer_coverage_before_completion": {
+      "covered_aspects": [
+        "course_approach",
+        "course_topics",
+        "final_outcome"
+      ],
+      "missing_aspects": [],
+      "fact_coverage": "3/3"
+    },
+    "fact_coverage": "3/3",
+    "answer_completion": {
+      "applied": false,
+      "completed_aspects": [],
+      "source_chunk_ids": []
+    },
     "unsupported_numeric_claims": [],
     "usage": {
-      "input_tokens": 309,
-      "output_tokens": 148,
-      "total_tokens": 457
+      "input_tokens": 469,
+      "output_tokens": 106,
+      "total_tokens": 575
     }
   }
 }

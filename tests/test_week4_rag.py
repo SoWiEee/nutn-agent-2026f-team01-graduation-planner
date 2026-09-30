@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from nutn_agent.generation import generate
+from nutn_agent.retrieval import retrieve
 from nutn_agent.service import run_query
 
 
@@ -83,6 +84,27 @@ class Week4RagTests(unittest.TestCase):
         self.assertEqual([], result["citations"])
         self.assertEqual([], result["candidate_chunks"])
 
+    def test_lexical_rrf_fusion_returns_only_requested_top_k(self) -> None:
+        query = self.evaluation["queries"][0]["query"]
+        rows = retrieve(query, self.corpus["chunks"], top_k=2)
+
+        self.assertEqual(2, len(rows))
+        for row in rows:
+            with self.subTest(chunk_id=row["chunk_id"]):
+                self.assertIn("tfidf_cosine_score", row)
+                self.assertNotIn("dense_stub_score", row)
+                expected_rrf = sum(
+                    1 / (60 + rank)
+                    for rank in (row["bm25_rank"], row["tfidf_rank"])
+                    if rank is not None
+                )
+                self.assertAlmostEqual(expected_rrf, row["rrf_score"], places=8)
+
+    def test_unmatched_query_has_no_retrieval_candidates(self) -> None:
+        rows = retrieve("qzxv9876", self.corpus["chunks"], top_k=3)
+
+        self.assertEqual([], rows)
+
     def test_live_gemini_uses_server_side_key_header(self) -> None:
         payload = {
             "candidates": [{
@@ -109,6 +131,53 @@ class Week4RagTests(unittest.TestCase):
         self.assertEqual("gemini-3.5-flash-lite", response["model"])
         self.assertEqual([], response["citation_validation"]["unsupported_citation_ids"])
         self.assertEqual(20, response["usage"]["total_tokens"])
+        self.assertEqual("3/3", response["fact_coverage"])
+
+    def test_live_answer_completes_missing_required_fact_from_evidence(self) -> None:
+        payload = {
+            "candidates": [{
+                "content": {
+                    "parts": [{
+                        "text": (
+                            "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。"
+                            "[cg-topics]\n"
+                            "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、"
+                            "可見面判定，以及色彩、亮度與陰影等主題。[cg-topics]\n"
+                            "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。"
+                            "[cg-final-project]"
+                        )
+                    }]
+                },
+                "finishReason": "STOP",
+            }],
+            "usageMetadata": {"promptTokenCount": 30, "candidatesTokenCount": 25, "totalTokenCount": 55},
+        }
+        result = self.results["RAG-Q01-normal"]
+        expected_claim = self.corpus["chunks"][0]["claims"]["course_approach"]
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "unit-test-key"}),
+            patch(
+                "nutn_agent.generation.urllib.request.urlopen",
+                return_value=FakeHttpResponse(payload),
+            ),
+        ):
+            response = generate(result, self.corpus, "gemini_live")
+
+        self.assertEqual(
+            "2/3", response["answer_coverage_before_completion"]["fact_coverage"]
+        )
+        self.assertEqual(
+            ["course_approach"],
+            response["answer_coverage_before_completion"]["missing_aspects"],
+        )
+        self.assertTrue(response["answer_completion"]["applied"])
+        self.assertEqual(["course_approach"], response["answer_completion"]["completed_aspects"])
+        self.assertEqual(["cg-overview"], response["answer_completion"]["source_chunk_ids"])
+        self.assertEqual("3/3", response["fact_coverage"])
+        self.assertIn(expected_claim, response["answer"])
+        self.assertIn("[cg-overview]", response["answer"])
+        self.assertTrue(response["citation_validation"]["all_cited_ids_are_selected_evidence"])
+        self.assertEqual([], response["unsupported_numeric_claims"])
 
     def test_no_answer_does_not_load_or_call_gemini(self) -> None:
         result = self.results["RAG-Q03-no-answer"]
