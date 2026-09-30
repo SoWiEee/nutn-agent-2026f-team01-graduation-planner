@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 3：Baseline 規格與驗證 |
+| 專案階段 | Week 4：課程大綱 RAG 與生成比較 |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -148,3 +148,47 @@ Agent／規劃介面的回覆預計包含以下內容。
 - 以少量課程做課程資訊卡原型，分清楚官方課綱、歷史資料、學生輸入與學長姐經驗。
 - 測試 Agent 是否真的比固定篩選介面更能幫助學生理解與比較課程；畢業要求比對仍由明確規則負責。
 - 先用學期而非每週時段規劃，並保留來源、不確定性與學生自行確認的步驟。
+
+## 🔎 Week 4 實作：課程大綱 RAG 切片
+
+Week 4 用一門 NUTN 資工系課程驗證：檢索到的課綱證據能不能支撐一段有來源、也知道何時該停下來的課程說明。資料固定為 115 學年度第 1 學期「計算機圖學」[官方課綱](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)，只保留人工整理的 5 個事實摘要 chunks 與頁面定位。來源授權尚未確認，因此不大量複製課綱，也不把單一學期的資料當成未來開課保證。
+
+### RAG 在這個切片中負責什麼
+
+RAG 的工作是從這份固定課綱中找出和問題相關的段落，確認回答所需的資訊面向都有證據，再把同一組證據交給回答器。它不負責計算畢業學分、預測未來開課，也不跨 Ecourse、iSTU 等網站抓取資料；這個切片也沒有自動爬蟲或向量資料庫。
+
+目前使用 BM25 字詞相關度，加上一個教學用的 `dense_stub` 詞頻 cosine 相似度，再以 RRF 融合排名：
+
+```text
+課綱 chunks + 使用者問題
+  → 中文雙字詞／英文詞元切分
+  → BM25 排名 + dense_stub 排名
+  → RRF 融合，取 top-k（本組固定查詢為 3）
+  → Evidence gate 檢查必要資訊面向
+  → 通過才產生回答；不足就停止
+```
+
+`dense_stub` 不是訓練過的 embedding，也不具備真正的語意檢索能力；在這個小型 corpus 裡，它只是詞頻向量相似度的示範。RRF 將兩種排名合併，分數為 `1 / (60 + BM25 名次) + 1 / (60 + dense_stub 名次)`。Evidence gate 依每個查詢列出的必要面向檢查 chunks 的 metadata；缺少任一面向就回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。回答中的引用 ID 也會檢查是否屬於本次選出的 evidence；這項檢查不能取代人工確認內容是否完全正確。
+
+### 固定查詢與範例結果
+
+| 測試 | 檢索與 gate 結果 | 預期行為 |
+| --- | --- | --- |
+| 一般問法：「計算機圖學的課綱主題和期末專題成果是什麼？」 | 選出 `cg-overview`、`cg-topics`、`cg-final-project`；必要面向覆蓋 3/3 | 可回答，附課程主題與期末成果來源 |
+| 改述問法：「這門課會帶我從 OpenGL 學到哪些圖學技術？」 | 選出 `cg-weekly-foundations`、`cg-overview`、`cg-topics`；必要面向覆蓋 2/2 | 可回答，引用 OpenGL 課程目標與課綱主題 |
+| 無答案問法：「期末專題一定要用 Unity 做 3D 遊戲嗎？」 | 缺少明確標記為 `project_format` 的證據 | 回傳 `MISSING_REQUIRED_ASPECT`，不附引用，也不呼叫模型 |
+
+第一次一般問法的 Gemini live 範例回答了：課綱列出幾何轉換、2D／3D 圖形、曲線與曲面、可見面判定、色彩與陰影等主題；第 18 週安排 Final Project Demo & Presentation，課綱沒有指定必須使用 Unity 或製作 3D 遊戲。回答引用 `cg-topics` 與 `cg-final-project`；本次引用 ID 檢查通過，沒有檢出的無來源數字。這代表輸出符合這組固定案例的檢查，不代表模型對其他問題都不會出錯。
+
+目前有三種回答路徑：Offline 顯示本次選出的 chunks 內容；Gemini Fixture 用固定文字做可重現比較，**不會呼叫 API**；`--live` 才會把通過 gate 的 evidence 送到 Gemini 3.5 Flash-Lite。Offline 與 Fixture 共用相同的選取證據和引用；本次 live 試跑回報 evidence coverage 3/3、輸入 309 tokens、輸出 148 tokens。完整檢索 trace、回答與用量記錄在 `artifacts/week03-generator-comparison.json`。
+
+從 repo 根目錄執行：
+
+```powershell
+python scripts/run_studio_generator_lab.py
+python -m unittest discover -s tests -v
+```
+
+預設執行會將固定查詢與 Offline／Fixture 比較寫到 `artifacts/week03-generator-comparison.json`，不會發出 API 請求。加上 `--live` 才會實際呼叫 Gemini；這會使用 Gemini quota，回答與用量也會寫入同一個 artifact。這個小型 RAG 實驗不代表完整畢業規劃產品已完成，也不取代 Week 3 的畢業要求 baseline。
+
+Live 模式先讀 `GEMINI_API_KEY` 環境變數，若沒有設定才讀 repo 根目錄的本機 `.env`；範本見 `.env.example`。`.env` 已列入 `.gitignore`，不可提交或分享。

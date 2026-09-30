@@ -1,0 +1,20 @@
+{
+  "sources": [
+    {
+      "source_id": "nutn-csie-cg-1151",
+      "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+      "owner": "國立臺南大學資訊工程學系／課程資訊系統",
+      "original_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+      "authority": "official_course_syllabus",
+      "permission_status": "public_page_license_unverified",
+      "ingestion_policy": "minimal_fact_summary_only",
+      "update_cadence": "each_course_offering",
+      "validity": "115 學年度第 1 學期；不可推論其他學期的課程內容或開課狀態",
+      "retention_policy": "固定合成查詢與檢索 trace 留在 repo 作為可重現課堂 artifact；不寫入學生個人提示",
+      "delete_and_reindex": "來源撤下或更正時，停用本 source card、移除其 chunks，並重建索引",
+      "conflict_precedence": "同一學期以官方課綱為準；學生或學長姐經驗另行標示，不覆蓋官方資料",
+      "pii_policy": "不收集個人資料；固定查詢為合成測試輸入",
+      "status": "active_for_fixture"
+    }
+  ]
+}

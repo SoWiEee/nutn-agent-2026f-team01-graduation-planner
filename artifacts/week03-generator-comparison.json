@@ -1,0 +1,559 @@
+{
+  "schema_version": "1.0",
+  "evaluation_id": "week4-computer-graphics-rag-v1",
+  "source_id": "nutn-csie-cg-1151",
+  "index_version": "nutn-csie-cg-1151-v1",
+  "fixed_query_results": [
+    {
+      "case_id": "RAG-Q01-normal",
+      "query": "計算機圖學的課綱主題和期末專題成果是什麼？",
+      "trigger": "static_knowledge",
+      "route": "official_course_syllabus",
+      "candidate_chunks": [
+        {
+          "chunk_id": "cg-final-project",
+          "bm25_score": 6.193017,
+          "dense_stub_score": 0.210526,
+          "rrf_score": 0.03278689,
+          "bm25_rank": 1,
+          "dense_stub_rank": 1,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "第 18 週進度／補充說明與評量方式"
+        },
+        {
+          "chunk_id": "cg-overview",
+          "bm25_score": 5.69787,
+          "dense_stub_score": 0.197674,
+          "rrf_score": 0.03225806,
+          "bm25_rank": 2,
+          "dense_stub_rank": 2,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程基本資料／課程目標"
+        },
+        {
+          "chunk_id": "cg-topics",
+          "bm25_score": 3.322228,
+          "dense_stub_score": 0.139942,
+          "rrf_score": 0.03174603,
+          "bm25_rank": 3,
+          "dense_stub_rank": 3,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程目標／課程內容"
+        }
+      ],
+      "selected_context": [
+        "cg-overview",
+        "cg-topics",
+        "cg-final-project"
+      ],
+      "required_aspects": [
+        "course_approach",
+        "course_topics",
+        "final_outcome"
+      ],
+      "aspect_evidence": {
+        "course_approach": [
+          "cg-overview"
+        ],
+        "course_topics": [
+          "cg-topics"
+        ],
+        "final_outcome": [
+          "cg-final-project"
+        ]
+      },
+      "missing_aspects": [],
+      "can_answer": true,
+      "failure_code": null,
+      "citations": [
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "課程基本資料／課程目標",
+          "chunk_id": "cg-overview",
+          "source_version": "115-1"
+        },
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "課程目標／課程內容",
+          "chunk_id": "cg-topics",
+          "source_version": "115-1"
+        },
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "第 18 週進度／補充說明與評量方式",
+          "chunk_id": "cg-final-project",
+          "source_version": "115-1"
+        }
+      ],
+      "source_version": [
+        "115-1"
+      ],
+      "index_version": "nutn-csie-cg-1151-v1",
+      "latency_ms": 0.769,
+      "trace": {
+        "trigger": "static_knowledge",
+        "route": "official_course_syllabus",
+        "candidates": [
+          {
+            "chunk_id": "cg-final-project",
+            "bm25_score": 6.193017,
+            "dense_stub_score": 0.210526,
+            "rrf_score": 0.03278689,
+            "bm25_rank": 1,
+            "dense_stub_rank": 1,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "第 18 週進度／補充說明與評量方式"
+          },
+          {
+            "chunk_id": "cg-overview",
+            "bm25_score": 5.69787,
+            "dense_stub_score": 0.197674,
+            "rrf_score": 0.03225806,
+            "bm25_rank": 2,
+            "dense_stub_rank": 2,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程基本資料／課程目標"
+          },
+          {
+            "chunk_id": "cg-topics",
+            "bm25_score": 3.322228,
+            "dense_stub_score": 0.139942,
+            "rrf_score": 0.03174603,
+            "bm25_rank": 3,
+            "dense_stub_rank": 3,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程目標／課程內容"
+          }
+        ],
+        "selected_context": [
+          "cg-overview",
+          "cg-topics",
+          "cg-final-project"
+        ],
+        "index_version": "nutn-csie-cg-1151-v1",
+        "source_versions": [
+          "115-1"
+        ],
+        "latency_ms": 0.769,
+        "gate_result": {
+          "can_answer": true,
+          "covered_aspects": 3,
+          "required_aspects": 3,
+          "missing_aspects": [],
+          "failure_code": null
+        }
+      }
+    },
+    {
+      "case_id": "RAG-Q02-paraphrase",
+      "query": "這門課會帶我從 OpenGL 學到哪些圖學技術？",
+      "trigger": "static_knowledge",
+      "route": "official_course_syllabus",
+      "candidate_chunks": [
+        {
+          "chunk_id": "cg-weekly-foundations",
+          "bm25_score": 1.42594,
+          "dense_stub_score": 0.128388,
+          "rrf_score": 0.03278689,
+          "bm25_rank": 1,
+          "dense_stub_rank": 1,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "每週課程進度，第 1–9 週"
+        },
+        {
+          "chunk_id": "cg-overview",
+          "bm25_score": 1.139198,
+          "dense_stub_score": 0.098693,
+          "rrf_score": 0.03225806,
+          "bm25_rank": 2,
+          "dense_stub_rank": 2,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程基本資料／課程目標"
+        },
+        {
+          "chunk_id": "cg-topics",
+          "bm25_score": 0.309459,
+          "dense_stub_score": 0.040757,
+          "rrf_score": 0.03174603,
+          "bm25_rank": 3,
+          "dense_stub_rank": 3,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程目標／課程內容"
+        }
+      ],
+      "selected_context": [
+        "cg-weekly-foundations",
+        "cg-overview",
+        "cg-topics"
+      ],
+      "required_aspects": [
+        "course_approach",
+        "course_topics"
+      ],
+      "aspect_evidence": {
+        "course_approach": [
+          "cg-weekly-foundations",
+          "cg-overview"
+        ],
+        "course_topics": [
+          "cg-topics"
+        ]
+      },
+      "missing_aspects": [],
+      "can_answer": true,
+      "failure_code": null,
+      "citations": [
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "每週課程進度，第 1–9 週",
+          "chunk_id": "cg-weekly-foundations",
+          "source_version": "115-1"
+        },
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "課程基本資料／課程目標",
+          "chunk_id": "cg-overview",
+          "source_version": "115-1"
+        },
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "課程目標／課程內容",
+          "chunk_id": "cg-topics",
+          "source_version": "115-1"
+        }
+      ],
+      "source_version": [
+        "115-1"
+      ],
+      "index_version": "nutn-csie-cg-1151-v1",
+      "latency_ms": 0.247,
+      "trace": {
+        "trigger": "static_knowledge",
+        "route": "official_course_syllabus",
+        "candidates": [
+          {
+            "chunk_id": "cg-weekly-foundations",
+            "bm25_score": 1.42594,
+            "dense_stub_score": 0.128388,
+            "rrf_score": 0.03278689,
+            "bm25_rank": 1,
+            "dense_stub_rank": 1,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "每週課程進度，第 1–9 週"
+          },
+          {
+            "chunk_id": "cg-overview",
+            "bm25_score": 1.139198,
+            "dense_stub_score": 0.098693,
+            "rrf_score": 0.03225806,
+            "bm25_rank": 2,
+            "dense_stub_rank": 2,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程基本資料／課程目標"
+          },
+          {
+            "chunk_id": "cg-topics",
+            "bm25_score": 0.309459,
+            "dense_stub_score": 0.040757,
+            "rrf_score": 0.03174603,
+            "bm25_rank": 3,
+            "dense_stub_rank": 3,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程目標／課程內容"
+          }
+        ],
+        "selected_context": [
+          "cg-weekly-foundations",
+          "cg-overview",
+          "cg-topics"
+        ],
+        "index_version": "nutn-csie-cg-1151-v1",
+        "source_versions": [
+          "115-1"
+        ],
+        "latency_ms": 0.247,
+        "gate_result": {
+          "can_answer": true,
+          "covered_aspects": 2,
+          "required_aspects": 2,
+          "missing_aspects": [],
+          "failure_code": null
+        }
+      }
+    },
+    {
+      "case_id": "RAG-Q03-no-answer",
+      "query": "期末專題一定要用 Unity 做 3D 遊戲嗎？",
+      "trigger": "static_knowledge",
+      "route": "official_course_syllabus",
+      "candidate_chunks": [
+        {
+          "chunk_id": "cg-final-project",
+          "bm25_score": 9.157417,
+          "dense_stub_score": 0.29802,
+          "rrf_score": 0.03278689,
+          "bm25_rank": 1,
+          "dense_stub_rank": 1,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "第 18 週進度／補充說明與評量方式"
+        },
+        {
+          "chunk_id": "cg-overview",
+          "bm25_score": 0.0,
+          "dense_stub_score": 0.0,
+          "rrf_score": 0.03225806,
+          "bm25_rank": 2,
+          "dense_stub_rank": 2,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程基本資料／課程目標"
+        },
+        {
+          "chunk_id": "cg-topics",
+          "bm25_score": 0.0,
+          "dense_stub_score": 0.0,
+          "rrf_score": 0.03174603,
+          "bm25_rank": 3,
+          "dense_stub_rank": 3,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程目標／課程內容"
+        }
+      ],
+      "selected_context": [],
+      "required_aspects": [
+        "project_format"
+      ],
+      "aspect_evidence": {},
+      "missing_aspects": [
+        "project_format"
+      ],
+      "can_answer": false,
+      "failure_code": "MISSING_REQUIRED_ASPECT",
+      "citations": [],
+      "source_version": [
+        "115-1"
+      ],
+      "index_version": "nutn-csie-cg-1151-v1",
+      "latency_ms": 0.228,
+      "trace": {
+        "trigger": "static_knowledge",
+        "route": "official_course_syllabus",
+        "candidates": [
+          {
+            "chunk_id": "cg-final-project",
+            "bm25_score": 9.157417,
+            "dense_stub_score": 0.29802,
+            "rrf_score": 0.03278689,
+            "bm25_rank": 1,
+            "dense_stub_rank": 1,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "第 18 週進度／補充說明與評量方式"
+          },
+          {
+            "chunk_id": "cg-overview",
+            "bm25_score": 0.0,
+            "dense_stub_score": 0.0,
+            "rrf_score": 0.03225806,
+            "bm25_rank": 2,
+            "dense_stub_rank": 2,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程基本資料／課程目標"
+          },
+          {
+            "chunk_id": "cg-topics",
+            "bm25_score": 0.0,
+            "dense_stub_score": 0.0,
+            "rrf_score": 0.03174603,
+            "bm25_rank": 3,
+            "dense_stub_rank": 3,
+            "source_id": "nutn-csie-cg-1151",
+            "locator": "課程目標／課程內容"
+          }
+        ],
+        "selected_context": [],
+        "index_version": "nutn-csie-cg-1151-v1",
+        "source_versions": [
+          "115-1"
+        ],
+        "latency_ms": 0.228,
+        "gate_result": {
+          "can_answer": false,
+          "covered_aspects": 0,
+          "required_aspects": 1,
+          "missing_aspects": [
+            "project_format"
+          ],
+          "failure_code": "MISSING_REQUIRED_ASPECT"
+        }
+      }
+    }
+  ],
+  "generator_comparison": {
+    "case_id": "RAG-Q01-normal",
+    "frozen_selected_evidence": [
+      "cg-overview",
+      "cg-topics",
+      "cg-final-project"
+    ],
+    "same_selected_evidence": true,
+    "same_citations": true,
+    "fact_coverage": "3/3",
+    "unsupported_numeric_claims": [],
+    "paths": [
+      {
+        "mode": "offline",
+        "provider": null,
+        "llm_actually_called": false,
+        "provider_call_state": "not_called_offline",
+        "answer": "- 計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。\n- 課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。\n- 第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+        "selected_evidence": [
+          "cg-overview",
+          "cg-topics",
+          "cg-final-project"
+        ],
+        "citations": [
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "課程基本資料／課程目標",
+            "chunk_id": "cg-overview",
+            "source_version": "115-1"
+          },
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "課程目標／課程內容",
+            "chunk_id": "cg-topics",
+            "source_version": "115-1"
+          },
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "第 18 週進度／補充說明與評量方式",
+            "chunk_id": "cg-final-project",
+            "source_version": "115-1"
+          }
+        ],
+        "fact_coverage": "3/3",
+        "unsupported_numeric_claims": []
+      },
+      {
+        "mode": "gemini_fixture",
+        "provider": "Gemini Fixture",
+        "llm_actually_called": false,
+        "provider_call_state": "fixture_only_not_api",
+        "answer": "- 課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。\n- 課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。\n- 第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。",
+        "selected_evidence": [
+          "cg-overview",
+          "cg-topics",
+          "cg-final-project"
+        ],
+        "citations": [
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "課程基本資料／課程目標",
+            "chunk_id": "cg-overview",
+            "source_version": "115-1"
+          },
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "課程目標／課程內容",
+            "chunk_id": "cg-topics",
+            "source_version": "115-1"
+          },
+          {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "locator": "第 18 週進度／補充說明與評量方式",
+            "chunk_id": "cg-final-project",
+            "source_version": "115-1"
+          }
+        ],
+        "fact_coverage": "3/3",
+        "unsupported_numeric_claims": []
+      }
+    ]
+  },
+  "acceptance": {
+    "all_fixed_queries_pass": true,
+    "no_answer_case_stops_before_generation": true,
+    "same_selected_evidence": true,
+    "same_citations": true,
+    "fact_coverage": "3/3",
+    "unsupported_numeric_claims": []
+  },
+  "gemini_live_probe": {
+    "mode": "gemini_live",
+    "provider": "Google Gemini API",
+    "model": "gemini-3.5-flash-lite",
+    "llm_actually_called": true,
+    "provider_call_state": "api_call_succeeded",
+    "http_status": 200,
+    "answer": "根據提供的課綱證據，計算機圖學的課綱主題和期末專題成果如下：\n\n* **課綱主題**：包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容 [cg-topics]。\n* **期末專題成果**：第 18 週安排期末專題展示與報告（Final Project Demo & Presentation） [cg-final-project]。課綱並未說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式 [cg-final-project]。",
+    "selected_evidence": [
+      "cg-overview",
+      "cg-topics",
+      "cg-final-project"
+    ],
+    "citations": [
+      {
+        "source_id": "nutn-csie-cg-1151",
+        "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+        "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+        "locator": "課程基本資料／課程目標",
+        "chunk_id": "cg-overview",
+        "source_version": "115-1"
+      },
+      {
+        "source_id": "nutn-csie-cg-1151",
+        "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+        "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+        "locator": "課程目標／課程內容",
+        "chunk_id": "cg-topics",
+        "source_version": "115-1"
+      },
+      {
+        "source_id": "nutn-csie-cg-1151",
+        "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+        "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+        "locator": "第 18 週進度／補充說明與評量方式",
+        "chunk_id": "cg-final-project",
+        "source_version": "115-1"
+      }
+    ],
+    "citation_validation": {
+      "cited_chunk_ids": [
+        "cg-final-project",
+        "cg-topics"
+      ],
+      "unsupported_citation_ids": [],
+      "all_cited_ids_are_selected_evidence": true
+    },
+    "evidence_coverage": "3/3",
+    "unsupported_numeric_claims": [],
+    "usage": {
+      "input_tokens": 309,
+      "output_tokens": 148,
+      "total_tokens": 457
+    }
+  }
+}
