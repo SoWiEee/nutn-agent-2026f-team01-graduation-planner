@@ -1,70 +1,112 @@
 ---
 name: NUTN 修課規劃
-description: 清楚呈現課程資訊、學生選擇與回答依據的應用程式介面
+description: 暖紙與森林雙主題的課程探索工作區
 colors:
-  primary: "#4f5ed8"
-  primary-hover: "#3b49bb"
-  primary-soft: "#edf0ff"
-  background: "#f7f8fc"
-  surface: "#ffffff"
-  text: "#202737"
-  text-secondary: "#697386"
-  border: "#e4e8f0"
-  success: "#217657"
-  success-soft: "#edf8f2"
-  warning: "#996020"
-  warning-soft: "#fff6e8"
+  primary: "#79582b"
+  primary-hover: "#59401f"
+  primary-soft: "#ecdfc8"
+  background: "#f6eddd"
+  surface: "#fffaf1"
+  text: "#302d27"
+  text-secondary: "#72634e"
+  border: "#d3bc97"
+  success: "#425b3b"
+  success-soft: "#eaf0df"
+  warning: "#8a4827"
+  warning-soft: "#f7e6d6"
+  dark-background: "#111f1c"
+  dark-surface: "#192b25"
+  dark-text: "#eee3ca"
+  dark-secondary: "#b7b39d"
+  dark-border: "#596047"
+  dark-primary: "#dbbd84"
+  dark-primary-hover: "#ead5a7"
+  dark-primary-soft: "#2c3d30"
+  dark-success: "#c0d3a7"
+  dark-success-soft: "#263d2a"
+  dark-warning: "#edbb91"
+  dark-warning-soft: "#413023"
 typography:
   body:
-    fontFamily: "Segoe UI, Microsoft JhengHei, Noto Sans TC, sans-serif"
+    fontFamily: "Geist, LINE Seed TW, Microsoft JhengHei, sans-serif"
     fontSize: "15px"
-    lineHeight: 1.65
+    lineHeight: 1.7
   headline:
-    fontFamily: "Segoe UI, Microsoft JhengHei, Noto Sans TC, sans-serif"
-    fontSize: "26px"
-    fontWeight: 750
+    fontFamily: "華康手札體W7, DFHannotateW7-B5, LINE Seed TW, sans-serif"
+    fontSize: "30px"
+    fontWeight: 400
+  course-title:
+    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontSize: "32px"
+    fontWeight: 400
+  logo:
+    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontSize: "44px"
+    fontWeight: 400
+  label:
+    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontSize: "12px"
   data:
-    fontFamily: "Cascadia Code, Consolas, monospace"
+    fontFamily: "Geist, LINE Seed TW, sans-serif"
 rounded:
-  sm: "8px"
-  md: "14px"
+  sm: "4px"
+  md: "8px"
 components:
   button-primary:
-    backgroundColor: "{colors.primary}"
+    backgroundColor: "{colors.text}"
     textColor: "{colors.surface}"
     rounded: "{rounded.sm}"
-    padding: "8px 12px"
+    padding: "10px 16px"
+  button-primary-dark:
+    backgroundColor: "{colors.dark-primary}"
+    textColor: "{colors.dark-background}"
+    rounded: "{rounded.sm}"
+    padding: "10px 16px"
 ---
 
 # Design System: NUTN 修課規劃
 
 ## Overview
 
-介面服務學生的修課決策，以穩定導覽、可掃讀資訊與直接可用的問答為核心。整體採淺色背景、白色工作區和節制的靛藍色操作提示。設計模式為 Operate；設計方向紀錄為 `c0dbe21e`，本次直接以程式建立可操作介面。
+**Creative North Star: "可操作的修課筆記"**
+
+依使用者提供的兩張參考圖，淺色使用暖紙色與黃銅細線，深色使用森林綠、暖金與米色文字。介面以課程資訊、提問、答案和來源為中心；字體依使用者要求維持 LINE Seed TW＋Geist。表面平整，利用線條和留白分隔工作區。
+
+**Key Characteristics:** 暖紙與森林雙主題、固定導覽、直接提問、來源可追溯、漸進展開的進階資訊。
 
 ## Colors
 
-靛藍用於主要操作、目前分頁與問答識別。綠色表示有證據支持的回答，琥珀色表示缺證據或失敗。次要資訊使用灰藍字色，內容區域由細邊框分隔。
+暖褐與暖金用於連結、焦點和重點。淺色主要按鈕使用深墨色，深色主要按鈕使用暖金。成功與失敗各有獨立的前景／背景組合，狀態也以文字表達。
+
+**The Semantic Color Rule.** 元件使用 `web/tokens.css` 的語意變數。右上角使用無可見文字的太陽／月亮 switch，以 aria-label 與 aria-checked 提供輔助技術語意。未指定偏好時跟隨系統，切換後保存在 `nutn-color-theme`；停用儲存時仍可切換。
 
 ## Typography
 
-使用同一套繁體中文無襯線字體呈現標題、操作與說明。主標題為 26px，手機為 23px；一般說明為 13–15px，輔助標示為 12px。等寬字體只用於檢索分數與技術資料。
+內文英文字母、數字使用 Geist，繁體中文使用 LINE Seed TW。各分頁大標題使用本機已安裝的華康手札體W7（DFHannotateW7-B5），未安裝時回退 LINE Seed TW；不將使用者提供的 TTC 散布到 repository。Topbar 文字由 12px 提高為 14px。自帶 WOFF2 僅包含 Geist variable 與 LINE Seed TW Regular／Bold，來源與授權保存在 `web/fonts/`。
+
+頁面標題在手機縮為 26px，課名縮為 28px；區塊標題 17–18px，內文 14–15px，說明 12–13px。手機輸入文字為 16px，避免輸入時自動放大。RAG 分數使用 tabular numerals。回答行高 1.95、最大寬度 72ch。
 
 ## Layout
 
-桌面導覽寬度為 244px，內容最大寬度為 1240px。課程探索以 280px 課程欄搭配彈性的問答欄；低於 960px 收合側欄，低於 680px 使用單欄。手機內容順序為課程概要、問答、先備知識與評量。RAG 明細獨立於問答下方，透過原生 details 展開。
+桌面導覽寬度 232px，內容最大寬度 1320px；1190px 以下導覽縮至 208px。三欄課程卡片位於問答區上方，選取後在下方提問。卡片保留原生 radio 的鍵盤語意，視覺隱藏圓點；以底色、外框及線框立方體 SVG 表示選取，hover 時輕微上移並轉動圖示。
+
+960px 以下收合導覽；課程卡片桌面三欄，680px 以下單欄。原生 radio 選取課程後顯示問答，預設問題位於輸入框上方。卡片僅顯示課名、類別、學分與學期；內容、成果、先備與評量不另放人工摘要。未完成功能集中於原生 details；RAG 明細可展開，表格可單獨水平捲動。
 
 ## Elevation & Depth
 
-主要區域以背景色與 1px 邊框形成層級，不使用陰影。手機側欄展開時使用背景遮罩。
+主要區域使用單線及雙細線分隔，不使用陰影或紋理。雙線只用於側欄邊界、課程起始與檢索紀錄，對應參考圖的細框。手機側欄展開時以背景遮罩區分互動範圍。
 
 ## Shapes
 
-操作與輸入使用小圓角；課程卡、問答區與開發中框使用中圓角。SVG 圖示維持一致線寬。課程識別圖以圖學幾何線條呈現。
+操作使用小圓角，提問區及開發中框使用中圓角。一般文字區不包卡片；SVG 只用作一致線寬的操作圖示。
 
 ## Components
 
-導覽的目前分頁以淡色底、靛藍文字與 aria-current 標示。未完成分頁顯示開發中框、功能說明與返回課程探索的連結。問答需有空白、載入、成功與失敗狀態；回答引用可直接開啟來源。載入時停用送出與模式切換，使用骨架提示。手機側欄提供 Escape 關閉、焦點管理與背景 inert。
+導覽的目前分頁以底色和 `aria-current` 標示；未完成分頁保留開發中說明與返回連結。切換分頁保留本次回答。
+
+輸入框內僅有「你的問題」與 textarea；外側以左右分段 radio 切換 Gemini，並放置「送出查詢」。問題範例僅帶入文字。請求中停用輸入、模式與範例按鈕，以骨架顯示進度。成功時框線為綠色，失敗為紅色；修改問題或模式時重設。狀態另由隱藏的 live region 提供輔助技術，不在答案上方放 debug 標籤或重複問題。成功直接呈現答案與來源，原因保留在 RAG 紀錄；失敗保留可讀原因與重試／修改入口。淺色框線綠 #34744c、紅 #b23c39；深色綠 #94c8a2、紅 #f1938d。
+
+手機導覽提供 Escape、Tab 焦點循環和背景 inert。側欄、卡片 hover 與載入動態尊重 reduced-motion。主題在樣式載入前套用，避免重整時閃回另一配色。
 
 ## Do's and Don'ts
 
@@ -72,4 +114,6 @@ components:
 - 未實作能力保持明確的開發中狀態。
 - 官方事實附來源及適用學期。
 - 讓檢索明細由使用者主動展開。
+- 內文中文維持 LINE Seed TW、英數維持 Geist，大標題使用本機華康手札體W7；配色切換不更換字型。
+- 先讓使用者看見課程及提問，不用大圖或空白展示區推遲操作。
 - 不顯示虛構的學生身分、已修學分或畢業完成率。

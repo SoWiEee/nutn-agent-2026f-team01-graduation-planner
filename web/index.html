@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f7f8fc">
+  <meta name="theme-color" content="#f6eddd">
+  <script src="/theme.js"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>課程探索｜NUTN 修課規劃</title>
   <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/responsive.css"><script defer src="/app.js"></script>
@@ -11,44 +12,49 @@
   <a class="skip" href="#main-content">跳到主要內容</a>
   <button class="nav-backdrop" id="nav-backdrop" type="button" aria-label="關閉導覽" hidden></button>
   <aside class="sidebar" id="sidebar" aria-label="主要導覽">
-    <a class="brand" href="#courses" aria-label="NUTN 修課規劃首頁"><svg class="brand-symbol" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="currentColor"/><path d="M10 25V11l8 10V11M23 11v14h4" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>NUTN 修課規劃</strong><small>把未來想得更具體</small></span></a>
-    <div class="workspace-label">我的學習空間</div>
-    <nav class="navigation">
-      <a href="#overview" data-page="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10H3zM9 20v-7h6v7"/></svg><span>總覽</span></a>
-      <a href="#courses" data-page="courses" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-2 7-2 9 0 2-2 5-2 9 0v15c-4-2-7-2-9 0-2-2-5-2-9 0zM12 5v15"/></svg><span>課程探索</span><span class="nav-dot" aria-label="已可使用"></span></a>
-      <a href="#plan" data-page="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m4 0h3m-10 3h3"/></svg><span>修課計畫</span></a>
-      <a href="#graduation" data-page="graduation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6m4-2v8"/></svg><span>畢業進度</span></a>
-      <a href="#advisor" data-page="advisor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M16 8l-3 5-5 3 3-5z"/></svg><span>方向探索</span></a>
+    <a class="brand" href="#courses"><strong>NUTN</strong><span>修課規劃</span></a>
+    <nav class="navigation" aria-label="已開放功能">
+      <a href="#courses" data-page="courses" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-2 7-2 9 0 2-2 5-2 9 0v15c-4-2-7-2-9 0-2-2-5-2-9 0zM12 5v15"/></svg><span>課程探索</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg></a>
     </nav>
-    <div class="nav-divider"></div>
-    <nav class="navigation"><a href="#sources" data-page="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M9 12h6m-6 4h6"/></svg><span>資料來源</span></a></nav>
-    <div class="sidebar-note"><span class="availability-dot"></span><div><strong>課程探索已開放</strong><p>其他規劃功能陸續開發中</p></div></div>
-    <div class="sidebar-footer"><span class="school-avatar">南</span><div><strong>國立臺南大學</strong><small>資訊工程學系</small></div></div>
+    <details class="future-navigation" id="future-navigation">
+      <summary>規劃中的功能 <span>5</span></summary>
+      <nav class="navigation" aria-label="開發中功能">
+        <a href="#overview" data-page="overview">總覽 <small>開發中</small></a>
+        <a href="#plan" data-page="plan">修課計畫 <small>開發中</small></a>
+        <a href="#graduation" data-page="graduation">畢業進度 <small>開發中</small></a>
+        <a href="#advisor" data-page="advisor">方向探索 <small>開發中</small></a>
+        <a href="#sources" data-page="sources">資料來源 <small>開發中</small></a>
+      </nav>
+    </details>
+    <div class="sidebar-note"><p>從一門課開始，<br>想清楚下一步。</p><small>了解內容，再安排修課。</small></div>
+    <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
   </aside>
   <div class="app-layout">
-    <header class="topbar"><div class="topbar-left"><button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="開啟導覽" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="breadcrumb">學習空間 <span aria-hidden="true">/</span> <strong id="breadcrumb-title">課程探索</strong></span></div><span class="environment-label"><span class="availability-dot"></span>本機工作區</span></header>
+    <header class="topbar"><div class="topbar-left"><button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="開啟導覽" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="breadcrumb">我的修課筆記 <span aria-hidden="true">/</span> <strong id="breadcrumb-title">課程探索</strong></span></div><button class="theme-switch" id="theme" type="button" role="switch" aria-checked="false" aria-label="深色模式"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></svg></button></header>
     <main id="main-content" tabindex="-1">
-      <div class="page-heading"><div><h1 id="page-title">課程探索</h1><p id="page-description">了解一門課的內容與成果，再決定它在你的修課計畫裡的位置。</p></div><span class="page-badge" id="page-badge">課綱問答已可使用</span></div>
+      <div class="page-heading"><div><h1 id="page-title">課程探索</h1><p id="page-description">先了解課程會學什麼，再想它適不適合自己。</p></div><span class="page-badge" id="page-badge">目前收錄 1 門課</span></div>
       <section id="courses-page" aria-label="課程探索">
-        <div class="course-workspace">
-          <aside class="course-column">
-            <article class="course-profile"><div class="course-art" aria-hidden="true"><svg viewBox="0 0 280 128"><path class="art-grid" d="M0 32h280M0 64h280M0 96h280M35 0v128M70 0v128M105 0v128M140 0v128M175 0v128M210 0v128M245 0v128"/><path class="art-back" d="M107 24l62 14 27 54-62 14-27-54z"/><path class="art-front" d="M84 44l62 14 27 54-62-14z"/><path class="art-line" d="M84 44l23-20m39 34l23-20m4 74l23-20m-89-48l27 54m35-40l-35 40"/><circle cx="84" cy="44" r="3"/><circle cx="146" cy="58" r="3"/><circle cx="173" cy="112" r="3"/></svg><span>OpenGL / Computer Graphics</span></div>
-              <div class="course-body"><div class="course-tags"><span>系上選修</span><span>115–1 課綱</span></div><h2>計算機圖學</h2><p class="course-en">Computer Graphics</p><dl class="course-facts"><div><dt>學分</dt><dd>3 學分</dd></div><div><dt>開課單位</dt><dd>資訊工程學系</dd></div><div><dt>課程目標</dt><dd>以 OpenGL 理解圖學概念與演算法</dd></div></dl><a class="source-button" href="https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&amp;syear=115&amp;term=1" target="_blank" rel="noopener noreferrer">查看官方課綱 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h11v11M19 5L5 19"/></svg></a></div>
-            </article>
-            <section class="course-requirements"><h3>選課前先知道</h3><p>課綱列出的先備知識：</p><ul><li>C/C++ 或 Python 程式設計</li><li>線性代數</li></ul><p class="small-note">先備知識不等同系統判定的選課門檻。</p><div class="section-rule"></div><h3>評量方式</h3><dl class="assessment"><div><dt>圖學實驗檢查</dt><dd>20%</dd></div><div><dt>實驗報告</dt><dd>20%</dd></div><div><dt>期末專題、展示與報告</dt><dd>60%</dd></div></dl></section>
-            <p class="source-scope">目前僅載入這份課綱的 5 則人工摘要。其他學期的內容與未來開課狀態，仍需另外確認。</p>
-          </aside>
+        <fieldset class="course-picker"><legend>選擇一門課，開始了解</legend><div class="course-grid">
+          <label class="course-card"><input class="sr-only" type="radio" name="course" value="computer-graphics" aria-controls="course-workspace"><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 12 7v12l-12 7L4 22V10Zm0 14L4 10m12 7 12-7M16 17v12M4 22l12-7 12 7M16 3v12"/></svg><span class="course-card-body"><strong>計算機圖學</strong><span class="course-en" lang="en">Computer Graphics</span><span class="course-card-meta">系上選修 · 3 學分</span><span class="course-card-term">課綱學期 115–1</span></span></label>
+        </div></fieldset>
+        <p id="selection-hint" class="selection-hint">選取課程後，即可套用預設問題或自行提問。</p>
+        <div class="course-workspace" id="course-workspace" hidden>
           <section class="qa-panel" aria-labelledby="qa-heading">
-            <div class="qa-header"><div class="qa-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4zM8 8h8m-8 4h5"/></svg></div><div><h2 id="qa-heading">和課綱聊聊</h2><p>把抽象的課名，變成具體的學習內容。</p></div><span class="source-chip">官方課綱</span></div>
-            <div class="conversation" id="conversation"><div id="result" class="empty"><div class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H9l-5 4zM8 8h8m-8 4h5"/></svg></div><h3>這門課，適合未來的你嗎？</h3><p>先問它會教什麼、期末能做出什麼，<br>或需要哪些基礎。</p></div><div class="example-section"><span>從這些問題開始</span><div id="examples"></div></div></div>
-            <form id="ask-form" class="composer"><label class="sr-only" for="question">你的課程問題</label><textarea id="question" name="question" maxlength="500" rows="2" placeholder="想了解這門課的哪個部分？" required></textarea><div class="composer-tools"><label class="mode-label" for="mode"><span class="sr-only">回答方式</span><select id="mode"><option value="offline">證據摘要</option><option value="gemini_enterprise">Gemini · Google Cloud</option></select></label><span class="character-count" id="character-count">0 / 500</span><button id="submit" type="submit">送出問題 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></button></div></form>
-            <p class="composer-note">Gemini 由本機服務使用 Google Cloud ADC 呼叫，費用計入所設定的 GCP 專案；瀏覽器不會取得憑證。</p>
+            <div class="qa-header"><div><h2 id="qa-heading">詢問計算機圖學</h2><p>選一個問題帶入下方，或輸入你想了解的內容。</p></div><a class="source-button" href="https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&amp;syear=115&amp;term=1" target="_blank" rel="noopener noreferrer">官方課綱<span class="sr-only">（另開分頁）</span></a></div>
+            <div class="example-section"><div id="examples"></div></div>
+            <form id="ask-form">
+              <div class="composer" id="composer"><label for="question">你的問題</label><textarea id="question" name="question" maxlength="500" rows="3" placeholder="例如：這門課會學到什麼？期末能做出什麼？" aria-describedby="question-help query-status" required></textarea></div>
+              <div class="composer-tools"><fieldset class="mode-toggle" id="mode"><legend class="sr-only">回答方式</legend><label><input class="sr-only" type="radio" name="answer-mode" value="offline" checked><span>不使用 Gemini</span></label><label><input class="sr-only" type="radio" name="answer-mode" value="gemini_enterprise"><span>使用 Gemini</span></label></fieldset><span class="character-count" id="character-count">0 / 500</span><button id="submit" type="submit">送出查詢 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg></button></div>
+              <span class="sr-only" id="query-status" role="status"></span>
+            </form>
+            <p class="composer-note" id="question-help">Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。</p>
+            <div class="conversation" id="conversation"><div id="result" class="empty" tabindex="-1"><h3>回答會顯示在這裡</h3><p>輸入問題，或點選上方問題帶入。<br>可查詢內容、成果、先備知識與評量。</p></div></div>
           </section>
         </div>
-        <details class="inspector" id="inspector" hidden><summary><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18M7 3v6m10 0v6m-7 0v6"/></svg>查看回答依據與 RAG 明細</span><span class="inspector-summary" id="inspector-summary">檢索與覆蓋率</span></summary><div class="inspector-body"><div class="metrics"><div><span>Evidence coverage</span><strong id="coverage">—</strong><p id="coverage-note"></p></div><div><span>Index / Top-k</span><strong id="index-version">—</strong><p id="retrieval-time"></p></div></div><div id="aspects"></div><div class="table-wrap"><table><caption>BM25 + TF-IDF cosine 經 RRF 融合的前 3 筆候選</caption><thead><tr><th scope="col">課綱片段</th><th scope="col">BM25</th><th scope="col">TF-IDF cosine</th><th scope="col">RRF</th><th scope="col">採用</th></tr></thead><tbody id="rows"></tbody></table></div><p class="small-note">相似度是稀疏 TF-IDF 詞彙餘弦相似度；分數用於本次查詢的排序，不代表答案正確機率。必要面向皆有 top-k 證據時才進入生成。</p></div></details>
+        <details class="inspector" id="inspector" hidden><summary><span>檢索與生成紀錄 <small>RAG</small></span><span class="inspector-summary" id="inspector-summary">檢索與覆蓋率</span></summary><div class="inspector-body"><p class="hint" id="result-detail"></p><p class="hint" id="generation-detail"></p><div class="metrics"><div><span>Evidence coverage</span><strong id="coverage">—</strong><p id="coverage-note"></p></div><div><span>Index / Top-k</span><strong id="index-version">—</strong><p id="retrieval-time"></p></div></div><div id="aspects"></div><div class="table-wrap" tabindex="0" role="region" aria-label="可水平捲動的 RAG 檢索分數"><table><caption>BM25 + TF-IDF cosine 經 RRF 融合的前 3 筆候選</caption><thead><tr><th scope="col">課綱片段</th><th scope="col">BM25</th><th scope="col">TF-IDF cosine</th><th scope="col">RRF</th><th scope="col">採用</th></tr></thead><tbody id="rows"></tbody></table></div><p class="small-note">相似度為稀疏 TF-IDF 詞彙餘弦相似度，分數表示本次查詢的排序，不代表答案正確機率。必要面向皆有 top-k 證據才進入生成。</p></div></details>
       </section>
-      <section id="development-page" class="development-page" hidden aria-labelledby="development-title"><div class="development-box"><div class="development-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="5"/><path d="M6 18h36M13 13h1m5 0h1M19 24l-5 5 5 5m10-10l5 5-5 5"/></svg></div><span class="development-status">開發中</span><h2 id="development-title">這個功能正在準備中</h2><p id="development-description"></p><a href="#courses" class="primary-link">先探索課程 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a><p class="development-footnote">目前已開放課綱問答，其他功能將隨專案進度推出。</p></div></section>
-      <footer class="page-footer"><span>NUTN 修課規劃</span><span>以來源為依據，讓選擇更清楚。</span></footer>
+      <section id="development-page" class="development-page" hidden aria-labelledby="development-title"><div class="development-box"><span class="development-status">開發中</span><h2 id="development-title">這個功能正在準備中</h2><p id="development-description"></p><a href="#courses" class="primary-link">返回課程探索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a><p class="development-footnote">目前可使用課綱問答。</p></div></section>
+      <footer class="page-footer"><span>NUTN 修課規劃</span><span>選擇之前，先理解。</span></footer>
     </main>
   </div>
 </body>

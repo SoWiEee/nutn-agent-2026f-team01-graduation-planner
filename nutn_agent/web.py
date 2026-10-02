@@ -145,11 +145,11 @@ def answer_question(question: str, mode: str = "offline") -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    def _send(self, status: HTTPStatus, body: bytes, content_type: str) -> None:
+    def _send(self, status: HTTPStatus, body: bytes, content_type: str, *, cache_control: str = "no-store") -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache_control)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'")
@@ -165,12 +165,23 @@ class Handler(BaseHTTPRequestHandler):
             _, registry, fixtures = load_data()
             self._json(HTTPStatus.OK, {"source": registry["sources"][0], "examples": [case["query"] for case in fixtures["queries"]]})
             return
-        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/theme.js": ("theme.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
+        files.update({
+            "/fonts/geist-variable.woff2": ("fonts/geist-variable.woff2", "font/woff2"),
+            "/fonts/line-seed-tw-regular.woff2": ("fonts/line-seed-tw-regular.woff2", "font/woff2"),
+            "/fonts/line-seed-tw-bold.woff2": ("fonts/line-seed-tw-bold.woff2", "font/woff2"),
+        })
         if path not in files:
             self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
             return
         name, mime = files[path]
-        self._send(HTTPStatus.OK, (WEB / name).read_bytes(), f"{mime}; charset=utf-8")
+        is_font = mime == "font/woff2"
+        self._send(
+            HTTPStatus.OK,
+            (WEB / name).read_bytes(),
+            mime if is_font else f"{mime}; charset=utf-8",
+            cache_control="public, max-age=86400" if is_font else "no-store",
+        )
 
     def do_POST(self) -> None:
         if urlsplit(self.path).path != "/api/ask":

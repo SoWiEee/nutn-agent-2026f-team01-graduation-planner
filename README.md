@@ -207,7 +207,9 @@ generator lab 的 `--live` 與下方網頁 QA 使用同一條 Google Cloud Agent
 
 Gemini 模型由 `GEMINI_MODEL` 設定，預設為 `gemini-3.5-flash-lite`，本機 `.env` 可覆寫；Project ID 與 Location 則分別使用 `GOOGLE_CLOUD_PROJECT`、`GOOGLE_CLOUD_LOCATION`。範本見 `.env.example`。網站 QA 與 generator lab 都使用本機 ADC；程式不讀取 `GEMINI_API_KEY`，也不需要把 ADC 憑證或 OAuth Client JSON 放進 `.env` 或 repo。
 
-網站採用完整的修課規劃產品版型，左側導覽包含總覽、課程探索、修課計畫、畢業進度、方向探索與資料來源。目前「課程探索」可實際使用，其他分頁會顯示開發中框與預計提供的功能。切換分頁會保留本次回答，也支援瀏覽器上一頁與直接開啟分頁連結（例如 `/#plan`）。手機版使用收合導覽，課程概要後即可提問；回答依據與 RAG 明細可按需展開。
+課程探索採用桌面三欄、手機單欄的課程卡片；目前只收錄計算機圖學，不以假資料填滿空位。選取卡片後才顯示問答區，可套用預設問題、複製回答及來源，或在失敗時重試。課程內容、期末成果、先備知識與評量由問答查詢，不另放人工摘要。左側的未完成功能集中在「規劃中的功能」，點入會顯示開發中說明。切換分頁保留本次回答，也支援上一頁與直接連結（例如 `/#plan`）；RAG 明細可按需展開。目前後端仍是單課程索引，新增可選課程前須同步實作對應檢索範圍。
+
+右上角以太陽／月亮圖示 switch 切換淺色與深色，並記住本機偏好；尚未選擇時跟隨系統。淺色使用暖紙色，深色使用森林綠與暖金；兩者均使用自帶的 LINE Seed TW＋Geist 網頁字型，不需另外安裝。字型來源、授權與快取說明見 [`web/fonts/README.md`](web/fonts/README.md)，設計規範見 [`DESIGN.md`](DESIGN.md)。
 
 從 repo 根目錄啟動：
 
@@ -215,7 +217,9 @@ Gemini 模型由 `GEMINI_MODEL` 設定，預設為 `gemini-3.5-flash-lite`，本
 python -m nutn_agent.web
 ```
 
-開啟 `http://127.0.0.1:8765`。頁面會顯示本次課綱的課程屬性、先備知識與評量摘要；可用三個固定案例或自行提問。回答區分「證據足夠」「證據不足」「超出範圍」與「生成失敗」，並列出引用。下方的檢索明細顯示必要面向的 evidence coverage、前 3 個候選的 BM25、稀疏 TF-IDF cosine 相似度、RRF 分數與採用狀態。這些分數是本次查詢的相對排序訊號，不是回答正確率。
+開啟 `http://127.0.0.1:8765`，選取課程卡片後套用問題或自行提問。卡片支援 hover 與鍵盤選取，以底色、外框與圖示表示選取，不顯示 radio 圓點。輸入框只保留問題，外側左右切換是否使用 Gemini，再按「送出查詢」。成功時框線變綠，證據不足、超出範圍或生成失敗時變紅；修改問題或模式即恢復中性。回答直接呈現內容與引用，失敗則說明原因及復原方式，不再顯示 debug 狀態標籤。下方的檢索明細保留成功原因、evidence coverage、前 3 個候選的 BM25、TF-IDF cosine、RRF 分數與採用狀態；分數不是回答正確率。
+
+各分頁大標題優先使用本機已安裝的「華康手札體W7」，未安裝時回退 LINE Seed TW；其 TTC 檔未隨 repo 散布。內文仍使用 LINE Seed TW＋Geist。若日後要讓所有裝置都載入華康字體，需先確認適用的網頁嵌入與散布授權。
 
 預設為不耗用 API 額度的證據摘要；選擇「Gemini · Google Cloud」才會由本機服務使用 Google Gen AI SDK 呼叫 Gemini Enterprise Agent Platform。Project ID 由 `GOOGLE_CLOUD_PROJECT` 指定，預設 location 為 `global`；認證使用本機 ADC，不需要把 API Key 放進瀏覽器或 repo。呼叫會計入該 GCP 專案的用量／帳務。設定方式：
 

@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const pages = {
-  courses: {title:'課程探索',description:'了解一門課的內容與成果，再決定它在你的修課計畫裡的位置。'},
+  courses: {title:'課程探索',description:'先了解課程會學什麼，再想它適不適合自己。'},
   overview: {title:'總覽',description:'把學習進度與下一步，放在同一個地方。',development:'這裡將整理你的修課計畫、畢業進度與待確認事項，讓你一眼看見接下來要做的事。'},
   plan: {title:'修課計畫',description:'用學期安排課程，為未來保留彈性。',development:'這裡將提供學期修課規劃，協助你安排必修、選修與通識課程，逐步整理接下來兩年的學習藍圖。'},
   graduation: {title:'畢業進度',description:'對照入學年度的要求，確認還有哪些門檻。',development:'這裡將對照畢業要求與已修課程，整理學分、學程與各項門檻。需要先完成資料匯入及規則核對。'},
@@ -32,6 +32,7 @@ function navigate() {
   $('development-page').hidden = page === 'courses';
   $('page-badge').hidden = page !== 'courses';
   if (page !== 'courses') {
+    $('future-navigation').open = true;
     $('development-title').textContent = `${info.title}正在開發中`;
     $('development-description').textContent = info.development;
   }
@@ -53,7 +54,7 @@ document.addEventListener('keydown', event => {
   if (!document.body.classList.contains('nav-open')) return;
   if (event.key === 'Escape') { event.preventDefault(); closeNavigation(true); }
   if (event.key === 'Tab') {
-    const links = [...$('sidebar').querySelectorAll('a')];
+    const links = [...$('sidebar').querySelectorAll('a, summary')].filter(el => el.getClientRects().length);
     if (event.shiftKey && document.activeElement === links[0]) { event.preventDefault(); links.at(-1).focus(); }
     else if (!event.shiftKey && document.activeElement === links.at(-1)) { event.preventDefault(); links[0].focus(); }
   }
@@ -62,6 +63,12 @@ mobileNavigation.addEventListener('change', () => closeNavigation());
 window.addEventListener('hashchange', () => { navigate(); $('main-content').focus({preventScroll:true}); window.scrollTo(0, 0); });
 document.querySelectorAll('a[data-page], .primary-link, .brand').forEach(link => link.addEventListener('click', () => closeNavigation()));
 navigate();
+const courseChoice = document.querySelector('input[name="course"]');
+courseChoice.checked = false;
+courseChoice.addEventListener('change', () => {
+  $('course-workspace').hidden = !courseChoice.checked;
+  $('selection-hint').hidden = courseChoice.checked;
+});
 const labels = {course_approach:'教學方式與目標',course_topics:'課程主題',final_outcome:'期末成果',project_format:'專題指定形式',assessment:'評量方式',course_identity:'課程身分與學分',prerequisites:'先備知識',weekly_sequence:'每週學習順序'};
 const text = (value) => document.createTextNode(String(value ?? ''));
 function node(tag, className, value) { const el = document.createElement(tag); if (className) el.className = className; if (value !== undefined) el.append(text(value)); return el; }
@@ -71,8 +78,12 @@ async function loadExamples() {
     const response = await fetch('/api/meta');
     if (!response.ok) throw new Error('meta failed');
     const meta = await response.json();
-    meta.examples.forEach(example => {
-      const button = node('button', '', example); button.type = 'button';
+    const shortLabels = ['這門課在學什麼？', 'OpenGL 學習內容', '期末能做出什麼？', '需要哪些先備知識？', '如何評分？'];
+    const examples = [...meta.examples, '計算機圖學需要哪些先備知識？', '計算機圖學的評量方式與配分是什麼？'];
+    examples.forEach((example, index) => {
+      const button = node('button', '', shortLabels[index] || example); button.type = 'button';
+      button.title = example;
+      button.setAttribute('aria-label', example);
       button.addEventListener('click', () => { $('question').value = example; updateCount(); $('question').focus(); });
       $('examples').append(button);
     });
@@ -80,11 +91,13 @@ async function loadExamples() {
 }
 function renderResult(data) {
   const result = $('result'); clear(result); result.className = '';
+  $('generation-detail').textContent = '';
   const success = data.status === 'answered';
-  const statusName = {answered:'已回答 · 證據足夠',insufficient_evidence:'停止回答 · 證據不足',unsupported:'不在目前範圍',generation_failed:'生成失敗 · 可重試'}[data.status] || '處理失敗';
-  result.append(node('span', 'status' + (success ? '' : ' fail'), statusName));
+  $('composer').dataset.state = success ? 'success' : 'error';
+  $('query-status').textContent = success ? '回答完成，證據足夠。' : '這次查詢未完成，請查看下方原因。';
+  $('result-detail').textContent = data.reason || '';
   if (data.answer) result.append(node('div', 'answer', data.answer));
-  const reason = node('div', 'reason'); reason.append(node('strong', '', success ? '成功原因' : '停止／失敗原因'), node('p', '', data.reason)); result.append(reason);
+  if (!success) result.append(node('p', 'query-error', data.reason || '目前無法回答，請稍後再試。'));
   if (data.retrieval?.citations?.length) {
     const cites = node('div', 'citations'); cites.append(node('strong', '', '引用來源'));
     data.retrieval.citations.forEach(c => {
@@ -94,8 +107,30 @@ function renderResult(data) {
   if (data.generation) {
     const usage = data.generation.usage;
     const tokenNote = usage?.total_tokens != null ? ` · Token ${usage.input_tokens ?? '—'} / ${usage.output_tokens ?? '—'} / ${usage.total_tokens}` : '';
-    result.append(node('p', 'hint', `生成：${data.generation.mode === 'gemini_enterprise' ? 'Gemini · Google Cloud' : '證據摘要'}${data.generation.model ? ' · ' + data.generation.model : ''} · LLM ${data.generation.llm_actually_called ? '已呼叫' : '未呼叫'}${data.generation.fact_coverage ? ' · 事實覆蓋 ' + data.generation.fact_coverage : ''}${tokenNote}`));
+    $('generation-detail').textContent = `生成：${data.generation.mode === 'gemini_enterprise' ? 'Gemini · Google Cloud' : '證據摘要'}${data.generation.model ? ' · ' + data.generation.model : ''} · LLM ${data.generation.llm_actually_called ? '已呼叫' : '未呼叫'}${data.generation.fact_coverage ? ' · 事實覆蓋 ' + data.generation.fact_coverage : ''}${tokenNote}`;
   }
+  const actions = node('div', 'result-actions');
+  if (data.answer) {
+    const copy = node('button', 'secondary-button', '複製回答'); copy.type = 'button';
+    const feedback = node('span', 'copy-feedback'); feedback.setAttribute('role', 'status');
+    copy.addEventListener('click', async () => {
+      try {
+        const sources = (data.retrieval?.citations || []).map(c => `[${c.chunk_id}] ${c.url}`).join('\n');
+        await navigator.clipboard.writeText(`${data.answer}\n\n${sources}`.trim());
+        feedback.textContent = '已複製回答與來源';
+      } catch { feedback.textContent = '無法存取剪貼簿，請選取回答文字複製。'; }
+    });
+    actions.append(copy, feedback);
+  } else {
+    const retry = node('button', 'secondary-button', data.status === 'generation_failed' ? '重試這個問題' : '修改問題');
+    retry.type = 'button';
+    retry.addEventListener('click', () => {
+      if (data.status === 'generation_failed') $('ask-form').requestSubmit();
+      else { $('question').focus(); $('question').select(); }
+    });
+    actions.append(retry);
+  }
+  result.append(actions);
 }
 function renderInspector(info) {
   const panel = $('inspector'); panel.hidden = !info; if (!info) return;
@@ -116,22 +151,40 @@ function renderInspector(info) {
   if (!info.candidates.length) { const tr = node('tr'); const td = node('td', '', '沒有符合的片段。'); td.colSpan = 5; tr.append(td); rows.append(tr); }
 }
 $('ask-form').addEventListener('submit', async event => {
-  event.preventDefault(); const question = $('question').value.trim(); if (!question) return;
+  event.preventDefault(); const question = $('question').value.trim(); if (!courseChoice.checked || !question || $('submit').disabled) return;
   const button = $('submit'); button.disabled = true; button.textContent = '正在查找…';
+  resetQueryState();
+  $('query-status').textContent = '正在查詢。';
   $('mode').disabled = true;
+  $('question').disabled = true;
+  document.querySelectorAll('#examples button').forEach(el => { el.disabled = true; });
   $('result').className = 'loading-state';
   $('result').setAttribute('aria-busy', 'true');
   $('result').replaceChildren(node('p', '', '正在查找課綱證據，整理有依據的回答…'), node('div', 'skeleton'), node('div', 'skeleton'), node('div', 'skeleton'));
   $('inspector').hidden = true;
   try {
-    const response = await fetch('/api/ask', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,mode:$('mode').value})});
+    const response = await fetch('/api/ask', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,mode:answerMode()})});
     const data = await response.json(); if (!response.ok) throw new Error(data.error || '請求失敗');
     renderResult(data); renderInspector(data.retrieval);
-    const asked = node('div', 'asked-question', '你的問題'); asked.append(node('strong', '', question)); $('result').prepend(asked);
   } catch (error) { renderResult({status:'generation_failed',reason:`連線或服務錯誤：${error.message}。請確認本機服務正在執行。`}); renderInspector(null); }
-  finally { button.disabled = false; button.textContent = '送出問題 →'; $('mode').disabled = false; $('result').setAttribute('aria-busy', 'false'); }
+  finally {
+    button.disabled = false; button.textContent = '送出查詢'; $('mode').disabled = false;
+    $('question').disabled = false;
+    document.querySelectorAll('#examples button').forEach(el => { el.disabled = false; });
+    $('result').setAttribute('aria-busy', 'false');
+    if (!$('courses-page').hidden) $('result').focus({preventScroll: false});
+  }
 });
-function updateCount() { $('character-count').textContent = `${$('question').value.length} / 500`; }
+function updateModeHelp() {
+  resetQueryState();
+  $('question-help').textContent = answerMode() === 'gemini_enterprise'
+    ? 'Gemini 會使用所設定 GCP 專案的額度。Ctrl / ⌘ + Enter 送出。'
+    : 'Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。';
+}
+$('mode').addEventListener('change', updateModeHelp);
+function answerMode() { return document.querySelector('input[name="answer-mode"]:checked').value; }
+function resetQueryState() { delete $('composer').dataset.state; $('query-status').textContent = ''; }
+function updateCount() { $('character-count').textContent = `${$('question').value.length} / 500`; resetQueryState(); }
 $('question').addEventListener('input', updateCount);
 $('question').addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !$('submit').disabled) { event.preventDefault(); $('ask-form').requestSubmit(); } });
 $('result').setAttribute('aria-live', 'polite');

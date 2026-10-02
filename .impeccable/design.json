@@ -1,26 +1,32 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-30T12:21:00+08:00",
+  "generatedAt": "2026-10-02",
   "title": "Design System: NUTN 修課規劃",
   "extensions": {
     "colorMeta": {
-      "primary": { "role": "primary", "displayName": "操作靛藍", "canonical": "#4f5ed8" },
-      "background": { "role": "neutral", "displayName": "工作區淺灰", "canonical": "#f7f8fc" }
+      "primary": {"role":"primary","displayName":"暖褐"},
+      "background": {"role":"neutral","displayName":"暖紙"},
+      "dark-background": {"role":"neutral","displayName":"森林綠"},
+      "dark-primary": {"role":"primary","displayName":"暖金"}
     },
-    "motion": [{ "name": "navigation", "value": "180ms cubic-bezier(.2,.8,.2,1)", "purpose": "手機導覽的開啟與關閉；reduced-motion 關閉過渡" }],
-    "breakpoints": [{ "name": "compact-navigation", "value": "960px" }, { "name": "single-column", "value": "680px" }]
+    "typographyMeta": {"body":{"displayName":"LINE Seed TW＋Geist","purpose":"中文使用 LINE Seed TW，英數使用 Geist；全站自帶 WOFF2"}},
+    "motion": [{"name":"navigation","value":"180ms cubic-bezier(.2,.8,.2,1)","purpose":"手機導覽開合，reduced-motion 時停用"}],
+    "breakpoints": [{"name":"narrow-desktop","value":"1190px"},{"name":"compact-navigation","value":"960px"},{"name":"single-column","value":"680px"}],
+    "themes": {"selector":"html[data-theme]","values":["light","dark"],"preferenceKey":"nutn-color-theme","default":"system"}
   },
   "components": [
-    { "name": "送出問題", "kind": "button", "refersTo": "button-primary", "description": "主要問答操作", "html": "<button class='ds-primary'>送出問題</button>", "css": ".ds-primary{background:#4f5ed8;color:white;border:0;border-radius:7px;padding:8px 12px;font:600 13px sans-serif;min-height:40px}.ds-primary:hover{background:#3b49bb}.ds-primary:focus-visible{outline:3px solid #4f5ed8;outline-offset:3px}" },
-    { "name": "問題輸入", "kind": "input", "description": "課程問題輸入", "html": "<textarea class='ds-input' aria-label='課程問題' placeholder='想了解這門課的哪個部分？'></textarea>", "css": ".ds-input{width:100%;padding:15px 16px;color:#202737;background:white;border:1px solid #d8deea;border-radius:10px;font:14px/1.7 sans-serif}.ds-input:focus-visible{outline:3px solid #4f5ed8;outline-offset:3px}" },
-    { "name": "目前分頁", "kind": "nav", "description": "已選取的功能分頁", "html": "<a class='ds-nav' href='#courses' aria-current='page'>課程探索</a>", "css": ".ds-nav{display:block;padding:10px 14px;color:#4f5ed8;background:#edf0ff;border-radius:8px;text-decoration:none;font:700 14px sans-serif}.ds-nav:hover{background:#e2e7ff}.ds-nav:focus-visible{outline:3px solid #4f5ed8;outline-offset:3px}" },
-    { "name": "證據狀態", "kind": "chip", "description": "表示答案已有必要證據", "html": "<span class='ds-status'>已回答 · 證據足夠</span>", "css": ".ds-status{display:inline-flex;padding:4px 9px;color:#217657;background:#edf8f2;border-radius:5px;font:600 12px sans-serif}" },
-    { "name": "開發中框", "kind": "card", "description": "尚未實作的分頁", "html": "<section class='ds-development'><h2>修課計畫正在開發中</h2><p>目前已開放課綱問答。</p></section>", "css": ".ds-development{padding:46px 40px;color:#202737;background:white;border:1px solid #e4e8f0;border-radius:16px;text-align:center;font:14px/1.8 sans-serif}.ds-development h2{font-size:22px}.ds-development p{color:#697386}" }
+    {"name":"查詢課綱","kind":"button","refersTo":"button-primary","description":"送出目前問題","html":"<button class='ds-primary'>查詢課綱</button>","css":".ds-primary{background:var(--action,#302d27);color:var(--action-ink,#fffaf1);border:0;border-radius:4px;padding:10px 16px;font:500 13px Geist,'LINE Seed TW',sans-serif;min-height:44px}.ds-primary:hover{background:var(--accent-hover,#59401f)}.ds-primary:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:4px}.ds-primary:active{filter:brightness(.9)}"},
+    {"name":"問題輸入","kind":"input","description":"標示用途的多行輸入","html":"<textarea class='ds-input' aria-label='你的問題' placeholder='想了解這門課的哪個部分？'></textarea>","css":".ds-input{width:100%;padding:14px 16px;color:var(--ink,#302d27);background:var(--surface,#fffaf1);border:1px solid var(--rule,#d3bc97);border-radius:8px;font:15px/1.8 Geist,'LINE Seed TW',sans-serif;caret-color:var(--accent,#79582b)}.ds-input:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:3px}"},
+    {"name":"目前分頁","kind":"nav","description":"目前所在功能","html":"<a class='ds-nav' href='#courses' aria-current='page'>課程探索</a>","css":".ds-nav{display:block;padding:11px 12px;color:var(--ink,#302d27);background:var(--accent-soft,#ecdfc8);border-radius:4px;text-decoration:none;font:600 14px Geist,'LINE Seed TW',sans-serif}.ds-nav:hover{text-decoration:underline}.ds-nav:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:4px}"},
+    {"name":"查詢結果框線","kind":"input","description":"成功綠框、失敗紅框；狀態透過 live region 提供，答案不放 debug 標籤","html":"<textarea class='ds-query-success' aria-label='你的問題'></textarea>","css":".ds-query-success{border:2px solid var(--query-success,#34744c);border-radius:8px;background:var(--surface,#fffaf1);color:var(--ink,#302d27);font:15px/1.8 Geist,'LINE Seed TW',sans-serif}"},
+    {"name":"開發中框","kind":"card","description":"尚未實作的功能頁","html":"<section class='ds-development'><h2>修課計畫正在開發中</h2><p>目前可使用課綱問答。</p></section>","css":".ds-development{padding:40px;color:var(--ink,#302d27);background:var(--surface,#fffaf1);border:1px solid var(--rule,#d3bc97);border-radius:8px;font:14px/1.9 Geist,'LINE Seed TW',sans-serif}.ds-development h2{font-size:26px;font-weight:400}.ds-development p{color:var(--muted,#72634e)}"}
   ],
   "narrative": {
-    "overview": "介面服務學生的修課決策，以穩定導覽、可掃讀資訊與直接可用的問答為核心。",
-    "keyCharacteristics": ["固定導覽", "來源可追溯", "未完成狀態清楚", "桌面與手機的結構調整"],
-    "dos": ["新功能沿用同一導覽與標題結構", "未實作能力保持明確的開發中狀態"],
-    "donts": ["不顯示虛構的學生身分、已修學分或畢業完成率"]
+    "northStar":"可操作的修課筆記",
+    "overview":"依使用者提供的兩張參考圖，淺色使用暖紙色與黃銅細線，深色使用森林綠、暖金與米色文字。介面以課程資訊、提問、答案和來源為中心；字體依使用者要求維持 LINE Seed TW＋Geist。表面平整，利用線條和留白分隔工作區。",
+    "keyCharacteristics":["暖紙與森林雙主題","固定導覽","直接提問","來源可追溯","漸進展開的進階資訊"],
+    "rules":[{"name":"The Semantic Color Rule","body":"元件使用 web/tokens.css 的語意變數，不在個別元件重新指定淺色值。","section":"colors"}],
+    "dos":["新功能沿用同一導覽與標題結構。","未實作能力保持明確的開發中狀態。","官方事實附來源及適用學期。","讓檢索明細由使用者主動展開。","中文維持 LINE Seed TW、英數維持 Geist；配色切換不更換字型。"],
+    "donts":["不顯示虛構的學生身分、已修學分或畢業完成率。"]
   }
 }

@@ -1,20 +1,68 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/geist-variable.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LINE Seed TW';
+  src: url('/fonts/line-seed-tw-regular.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LINE Seed TW';
+  src: url('/fonts/line-seed-tw-bold.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
-  --paper: #f7f8fc;
-  --surface: #ffffff;
-  --ink: #202737;
-  --muted: #697386;
-  --rule: #e4e8f0;
-  --accent: #4f5ed8;
-  --accent-hover: #3b49bb;
-  --accent-soft: #edf0ff;
-  --success: #217657;
-  --success-soft: #edf8f2;
-  --warning: #996020;
-  --warning-soft: #fff6e8;
-  --font-body: 'Segoe UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
-  --font-data: 'Cascadia Code', Consolas, monospace;
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  color-scheme: light;
+  --paper: #f6eddd;
+  --surface: #fffaf1;
+  --ink: #302d27;
+  --muted: #72634e;
+  --rule: #d3bc97;
+  --accent: #79582b;
+  --accent-hover: #59401f;
+  --accent-soft: #ecdfc8;
+  --action: #302d27;
+  --action-ink: #fffaf1;
+  --success: #425b3b;
+  --success-soft: #eaf0df;
+  --query-success: #34744c;
+  --query-error: #b23c39;
+  --font-page-title: '華康手札體W7', 'DFHannotateW7-B5', 'LINE Seed TW', sans-serif;
+  --warning: #8a4827;
+  --warning-soft: #f7e6d6;
+  --font-title: 'Geist', 'LINE Seed TW', sans-serif;
+  --font-body: 'Geist', 'LINE Seed TW', 'Microsoft JhengHei', sans-serif;
+  --font-data: 'Geist', 'LINE Seed TW', sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 8px;
   --ease-out: cubic-bezier(.2,.8,.2,1);
   --dur-fast: 180ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111f1c;
+  --surface: #192b25;
+  --ink: #eee3ca;
+  --muted: #b7b39d;
+  --rule: #596047;
+  --accent: #dbbd84;
+  --accent-hover: #ead5a7;
+  --accent-soft: #2c3d30;
+  --action: #dbbd84;
+  --action-ink: #111f1c;
+  --success: #c0d3a7;
+  --success-soft: #263d2a;
+  --query-success: #94c8a2;
+  --query-error: #f1938d;
+  --warning: #edbb91;
+  --warning-soft: #413023;
 }
