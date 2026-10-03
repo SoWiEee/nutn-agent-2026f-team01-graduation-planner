@@ -18,15 +18,25 @@ h1, h2, h3 { text-wrap: balance; }
 .brand { display: block; color: var(--ink); text-decoration: none; padding: 0 12px 36px; }
 .brand strong { display: block; font: 400 44px/1.1 var(--font-title); letter-spacing: .04em; }
 .brand > span { display: block; margin-top: 12px; font-size: 15px; letter-spacing: .25em; }
-.navigation { display: flex; flex-direction: column; gap: 4px; }
-.navigation a { min-height: 46px; display: flex; align-items: center; gap: 10px; padding: 11px 12px; text-decoration: none; color: var(--muted); font-size: 14px; border-radius: var(--radius-sm); transition: background var(--dur-fast) var(--ease-out); }
-.navigation a:hover { background: var(--accent-soft); color: var(--ink); }
-.navigation a[aria-current=page] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.navigation { display: flex; flex-direction: column; gap: 8px; }
+.navigation a { position: relative; isolation: isolate; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--rule); border-radius: 8px 5px; text-decoration: none; color: var(--muted); font-size: 14px; transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.navigation a::after { content: ''; position: absolute; z-index: -1; inset: 3px; border: 1px solid var(--accent); border-radius: 5px 3px; opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); pointer-events: none; }
+.navigation a:hover { transform: translateX(2px); border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.navigation a:hover::after { opacity: .45; }
+.navigation a[aria-current=page] { border-color: var(--accent); background: var(--action); color: var(--action-ink); font-weight: 600; }
+.navigation a[aria-current=page]::after { opacity: .65; border-color: currentColor; }
+.navigation a[aria-current=page] svg { color: var(--action-ink); }
+.navigation a svg { width: 19px; height: 19px; color: var(--accent); }
 .nav-arrow { margin-left: auto; width: 16px; }
 .future-navigation { margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 12px; }
 .future-navigation > summary { padding: 12px; font-size: 13px; color: var(--muted); }
 .future-navigation > summary span { margin-left: 12px; font-variant-numeric: tabular-nums; }
 .navigation small { margin-left: auto; font-size: 12px; font-weight: 400; }
+.navigation a[aria-current=page] small { color: inherit; opacity: .8; }
+.sidebar-ornament { display: flex; align-items: center; gap: 8px; margin: 23px 2px 0; color: var(--accent); }
+.sidebar-ornament span { height: 1px; flex: 1; background: var(--rule); }
+.sidebar-ornament svg { width: 36px; height: 22px; stroke-width: 1.2; }
+.navigation a:focus-visible { outline-offset: 3px; }
 .sidebar-note { margin-top: auto; padding: 48px 12px 30px; }
 .sidebar-note p { font-family: var(--font-title); font-size: 19px; line-height: 1.9; }
 .sidebar-note small { display: block; color: var(--muted); font-size: 12px; margin-top: 12px; }
