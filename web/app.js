@@ -32,7 +32,6 @@ function navigate() {
   $('development-page').hidden = page === 'courses';
   $('page-badge').hidden = page !== 'courses';
   if (page !== 'courses') {
-    $('future-navigation').open = true;
     $('development-title').textContent = `${info.title}正在開發中`;
     $('development-description').textContent = info.development;
   }
@@ -65,20 +64,89 @@ document.querySelectorAll('a[data-page], .primary-link, .brand').forEach(link =>
 navigate();
 const courseChoice = document.querySelector('input[name="course"]');
 courseChoice.checked = false;
-courseChoice.addEventListener('change', () => {
+function updateCourseSelection() {
   $('course-workspace').hidden = !courseChoice.checked;
   $('selection-hint').hidden = courseChoice.checked;
+  $('courses-page').classList.toggle('has-selection', courseChoice.checked);
+}
+courseChoice.addEventListener('change', () => {
+  updateCourseSelection();
+  saveDraft();
+  // Reveal the question workspace without moving keyboard focus away from the course.
+  if (courseChoice.checked && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    $('course-workspace').animate([
+      {clipPath: 'inset(0 0 100% 0)'},
+      {clipPath: 'inset(0 0 0 0)'},
+    ], {duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)'});
+  }
 });
 const labels = {course_approach:'教學方式與目標',course_topics:'課程主題',final_outcome:'期末成果',project_format:'專題指定形式',assessment:'評量方式',course_identity:'課程身分與學分',prerequisites:'先備知識',weekly_sequence:'每週學習順序'};
+const draftKey = 'nutn-course-draft-v1';
+function saveDraft() {
+  try {
+    if (!$('question').value && !courseChoice.checked) sessionStorage.removeItem(draftKey);
+    else sessionStorage.setItem(draftKey, JSON.stringify({version:1, question:$('question').value, course:courseChoice.checked ? courseChoice.value : null}));
+  } catch {
+    $('draft-notice').hidden = false;
+    $('draft-message').textContent = '瀏覽器無法保存這個分頁的草稿；重整後需要重新輸入。';
+  }
+}
+function restoreDraft() {
+  try {
+    const saved = sessionStorage.getItem(draftKey);
+    if (!saved) return;
+    const draft = JSON.parse(saved);
+    if (!draft || draft.version !== 1 || typeof draft.question !== 'string' || draft.question.length > 500 || ![null, courseChoice.value].includes(draft.course)) {
+      sessionStorage.removeItem(draftKey); return;
+    }
+    $('question').value = draft.question;
+    courseChoice.checked = draft.course === courseChoice.value;
+    updateCourseSelection();
+    $('character-count').textContent = `${draft.question.length} / 500`;
+    $('draft-notice').hidden = false;
+    $('draft-message').textContent = '已恢復這個分頁的問題與課程選取。回答需重新查詢，預設不使用 Gemini。';
+  } catch {
+    // Unavailable storage or malformed local data must not block asking questions.
+    try { sessionStorage.removeItem(draftKey); } catch { /* Storage may be disabled. */ }
+  }
+}
 const text = (value) => document.createTextNode(String(value ?? ''));
 function node(tag, className, value) { const el = document.createElement(tag); if (className) el.className = className; if (value !== undefined) el.append(text(value)); return el; }
 function clear(el) { el.replaceChildren(); }
+// Present only structure already present in the answer. All model text remains text,
+// never HTML; copying still uses the original answer from the API.
+function renderAnswer(value) {
+  const answer = node('div', 'answer');
+  let list = null;
+  const inline = (el, content) => {
+    content.split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+      if (part.startsWith('**') && part.endsWith('**')) el.append(node('strong', '', part.slice(2, -2)));
+      else el.append(text(part));
+    });
+  };
+  String(value).split(/\r?\n/).forEach(line => {
+    if (!line.trim()) { list = null; return; }
+    const heading = line.match(/^#{1,6}\s+(.+)$/);
+    const item = line.match(/^\s*(?:[-*•]|\d+[.)])\s+(.+)$/);
+    if (heading) { list = null; const h = node('h3'); inline(h, heading[1]); answer.append(h); }
+    else if (item) {
+      const ordered = /^\s*\d/.test(line);
+      if (!list || list.tagName !== (ordered ? 'OL' : 'UL')) {
+        list = node(ordered ? 'ol' : 'ul');
+        if (ordered) list.start = Number(line.match(/^\s*(\d+)/)[1]);
+        answer.append(list);
+      }
+      const li = node('li'); inline(li, item[1]); list.append(li);
+    } else { list = null; const p = node('p'); inline(p, line); answer.append(p); }
+  });
+  return answer;
+}
 async function loadExamples() {
   try {
     const response = await fetch('/api/meta');
     if (!response.ok) throw new Error('meta failed');
     const meta = await response.json();
-    const shortLabels = ['這門課在學什麼？', 'OpenGL 學習內容', '期末能做出什麼？', '需要哪些先備知識？', '如何評分？'];
+    const shortLabels = ['課程內容與期末成果', 'OpenGL 學習內容', '期末能做出什麼？', '需要哪些先備知識？', '如何評分？'];
     const examples = [...meta.examples, '計算機圖學需要哪些先備知識？', '計算機圖學的評量方式與配分是什麼？'];
     examples.forEach((example, index) => {
       const button = node('button', '', shortLabels[index] || example); button.type = 'button';
@@ -96,12 +164,36 @@ function renderResult(data) {
   $('composer').dataset.state = success ? 'success' : 'error';
   $('query-status').textContent = success ? '回答完成，證據足夠。' : '這次查詢未完成，請查看下方原因。';
   $('result-detail').textContent = data.reason || '';
-  if (data.answer) result.append(node('div', 'answer', data.answer));
+  if (data.answer) result.append(renderAnswer(data.answer));
   if (!success) result.append(node('p', 'query-error', data.reason || '目前無法回答，請稍後再試。'));
+  if (data.status === 'insufficient_evidence' || data.status === 'unsupported') {
+    const recovery = node('section', 'recovery');
+    recovery.append(node('h3', '', '接下來可以怎麼查？'));
+    const missing = data.retrieval?.missing_aspects || [];
+    const found = [...new Set((data.retrieval?.candidates || []).flatMap(c => c.supported_aspects || []))].filter(a => !missing.includes(a) && labels[a]);
+    if (found.length) recovery.append(node('p', '', `目前檢索到的片段涉及：${found.map(a => labels[a]).join('、')}。這只是片段範圍，不是本題已獲得回答。`));
+    if (missing.length) recovery.append(node('p', '', `本次仍缺少：${missing.map(a => labels[a] || a).join('、')}。請查看官方課綱，或向授課教師確認實際要求；不能據此判定課程沒有這項內容。`));
+    else recovery.append(node('p', '', '目前只收錄計算機圖學這份課綱。可先查課程內容、期末成果與評量；其他課程或畢業要求請向系辦或授課教師確認。'));
+    const suggestions = [
+      ['course_topics', '查課程內容', '計算機圖學會學到哪些內容？'],
+      ['final_outcome', '查期末成果', '計算機圖學的期末成果是什麼？'],
+      ['assessment', '查評量方式', '計算機圖學的評量方式與配分是什麼？'],
+    ].filter(([aspect]) => !missing.includes(aspect) && (!data.retrieval || found.includes(aspect)));
+    const choices = node('div', 'recovery-options');
+    suggestions.forEach(([, label, question]) => {
+      const button = node('button', 'secondary-button', label); button.type = 'button';
+      button.addEventListener('click', () => { $('question').value = question; updateCount(); $('question').focus(); });
+      choices.append(button);
+    });
+    const syllabus = node('a', 'source-button', '查看官方課綱');
+    syllabus.href = document.querySelector('.qa-header .source-button').href;
+    syllabus.target = '_blank'; syllabus.rel = 'noopener noreferrer';
+    choices.append(syllabus); recovery.append(choices); result.append(recovery);
+  }
   if (data.retrieval?.citations?.length) {
     const cites = node('div', 'citations'); cites.append(node('strong', '', '引用來源'));
-    data.retrieval.citations.forEach(c => {
-      const link = node('a', '', `[${c.chunk_id}] ${c.locator}`); link.href = c.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; cites.append(link);
+    data.retrieval.citations.forEach((c, index) => {
+      const link = node('a', '', `${index + 1}. ${c.locator}`); link.href = c.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; cites.append(link);
     }); result.append(cites);
   }
   if (data.generation) {
@@ -115,7 +207,7 @@ function renderResult(data) {
     const feedback = node('span', 'copy-feedback'); feedback.setAttribute('role', 'status');
     copy.addEventListener('click', async () => {
       try {
-        const sources = (data.retrieval?.citations || []).map(c => `[${c.chunk_id}] ${c.url}`).join('\n');
+        const sources = (data.retrieval?.citations || []).map(c => `${c.locator}：${c.url}`).join('\n');
         await navigator.clipboard.writeText(`${data.answer}\n\n${sources}`.trim());
         feedback.textContent = '已複製回答與來源';
       } catch { feedback.textContent = '無法存取剪貼簿，請選取回答文字複製。'; }
@@ -156,6 +248,7 @@ $('ask-form').addEventListener('submit', async event => {
   resetQueryState();
   $('query-status').textContent = '正在查詢。';
   $('mode').disabled = true;
+  $('clear-draft').disabled = true;
   $('question').disabled = true;
   document.querySelectorAll('#examples button').forEach(el => { el.disabled = true; });
   $('result').className = 'loading-state';
@@ -168,7 +261,8 @@ $('ask-form').addEventListener('submit', async event => {
     renderResult(data); renderInspector(data.retrieval);
   } catch (error) { renderResult({status:'generation_failed',reason:`連線或服務錯誤：${error.message}。請確認本機服務正在執行。`}); renderInspector(null); }
   finally {
-    button.disabled = false; button.textContent = '送出查詢'; $('mode').disabled = false;
+    button.disabled = false; button.replaceChildren(...submitContents.map(el => el.cloneNode(true))); $('mode').disabled = false;
+    $('clear-draft').disabled = false;
     $('question').disabled = false;
     document.querySelectorAll('#examples button').forEach(el => { el.disabled = false; });
     $('result').setAttribute('aria-busy', 'false');
@@ -177,15 +271,33 @@ $('ask-form').addEventListener('submit', async event => {
 });
 function updateModeHelp() {
   resetQueryState();
-  $('question-help').textContent = answerMode() === 'gemini_enterprise'
-    ? 'Gemini 會使用所設定 GCP 專案的額度。Ctrl / ⌘ + Enter 送出。'
-    : 'Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。';
+  $('mode-help').textContent = answerMode() === 'gemini_enterprise'
+    ? '使用 Gemini：依同一份檢索證據生成說明，使用所設定 GCP 專案的額度。'
+    : '不使用 Gemini：直接整理檢索證據，不呼叫模型。';
 }
 $('mode').addEventListener('change', updateModeHelp);
 function answerMode() { return document.querySelector('input[name="answer-mode"]:checked').value; }
 function resetQueryState() { delete $('composer').dataset.state; $('query-status').textContent = ''; }
-function updateCount() { $('character-count').textContent = `${$('question').value.length} / 500`; resetQueryState(); }
+function updateCount() { $('character-count').textContent = `${$('question').value.length} / 500`; resetQueryState(); saveDraft(); }
 $('question').addEventListener('input', updateCount);
 $('question').addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !$('submit').disabled) { event.preventDefault(); $('ask-form').requestSubmit(); } });
 $('result').setAttribute('aria-live', 'polite');
+const submitContents = [...$('submit').childNodes].map(el => el.cloneNode(true));
+$('mode').setAttribute('aria-describedby', 'mode-help');
+$('question').setAttribute('aria-describedby', 'question-help query-status');
+document.querySelector('input[name="answer-mode"][value="offline"]').checked = true;
+updateModeHelp();
+restoreDraft();
+$('clear-draft').addEventListener('click', () => {
+  try { sessionStorage.removeItem(draftKey); } catch { /* Keep clearing usable without storage. */ }
+  $('question').value = '';
+  courseChoice.checked = false;
+  updateCourseSelection();
+  $('character-count').textContent = '0 / 500'; resetQueryState();
+  $('draft-notice').hidden = true;
+  $('inspector').hidden = true;
+  $('result').className = 'empty';
+  $('result').replaceChildren(node('h3', '', '回答會顯示在這裡'), node('p', '', '選取課程後，可以重新輸入問題。'));
+  courseChoice.focus();
+});
 loadExamples();
