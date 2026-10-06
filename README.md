@@ -228,7 +228,7 @@ Function Calling（nutn_agent.agent）
 | 模型提案 → Host 驗證 → tool result → `functionResponse` → 模型摘要 | artifact 的 `function_call_trace` | PASS |
 | 真實 Gemini 成功呼叫 | `live_status=LIVE_PASS`；本次 run ID：`week5-local-fixture-001` | LIVE_PASS |
 | 真實 Gemini 429／timeout | 程式分類為 `GEMINI_429`／`GEMINI_TIMEOUT`；本次未觸發 | 未測 |
-| GitHub 最新程式、README、`.env.example` 與受測 commit SHA | commit 後補入本表與 GitHub 頁面 | 待本次 commit |
+| GitHub 最新程式、README、`.env.example` 與受測 commit SHA | `b9dae7c6f226dbb8c11cc4a0dae74028698a8a76`（Tool-Use/Gemini live 受測版本；本次架構圖為 docs-only 後續提交） | PASS |
 
 可重跑完整證據：
 

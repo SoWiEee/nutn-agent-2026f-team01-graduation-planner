@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "ce4b7438-c70c-4ce3-96f5-c03cc2e239df",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-week5-tool-use-20261007-013000\\candidate.json",
+  "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\week5-tool-use-architecture.html",
+  "specification": {
+    "sha256": "351ffa475b0353196dde0eda948256153482d56e5d2dc1a9e6ecc4f31191d5bd",
+    "bytes": 6598
+  },
+  "artifact": {
+    "sha256": "a68d5568dfad6fd7b7d605681df38645fe39ff4366b37d38bdb418247687bb9b",
+    "bytes": 774726
+  }
+}
