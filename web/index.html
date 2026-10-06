@@ -18,7 +18,7 @@
     </nav>
       <nav class="navigation future-navigation" aria-label="開發中功能">
         <a href="#overview" data-page="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V8l9-5 9 5v12h-6v-7H9v7zM7 10h.01M17 10h.01"/></svg><span>總覽</span><small>開發中</small></a>
-        <a href="#plan" data-page="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3"/></svg><span>修課計畫</span><small>開發中</small></a>
+        <a href="#plan" data-page="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3"/></svg><span>修課計畫</span><small>可保存草稿</small></a>
         <a href="#graduation" data-page="graduation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7"/></svg><span>畢業進度</span><small>開發中</small></a>
         <a href="#advisor" data-page="advisor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg><span>方向探索</span><small>開發中</small></a>
         <a href="#sources" data-page="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/></svg><span>資料來源</span><small>開發中</small></a>
@@ -58,6 +58,20 @@
           </section>
         </div>
         <details class="inspector" id="inspector" hidden><summary><span>檢索與生成紀錄 <small>RAG</small></span><span class="inspector-summary" id="inspector-summary">檢索與覆蓋率</span></summary><div class="inspector-body"><p class="hint" id="result-detail"></p><p class="hint" id="generation-detail"></p><div class="metrics"><div><span>Evidence coverage</span><strong id="coverage">—</strong><p id="coverage-note"></p></div><div><span>Index / Top-k</span><strong id="index-version">—</strong><p id="retrieval-time"></p></div></div><div id="aspects"></div><div class="table-wrap" tabindex="0" role="region" aria-label="可水平捲動的 RAG 檢索分數"><table><caption>BM25 + TF-IDF cosine 經 RRF 融合的前 3 筆候選</caption><thead><tr><th scope="col">課綱片段</th><th scope="col">BM25</th><th scope="col">TF-IDF cosine</th><th scope="col">RRF</th><th scope="col">採用</th></tr></thead><tbody id="rows"></tbody></table></div><p class="small-note">相似度為稀疏 TF-IDF 詞彙餘弦相似度，分數表示本次查詢的排序，不代表答案正確機率。必要面向皆有 top-k 證據才進入生成。</p></div></details>
+      </section>
+      <section id="plan-page" class="plan-page" hidden aria-labelledby="plan-heading">
+        <section class="qa-panel" aria-labelledby="plan-heading">
+          <div class="qa-header"><div><h2 id="plan-heading">保存修課規劃草稿</h2><p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p></div><a class="source-button" href="#courses">回到課程探索</a></div>
+          <form id="plan-form" class="plan-form">
+            <label for="plan-semester">規劃學期</label>
+            <input id="plan-semester" name="semester" value="116-1" pattern="[0-9]{3}-[12]" maxlength="5" required>
+            <label for="plan-note">規劃備註</label>
+            <textarea id="plan-note" name="plan-note" maxlength="1000" rows="4" placeholder="例如：先閱讀課綱，再評估是否安排這門課。" required></textarea>
+            <label class="plan-confirm"><input id="plan-confirm" type="checkbox" required>我確認要保存這份規劃草稿。</label>
+            <button id="plan-submit" type="submit">保存草稿 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg></button>
+            <p id="plan-result" class="composer-note" role="status"></p>
+          </form>
+        </section>
       </section>
       <section id="development-page" class="development-page" hidden aria-labelledby="development-title"><div class="development-box"><span class="development-status">開發中</span><h2 id="development-title">這個功能正在準備中</h2><p id="development-description"></p><a href="#courses" class="primary-link">返回課程探索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a><p class="development-footnote">目前可使用課綱問答。</p></div></section>
       <footer class="page-footer"><span>NUTN 修課規劃</span><span>選擇之前，先理解。</span></footer>

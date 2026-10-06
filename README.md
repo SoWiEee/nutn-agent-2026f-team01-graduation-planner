@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 4：課程大綱 RAG 與生成比較 |
+| 專案階段 | Week 5：Tool Use、Function Calling 與 MCP |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -17,6 +17,17 @@
 > 提案方向：先整理 NUTN 資工系的畢業要求、已修進度與系上課程資訊，協助學生理解課程內容，並規劃未來幾個學期的修課選項。
 >
 > Week 3 baseline 只驗證其中一個技術切片：以固定資料比對畢業要求與學生進度，檢查輸入、輸出、schema 與 grounding。Baseline Declaration 定義同一情境下的 HTTP 200、422、502 驗收案例及可重現的 known failure；它不代表完整產品已經實作。
+
+## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
+
+本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。模型只提出工具呼叫；Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿必須經由 Host 確認，且不會送出實際選課。
+
+- `read_course_data`：唯讀查詢計算機圖學的本機課綱證據。
+- `save_plan_draft`：確認後保存本機規劃草稿；相同 request ID 重送只回放結果。
+- `get_plan_draft_status`：查詢寫入狀態，不在逾時或結果不明時盲目重做。
+- `POST /mcp`：提供 `initialize`、`tools/list`、`tools/call` 的最小 MCP surface。
+
+契約、啟動方式、失敗處理和驗收證據見 [Week 5 Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)。
 
 ## 📌 Problem
 
@@ -149,91 +160,90 @@ Agent／規劃介面的回覆預計包含以下內容。
 - 測試 Agent 是否真的比固定篩選介面更能幫助學生理解與比較課程；畢業要求比對仍由明確規則負責。
 - 先用學期而非每週時段規劃，並保留來源、不確定性與學生自行確認的步驟。
 
-## 🔎 Week 4 實作：課程大綱 RAG 切片
+## 🧭 Week 5 系統架構設計：Tool Use、Function Calling 與 MCP
 
-Week 4 用一門 NUTN 資工系課程驗證：檢索到的課綱證據能不能支撐一段有來源、也知道何時該停下來的課程說明。資料固定為 115 學年度第 1 學期「計算機圖學」[官方課綱](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)，只保留人工整理的 5 個事實摘要 chunks 與頁面定位。來源授權尚未確認，因此不大量複製課綱，也不把單一學期的資料當成未來開課保證。
+本週把專題從「能回答課綱問題」推進到「每個動作都有契約、授權、結果與證據」。本次只做一個可驗收的讀取動作和一個寫入動作：讀取 NUTN 課程資料、在使用者確認後保存修課規劃草稿。保存草稿不等於選課，也不會登入或修改 iSTU、Ecourse 等校務系統。
 
-### RAG 在這個切片中負責什麼
+完整互動架構可開啟 [Week 5 動態架構圖](docs/week5-tool-use-architecture.html)；圖的 Archify source、驗證方式與本節描述保持同一份系統邊界。
 
-RAG 的工作是從這份固定課綱中找出和問題相關的段落，確認回答所需的資訊面向都有證據，再把同一組證據交給回答器。它不負責計算畢業學分、預測未來開課，也不跨 Ecourse、iSTU 等網站抓取資料；這個切片也沒有自動爬蟲或向量資料庫。
-
-目前使用兩種本機詞彙檢索訊號：BM25 字詞相關度與稀疏 TF-IDF cosine 相似度。兩者各自排名後，以 RRF 融合並取 top-k：
+### 系統架構與責任邊界
 
 ```text
-課綱 chunks + 使用者問題
-  → 中文雙字詞／英文詞元切分
-  → BM25 排名 + TF-IDF cosine 排名
-  → RRF 融合，取 top-k（本組固定查詢為 3）
-  → Evidence gate 檢查必要資訊面向
-  → 通過才產生回答；不足就停止
+學生／瀏覽器
+   │ 讀取課程、填寫草稿、明確勾選確認
+   ▼
+本機 Web Host（nutn_agent.web）
+   ├─ /mcp：JSON-RPC tools/list、tools/call（預設只公開唯讀工具）
+   ├─ /api/tool-use：Host 驗證、確認閘門、結果 trace
+   └─ /api/ask：既有 RAG 問答與 Gemini Enterprise 路徑
+       │
+       ▼
+Tool Host（nutn_agent.tool_use）
+   ├─ read_course_data ───────▶ data/corpus.json + source_registry.json（唯讀）
+   ├─ get_plan_draft_status ──▶ .local/plan_drafts.json（唯讀查詢）
+   └─ save_plan_draft ────────▶ .local/plan_drafts.json（確認後 atomic write）
+                                  └─ request_id 防重複／不明結果先查狀態
+
+Function Calling（nutn_agent.agent）
+   Gemini 提案 → Host schema／語意／權限驗證 → tool 執行
+   → functionResponse → Gemini 摘要；模型不能直接觸碰檔案或跳過確認
 ```
 
-這裡的 Hybrid Search 是 BM25 與 TF-IDF 兩種詞彙方法的融合，不是 dense/vector search，也不具備 embedding 的語意泛化能力。中文以重疊雙字詞切分；TF-IDF 使用稀疏詞項權重與 cosine 相似度。RRF 分數為 `1 / (60 + BM25 名次) + 1 / (60 + TF-IDF 名次)`；若某一檢索訊號沒有命中，該路不貢獻分數，兩路都沒有命中時就不回傳候選。最後只保留 top-k（固定查詢設定為 3）。這個切片不呼叫 embedding API，也沒有額外 reranker。Evidence gate 依每個查詢列出的必要面向檢查 chunks 的 metadata；缺少任一面向就回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。回答中的引用 ID 也會檢查是否屬於本次選出的 evidence；這項檢查不能取代人工確認內容是否完全正確。
-
-### 固定查詢與範例結果
-
-| 測試 | 檢索與 gate 結果 | 預期行為 |
+| 元件 | 責任 | 不負責的事 |
 | --- | --- | --- |
-| 一般問法：「計算機圖學的課綱主題和期末專題成果是什麼？」 | 選出 `cg-overview`、`cg-topics`、`cg-final-project`；必要面向覆蓋 3/3 | 可回答，附課程主題與期末成果來源 |
-| 改述問法：「這門課會帶我從 OpenGL 學到哪些圖學技術？」 | 選出 `cg-weekly-foundations`、`cg-overview`、`cg-topics`；必要面向覆蓋 2/2 | 可回答，引用 OpenGL 課程目標與課綱主題 |
-| 無答案問法：「期末專題一定要用 Unity 做 3D 遊戲嗎？」 | 缺少明確標記為 `project_format` 的證據 | 回傳 `MISSING_REQUIRED_ASPECT`，不附引用，也不呼叫模型 |
+| Browser／Plan UI | 顯示讀取結果；要求使用者確認規劃草稿寫入 | 不保存 API key；不送出正式選課 |
+| `nutn_agent.agent` | 宣告 Gemini function tools，保留 model proposal、tool result、`functionResponse` 與摘要 | 不自動執行寫入；不把模型文字當成成功證據 |
+| `nutn_agent.mcp` | 提供最小 `initialize`、`tools/list`、`tools/call` JSON-RPC surface | 不取代 Host 授權；預設不暴露寫入工具 |
+| `nutn_agent.tool_use.ToolHost` | 驗證輸入、檢查來源狀態、執行工具、確認寫入與 idempotency | 不判定正式畢業資格；不連校務帳號 |
+| `data/corpus.json`／registry | 提供固定課程證據與來源版本 | 不能證明目前開課或學生個人狀態 |
+| `.local/plan_drafts.json` | 保存本機規劃草稿，atomic replace | 不是成績資料庫，也不是選課提交紀錄 |
+| Gemini Enterprise Agent Platform | 依 Host 回傳的工具結果產生摘要 | 不可自行取得外部工具或執行未授權寫入 |
 
-本次 Gemini live 回答逐項涵蓋 OpenGL 課程目標、課綱主題與期末專題成果，並分別引用 `cg-overview`、`cg-topics`、`cg-final-project`。回答沒有宣稱課綱未載明的 Unity 或 3D 遊戲要求。
+### 一輪完整流程
 
-目前有三種回答路徑：Offline 顯示本次選出的 chunks 內容；Gemini Fixture 用固定文字做可重現比較，**不會呼叫 API**；`--live` 才會把通過 gate 的 evidence 送到 Gemini 3.5 Flash-Lite。Offline 與 Fixture 共用相同的選取證據和引用；live 的回答也只根據同一份 frozen evidence 產生。完整檢索 trace、原始與補全後的事實覆蓋率、回答與用量記錄在 `artifacts/week03-generator-comparison.json`。
+1. Gemini 依工具 schema 提出 `read_course_data` 或 `save_plan_draft` 與參數。
+2. Host 檢查工具是否在 allowlist、參數格式、課程／學期／來源狀態與資料語意。
+3. 唯讀工具可執行；寫入工具若沒有本次使用者確認，停止於 `CONFIRMATION_REQUIRED`。
+4. `save_plan_draft` 使用穩定 `request_id`；相同 payload 重送只回傳原 `draft_id`，不同 payload 停止於 `IDEMPOTENCY_KEY_REUSED`。
+5. Host 回傳實際結果，不以「模型說已保存」作為成功證據。
+6. Gemini 收到 `functionResponse` 後產生摘要；若模型／網路失敗，仍可用 `get_plan_draft_status` 查寫入狀態。
 
-### 本週評量摘要
+### 工具契約
 
-依 [Week4 簡報 PDF 第 47–50 頁（頁尾投影片 50–53，標示 Week 03 Project Studio Gate）](slides/Week4-Agentic_AI_Engineering_RAG.pdf)，目前驗收狀態如下：
+| 工具 | 必要輸入 | 成功輸出 | 失敗／停止策略 |
+| --- | --- | --- | --- |
+| `read_course_data` | `course_id=computer-graphics` | 課程、5 個 frozen chunks、source ID、版本、URL | 參數錯誤停止；來源故障標為可重試的唯讀錯誤 |
+| `save_plan_draft` | `request_id`、`course_id`、`semester`、`plan_note` | `draft_id`、`persisted=true`、`registration_submitted=false` | 未確認不寫入；逾時／寫入不明先查狀態，不盲目重做 |
+| `get_plan_draft_status` | `request_id` | `saved`、`not_found` 或原寫入結果 | 只查狀態，不觸發第二次寫入 |
 
-- **提案與來源卡：已整理在 repo。** README 已說明使用者、問題範圍與拒答界線；`data/source_registry.json` 記錄 authority、permission 狀態、更新頻率、有效範圍、PII、保留與撤回／重建索引規則。README 作為提案內容即可，不另要求一頁版文件；來源授權仍明確標記為未確認。
-- **固定檢索評測：主要流程已完成。** 使用 5 個摘要 chunks、3 個 normal／paraphrase／no-answer 查詢，`top_k=3`；檢索 ID、分數、排名與 gate 結果保存在 artifact，acceptable IDs 列於 `eval/fixed_queries.json`。Q01 以 3 個 chunks 支撐 3 個必要面向；Q03 找不到 `project_format` 證據，回傳 `MISSING_REQUIRED_ASPECT`，不附引用、不呼叫生成器。Q01 同時作為多證據案例；acceptable IDs 與結果 trace 分開存放，但可由 `case_id` 對照。
-- **Offline／Fixture／Live 比較：驗收通過。** Offline 與 Fixture 使用相同 selected evidence 和 citations；Fixture fact coverage 為 3/3。本次 Gemini live HTTP 200，回答在補全前 fact coverage 為 3/3，補全後仍為 3/3；本次沒有觸發補文，引用 ID 均屬於 selected evidence，`unsupported_numeric_claims` 為空。另有單元測試刻意讓 Gemini 漏掉 `course_approach`，確認程式記錄原始 coverage 2/3，再從 `cg-overview` 補上有來源的標準事實，最終 coverage 為 3/3。
+### Week 5 Project Studio 作業要求與驗收
 
-**檢查方式與限制：** Gemini live 必須逐項包含每個 required aspect 的標準 claim 與對應 chunk citation。若回答漏掉某項，系統會從本次 selected evidence 補上該 claim，並記錄補全前後的 coverage 與來源 chunk。這是固定資料集上的明確 claim 檢查，不是一般語意事實驗證；`evidence_coverage` 仍代表生成前 gate 覆蓋率，`unsupported_numeric_claims` 只檢查數字。Q03 no-answer 與 live 漏答補全測試已作為拒答與 failure observation。整體流程可重現，授權狀態與未來課程適用性仍須依來源確認。
+| 簡報要求 | 本 repo 證據 | 狀態 |
+| --- | --- | --- |
+| 一個讀取、一個寫入，列出輸入／輸出／前置檢查／是否改資料 | `nutn_agent/tool_use.py`、本節工具契約 | PASS |
+| 寫入前確認；拒絕後不寫入 | `tests/test_week5_tool_use.py::test_write_requires_confirmation_and_does_not_write_when_rejected` | PASS |
+| 穩定 request ID，重送不產生第二筆 | `test_confirmed_write_is_idempotent`、`replayed=true` | PASS |
+| 可重現失敗，記錄錯誤、重試次數、停止位置 | `artifacts/week05-tool-use-evidence.json` 的 `reproducible_failures` | PASS |
+| MCP `tools/list` 與唯讀 `tools/call` | artifact 的 `mcp` 區段、`POST /mcp` | PASS |
+| 模型提案 → Host 驗證 → tool result → `functionResponse` → 模型摘要 | artifact 的 `function_call_trace` | PASS |
+| 真實 Gemini 成功呼叫 | `live_status=LIVE_PASS`；本次 run ID：`week5-local-fixture-001` | LIVE_PASS |
+| 真實 Gemini 429／timeout | 程式分類為 `GEMINI_429`／`GEMINI_TIMEOUT`；本次未觸發 | 未測 |
+| GitHub 最新程式、README、`.env.example` 與受測 commit SHA | commit 後補入本表與 GitHub 頁面 | 待本次 commit |
 
-從 repo 根目錄執行：
+可重跑完整證據：
 
 ```powershell
-python scripts/run_studio_generator_lab.py
+uv run python scripts/run_week5_tool_use_evidence.py --live
 python -m unittest discover -s tests -v
 ```
 
-預設執行會將固定查詢與 Offline／Fixture 比較寫到 `artifacts/week03-generator-comparison.json`，不會發出 API 請求。加上 `--live` 才會實際呼叫 Gemini；Live 與網站 QA 共用標準 Agent Platform + 本機 ADC，使用 `GEMINI_MODEL`、`GOOGLE_CLOUD_PROJECT` 與 `GOOGLE_CLOUD_LOCATION` 設定。Live 會使用該 GCP 專案的配額／帳務，回答與用量也會寫入同一個 artifact。這個小型 RAG 實驗不代表完整畢業規劃產品已完成，也不取代 Week 3 的畢業要求 baseline。
+結果寫入 [`artifacts/week05-tool-use-evidence.json`](artifacts/week05-tool-use-evidence.json)。`--live` 會使用本機 ADC 與 `.env` 的 `GOOGLE_CLOUD_PROJECT`／`GOOGLE_CLOUD_LOCATION`，會消耗該 GCP 專案額度；不含金鑰的設定範本仍在 [`.env.example`](.env.example)。沒有要耗用額度時，省略 `--live` 即可跑 fixture。
 
-generator lab 的 `--live` 與下方網頁 QA 使用同一條 Google Cloud Agent Platform 呼叫路徑，認證方式都是本機 ADC，不使用 Gemini Developer API Key。`.env` 已列入 `.gitignore`，不可提交或分享；下載的 OAuth Client JSON 也不需要放進 repo。
+### 已知限制與補驗證計畫
 
-### 本機問答介面
+- 目前 MCP 是課堂用的最小 JSON-RPC `tools/list`／`tools/call` surface，不宣稱已涵蓋完整 Streamable HTTP transport、session 或 OAuth。
+- 課程資料是固定的 115-1 fixture；不能證明目前場地／開課狀態，也不能代替正式畢業審查。
+- `GEMINI_429`／`GEMINI_TIMEOUT` 已有分類與停止策略，但尚未為了製造錯誤而消耗配額；後續可用 provider mock 或實際低額度測試補上。
+- 寫入檔案目前是單一本機 process 的 atomic JSON store；若改成多人或多 process 使用，需換成具交易與唯一鍵約束的儲存層。
 
-Gemini 模型由 `GEMINI_MODEL` 設定，預設為 `gemini-3.5-flash-lite`，本機 `.env` 可覆寫；Project ID 與 Location 則分別使用 `GOOGLE_CLOUD_PROJECT`、`GOOGLE_CLOUD_LOCATION`。範本見 `.env.example`。網站 QA 與 generator lab 都使用本機 ADC；程式不讀取 `GEMINI_API_KEY`，也不需要把 ADC 憑證或 OAuth Client JSON 放進 `.env` 或 repo。
-
-課程探索採用桌面三欄、手機單欄的課程卡片；目前只收錄計算機圖學，不以假資料填滿空位。選取卡片後才顯示問答區，可套用預設問題、複製回答及來源，或在失敗時重試。課程內容、期末成果、先備知識與評量由問答查詢，不另放人工摘要。左側導覽以簡潔的票券感細框與圖示標示各功能，目前分頁以深色底凸顯，裝飾保持克制；未完成功能點入會顯示開發中說明。切換分頁保留本次回答，也支援上一頁與直接連結（例如 `/#plan`）；RAG 明細可按需展開。目前後端仍是單課程索引，新增可選課程前須同步實作對應檢索範圍。
-
-右上角以太陽／月亮圖示 switch 切換淺色與深色，並記住本機偏好；尚未選擇時跟隨系統。淺色使用暖紙色，深色使用森林綠與暖金；兩者均使用自帶的 LINE Seed TW＋Geist 網頁字型，不需另外安裝。字型來源、授權與快取說明見 [`web/fonts/README.md`](web/fonts/README.md)，設計規範見 [`DESIGN.md`](DESIGN.md)。
-
-從 repo 根目錄啟動：
-
-```powershell
-python -m nutn_agent.web
-```
-
-開啟 `http://127.0.0.1:8765`，選取課程卡片後套用問題或自行提問。卡片支援 hover 與鍵盤選取，以底色、外框與圖示表示選取，不顯示 radio 圓點。輸入框只保留問題，外側左右切換是否使用 Gemini，再按「送出查詢」。成功時框線變綠，證據不足、超出範圍或生成失敗時變紅；修改問題或模式即恢復中性。回答直接呈現內容與引用，失敗則說明原因及復原方式，不再顯示 debug 狀態標籤。下方的檢索明細保留成功原因、evidence coverage、前 3 個候選的 BM25、TF-IDF cosine、RRF 分數與採用狀態；分數不是回答正確率。
-
-各分頁大標題優先使用本機已安裝的「華康手札體W7」，未安裝時回退 LINE Seed TW；其 TTC 檔未隨 repo 散布。內文仍使用 LINE Seed TW＋Geist。若日後要讓所有裝置都載入華康字體，需先確認適用的網頁嵌入與散布授權。
-
-預設為不耗用 API 額度的證據摘要；選擇「Gemini · Google Cloud」才會由本機服務使用 Google Gen AI SDK 呼叫 Gemini Enterprise Agent Platform。Project ID 由 `GOOGLE_CLOUD_PROJECT` 指定，預設 location 為 `global`；認證使用本機 ADC，不需要把 API Key 放進瀏覽器或 repo。呼叫會計入該 GCP 專案的用量／帳務。設定方式：
-
-1. 安裝 Python SDK 依賴：`uv sync`。
-2. 安裝 [Google Cloud CLI（Windows 官方安裝方式）](https://cloud.google.com/sdk/docs/install-sdk#windows)，並在 PowerShell 設定專案與 ADC：
-
-   ```powershell
-   gcloud init
-   gcloud config set project project-15f84873-0226-4ce0-afc
-   gcloud auth application-default login
-   ```
-
-   ADC（Application Default Credentials）是 Google Cloud SDK 自動尋找本機登入憑證的機制；`gcloud auth application-default login` 會開啟瀏覽器，讓你登入並授權本機程式使用該帳號。它與 `gcloud auth login` 的 CLI 登入狀態分開管理。登入需授權 `cloud-platform` 範圍；若 gcloud 回報 scope changed 且只取得 `openid`／`userinfo.email`，ADC 不會建立可呼叫 Vertex AI 的憑證。請改用有此專案權限、且允許授權 Cloud Platform 範圍的帳號；若使用學校 Workspace 帳號，可能需要管理員允許 Google Cloud CLI 的 OAuth 存取。不要用放寬 scope 檢查的方式繞過，因為憑證仍缺少 Cloud API 權限。
-3. 在 repo 根目錄的本機 `.env` 設定 `GOOGLE_CLOUD_PROJECT=project-15f84873-0226-4ce0-afc`、`GOOGLE_CLOUD_LOCATION=global`（範本見 `.env.example`）。確認 Google Cloud Console 已對此專案啟用 Agent Platform（Vertex AI）API，且 ADC 登入帳號有 `roles/aiplatform.user` 或等效權限。若組織政策停用 API Key，ADC 是本專案使用 Gemini 的認證方式；不要改用 OAuth Client JSON 來替代 API Key。
-4. 啟動：`uv run python -m nutn_agent.web`。
-
-網站不讀取學生個人資料，也不保存提問紀錄。自由提問只用明確關鍵詞判定必要面向，不是通用意圖理解；無法辨識的問題會拒答。此服務只監聽本機位址，**不適合原封不動公開部署**：若要對外提供 Gemini 模式，還需加入身分驗證、用量限制與正式服務部署方式。
+本機啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。使用「修課計畫」頁面可在確認後保存草稿；這個按鈕只保存規劃，不會送出選課。

@@ -118,6 +118,14 @@ button[type=submit]:not(:disabled):hover, .primary-link:hover { background: var(
 button:active, .primary-link:active { filter: brightness(.9); }
 button:disabled, textarea:disabled { opacity: .6; cursor: wait; }
 .composer-note { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.plan-page { min-height: 55vh; padding: 30px 0 60px; }
+.plan-form { max-width: 620px; padding-top: 20px; }
+.plan-form > label:not(.plan-confirm) { display: block; color: var(--muted); font-size: 13px; margin: 18px 0 8px; }
+.plan-form input:not([type=checkbox]) { width: 100%; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); padding: 12px 14px; font-size: 16px; }
+.plan-form input:not([type=checkbox]):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.plan-confirm { display: flex; align-items: center; gap: 8px; margin: 18px 0; color: var(--ink); font-size: 13px; }
+.plan-confirm input { accent-color: var(--accent); }
+.plan-form > button { border: 0; border-radius: var(--radius-sm); background: var(--accent); color: var(--surface); padding: 12px 16px; font-size: 14px; }
 .example-section { margin: 0 0 18px; }
 #examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 #examples button { min-height: 44px; border: 1px solid var(--rule); background: transparent; border-radius: var(--radius-sm); color: var(--ink); padding: 8px 12px; font-size: 13px; text-align: left; transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out); }

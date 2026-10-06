@@ -1,0 +1,350 @@
+"""Small, explicit tool host for the Week 5 Tool-Use/MCP slice."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+from threading import Lock
+from pathlib import Path
+from typing import Any
+
+
+REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
+DEFAULT_STORE_PATH = Path(__file__).resolve().parents[1] / ".local" / "plan_drafts.json"
+
+
+class ToolError(RuntimeError):
+    """A host-level tool error with an explicit stop reason."""
+
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        retryable: bool = False,
+        result_unknown: bool = False,
+        details: dict[str, Any] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.code = code
+        self.retryable = retryable
+        self.result_unknown = result_unknown
+        self.details = details or {}
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "code": self.code,
+            "message": str(self),
+            "retryable": self.retryable,
+            "result_unknown": self.result_unknown,
+            "details": self.details,
+        }
+
+
+READ_COURSE_TOOL = {
+    "name": "read_course_data",
+    "description": (
+        "Read the locally indexed NUTN Computer Graphics course facts and source "
+        "metadata. Read-only; never reports current enrollment or future offerings."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "course_id": {
+                "type": "string",
+                "enum": ["computer-graphics"],
+                "description": "The indexed course identifier.",
+            }
+        },
+        "required": ["course_id"],
+        "additionalProperties": False,
+    },
+    "x-read-only": True,
+    "x-confirmation": "not_required",
+}
+
+SAVE_PLAN_TOOL = {
+    "name": "save_plan_draft",
+    "description": (
+        "Persist a student planning draft only after the user has explicitly "
+        "confirmed this exact write. This is not course registration."
+    ),
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "request_id": {
+                "type": "string",
+                "description": "Stable idempotency key for this write attempt.",
+            },
+            "course_id": {
+                "type": "string",
+                "enum": ["computer-graphics"],
+            },
+            "semester": {
+                "type": "string",
+                "description": "Planning semester label, for example 116-1.",
+            },
+            "plan_note": {
+                "type": "string",
+                "description": "The student's planning note, not an enrollment command.",
+            },
+        },
+        "required": ["request_id", "course_id", "semester", "plan_note"],
+        "additionalProperties": False,
+    },
+    "x-read-only": False,
+    "x-confirmation": "required_per_write",
+}
+
+GET_PLAN_STATUS_TOOL = {
+    "name": "get_plan_draft_status",
+    "description": "Read the result of a previously submitted planning-draft request.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "request_id": {
+                "type": "string",
+                "description": "The stable request ID used for the write.",
+            }
+        },
+        "required": ["request_id"],
+        "additionalProperties": False,
+    },
+    "x-read-only": True,
+    "x-confirmation": "not_required",
+}
+
+TOOL_DEFINITIONS = (READ_COURSE_TOOL, SAVE_PLAN_TOOL, GET_PLAN_STATUS_TOOL)
+READ_ONLY_TOOL_NAMES = tuple(
+    tool["name"] for tool in TOOL_DEFINITIONS if tool["x-read-only"]
+)
+
+
+def _json_copy(value: Any) -> Any:
+    return json.loads(json.dumps(value, ensure_ascii=False, sort_keys=True))
+
+
+def _require_object(arguments: Any) -> dict[str, Any]:
+    if not isinstance(arguments, dict):
+        raise ToolError("INVALID_ARGUMENTS", "tool arguments must be a JSON object")
+    return arguments
+
+
+def _validate_keys(arguments: dict[str, Any], required: tuple[str, ...]) -> None:
+    missing = [key for key in required if key not in arguments]
+    if missing:
+        raise ToolError(
+            "INVALID_ARGUMENTS",
+            f"missing required argument: {missing[0]}",
+            details={"field": missing[0]},
+        )
+
+
+def _validate_request_id(value: Any) -> str:
+    if not isinstance(value, str) or not REQUEST_ID_RE.fullmatch(value):
+        raise ToolError(
+            "INVALID_ARGUMENTS",
+            "request_id must be 1-100 ASCII characters from A-Z, a-z, 0-9, ., _, :, or -",
+            details={"field": "request_id"},
+        )
+    return value
+
+
+class ToolHost:
+    """The trust boundary between a model/tool protocol and local side effects."""
+
+    def __init__(
+        self,
+        corpus: dict[str, Any],
+        registry: dict[str, Any],
+        *,
+        store_path: Path | str = DEFAULT_STORE_PATH,
+    ) -> None:
+        self.corpus = corpus
+        self.registry = registry
+        self.store_path = Path(store_path)
+        # ponytail: one process-local lock; use a transactional store if this becomes multi-process.
+        self._write_lock = Lock()
+
+    def list_tools(self, names: tuple[str, ...] | None = None) -> list[dict[str, Any]]:
+        allowed = set(names) if names is not None else None
+        return [
+            _json_copy(tool)
+            for tool in TOOL_DEFINITIONS
+            if allowed is None or tool["name"] in allowed
+        ]
+
+    def call(
+        self,
+        name: str,
+        arguments: Any,
+        *,
+        confirmed: bool = False,
+    ) -> dict[str, Any]:
+        if name == "read_course_data":
+            return self._read_course_data(arguments)
+        if name == "get_plan_draft_status":
+            return self._get_plan_draft_status(arguments)
+        if name == "save_plan_draft":
+            return self._save_plan_draft(arguments, confirmed=confirmed)
+        raise ToolError("UNKNOWN_TOOL", f"tool is not enabled for this host: {name}")
+
+    def _read_course_data(self, raw_arguments: Any) -> dict[str, Any]:
+        arguments = _require_object(raw_arguments)
+        _validate_keys(arguments, ("course_id",))
+        if set(arguments) != {"course_id"}:
+            raise ToolError("INVALID_ARGUMENTS", "read_course_data accepts only course_id")
+        if arguments["course_id"] != "computer-graphics":
+            raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
+
+        source = next(
+            (item for item in self.registry.get("sources", [])
+             if item.get("source_id") == "nutn-csie-cg-1151"),
+            None,
+        )
+        if not source or source.get("status") != "active_for_fixture":
+            raise ToolError(
+                "READ_SOURCE_UNAVAILABLE",
+                "the indexed course source is not active",
+                retryable=True,
+            )
+        chunks = [
+            {
+                "chunk_id": chunk["chunk_id"],
+                "locator": chunk["locator"],
+                "text": chunk["text"],
+                "supported_aspects": list(chunk.get("supported_aspects", [])),
+            }
+            for chunk in self.corpus.get("chunks", [])
+            if chunk.get("source_id") == source["source_id"]
+        ]
+        return {
+            "tool": "read_course_data",
+            "read_only": True,
+            "course": {
+                "course_id": "computer-graphics",
+                "title": "計算機圖學",
+                "credits": 3,
+                "category": "系上選修",
+                "term": "115-1",
+                "index_version": self.corpus.get("index_version"),
+                "chunks": chunks,
+            },
+            "source": {
+                "source_id": source["source_id"],
+                "title": source["title"],
+                "url": source["original_url"],
+                "source_version": "115-1",
+                "status": source["status"],
+            },
+        }
+
+    def _save_plan_draft(self, raw_arguments: Any, *, confirmed: bool) -> dict[str, Any]:
+        arguments = _require_object(raw_arguments)
+        _validate_keys(arguments, ("request_id", "course_id", "semester", "plan_note"))
+        if set(arguments) != {"request_id", "course_id", "semester", "plan_note"}:
+            raise ToolError("INVALID_ARGUMENTS", "save_plan_draft received an unsupported field")
+        request_id = _validate_request_id(arguments["request_id"])
+        if arguments["course_id"] != "computer-graphics":
+            raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
+        if not isinstance(arguments["semester"], str) or not re.fullmatch(r"\d{3}-[12]", arguments["semester"]):
+            raise ToolError("INVALID_ARGUMENTS", "semester must look like 116-1", details={"field": "semester"})
+        if not isinstance(arguments["plan_note"], str) or not arguments["plan_note"].strip() or len(arguments["plan_note"]) > 1000:
+            raise ToolError("INVALID_ARGUMENTS", "plan_note must be 1-1000 characters", details={"field": "plan_note"})
+        if not confirmed:
+            raise ToolError(
+                "CONFIRMATION_REQUIRED",
+                "user confirmation is required before saving this planning draft",
+                details={"request_id": request_id, "write_would_change_data": True},
+            )
+
+        payload = {
+            "request_id": request_id,
+            "course_id": arguments["course_id"],
+            "semester": arguments["semester"],
+            "plan_note": arguments["plan_note"].strip(),
+        }
+        with self._write_lock:
+            records = self._load_records()
+            existing = records.get(request_id)
+            if existing:
+                if existing["payload"] != payload:
+                    raise ToolError(
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "request_id was already used with different write arguments",
+                        details={"request_id": request_id},
+                    )
+                return {**_json_copy(existing["result"]), "replayed": True}
+
+            draft_id = "draft-" + hashlib.sha256(request_id.encode("utf-8")).hexdigest()[:12]
+            result = {
+                "tool": "save_plan_draft",
+                "write": True,
+                "persisted": True,
+                "draft_id": draft_id,
+                "request_id": request_id,
+                "status": "saved",
+                "course_id": payload["course_id"],
+                "semester": payload["semester"],
+                "plan_note": payload["plan_note"],
+                "registration_submitted": False,
+                "replayed": False,
+            }
+            records[request_id] = {"payload": payload, "result": result}
+            self._write_records(records)
+            return result
+
+    def _get_plan_draft_status(self, raw_arguments: Any) -> dict[str, Any]:
+        arguments = _require_object(raw_arguments)
+        _validate_keys(arguments, ("request_id",))
+        if set(arguments) != {"request_id"}:
+            raise ToolError("INVALID_ARGUMENTS", "get_plan_draft_status accepts only request_id")
+        request_id = _validate_request_id(arguments["request_id"])
+        record = self._load_records().get(request_id)
+        if not record:
+            return {"tool": "get_plan_draft_status", "request_id": request_id, "status": "not_found"}
+        return {"tool": "get_plan_draft_status", "request_id": request_id, **_json_copy(record["result"])}
+
+    def _load_records(self) -> dict[str, Any]:
+        if not self.store_path.is_file():
+            return {}
+        try:
+            value = json.loads(self.store_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise ToolError(
+                "WRITE_STORE_UNAVAILABLE",
+                "could not read local plan-draft state",
+                result_unknown=True,
+            ) from exc
+        if not isinstance(value, dict):
+            raise ToolError("WRITE_STORE_UNAVAILABLE", "local plan-draft state is invalid", result_unknown=True)
+        return value
+
+    def _write_records(self, records: dict[str, Any]) -> None:
+        self.store_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.store_path.with_name(self.store_path.name + ".tmp")
+        try:
+            temporary.write_text(
+                json.dumps(records, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(temporary, self.store_path)
+        except OSError as exc:
+            try:
+                temporary.unlink(missing_ok=True)
+            except OSError:
+                pass
+            raise ToolError(
+                "WRITE_FAILED_UNKNOWN",
+                "plan-draft write failed; query request status before retrying",
+                result_unknown=True,
+            ) from exc
+
+
+def load_tool_host(root: Path | None = None, *, store_path: Path | str = DEFAULT_STORE_PATH) -> ToolHost:
+    root = root or Path(__file__).resolve().parents[1]
+    corpus = json.loads((root / "data/corpus.json").read_text(encoding="utf-8"))
+    registry = json.loads((root / "data/source_registry.json").read_text(encoding="utf-8"))
+    return ToolHost(corpus, registry, store_path=store_path)

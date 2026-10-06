@@ -1,0 +1,71 @@
+# Week 5：Tool Use、Function Calling 與 MCP
+
+這一週把專案範圍壓在一個可驗證的「一讀一寫」切片：
+
+- 讀取：`read_course_data`，讀取本機索引中的「計算機圖學」課程與來源資訊。
+- 寫入：`save_plan_draft`，在使用者確認後保存修課規劃草稿；不送出選課、不登入校務系統。
+- 查詢寫入結果：`get_plan_draft_status`，用相同 `request_id` 查詢已保存結果。
+
+## 工具契約
+
+| 工具 | 是否改變資料 | 執行前條件 | 成功證據 | 失敗／停止 |
+| --- | --- | --- | --- | --- |
+| `read_course_data` | 否 | `course_id` 必須是 `computer-graphics`，來源必須仍為 `active_for_fixture` | 回傳課程 chunks、來源 ID、版本與 URL | 來源停用時停止；唯讀來源故障才可由上層有限重試 |
+| `save_plan_draft` | 是 | `request_id`、課程、學期與備註通過 schema／語意檢查，且 Host 收到明確確認 | 回傳 `draft_id`、`persisted=true`、`status=saved` | 未確認不寫入；同一 request ID 重送只回放原結果；不同 payload 停止 |
+| `get_plan_draft_status` | 否 | `request_id` 格式正確 | 回傳 `saved` 或 `not_found` | 不重做寫入；先查狀態 |
+
+Host 是授權與驗證邊界。模型只能提出 tool call；它不能自行決定是否跳過確認，也不能把合法 JSON 當成事實正確的證明。
+
+## MCP surface
+
+`POST /mcp` 提供 JSON-RPC MCP 的最小唯讀 surface：
+
+- `initialize`
+- `tools/list`
+- `tools/call`（目前只公開 `read_course_data` 與 `get_plan_draft_status`）
+
+寫入工具不透過這個預設 MCP allowlist 暴露；它要經過 Host 的 `/api/tool-use`，並且送出 `confirmed: true`。這保留了 MCP 與 Host 授權的界線。
+
+```powershell
+# 啟動服務
+python -m nutn_agent.web
+
+# MCP tools/list
+Invoke-RestMethod http://127.0.0.1:8765/api/tools
+
+# MCP tools/call：唯讀查詢
+Invoke-RestMethod http://127.0.0.1:8765/mcp -Method Post -ContentType 'application/json' -Body (@{
+  jsonrpc='2.0'; id=1; method='tools/call'; params=@{
+    name='read_course_data'; arguments=@{ course_id='computer-graphics' }
+  }
+} | ConvertTo-Json -Depth 10)
+```
+
+## 寫入與防重複
+
+```powershell
+# 第一次沒有確認：HTTP 409、CONFIRMATION_REQUIRED，不建立檔案
+Invoke-RestMethod http://127.0.0.1:8765/api/tool-use -Method Post -ContentType 'application/json' -Body (@{
+  tool='save_plan_draft'; confirmed=$false; arguments=@{
+    request_id='demo-001'; course_id='computer-graphics'; semester='116-1'; plan_note='先閱讀課綱再評估。'
+  }
+} | ConvertTo-Json -Depth 10)
+
+# 使用者確認後才保存；重送相同 request_id 會得到 replayed=true
+Invoke-RestMethod http://127.0.0.1:8765/api/tool-use -Method Post -ContentType 'application/json' -Body (@{
+  tool='save_plan_draft'; confirmed=$true; arguments=@{
+    request_id='demo-001'; course_id='computer-graphics'; semester='116-1'; plan_note='先閱讀課綱再評估。'
+  }
+} | ConvertTo-Json -Depth 10)
+```
+
+本機保存位置是 `.local/plan_drafts.json`，已加入 `.gitignore`；它不是學生正式成績或選課資料。
+
+## 可重跑證據
+
+```powershell
+python scripts/run_week5_tool_use_evidence.py
+python -m unittest discover -s tests -v
+```
+
+證據會寫入 [`artifacts/week05-tool-use-evidence.json`](../artifacts/week05-tool-use-evidence.json)，包含：模型提案、Host 驗證、實際 tool result、`functionResponse`、寫入前確認、重送結果與可重現的錯誤案例。預設的 `live_status` 是 `LIVE_NOT_RUN`；只有在已確認要使用雲端額度時才執行 `--live`，並另存真實 Gemini 成功／失敗紀錄。

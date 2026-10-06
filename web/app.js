@@ -29,7 +29,8 @@ function navigate() {
   $('page-description').textContent = info.description;
   document.title = `${info.title}｜NUTN 修課規劃`;
   $('courses-page').hidden = page !== 'courses';
-  $('development-page').hidden = page === 'courses';
+  $('plan-page').hidden = page !== 'plan';
+  $('development-page').hidden = page === 'courses' || page === 'plan';
   $('page-badge').hidden = page !== 'courses';
   if (page !== 'courses') {
     $('development-title').textContent = `${info.title}正在開發中`;
@@ -301,3 +302,36 @@ $('clear-draft').addEventListener('click', () => {
   courseChoice.focus();
 });
 loadExamples();
+if ($('plan-form')) $('plan-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = $('plan-submit');
+  const result = $('plan-result');
+  const requestId = `web-${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
+  button.disabled = true;
+  result.textContent = '正在保存草稿…';
+  try {
+    const response = await fetch('/api/tool-use', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        tool: 'save_plan_draft',
+        confirmed: true,
+        arguments: {
+          request_id: requestId,
+          course_id: 'computer-graphics',
+          semester: $('plan-semester').value.trim(),
+          plan_note: $('plan-note').value.trim(),
+        },
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error?.message || '草稿保存失敗');
+    result.textContent = `已保存草稿 ${data.result.draft_id}。只保存規劃，不會送出選課。`;
+    $('plan-form').reset();
+    $('plan-semester').value = '116-1';
+  } catch (error) {
+    result.textContent = `保存失敗：${error.message}`;
+  } finally {
+    button.disabled = false;
+  }
+});

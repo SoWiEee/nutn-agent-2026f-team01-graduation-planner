@@ -11,4 +11,5 @@ client_secret_*.json
 # Local browser verification artifacts
 .playwright-cli/
 .impeccable/review/
+.local/
 __pycache__/

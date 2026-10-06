@@ -9,7 +9,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .generation import generate
+from .mcp import McpServer
 from .service import run_query
+from .tool_use import ToolError, load_tool_host
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +33,41 @@ def load_data() -> tuple[dict, dict, dict]:
         json.loads((ROOT / path).read_text(encoding="utf-8"))
         for path in ("data/corpus.json", "data/source_registry.json", "eval/fixed_queries.json")
     )
+
+
+def tool_use_result(tool: str, arguments: object, *, confirmed: bool = False) -> dict:
+    """Run one host-mediated tool call and keep the evidence chain in the response."""
+    try:
+        result = load_tool_host().call(tool, arguments, confirmed=confirmed)
+    except ToolError as exc:
+        return {
+            "status": "tool_failed",
+            "tool": tool,
+            "trace": {
+                "model_proposal": {"name": tool, "arguments": arguments},
+                "host_validation": "stopped",
+                "tool_result": None,
+                "function_response": {"error": exc.as_dict()},
+                "stop_code": exc.code,
+                "retryable": exc.retryable,
+                "result_unknown": exc.result_unknown,
+            },
+            "error": exc.as_dict(),
+        }
+    return {
+        "status": "tool_executed",
+        "tool": tool,
+        "trace": {
+            "model_proposal": {"name": tool, "arguments": arguments},
+            "host_validation": "passed",
+            "tool_result": result,
+            "function_response": {"result": result},
+            "stop_code": None,
+            "retryable": False,
+            "result_unknown": False,
+        },
+        "result": result,
+    }
 
 
 def classify_question(question: str, fixtures: dict) -> dict | None:
@@ -163,7 +200,18 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/meta":
             _, registry, fixtures = load_data()
-            self._json(HTTPStatus.OK, {"source": registry["sources"][0], "examples": [case["query"] for case in fixtures["queries"]]})
+            self._json(HTTPStatus.OK, {
+                "source": registry["sources"][0],
+                "examples": [case["query"] for case in fixtures["queries"]],
+                "tool_use": {
+                    "mcp_read_only": [tool["name"] for tool in load_tool_host().list_tools() if tool["x-read-only"]],
+                    "host_writes": [tool["name"] for tool in load_tool_host().list_tools() if not tool["x-read-only"]],
+                },
+            })
+            return
+        if path == "/api/tools":
+            response = McpServer(load_tool_host()).handle({"jsonrpc": "2.0", "id": "tools-list", "method": "tools/list"})
+            self._json(HTTPStatus.OK, response or {})
             return
         files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/theme.js": ("theme.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
         files.update({
@@ -184,7 +232,8 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self) -> None:
-        if urlsplit(self.path).path != "/api/ask":
+        path = urlsplit(self.path).path
+        if path not in ("/api/ask", "/api/tool-use", "/mcp"):
             self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
             return
         try:
@@ -200,6 +249,30 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError("請送出小於 4 KB 的 JSON 問題。")
             data = json.loads(self.rfile.read(size))
+            if path == "/mcp":
+                response = McpServer(load_tool_host()).handle(data)
+                if response is None:
+                    self._send(HTTPStatus.NO_CONTENT, b"", "application/json")
+                else:
+                    self._json(HTTPStatus.OK, response)
+                return
+            if path == "/api/tool-use":
+                if not isinstance(data, dict) or not isinstance(data.get("tool"), str):
+                    raise ValueError("tool 必須是文字。")
+                result = tool_use_result(
+                    data["tool"],
+                    data.get("arguments", {}),
+                    confirmed=data.get("confirmed") is True,
+                )
+                error = result.get("error")
+                if error:
+                    status = HTTPStatus.CONFLICT if error["code"] in {
+                        "CONFIRMATION_REQUIRED", "IDEMPOTENCY_KEY_REUSED"
+                    } else HTTPStatus.BAD_REQUEST
+                    self._json(status, result)
+                else:
+                    self._json(HTTPStatus.OK, result)
+                return
             if not isinstance(data, dict) or not isinstance(data.get("question"), str):
                 raise ValueError("question 必須是文字。")
             result = answer_question(data["question"], data.get("mode", "offline"))
