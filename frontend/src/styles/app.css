@@ -647,6 +647,22 @@ textarea:disabled {
   max-width: 620px;
   padding-top: 20px;
 }
+.plan-summary {
+  margin-top: 24px;
+}
+.plan-summary dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 20px;
+}
+.plan-summary dt {
+  color: var(--muted);
+}
+.plan-summary dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .plan-form > label {
   display: block;
   color: var(--muted);

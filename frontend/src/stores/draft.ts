@@ -1,11 +1,13 @@
 import { computed, ref } from "vue";
 import { defineStore } from "pinia";
 import { ApiError, savePlanDraft } from "../api";
-import type { ToolCallError, ToolTrace } from "../types";
+import type { PlanDraftResult, ToolCallError, ToolTrace } from "../types";
 
 const semesterPattern = /^\d{3}-[12]$/;
 
 export const useDraftStore = defineStore("draft", () => {
+  const courseId = "computer-graphics";
+  const savedDraft = ref<PlanDraftResult | null>(null);
   const semester = ref("116-1");
   const planNote = ref("");
   const saving = ref(false);
@@ -65,10 +67,11 @@ export const useDraftStore = defineStore("draft", () => {
     try {
       const response = await savePlanDraft({
         request_id: requestId(),
-        course_id: "computer-graphics",
+        course_id: courseId,
         semester: semester.value.trim(),
         plan_note: planNote.value.trim(),
       });
+      savedDraft.value = response.result;
       toolTrace.value = response.trace;
       traceOpen.value = true;
       evidenceState.value = "success";
@@ -95,6 +98,8 @@ export const useDraftStore = defineStore("draft", () => {
   }
 
   return {
+    courseId,
+    savedDraft,
     semester,
     planNote,
     saving,

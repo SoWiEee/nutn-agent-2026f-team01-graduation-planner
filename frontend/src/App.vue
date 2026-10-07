@@ -11,6 +11,7 @@ const { courses, examples, selectedCourse, selectedCourseId, loading, error } =
   storeToRefs(catalog);
 const draft = useDraftStore();
 const {
+  savedDraft,
   semester,
   planNote,
   saving: savingDraft,
@@ -36,9 +37,7 @@ const pages = {
   },
   plan: {
     title: "修課計畫",
-    description: "用學期安排課程，為未來保留彈性。",
-    development:
-      "這裡將提供學期修課規劃，協助你安排必修、選修與通識課程，逐步整理接下來兩年的學習藍圖。",
+    description: "整理預計修課的學期與備註，保存為規劃草稿。",
   },
   graduation: {
     title: "畢業進度",
@@ -134,6 +133,9 @@ function parseAnswer(value: string): AnswerBlock[] {
 }
 
 const pageInfo = computed(() => pages[currentPage.value]);
+const draftCourse = computed(() =>
+  courses.value.find((course) => course.course_id === draft.courseId),
+);
 const developmentText = computed(() =>
   "development" in pageInfo.value ? pageInfo.value.development : "",
 );
@@ -433,11 +435,20 @@ onUnmounted(() => {
         ><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12h14m-5-5l5 5-5 5" /></svg
       ></a>
+      <a
+        href="#plan"
+        data-page="plan"
+        :aria-current="currentPage === 'plan' ? 'page' : undefined"
+        @click="setPage('plan')"
+        ><svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3" /></svg
+        ><span>修課計畫</span><small>可保存草稿</small></a
+      >
     </nav>
     <nav class="navigation future-navigation" aria-label="開發中功能">
       <a
         v-for="(info, key) in pages"
-        v-show="key !== 'courses'"
+        v-show="key !== 'courses' && key !== 'plan'"
         :key="key"
         :href="`#${key}`"
         :data-page="key"
@@ -445,10 +456,6 @@ onUnmounted(() => {
         @click="setPage(key)"
         ><svg viewBox="0 0 24 24" aria-hidden="true">
           <path v-if="key === 'overview'" d="M3 20V8l9-5 9 5v12h-6v-7H9v7zM7 10h.01M17 10h.01" />
-          <path
-            v-else-if="key === 'plan'"
-            d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3"
-          />
           <path
             v-else-if="key === 'graduation'"
             d="m2 9 10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7"
@@ -462,7 +469,7 @@ onUnmounted(() => {
             d="M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0"
           /></svg
         ><span>{{ info.title }}</span
-        ><small>{{ key === "plan" ? "可保存草稿" : "開發中" }}</small></a
+        ><small>開發中</small></a
       >
     </nav>
     <div class="sidebar-ornament" aria-hidden="true">
@@ -910,6 +917,34 @@ onUnmounted(() => {
             </div>
             <a class="source-button" href="#courses" @click="setPage('courses')">回到課程探索</a>
           </div>
+          <section class="plan-summary" aria-labelledby="draft-summary-heading">
+            <h3 id="draft-summary-heading">
+              {{ savedDraft ? "本次最近保存的草稿" : "待保存草稿" }}
+            </h3>
+            <dl>
+              <dt>規劃課程</dt>
+              <dd>
+                {{ draftCourse?.title || draft.courseId
+                }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
+              </dd>
+              <dt>規劃學期</dt>
+              <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
+              <dt>規劃備註</dt>
+              <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
+              <template v-if="savedDraft">
+                <dt>草稿編號</dt>
+                <dd>{{ savedDraft.draft_id }}</dd>
+              </template>
+            </dl>
+            <p class="composer-note">
+              {{
+                savedDraft
+                  ? "已保存至本機；此處只顯示本次操作最近保存的一筆。"
+                  : "本次尚未保存草稿；填寫下方學期與備註後即可保存。"
+              }}
+            </p>
+            <p class="composer-note">目前草稿功能僅支援上方課程。規劃學期不代表已確認開課。</p>
+          </section>
           <form class="plan-form" @submit.prevent="submitPlan">
             <label for="plan-semester">規劃學期</label>
             <input
@@ -919,9 +954,13 @@ onUnmounted(() => {
               pattern="[0-9]{3}-[12]"
               maxlength="5"
               required
+              aria-describedby="plan-semester-help"
               :disabled="savingDraft"
             />
-            <label for="plan-note">規劃備註</label>
+            <p id="plan-semester-help" class="composer-note">
+              請填入民國學年度與學期，例如 116-1 或 116-2。
+            </p>
+            <label for="plan-note">規劃備註（選填）</label>
             <textarea
               id="plan-note"
               v-model="planNote"
