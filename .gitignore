@@ -12,4 +12,8 @@ client_secret_*.json
 .playwright-cli/
 .impeccable/review/
 .local/
+
+# Archify repair and visual-check scratch artifacts
+.archify/*/candidate.pre-repair.json
+.archify/*/review-*/
 __pycache__/
