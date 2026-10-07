@@ -20,9 +20,9 @@
 
 ## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
 
-本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。RAG 問答送出時會先由 Host 執行唯讀工具，再進行檢索；計畫頁保存時才執行寫入。Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿不會送出實際選課。
+本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。RAG 問答送出時會先由 Host 執行唯讀工具，再進行檢索；計畫頁保存時才執行寫入。Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿不會送出實際選課。目前課程探索已收錄四門 115-1 資工系課綱，課程資料仍以官方來源與固定 fixture 為準。
 
-- `read_course_data`：唯讀查詢計算機圖學的本機課綱證據。
+- `read_course_data`：唯讀查詢目前課程清單中的本機課綱證據。
 - `save_plan_draft`：使用者按下保存後保存本機規劃草稿；相同 request ID 重送只回放結果。
 - `get_plan_draft_status`：查詢寫入狀態，不在逾時或結果不明時盲目重做。
 - `POST /mcp`：提供 `initialize`、`tools/list`、`tools/call` 的最小 MCP surface。
@@ -212,7 +212,7 @@ Function Calling（nutn_agent.agent）
 
 | 工具 | 必要輸入 | 成功輸出 | 失敗／停止策略 |
 | --- | --- | --- | --- |
-| `read_course_data` | `course_id=computer-graphics` | 課程、5 個 frozen chunks、source ID、版本、URL | 參數錯誤停止；來源故障標為可重試的唯讀錯誤 |
+| `read_course_data` | 目前課程清單中的 `course_id` | 選定課程的 chunks、source ID、版本、URL | 參數錯誤停止；來源故障標為可重試的唯讀錯誤 |
 | `save_plan_draft` | `request_id`、`course_id`、`semester`、`plan_note`（可空） | `draft_id`、`persisted=true`、`registration_submitted=false` | 未確認不寫入；逾時／寫入不明先查狀態，不盲目重做 |
 | `get_plan_draft_status` | `request_id` | `saved`、`not_found` 或原寫入結果 | 只查狀態，不觸發第二次寫入 |
 

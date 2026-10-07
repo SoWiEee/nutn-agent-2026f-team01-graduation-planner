@@ -131,7 +131,7 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
     return {"case_id": "web-custom", "query": question, "required_aspects": aspects}
 
 
-def answer_question(question: str, mode: str = "offline") -> dict:
+def answer_question(question: str, mode: str = "offline", course_id: str = "computer-graphics") -> dict:
     corpus, registry, fixtures = load_data()
     if not question.strip() or len(question) > 500:
         raise ValueError("問題需為 1–500 個字元。")
@@ -141,13 +141,13 @@ def answer_question(question: str, mode: str = "offline") -> dict:
     if case is None:
         return {
             "status": "unsupported",
-            "reason": "目前只支援這份計算機圖學課綱的課程內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
+            "reason": "目前只支援已收錄課程的內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
             "answer": None,
             "retrieval": None,
             "generation": None,
             "tool_use": None,
         }
-    read_tool = tool_use_result("read_course_data", {"course_id": "computer-graphics"})
+    read_tool = tool_use_result("read_course_data", {"course_id": course_id})
     if read_tool["status"] != "tool_executed":
         return {
             "status": "tool_failed",
@@ -160,7 +160,7 @@ def answer_question(question: str, mode: str = "offline") -> dict:
     corpus, registry = _corpus_from_read_tool(corpus, registry, read_tool["result"])
     result = run_query(case, corpus, registry, top_k=fixtures["top_k"])
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
-    source = registry["sources"][0]
+    source = next(source for source in registry["sources"] if source.get("course_id") == course_id)
     candidates = [
         {
             **row,
@@ -248,8 +248,22 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/meta":
             _, registry, fixtures = load_data()
+            courses = [
+                {
+                    "course_id": source["course_id"],
+                    "title": source["course_title"],
+                    "title_en": source.get("course_title_en", ""),
+                    "course_code": source.get("course_code", ""),
+                    "credits": source["credits"],
+                    "category": source["category"],
+                    "term": source["term"],
+                    "url": source["original_url"],
+                }
+                for source in registry["sources"]
+            ]
             self._json(HTTPStatus.OK, {
                 "source": registry["sources"][0],
+                "courses": courses,
                 "examples": [case["query"] for case in fixtures["queries"]],
                 "tool_use": {
                     "mcp_read_only": [tool["name"] for tool in load_tool_host().list_tools() if tool["x-read-only"]],
@@ -323,7 +337,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if not isinstance(data, dict) or not isinstance(data.get("question"), str):
                 raise ValueError("question 必須是文字。")
-            result = answer_question(data["question"], data.get("mode", "offline"))
+            result = answer_question(
+                data["question"],
+                data.get("mode", "offline"),
+                data.get("course_id", "computer-graphics"),
+            )
             self._json(HTTPStatus.OK, result)
         except (ValueError, json.JSONDecodeError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})

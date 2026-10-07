@@ -64,6 +64,11 @@ class Week5ToolUseTests(unittest.TestCase):
         self.assertEqual("115-1", content["source"]["source_version"])
         self.assertTrue(content["course"]["chunks"])
 
+    def test_read_course_data_accepts_catalog_course_id(self):
+        result = self.host.call("read_course_data", {"course_id": "operating-systems"})
+        self.assertEqual("作業系統", result["course"]["title"])
+        self.assertEqual("nutn-csie-os-1151", result["source"]["source_id"])
+
     def test_write_requires_confirmation_and_does_not_write_when_rejected(self):
         arguments = {
             "request_id": "week5-confirmation-001",

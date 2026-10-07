@@ -5,14 +5,14 @@
   <meta name="theme-color" content="#f6eddd">
   <script src="/theme.js"></script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <title>課程探索｜NUTN 修課規劃</title>
+  <title>課程探索｜NUTN 資工系課程理解與畢業規劃 Agent</title>
   <link rel="stylesheet" href="/app.css"><link rel="stylesheet" href="/responsive.css"><script defer src="/app.js"></script>
 </head>
 <body>
   <a class="skip" href="#main-content">跳到主要內容</a>
   <button class="nav-backdrop" id="nav-backdrop" type="button" aria-label="關閉導覽" hidden></button>
   <aside class="sidebar" id="sidebar" aria-label="主要導覽">
-    <a class="brand" href="#courses"><strong>NUTN</strong><span>修課規劃</span></a>
+    <a class="brand" href="#courses" aria-label="NUTN 資工系課程理解與畢業規劃 Agent"><strong>NUTN</strong><span>課程理解<br>與畢業規劃</span></a>
     <nav class="navigation" aria-label="已開放功能">
       <a href="#courses" data-page="courses" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-2 7-2 9 0 2-2 5-2 9 0v15c-4-2-7-2-9 0-2-2-5-2-9 0zM12 5v15"/></svg><span>課程探索</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg></a>
     </nav>
@@ -24,28 +24,30 @@
         <a href="#sources" data-page="sources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0"/></svg><span>資料來源</span><small>開發中</small></a>
       </nav>
     <div class="sidebar-ornament" aria-hidden="true"><span></span><svg viewBox="0 0 40 24"><path d="M20 12c-4-8-9-8-9-3 0 3 5 4 9 3Zm0 0c4-8 9-8 9-3 0 3-5 4-9 3ZM20 12c-4 8-9 8-9 3 0-3 5-4 9-3Zm0 0c4 8 9 8 9 3 0-3-5-4-9-3ZM2 12h8m20 0h8M20 2v3m0 14v3"/></svg><span></span></div>
-    <div class="sidebar-note"><p>從一門課開始，<br>想清楚下一步。</p><small>了解內容，再安排修課。</small></div>
     <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
   </aside>
   <div class="app-layout">
     <header class="topbar">
       <div class="topbar-left">
         <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-label="開啟導覽" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-        <span class="breadcrumb"><span class="breadcrumb-root">我的修課筆記</span><span class="breadcrumb-separator" aria-hidden="true">/</span><strong id="breadcrumb-title">課程探索</strong></span>
+        <span class="breadcrumb"><span class="breadcrumb-root">課程理解與畢業規劃</span><span class="breadcrumb-separator" aria-hidden="true">/</span><strong id="breadcrumb-title">課程探索</strong></span>
       </div>
       <button class="theme-switch" id="theme" type="button" role="switch" aria-checked="false" aria-label="深色模式"><svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z"/></svg></button>
     </header>
     <main id="main-content" tabindex="-1">
-      <div class="page-heading"><div><h1 id="page-title">課程探索</h1><p id="page-description">先了解課程會學什麼，再想它適不適合自己。</p></div><span class="page-badge" id="page-badge">目前收錄 1 門課</span></div>
+      <div class="page-heading"><div><h1 id="page-title">課程探索</h1><p id="page-description">先了解課程會學什麼，再比較它是否適合自己的修課方向。</p></div><span class="page-badge" id="page-badge">載入課程中</span></div>
       <section id="courses-page" aria-label="課程探索">
-        <fieldset class="course-picker"><legend>選擇一門課，開始了解</legend><div class="course-grid">
+        <fieldset class="course-picker"><legend>選擇一門課，開始了解</legend><div class="course-grid" id="course-grid">
           <label class="course-card"><input class="sr-only" type="radio" name="course" value="computer-graphics" aria-controls="course-workspace"><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="m16 3 12 7v12l-12 7L4 22V10Zm0 14L4 10m12 7 12-7M16 17v12M4 22l12-7 12 7M16 3v12"/></svg><span class="course-card-body"><strong>計算機圖學</strong><span class="course-en" lang="en">Computer Graphics</span><span class="course-card-meta">系上選修 · 3 學分</span><span class="course-card-term">課綱學期 115–1</span></span></label>
+          <label class="course-card"><input class="sr-only" type="radio" name="course" value="data-structures" aria-controls="course-workspace"><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M5 10h22M5 22h22M5 4h22v24H5z"/></svg><span class="course-card-body"><strong>資料結構</strong><span class="course-en" lang="en">Data Structures</span><span class="course-card-meta">必修 · 3 學分</span><span class="course-card-term">課綱學期 115–1</span></span></label>
+          <label class="course-card"><input class="sr-only" type="radio" name="course" value="operating-systems" aria-controls="course-workspace"><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 6h22v15H5zM11 27h10M16 21v6M10 11h.01M15 11h.01M20 11h.01"/></svg><span class="course-card-body"><strong>作業系統</strong><span class="course-en" lang="en">Introduction to Operating Systems</span><span class="course-card-meta">必修 · 3 學分</span><span class="course-card-term">課綱學期 115–1</span></span></label>
+          <label class="course-card"><input class="sr-only" type="radio" name="course" value="data-mining" aria-controls="course-workspace"><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 25 13 17l5 4 8-12M6 7h.01M6 25h.01M26 9h.01"/></svg><span class="course-card-body"><strong>資料探勘</strong><span class="course-en" lang="en">Data Mining</span><span class="course-card-meta">系上選修 · 3 學分</span><span class="course-card-term">課綱學期 115–1</span></span></label>
         </div></fieldset>
         <p id="selection-hint" class="selection-hint">選取課程後，即可套用預設問題或自行提問。</p>
         <div class="draft-notice" id="draft-notice" hidden><p id="draft-message" role="status"></p><button type="button" class="secondary-button" id="clear-draft">清除草稿</button></div>
         <div class="course-workspace" id="course-workspace" hidden>
           <section class="qa-panel" aria-labelledby="qa-heading">
-            <div class="qa-header"><div><h2 id="qa-heading">詢問計算機圖學</h2><p>選一個問題帶入下方，或輸入你想了解的內容。</p></div><a class="source-button" href="https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&amp;syear=115&amp;term=1" target="_blank" rel="noopener noreferrer">官方課綱<span class="sr-only">（另開分頁）</span></a></div>
+            <div class="qa-header"><div><h2 id="qa-heading">詢問課程</h2><p>選一個問題帶入下方，或輸入你想了解的內容。</p></div><a class="source-button" href="#" target="_blank" rel="noopener noreferrer">官方課綱<span class="sr-only">（另開分頁）</span></a></div>
             <div class="example-section"><div id="examples"></div></div>
             <form id="ask-form">
               <div class="composer" id="composer"><label for="question">你的問題</label><textarea id="question" name="question" maxlength="500" rows="3" placeholder="例如：這門課會學到什麼？期末能做出什麼？" aria-describedby="question-help query-status" required></textarea></div>
@@ -91,7 +93,7 @@
         </section>
       </section>
       <section id="development-page" class="development-page" hidden aria-labelledby="development-title"><div class="development-box"><span class="development-status">開發中</span><h2 id="development-title">這個功能正在準備中</h2><p id="development-description"></p><a href="#courses" class="primary-link">返回課程探索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a><p class="development-footnote">目前可使用課綱問答。</p></div></section>
-      <footer class="page-footer"><span>NUTN 修課規劃</span><span>選擇之前，先理解。</span></footer>
+      <footer class="page-footer"><span>NUTN 資工系課程理解與畢業規劃 Agent</span><span>選擇之前，先理解。</span></footer>
     </main>
   </div>
 </body>

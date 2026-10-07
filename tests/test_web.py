@@ -44,6 +44,13 @@ class WebAnswerTests(unittest.TestCase):
         case = classify_question("這門課會學到什麼？", fixtures)
         self.assertEqual(case["required_aspects"], ["course_topics"])
 
+    def test_catalog_course_runs_the_same_rag_read_flow(self):
+        result = answer_question("資料結構會學到哪些內容？", course_id="data-structures")
+        self.assertEqual("answered", result["status"])
+        self.assertEqual("data-structures", result["tool_use"]["result"]["course"]["course_id"])
+        self.assertEqual("nutn-csie-ds-1151", result["retrieval"]["citations"][0]["source_id"])
+        self.assertIn("樹", result["answer"])
+
     def test_rejects_long_question(self):
         with self.assertRaises(ValueError):
             answer_question("課" * 501)

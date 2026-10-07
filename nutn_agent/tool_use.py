@@ -13,6 +13,7 @@ from typing import Any
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 DEFAULT_STORE_PATH = Path(__file__).resolve().parents[1] / ".local" / "plan_drafts.json"
+COURSE_IDS = ("computer-graphics", "data-structures", "operating-systems", "data-mining")
 
 
 class ToolError(RuntimeError):
@@ -46,7 +47,7 @@ class ToolError(RuntimeError):
 READ_COURSE_TOOL = {
     "name": "read_course_data",
     "description": (
-        "Read the locally indexed NUTN Computer Graphics course facts and source "
+        "Read locally indexed NUTN Computer Science course facts and source "
         "metadata. Read-only; never reports current enrollment or future offerings."
     ),
     "inputSchema": {
@@ -54,7 +55,7 @@ READ_COURSE_TOOL = {
         "properties": {
             "course_id": {
                 "type": "string",
-                "enum": ["computer-graphics"],
+                "enum": list(COURSE_IDS),
                 "description": "The indexed course identifier.",
             }
         },
@@ -80,7 +81,7 @@ SAVE_PLAN_TOOL = {
             },
             "course_id": {
                 "type": "string",
-                "enum": ["computer-graphics"],
+                "enum": list(COURSE_IDS),
             },
             "semester": {
                 "type": "string",
@@ -196,14 +197,11 @@ class ToolHost:
         _validate_keys(arguments, ("course_id",))
         if set(arguments) != {"course_id"}:
             raise ToolError("INVALID_ARGUMENTS", "read_course_data accepts only course_id")
-        if arguments["course_id"] != "computer-graphics":
+        course_id = arguments["course_id"]
+        if course_id not in COURSE_IDS:
             raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
 
-        source = next(
-            (item for item in self.registry.get("sources", [])
-             if item.get("source_id") == "nutn-csie-cg-1151"),
-            None,
-        )
+        source = next((item for item in self.registry.get("sources", []) if item.get("course_id") == course_id), None)
         if not source or source.get("status") != "active_for_fixture":
             raise ToolError(
                 "READ_SOURCE_UNAVAILABLE",
@@ -224,11 +222,12 @@ class ToolHost:
             "tool": "read_course_data",
             "read_only": True,
             "course": {
-                "course_id": "computer-graphics",
-                "title": "計算機圖學",
-                "credits": 3,
-                "category": "系上選修",
-                "term": "115-1",
+                "course_id": course_id,
+                "title": source["course_title"],
+                "title_en": source.get("course_title_en", ""),
+                "credits": source["credits"],
+                "category": source["category"],
+                "term": source["term"],
                 "index_version": self.corpus.get("index_version"),
                 "chunks": chunks,
             },
@@ -236,7 +235,7 @@ class ToolHost:
                 "source_id": source["source_id"],
                 "title": source["title"],
                 "url": source["original_url"],
-                "source_version": "115-1",
+                "source_version": source["term"],
                 "status": source["status"],
             },
         }
@@ -247,7 +246,7 @@ class ToolHost:
         if set(arguments) != {"request_id", "course_id", "semester", "plan_note"}:
             raise ToolError("INVALID_ARGUMENTS", "save_plan_draft received an unsupported field")
         request_id = _validate_request_id(arguments["request_id"])
-        if arguments["course_id"] != "computer-graphics":
+        if arguments["course_id"] not in COURSE_IDS:
             raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
         if not isinstance(arguments["semester"], str) or not re.fullmatch(r"\d{3}-[12]", arguments["semester"]):
             raise ToolError("INVALID_ARGUMENTS", "semester must look like 116-1", details={"field": "semester"})

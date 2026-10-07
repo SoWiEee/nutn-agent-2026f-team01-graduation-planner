@@ -18,7 +18,12 @@ def allowed_source(source: dict) -> bool:
 def run_query(query_case: dict, corpus: dict, registry: dict, top_k: int = 5) -> dict:
     started = perf_counter()
     source_by_id = {source["source_id"]: source for source in registry["sources"]}
-    allowed_ids = {source_id for source_id, source in source_by_id.items() if allowed_source(source)}
+    requested_course = query_case.get("course_id")
+    allowed_ids = {
+        source_id
+        for source_id, source in source_by_id.items()
+        if allowed_source(source) and (not requested_course or source.get("course_id") == requested_course)
+    }
     chunks = [chunk for chunk in corpus["chunks"] if chunk["source_id"] in allowed_ids]
     ranked = retrieve(query_case["query"], chunks, top_k=top_k)
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in chunks}

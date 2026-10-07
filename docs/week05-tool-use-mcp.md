@@ -10,7 +10,7 @@
 
 | 工具 | 是否改變資料 | 執行前條件 | 成功證據 | 失敗／停止 |
 | --- | --- | --- | --- | --- |
-| `read_course_data` | 否 | `course_id` 必須是 `computer-graphics`，來源必須仍為 `active_for_fixture` | 回傳課程 chunks、來源 ID、版本與 URL | 來源停用時停止；唯讀來源故障才可由上層有限重試 |
+| `read_course_data` | 否 | `course_id` 必須是目前課程清單中的 ID，來源必須仍為 `active_for_fixture` | 回傳選定課程 chunks、來源 ID、版本與 URL | 來源停用時停止；唯讀來源故障才可由上層有限重試 |
 | `save_plan_draft` | 是 | `request_id`、課程與學期通過 schema／語意檢查，備註可空，且 Host 收到明確確認 | 回傳 `draft_id`、`persisted=true`、`status=saved` | 未確認不寫入；同一 request ID 重送只回放原結果；不同 payload 停止 |
 | `get_plan_draft_status` | 否 | `request_id` 格式正確 | 回傳 `saved` 或 `not_found` | 不重做寫入；先查狀態 |
 

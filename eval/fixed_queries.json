@@ -4,6 +4,7 @@
   "queries": [
     {
       "case_id": "RAG-Q01-normal",
+      "course_id": "computer-graphics",
       "query": "計算機圖學的課綱主題和期末專題成果是什麼？",
       "required_aspects": ["course_approach", "course_topics", "final_outcome"],
       "acceptable_chunk_ids": ["cg-overview", "cg-topics", "cg-final-project"],
@@ -11,6 +12,7 @@
     },
     {
       "case_id": "RAG-Q02-paraphrase",
+      "course_id": "computer-graphics",
       "query": "這門課會帶我從 OpenGL 學到哪些圖學技術？",
       "required_aspects": ["course_approach", "course_topics"],
       "acceptable_chunk_ids": ["cg-overview", "cg-topics", "cg-weekly-foundations", "cg-weekly-rendering"],
@@ -18,6 +20,7 @@
     },
     {
       "case_id": "RAG-Q03-no-answer",
+      "course_id": "computer-graphics",
       "query": "期末專題一定要用 Unity 做 3D 遊戲嗎？",
       "required_aspects": ["project_format"],
       "acceptable_chunk_ids": [],

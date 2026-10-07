@@ -12,7 +12,7 @@ web
 
 ## Users
 
-主要是想提早了解資工系課程、規劃未來修課的大二下至大四學生。本週的使用情境是用單一課綱檢查 RAG 回答是否有證據。
+主要是想提早了解資工系課程、規劃未來修課的大二下至大四學生。本週的使用情境是用多門固定課綱檢查課程比較與 RAG 回答是否有證據。
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ web
 
 ## Operating Context
 
-目前只載入 NUTN 資工系 115-1「計算機圖學」一份官方課綱的五個人工摘要片段。
+目前載入 NUTN 資工系 115-1 的四份官方課綱人工摘要片段，課程探索先以多門課比較為主要入口。
 
 ## Capabilities and Constraints
 
@@ -32,7 +32,7 @@ web
 
 ## Evidence on Hand
 
-`data/corpus.json`、`data/source_registry.json`、`eval/fixed_queries.json` 與 Week 4 驗收腳本。沒有其他課程的可驗證內容。
+`data/corpus.json`、`data/source_registry.json`、`eval/fixed_queries.json` 與 Week 4 驗收腳本。課程範圍仍是固定的 115-1 資工系官方課綱摘要。
 
 ## Product Principles
 
