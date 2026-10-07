@@ -78,11 +78,11 @@ components:
 
 暖褐與暖金用於連結、焦點和重點。淺色主要按鈕使用深墨色，深色主要按鈕使用暖金。成功與失敗各有獨立的前景／背景組合，狀態也以文字表達。
 
-**The Semantic Color Rule.** 元件使用 `web/tokens.css` 的語意變數。右上角使用無可見文字的太陽／月亮 switch，以 aria-label 與 aria-checked 提供輔助技術語意。未指定偏好時跟隨系統，切換後保存在 `nutn-color-theme`；停用儲存時仍可切換。
+**The Semantic Color Rule.** 元件使用 `frontend/src/styles/tokens.css` 的語意變數。右上角使用無可見文字的太陽／月亮 switch，以 aria-label 與 aria-checked 提供輔助技術語意。未指定偏好時跟隨系統，切換後保存在 `nutn-color-theme`；停用儲存時仍可切換。
 
 ## Typography
 
-內文英文字母、數字使用 Geist，繁體中文使用 LINE Seed TW。各分頁大標題使用本機已安裝的華康手札體W7（DFHannotateW7-B5），未安裝時回退 LINE Seed TW；不將使用者提供的 TTC 散布到 repository。Topbar 文字由 12px 提高為 14px。自帶 WOFF2 僅包含 Geist variable 與 LINE Seed TW Regular／Bold，來源與授權保存在 `web/fonts/`。
+內文英文字母、數字使用 Geist，繁體中文使用 LINE Seed TW。各分頁大標題使用本機已安裝的華康手札體W7（DFHannotateW7-B5），未安裝時回退 LINE Seed TW；不將使用者提供的 TTC 散布到 repository。Topbar 文字由 12px 提高為 14px。自帶 WOFF2 僅包含 Geist variable 與 LINE Seed TW Regular／Bold，來源與授權保存在 `frontend/public/fonts/`。
 
 頁面標題在手機縮為 26px；課程卡片標題 20px，問答區標題桌面 20px、手機 18px。內文、回答與輸入文字為 16px，說明及操作文字 12–14px。RAG 分數使用 tabular numerals。回答行高 1.95、最大寬度 72ch。
 

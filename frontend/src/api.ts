@@ -1,0 +1,62 @@
+import type { AskResponse, MetaResponse, ToolCallResponse } from "./types";
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly payload: unknown;
+
+  constructor(message: string, code: string, payload: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.payload = payload;
+  }
+}
+
+async function request<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+  const response = await fetch(input, init);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = data?.error;
+    const message =
+      typeof error === "object" && error !== null && "message" in error
+        ? String(error.message)
+        : typeof error === "string"
+          ? error
+          : "請求失敗";
+    const code =
+      typeof error === "object" && error !== null && "code" in error
+        ? String(error.code)
+        : "REQUEST_FAILED";
+    throw new ApiError(message, code, data);
+  }
+  return data as T;
+}
+
+export function getMeta() {
+  return request<MetaResponse>("/api/meta");
+}
+
+export function askQuestion(question: string, mode: string, courseId: string) {
+  return request<AskResponse>("/api/ask", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, mode, course_id: courseId }),
+  });
+}
+
+export function savePlanDraft(argumentsValue: {
+  request_id: string;
+  course_id: string;
+  semester: string;
+  plan_note: string;
+}) {
+  return request<ToolCallResponse>("/api/tool-use", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      tool: "save_plan_draft",
+      confirmed: true,
+      arguments: argumentsValue,
+    }),
+  });
+}

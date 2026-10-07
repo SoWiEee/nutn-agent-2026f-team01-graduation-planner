@@ -247,4 +247,14 @@ python -m unittest discover -s tests -v
 - `GEMINI_429`／`GEMINI_TIMEOUT` 已用 deterministic provider mock 驗證分類與停止策略；未刻意對真實 Gemini 配額製造 429／timeout。
 - 寫入檔案目前是單一本機 process 的 atomic JSON store；若改成多人或多 process 使用，需換成具交易與唯一鍵約束的儲存層。
 
-本機啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。使用「修課計畫」頁面可在確認後保存草稿；這個按鈕只保存規劃，不會送出選課。
+後端 API 與正式靜態入口：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
+
+前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，課程探索、RAG 課程問答、讀取 Tool-Use trace、修課草稿寫入證據與既有開發中頁面都由 Vue 入口提供：
+
+```powershell
+cd frontend
+vp install
+vp dev --host 127.0.0.1
+```
+
+開啟 `http://127.0.0.1:5173/#courses`；前端會把 `/api` 與 `/mcp` 代理到 8765。驗證前端可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。

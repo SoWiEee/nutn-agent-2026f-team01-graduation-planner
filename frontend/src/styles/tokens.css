@@ -1,20 +1,20 @@
 @font-face {
-  font-family: 'Geist';
-  src: url('/fonts/geist-variable.woff2') format('woff2');
+  font-family: "Geist";
+  src: url("/fonts/geist-variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LINE Seed TW';
-  src: url('/fonts/line-seed-tw-regular.woff2') format('woff2');
+  font-family: "LINE Seed TW";
+  src: url("/fonts/line-seed-tw-regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
-  font-family: 'LINE Seed TW';
-  src: url('/fonts/line-seed-tw-bold.woff2') format('woff2');
+  font-family: "LINE Seed TW";
+  src: url("/fonts/line-seed-tw-bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
@@ -35,15 +35,15 @@
   --success-soft: #eaf0df;
   --query-success: #34744c;
   --query-error: #b23c39;
-  --font-page-title: '華康手札體W7', 'DFHannotateW7-B5', 'LINE Seed TW', sans-serif;
+  --font-page-title: "華康手札體W7", "DFHannotateW7-B5", "LINE Seed TW", sans-serif;
   --warning: #8a4827;
   --warning-soft: #f7e6d6;
-  --font-title: 'Geist', 'LINE Seed TW', sans-serif;
-  --font-body: 'Geist', 'LINE Seed TW', 'Microsoft JhengHei', sans-serif;
-  --font-data: 'Geist', 'LINE Seed TW', sans-serif;
+  --font-title: "Geist", "LINE Seed TW", sans-serif;
+  --font-body: "Geist", "LINE Seed TW", "Microsoft JhengHei", sans-serif;
+  --font-data: "Geist", "LINE Seed TW", sans-serif;
   --radius-sm: 4px;
   --radius-md: 8px;
-  --ease-out: cubic-bezier(.2,.8,.2,1);
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 180ms;
 }
 

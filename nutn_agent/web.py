@@ -1,8 +1,9 @@
-"""Local same-origin web interface for the Week 4 syllabus RAG slice."""
+"""Local same-origin API and production static entrypoint for the Vue app."""
 
 from __future__ import annotations
 
 import json
+import mimetypes
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,7 +16,7 @@ from .tool_use import ToolError, load_tool_host
 
 
 ROOT = Path(__file__).resolve().parents[1]
-WEB = ROOT / "web"
+FRONTEND_DIST = ROOT / "frontend" / "dist"
 ASPECT_LABELS = {
     "course_approach": "教學方式與目標",
     "course_topics": "課程主題",
@@ -244,6 +245,28 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: HTTPStatus, payload: dict) -> None:
         self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    def _serve_frontend(self, path: str) -> None:
+        if not FRONTEND_DIST.is_dir():
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
+            return
+        relative = path.lstrip("/") or "index.html"
+        root = FRONTEND_DIST.resolve()
+        candidate = (root / relative).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
+            return
+        if not candidate.is_file():
+            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
+            return
+        mime, _ = mimetypes.guess_type(candidate.name)
+        mime = mime or "application/octet-stream"
+        is_binary = not mime.startswith("text/") and mime not in {"application/javascript", "application/json", "image/svg+xml"}
+        content_type = mime if is_binary else f"{mime}; charset=utf-8"
+        cache_control = "public, max-age=31536000, immutable" if "/assets/" in path else "no-store"
+        self._send(HTTPStatus.OK, candidate.read_bytes(), content_type, cache_control=cache_control)
+
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
         if path == "/api/meta":
@@ -275,23 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             response = McpServer(load_tool_host()).handle({"jsonrpc": "2.0", "id": "tools-list", "method": "tools/list"})
             self._json(HTTPStatus.OK, response or {})
             return
-        files = {"/": ("index.html", "text/html"), "/app.css": ("app.css", "text/css"), "/responsive.css": ("responsive.css", "text/css"), "/app.js": ("app.js", "text/javascript"), "/theme.js": ("theme.js", "text/javascript"), "/tokens.css": ("tokens.css", "text/css"), "/favicon.svg": ("favicon.svg", "image/svg+xml")}
-        files.update({
-            "/fonts/geist-variable.woff2": ("fonts/geist-variable.woff2", "font/woff2"),
-            "/fonts/line-seed-tw-regular.woff2": ("fonts/line-seed-tw-regular.woff2", "font/woff2"),
-            "/fonts/line-seed-tw-bold.woff2": ("fonts/line-seed-tw-bold.woff2", "font/woff2"),
-        })
-        if path not in files:
-            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
-            return
-        name, mime = files[path]
-        is_font = mime == "font/woff2"
-        self._send(
-            HTTPStatus.OK,
-            (WEB / name).read_bytes(),
-            mime if is_font else f"{mime}; charset=utf-8",
-            cache_control="public, max-age=86400" if is_font else "no-store",
-        )
+        self._serve_frontend(path)
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path

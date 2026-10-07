@@ -1,15 +1,15 @@
 # Vue + FastAPI 前後端分離遷移計畫
 
-狀態：提案（基線 commit `9da8ded` 已完成並推送）
+狀態：Vue 前端切換完成；後端 API 仍維持 Python domain／stdlib HTTP adapter（待獨立 FastAPI adapter 階段）
 
 ## 決策
 
 採用「先分離責任，再分離部署」的遷移方式：
 
 - 前端改用 Vue 3 + TypeScript + pnpm + Vite+ + Pinia。
-- 後端維持 Python domain／Tool-Use／RAG 核心，新增 FastAPI 作為 HTTP adapter；Python 套件與命令由 `uv` 管理。
+- 後端維持 Python domain／Tool-Use／RAG 核心，Python 套件與命令由 `uv` 管理；FastAPI adapter 保留為下一個可獨立驗證的後端階段。
 - 第一階段不改 UI 設計、不改 Tool-Use 契約、不改資料語意，也不把保存草稿延伸成實際選課。
-- 舊的 `web/` 靜態頁面保留到 Vue 版通過 parity 驗收後才移除，避免一次切換造成不可追的回歸。
+- Vue 版已通過 parity 驗收，舊的 `web/` 已移除；後端正式靜態入口改為 `frontend/dist`。
 
 目前的 `nutn_agent.web` 是同源的模組化單體，不是邏輯混在一起的程式。`read_course_data`、RAG、草稿保存與 MCP 已有可重用的後端邊界，因此遷移重點是換 HTTP／前端外殼，而不是重寫核心流程。
 
@@ -23,7 +23,7 @@ repo/
 │  │  ├─ components/               # 課程卡、問答區、Tool-Use trace、草稿表單
 │  │  ├─ stores/                   # Pinia：catalog、query、draft
 │  │  ├─ api/                      # typed fetch；集中處理 HTTP 錯誤
-│  │  └─ styles/                   # 從 web/*.css 原樣搬移，再逐步拆分
+│  │  └─ styles/                   # 從舊版 CSS 原樣搬移後由 Vue 使用
 │  ├─ package.json
 │  └─ vite.config.ts
 ├─ nutn_agent/                     # Python domain、RAG、ToolHost、MCP
@@ -52,14 +52,14 @@ API response 要保留現有的 `status`、`tool_use.trace`、`retrieval.citatio
 
 ## UI 原樣搬移策略
 
-以現有 `web/index.html`、`web/app.js`、`web/app.css`、`web/responsive.css` 為 parity baseline，依下列順序搬移：
+以舊版頁面快照與既有 API fixture 為 parity baseline，依下列順序搬移：
 
 1. **建立 snapshot**：記錄 `#courses`、`#plan`、`#about` 三個 hash view 的文字、DOM 可存取名稱、課程卡數量、responsive breakpoint 與 Tool-Use 提示。
 2. **先搬 CSS 與內容**：Vue component 只負責 template／事件綁定，第一版不重新命名 class、不換色彩、不改 spacing。
 3. **先搬課程探索**：`/api/meta` → `catalogStore` → 課程卡與官方來源連結。
 4. **再搬 RAG 問答**：`queryStore` 保存 loading、答案、引用、`read_course_data` trace 與錯誤狀態；保留 `使用 Gemini` 切換。
 5. **最後搬草稿保存**：`draftStore` 管理課程、學期、備註與確認／重送狀態；空備註仍可保存，未確認不得寫入。
-6. **雙版本驗收**：Vue 與舊頁面對同一組 API fixture 做結果比對，通過後才把 FastAPI 的 static mount 切換到 `frontend/dist`。
+6. **切換驗收**：Vue 對同一組 API fixture 做結果比對，通過後將後端 static entrypoint 切換到 `frontend/dist`，並移除舊靜態頁面。
 
 Parity 不只看畫面截圖，還要包含：鍵盤操作、ARIA label、hash URL、空狀態、429／timeout 訊息、Tool-Use 短提示、引用連結與手機版斷點。
 
@@ -94,18 +94,22 @@ Parity 不只看畫面截圖，還要包含：鍵盤操作、ARIA label、hash U
 | 1. Contract freeze | API response 型別與 endpoint tests | Vue 不需讀 Python 內部模組 |
 | 2. Vue shell | `frontend/`、pnpm／Vite+、Vue layout、原 CSS | `vp check`、`vp build` 通過 |
 | 3. Course parity | 課程卡、來源連結、課程切換 | 四門課與舊版內容一致 |
-| 4. Query parity | RAG、Gemini、Tool-Use trace、錯誤提示 | 一讀工具、一寫工具證據可見；429／timeout 不重做寫入 |
-| 5. Draft parity | 草稿表單與保存流程 | 空備註可保存；拒絕確認不寫入；request ID 可重送 |
-| 6. Cutover | FastAPI static mount → `frontend/dist` | 舊版與新版 parity 測試通過後才移除 `web/` |
+| 4. Query parity | RAG、Gemini、Tool-Use trace、錯誤提示 | 課程探索、Gemini、read trace、429／timeout 顯示與檢索 inspector 已完成 |
+| 5. Draft parity | 草稿表單與保存流程 | 已完成 Vue `#plan`；空備註可保存，按鈕即確認，write trace 可見 |
+| 6. Cutover | 後端 static entrypoint → `frontend/dist` | 已完成；`web/` 已移除，production smoke 通過 |
 
-## 第一個實作切片
+## 已完成的實作切片
 
-下一個最小切片是「Vue shell + 課程探索」：
+Vue 前端完整切片已完成：
 
 1. 不動 `nutn_agent/tool_use.py`、RAG 與 MCP。
-2. 建立 `frontend/` 和最小 `package.json`／`vite.config.ts`。
-3. 將 sidebar、brand、課程卡與現有 CSS 搬成 Vue component。
+2. 建立 `frontend/` 和 `package.json`／`vite.config.ts`。
+3. 將 sidebar、brand、課程卡、RAG 問答、Tool-Use evidence、修課草稿與原有開發中頁面搬成 Vue component。
 4. 以 `GET /api/meta` 驗證四門課與官方來源。
-5. 加一個 Playwright／瀏覽器 parity check，再進入問答頁。
+5. 以 `POST /api/ask` 驗證離線／Gemini 問答與 `read_course_data` trace。
+6. 以 `POST /api/tool-use` 驗證空備註保存、`save_plan_draft` write trace 與寫入後狀態。
+7. `frontend/dist` 靜態入口與 API smoke 通過，刪除舊 `web/`。
+
+後續可獨立規劃 FastAPI adapter 與更細的 Vue component 拆分；本次不改動已通過驗收的 API、Tool-Use 與資料契約。
 
 這樣每一步都可單獨回退，且不會讓前後端拆分與 Tool-Use 功能同時變動。
