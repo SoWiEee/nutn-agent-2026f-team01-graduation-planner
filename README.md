@@ -15,8 +15,12 @@
 | Baseline Declaration | [Week 3 Baseline Declaration](docs/baseline-declaration.md) |
 
 > 提案方向：先整理 NUTN 資工系的畢業要求、已修進度與系上課程資訊，協助學生理解課程內容，並規劃未來幾個學期的修課選項。
+
+> 📚 **GitHub 閱讀入口**
 >
-> Week 3 baseline 只驗證其中一個技術切片：以固定資料比對畢業要求與學生進度，檢查輸入、輸出、schema 與 grounding。Baseline Declaration 定義同一情境下的 HTTP 200、422、502 驗收案例及可重現的 known failure；它不代表完整產品已經實作。
+> 想先了解系統怎麼運作，請看 [目前系統架構與 Mermaid 管線](docs/architecture.md)。
+> 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
+> 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
 
 ## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
 
@@ -160,96 +164,13 @@ Agent／規劃介面的回覆預計包含以下內容。
 - 測試 Agent 是否真的比固定篩選介面更能幫助學生理解與比較課程；畢業要求比對仍由明確規則負責。
 - 先用學期而非每週時段規劃，並保留來源、不確定性與學生自行確認的步驟。
 
-## 🧭 Week 5 系統架構設計：Tool Use、Function Calling 與 MCP
+## 🧭 技術架構與驗收
 
-本週把專題從「能回答課綱問題」推進到「每個動作都有契約、授權、結果與證據」。本次只做一個可驗收的讀取動作和一個寫入動作：讀取 NUTN 課程資料、在使用者確認後保存修課規劃草稿。保存草稿不等於選課，也不會登入或修改 iSTU、Ecourse 等校務系統。
-
-完整互動架構可開啟 [Week 5 動態架構圖](docs/week5-tool-use-architecture.html)；圖的 Archify source、驗證方式與本節描述保持同一份系統邊界。
-
-### 系統架構與責任邊界
-
-```text
-學生／瀏覽器
-   │ 讀取課程、填寫草稿、按下保存即確認
-   ▼
-本機 Web Host（nutn_agent.web）
-   ├─ /mcp：JSON-RPC tools/list、tools/call（預設只公開唯讀工具）
-   ├─ /api/tool-use：Host 驗證、確認閘門、結果 trace
-   └─ /api/ask：既有 RAG 問答與 Gemini Enterprise 路徑
-       │
-       ▼
-Tool Host（nutn_agent.tool_use）
-   ├─ read_course_data ───────▶ data/corpus.json + source_registry.json（唯讀）
-   ├─ get_plan_draft_status ──▶ .local/plan_drafts.json（唯讀查詢）
-   └─ save_plan_draft ────────▶ .local/plan_drafts.json（確認後 atomic write）
-                                  └─ request_id 防重複／不明結果先查狀態
-
-Function Calling（nutn_agent.agent）
-   Gemini 提案 → Host schema／語意／權限驗證 → tool 執行
-   → functionResponse → Gemini 摘要；模型不能直接觸碰檔案或跳過確認
-```
-
-| 元件 | 責任 | 不負責的事 |
-| --- | --- | --- |
-| Browser／Plan UI | 顯示讀取結果；要求使用者確認規劃草稿寫入 | 不保存 API key；不送出正式選課 |
-| `nutn_agent.agent` | 宣告 Gemini function tools，保留 model proposal、tool result、`functionResponse` 與摘要 | 不自動執行寫入；不把模型文字當成成功證據 |
-| `nutn_agent.mcp` | 提供最小 `initialize`、`tools/list`、`tools/call` JSON-RPC surface | 不取代 Host 授權；預設不暴露寫入工具 |
-| `nutn_agent.tool_use.ToolHost` | 驗證輸入、檢查來源狀態、執行工具、確認寫入與 idempotency | 不判定正式畢業資格；不連校務帳號 |
-| `data/corpus.json`／registry | 提供固定課程證據與來源版本 | 不能證明目前開課或學生個人狀態 |
-| `.local/plan_drafts.json` | 保存本機規劃草稿，atomic replace | 不是成績資料庫，也不是選課提交紀錄 |
-| Gemini Enterprise Agent Platform | 依 Host 回傳的工具結果產生摘要 | 不可自行取得外部工具或執行未授權寫入 |
-
-### 一輪完整流程
-
-1. Gemini 依工具 schema 提出 `read_course_data` 或 `save_plan_draft` 與參數。
-2. Host 檢查工具是否在 allowlist、參數格式、課程／學期／來源狀態與資料語意。
-3. 唯讀工具可執行；寫入工具若沒有本次使用者確認，停止於 `CONFIRMATION_REQUIRED`。
-4. `save_plan_draft` 使用穩定 `request_id`；相同 payload 重送只回傳原 `draft_id`，不同 payload 停止於 `IDEMPOTENCY_KEY_REUSED`。
-5. Host 回傳實際結果，不以「模型說已保存」作為成功證據。
-6. Gemini 收到 `functionResponse` 後產生摘要；若模型／網路失敗，仍可用 `get_plan_draft_status` 查寫入狀態。
-
-### 工具契約
-
-| 工具 | 必要輸入 | 成功輸出 | 失敗／停止策略 |
-| --- | --- | --- | --- |
-| `read_course_data` | 目前課程清單中的 `course_id` | 選定課程的 chunks、source ID、版本、URL | 參數錯誤停止；來源故障標為可重試的唯讀錯誤 |
-| `save_plan_draft` | `request_id`、`course_id`、`semester`、`plan_note`（可空） | `draft_id`、`persisted=true`、`registration_submitted=false` | 未確認不寫入；逾時／寫入不明先查狀態，不盲目重做 |
-| `get_plan_draft_status` | `request_id` | `saved`、`not_found` 或原寫入結果 | 只查狀態，不觸發第二次寫入 |
-
-### Week 5 Project Studio 作業要求與驗收
-
-| 簡報要求 | 本 repo 證據 | 狀態 |
-| --- | --- | --- |
-| 一個讀取、一個寫入，列出輸入／輸出／前置檢查／是否改資料 | `nutn_agent/tool_use.py`、本節工具契約 | PASS |
-| 寫入前確認；拒絕後不寫入 | `tests/test_week5_tool_use.py::test_write_requires_confirmation_and_does_not_write_when_rejected` | PASS |
-| 穩定 request ID，重送不產生第二筆 | `test_confirmed_write_is_idempotent`、`replayed=true` | PASS |
-| 可重現失敗，記錄錯誤、重試次數、停止位置 | `artifacts/week05-tool-use-evidence.json` 的 `reproducible_failures` | PASS |
-| MCP `tools/list` 與唯讀 `tools/call` | artifact 的 `mcp` 區段、`POST /mcp` | PASS |
-| 模型提案 → Host 驗證 → tool result → `functionResponse` → 模型摘要 | artifact 的 `function_call_trace` | PASS |
-| UI 證據鏈一讀一寫 | `#plan` 的 Tool-Use 證據鏈；可展開 read/write trace | PASS |
-| 真實 Gemini 成功呼叫 | `live_status=LIVE_PASS`；本次 run ID：`week5-local-fixture-001` | LIVE_PASS |
-| Gemini 429／timeout 可重現失敗 | artifact 的 `reproducible_failures.gemini_429`／`gemini_timeout`、對應單元測試 | PASS（provider mock；`LIVE_FAIL`） |
-| GitHub 最新程式、README、`.env.example` 與受測 commit SHA | `b9dae7c6f226dbb8c11cc4a0dae74028698a8a76`（Tool-Use/Gemini live 受測版本；本次架構圖為 docs-only 後續提交） | PASS |
-
-可重跑完整證據：
-
-```powershell
-uv run python scripts/run_week5_tool_use_evidence.py --live
-python -m unittest discover -s tests -v
-```
-
-結果寫入 [`artifacts/week05-tool-use-evidence.json`](artifacts/week05-tool-use-evidence.json)。預設 fixture 會重現 `GEMINI_429` 與 `GEMINI_TIMEOUT`，兩者都記錄 `LIVE_FAIL`、`retries=0` 與 `stop_layer=gemini_provider`，不消耗雲端額度。`--live` 會使用本機 ADC 與 `.env` 的 `GOOGLE_CLOUD_PROJECT`／`GOOGLE_CLOUD_LOCATION`，會消耗該 GCP 專案額度；不含金鑰的設定範本仍在 [`.env.example`](.env.example)。
-
-### 已知限制與補驗證計畫
-
-- 目前 MCP 是課堂用的最小 JSON-RPC `tools/list`／`tools/call` surface，不宣稱已涵蓋完整 Streamable HTTP transport、session 或 OAuth。
-- 課程資料是固定的 115-1 fixture；不能證明目前場地／開課狀態，也不能代替正式畢業審查。
-- `GEMINI_429`／`GEMINI_TIMEOUT` 已用 deterministic provider mock 驗證分類與停止策略；未刻意對真實 Gemini 配額製造 429／timeout。
-- 寫入檔案目前是單一本機 process 的 atomic JSON store；若改成多人或多 process 使用，需換成具交易與唯一鍵約束的儲存層。
+目前前端、RAG、Tool Use 與 MCP 的責任邊界，以及 Week 3／4、Week 5 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
 
 後端 API 與正式靜態入口：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
 
-前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，課程探索、RAG 課程問答、讀取 Tool-Use trace、修課草稿寫入證據與既有開發中頁面都由 Vue 入口提供：
+前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，開發模式如下：
 
 ```powershell
 cd frontend
