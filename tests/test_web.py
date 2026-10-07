@@ -6,6 +6,15 @@ from nutn_agent.web import answer_question, classify_question, load_data
 
 
 class WebAnswerTests(unittest.TestCase):
+    def test_rag_question_runs_read_course_tool_before_retrieval(self):
+        result = answer_question("計算機圖學會學到哪些內容？")
+        self.assertEqual("tool_executed", result["tool_use"]["status"])
+        trace = result["tool_use"]["trace"]
+        self.assertEqual("read_course_data", trace["model_proposal"]["name"])
+        self.assertEqual("passed", trace["host_validation"])
+        self.assertTrue(trace["tool_result"]["read_only"])
+        self.assertEqual(trace["tool_result"], trace["function_response"]["result"])
+
     def test_fixed_question_reports_all_evidence(self):
         result = answer_question("計算機圖學的課綱主題和期末專題成果是什麼？")
         self.assertEqual(result["status"], "answered")

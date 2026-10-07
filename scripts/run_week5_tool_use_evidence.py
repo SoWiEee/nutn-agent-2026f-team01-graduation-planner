@@ -24,6 +24,41 @@ from nutn_agent.tool_use import ToolError, load_tool_host
 OUTPUT = ROOT / "artifacts" / "week05-tool-use-evidence.json"
 
 
+class _FailingGeminiModels:
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    def generate_content(self, **_kwargs):
+        raise self.error
+
+
+class _FailingGeminiClient:
+    def __init__(self, error: Exception) -> None:
+        self.models = _FailingGeminiModels(error)
+
+    def close(self) -> None:
+        pass
+
+
+def _gemini_failure_fixture(host, error: Exception) -> dict:
+    return run_gemini_flow(
+        "請讀取計算機圖學的課程資料。",
+        host,
+        client_factory=lambda: _FailingGeminiClient(error),
+    )
+
+
+def _provider_failure_pass(result: dict, code: str) -> bool:
+    trace = result.get("trace", {})
+    return (
+        result.get("status") == "failed"
+        and trace.get("live_status") == "LIVE_FAIL"
+        and trace.get("retries") == 0
+        and trace.get("stop_layer") == "gemini_provider"
+        and result.get("error", {}).get("code") == code
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run deterministic Week 5 tool-use evidence.")
     parser.add_argument("--live", action="store_true", help="reserved for an explicit Gemini ADC run; fixture evidence remains the default")
@@ -59,6 +94,14 @@ def main() -> None:
             }
 
         status = host.call("get_plan_draft_status", {"request_id": write_proposal["arguments"]["request_id"]})
+        gemini_429_failure = _gemini_failure_fixture(
+            host,
+            RuntimeError("RESOURCE_EXHAUSTED: quota exceeded"),
+        )
+        gemini_timeout_failure = _gemini_failure_fixture(
+            host,
+            TimeoutError("deadline exceeded"),
+        )
         live_run = None
         if args.live:
             live_run = run_gemini_flow(
@@ -92,6 +135,8 @@ def main() -> None:
                     "stop_layer": "host_confirmation_gate",
                 },
                 "invalid_semester": invalid_failure,
+                "gemini_429": gemini_429_failure,
+                "gemini_timeout": gemini_timeout_failure,
             },
             "acceptance": {
                 "mcp_tools_list": "PASS",
@@ -99,11 +144,14 @@ def main() -> None:
                 "write_confirmation_gate": "PASS",
                 "idempotent_duplicate_request": "PASS" if replayed["replayed"] else "FAIL",
                 "reproducible_failure": "PASS" if invalid_failure.get("error", {}).get("code") == "INVALID_ARGUMENTS" else "FAIL",
+                "gemini_429_failure": "PASS" if _provider_failure_pass(gemini_429_failure, "GEMINI_429") else "FAIL",
+                "gemini_timeout_failure": "PASS" if _provider_failure_pass(gemini_timeout_failure, "GEMINI_TIMEOUT") else "FAIL",
                 "real_gemini": live_status,
             },
             "known_limitations": [
                 "The default evidence run does not call Gemini or consume cloud quota.",
-                "A real Gemini success/failure pair still requires an explicit --live run with ADC and should be recorded separately.",
+                "The 429 and timeout records use deterministic provider mocks; they verify classification and stop behavior without consuming cloud quota.",
+                "A real Gemini success still requires an explicit --live run with ADC; provider failures are not intentionally induced against production quota.",
                 "The saved object is a local planning draft only; it never submits course registration.",
             ],
         }

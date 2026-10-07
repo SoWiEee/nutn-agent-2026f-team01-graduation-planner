@@ -155,10 +155,12 @@
           }
         }
       ],
-      "model_summary": "根據國立臺南大學資訊工程學系「計算機圖學」課程資料（115 學年度第 1 學期），課程內容與來源整理如下：\n\n### 📚 課綱主題\n* **基本概念與基礎**：圖學與 OpenGL 基礎、圖形硬體\n* **幾何與變換**：二維與三維圖形、幾何轉換、觀看與投影\n* **互動與表現**：輸入互動、物件表示、可見面判定\n* **渲染與外觀**：色彩、亮度與陰影、光照與著色、材質與紋理\n* **進階圖學**：曲線與曲面\n* **實作與期末**：圖學實驗、期末專題（Final Project Demo & Presentation）\n\n---\n\n### 🔗 資料來源\n* **課程名稱**：計算機圖學（3 學分，系上選修）\n* **學期**：115 學年度第 1 學期（115-1）\n* **資料標題**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n* **資料來源網址**：[NUTN 課程大綱預覽](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)（內部編號 `nutn-csie-cg-1151`，索引版本 `nutn-csie-cg-1151-v1`）",
-      "model": "gemini-3.5-flash-lite"
+      "model_summary": "根據讀取到的「計算機圖學」課程資料，以下為您整理的課綱主題與來源資訊：\n\n### 課程來源資訊\n* **課程名稱**：計算機圖學\n* **學期**：115 學年度第 1 學期（115-1）\n* **學分數**：3 學分（系上選修）\n* **課綱來源標題**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n* **來源網址**：[NUTN 課程預覽詳情](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)\n* **索引版本**：`nutn-csie-cg-1151-v1`\n\n---\n\n### 課綱主題與進度整理\n\n1. **課程基礎與核心目標**\n   * **目標**：透過 OpenGL 學習電腦圖學的基本概念與演算法。\n   * **先備知識**：C/C++ 或 Python 程式設計、線性代數。\n\n2. **核心課程主題**\n   * 圖形硬體\n   * 幾何轉換\n   * 二維與三維圖形\n   * 曲線與曲面\n   * 物件表示\n   * 可見面判定\n   * 色彩、亮度與陰影等圖學內容\n\n3. **每週進度架構**\n   * **第 1–9 週（基礎與互動）**：圖學與 OpenGL 基礎、輸入互動、幾何轉換、觀看／投影相關內容，並搭配圖學實驗。\n   * **第 10–17 週（渲染與進階）**：光照與著色、材質／紋理、曲線與曲面等主題（實際進度以該學期課程安排為準）。\n   * **第 18 週（期末）**：Final Project Demo & Presentation（期末專題展示與報告）。\n\n4. **評量方式**\n   * **圖學實驗檢查**：20%\n   * **實驗報告**：20%\n   * **期末專題（含展示與報告）**：60%",
+      "model": "gemini-3.5-flash-lite",
+      "retries": 0,
+      "max_retries": 0
     },
-    "answer": "根據國立臺南大學資訊工程學系「計算機圖學」課程資料（115 學年度第 1 學期），課程內容與來源整理如下：\n\n### 📚 課綱主題\n* **基本概念與基礎**：圖學與 OpenGL 基礎、圖形硬體\n* **幾何與變換**：二維與三維圖形、幾何轉換、觀看與投影\n* **互動與表現**：輸入互動、物件表示、可見面判定\n* **渲染與外觀**：色彩、亮度與陰影、光照與著色、材質與紋理\n* **進階圖學**：曲線與曲面\n* **實作與期末**：圖學實驗、期末專題（Final Project Demo & Presentation）\n\n---\n\n### 🔗 資料來源\n* **課程名稱**：計算機圖學（3 學分，系上選修）\n* **學期**：115 學年度第 1 學期（115-1）\n* **資料標題**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n* **資料來源網址**：[NUTN 課程大綱預覽](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)（內部編號 `nutn-csie-cg-1151`，索引版本 `nutn-csie-cg-1151-v1`）"
+    "answer": "根據讀取到的「計算機圖學」課程資料，以下為您整理的課綱主題與來源資訊：\n\n### 課程來源資訊\n* **課程名稱**：計算機圖學\n* **學期**：115 學年度第 1 學期（115-1）\n* **學分數**：3 學分（系上選修）\n* **課綱來源標題**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n* **來源網址**：[NUTN 課程預覽詳情](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)\n* **索引版本**：`nutn-csie-cg-1151-v1`\n\n---\n\n### 課綱主題與進度整理\n\n1. **課程基礎與核心目標**\n   * **目標**：透過 OpenGL 學習電腦圖學的基本概念與演算法。\n   * **先備知識**：C/C++ 或 Python 程式設計、線性代數。\n\n2. **核心課程主題**\n   * 圖形硬體\n   * 幾何轉換\n   * 二維與三維圖形\n   * 曲線與曲面\n   * 物件表示\n   * 可見面判定\n   * 色彩、亮度與陰影等圖學內容\n\n3. **每週進度架構**\n   * **第 1–9 週（基礎與互動）**：圖學與 OpenGL 基礎、輸入互動、幾何轉換、觀看／投影相關內容，並搭配圖學實驗。\n   * **第 10–17 週（渲染與進階）**：光照與著色、材質／紋理、曲線與曲面等主題（實際進度以該學期課程安排為準）。\n   * **第 18 週（期末）**：Final Project Demo & Presentation（期末專題展示與報告）。\n\n4. **評量方式**\n   * **圖學實驗檢查**：20%\n   * **實驗報告**：20%\n   * **期末專題（含展示與報告）**：60%"
   },
   "mcp": {
     "tools_list": {
@@ -661,6 +663,64 @@
       },
       "retries": 0,
       "stop_layer": "host_semantic_validation"
+    },
+    "gemini_429": {
+      "status": "failed",
+      "trace": {
+        "mode": "gemini_enterprise",
+        "live_status": "LIVE_FAIL",
+        "model_proposal": [],
+        "host_validation": null,
+        "tool_result": [],
+        "function_response": [],
+        "model_summary": null,
+        "model": "gemini-3.5-flash-lite",
+        "retries": 0,
+        "max_retries": 0,
+        "request_sent": true,
+        "error": {
+          "code": "GEMINI_429",
+          "retryable": true,
+          "message": "Gemini quota or rate limit reached.",
+          "detail": "RESOURCE_EXHAUSTED: quota exceeded"
+        },
+        "stop_layer": "gemini_provider"
+      },
+      "error": {
+        "code": "GEMINI_429",
+        "retryable": true,
+        "message": "Gemini quota or rate limit reached.",
+        "detail": "RESOURCE_EXHAUSTED: quota exceeded"
+      }
+    },
+    "gemini_timeout": {
+      "status": "failed",
+      "trace": {
+        "mode": "gemini_enterprise",
+        "live_status": "LIVE_FAIL",
+        "model_proposal": [],
+        "host_validation": null,
+        "tool_result": [],
+        "function_response": [],
+        "model_summary": null,
+        "model": "gemini-3.5-flash-lite",
+        "retries": 0,
+        "max_retries": 0,
+        "request_sent": true,
+        "error": {
+          "code": "GEMINI_TIMEOUT",
+          "retryable": true,
+          "message": "Gemini request timed out.",
+          "detail": "deadline exceeded"
+        },
+        "stop_layer": "gemini_provider"
+      },
+      "error": {
+        "code": "GEMINI_TIMEOUT",
+        "retryable": true,
+        "message": "Gemini request timed out.",
+        "detail": "deadline exceeded"
+      }
     }
   },
   "acceptance": {
@@ -669,11 +729,14 @@
     "write_confirmation_gate": "PASS",
     "idempotent_duplicate_request": "PASS",
     "reproducible_failure": "PASS",
+    "gemini_429_failure": "PASS",
+    "gemini_timeout_failure": "PASS",
     "real_gemini": "LIVE_PASS"
   },
   "known_limitations": [
     "The default evidence run does not call Gemini or consume cloud quota.",
-    "A real Gemini success/failure pair still requires an explicit --live run with ADC and should be recorded separately.",
+    "The 429 and timeout records use deterministic provider mocks; they verify classification and stop behavior without consuming cloud quota.",
+    "A real Gemini success still requires an explicit --live run with ADC; provider failures are not intentionally induced against production quota.",
     "The saved object is a local planning draft only; it never submits course registration."
   ]
 }

@@ -57,6 +57,10 @@
   .conversation { margin-top: 22px; padding-top: 20px; }
   .metrics { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .inspector-summary { font-size: 12px; }
+  .tool-evidence-header { flex-direction: column; gap: 10px; }
+  .tool-evidence-meta { align-items: flex-start; flex-wrap: wrap; }
+  .tool-evidence-meta .secondary-button { margin-left: 0; }
+  .tool-trace-step { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .development-box { padding: 28px 22px; }
   .development-box h2 { font-size: 23px; }
   .page-footer { margin-top: 28px; }

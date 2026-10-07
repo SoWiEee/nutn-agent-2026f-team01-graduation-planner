@@ -160,6 +160,7 @@ async function loadExamples() {
 }
 function renderResult(data) {
   const result = $('result'); clear(result); result.className = '';
+  renderRagToolEvidence(data.tool_use);
   $('generation-detail').textContent = '';
   const success = data.status === 'answered';
   $('composer').dataset.state = success ? 'success' : 'error';
@@ -225,6 +226,24 @@ function renderResult(data) {
   }
   result.append(actions);
 }
+function renderRagToolEvidence(toolUse) {
+  const panel = $('rag-tool-evidence');
+  if (!panel) return;
+  panel.hidden = !toolUse;
+  if (!toolUse) return;
+  const status = $('rag-tool-status');
+  const trace = toolUse.trace;
+  const success = toolUse.status === 'tool_executed';
+  status.textContent = success
+    ? '已由 RAG 問答流程完成 read_course_data（唯讀）'
+    : `RAG 讀取停止 · ${toolUse.error?.code || trace?.stop_code || 'TOOL_CALL_FAILED'}`;
+  status.dataset.state = success ? 'success' : 'error';
+  if (trace) {
+    renderToolTrace($('rag-tool-trace-body'), trace);
+    $('rag-tool-trace').hidden = false;
+    $('rag-tool-trace').open = false;
+  }
+}
 function renderInspector(info) {
   const panel = $('inspector'); panel.hidden = !info; if (!info) return;
   $('coverage').textContent = `${info.covered} / ${info.total}`;
@@ -247,7 +266,7 @@ $('ask-form').addEventListener('submit', async event => {
   event.preventDefault(); const question = $('question').value.trim(); if (!courseChoice.checked || !question || $('submit').disabled) return;
   const button = $('submit'); button.disabled = true; button.textContent = '正在查找…';
   resetQueryState();
-  $('query-status').textContent = '正在查詢。';
+  $('query-status').textContent = '正在呼叫 read_course_data，再進行 RAG 檢索。';
   $('mode').disabled = true;
   $('clear-draft').disabled = true;
   $('question').disabled = true;
@@ -278,7 +297,7 @@ function updateModeHelp() {
 }
 $('mode').addEventListener('change', updateModeHelp);
 function answerMode() { return document.querySelector('input[name="answer-mode"]:checked').value; }
-function resetQueryState() { delete $('composer').dataset.state; $('query-status').textContent = ''; }
+function resetQueryState() { delete $('composer').dataset.state; $('query-status').textContent = ''; if ($('rag-tool-evidence')) $('rag-tool-evidence').hidden = true; }
 function updateCount() { $('character-count').textContent = `${$('question').value.length} / 500`; resetQueryState(); saveDraft(); }
 $('question').addEventListener('input', updateCount);
 $('question').addEventListener('keydown', event => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !$('submit').disabled) { event.preventDefault(); $('ask-form').requestSubmit(); } });
@@ -302,34 +321,88 @@ $('clear-draft').addEventListener('click', () => {
   courseChoice.focus();
 });
 loadExamples();
+const toolCallStatus = $('tool-call-status');
+let toolCallTimer;
+const showToolCallStatus = (message, state) => {
+  if (!toolCallStatus) return;
+  clearTimeout(toolCallTimer);
+  toolCallStatus.textContent = message;
+  toolCallStatus.dataset.state = state;
+  toolCallStatus.hidden = false;
+  if (state !== 'running') toolCallTimer = window.setTimeout(() => { toolCallStatus.hidden = true; }, 1800);
+};
+function toolValue(value) {
+  if (value === undefined || value === null) return '—';
+  return typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+}
+function renderToolTrace(target, trace) {
+  if (!target || !trace) return;
+  clear(target);
+  const rows = [
+    ['模型提案', trace.model_proposal],
+    ['Host 驗證', trace.host_validation],
+    ['工具結果', trace.tool_result],
+    ['functionResponse', trace.function_response],
+    ['停止與重試', trace.stop_code ? `${trace.stop_code} · 重試 ${trace.retries ?? 0}/${trace.max_retries ?? 0}` : `未停止 · 重試 ${trace.retries ?? 0}/${trace.max_retries ?? 0}`],
+  ];
+  rows.forEach(([label, value]) => {
+    const row = node('div', 'tool-trace-step');
+    const labelNode = node('dt', '', label);
+    const valueNode = node('dd');
+    valueNode.append(node('pre', 'tool-trace-code', toolValue(value)));
+    row.append(labelNode, valueNode);
+    target.append(row);
+  });
+}
+function toolTraceFrom(error) { return error?.payload?.trace || null; }
+async function callTool(tool, argumentsValue, confirmed = false) {
+  const response = await fetch('/api/tool-use', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({tool, confirmed, arguments: argumentsValue}),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data.error?.message || '工具呼叫失敗');
+    error.code = data.error?.code || 'TOOL_CALL_FAILED';
+    error.payload = data;
+    throw error;
+  }
+  return data;
+}
 if ($('plan-form')) $('plan-form').addEventListener('submit', async event => {
   event.preventDefault();
   const button = $('plan-submit');
   const result = $('plan-result');
+  const status = $('tool-write-status');
   const requestId = `web-${crypto.randomUUID ? crypto.randomUUID() : Date.now()}`;
   button.disabled = true;
   result.textContent = '正在保存草稿…';
+  status.textContent = '工具呼叫中…';
+  status.dataset.state = 'running';
+  showToolCallStatus('工具呼叫中 · save_plan_draft', 'running');
   try {
-    const response = await fetch('/api/tool-use', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        tool: 'save_plan_draft',
-        confirmed: true,
-        arguments: {
-          request_id: requestId,
-          course_id: 'computer-graphics',
-          semester: $('plan-semester').value.trim(),
-          plan_note: $('plan-note').value.trim(),
-        },
-      }),
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error?.message || '草稿保存失敗');
+    const data = await callTool('save_plan_draft', {
+      request_id: requestId,
+      course_id: 'computer-graphics',
+      semester: $('plan-semester').value.trim(),
+      plan_note: $('plan-note').value.trim(),
+    }, true);
+    renderToolTrace($('tool-write-trace-body'), data.trace);
+    $('tool-write-trace').hidden = false;
+    $('tool-write-trace').open = true;
+    showToolCallStatus('工具完成 · save_plan_draft', 'success');
+    status.textContent = `工具完成 · save_plan_draft（${data.result.draft_id}）`;
+    status.dataset.state = 'success';
     result.textContent = `已保存草稿 ${data.result.draft_id}。只保存規劃，不會送出選課。`;
     $('plan-form').reset();
     $('plan-semester').value = '116-1';
   } catch (error) {
+    const trace = toolTraceFrom(error);
+    if (trace) { renderToolTrace($('tool-write-trace-body'), trace); $('tool-write-trace').hidden = false; }
+    showToolCallStatus(`工具停止 · ${error.code || 'TOOL_CALL_FAILED'}`, 'error');
+    status.textContent = `工具停止 · ${error.code || 'TOOL_CALL_FAILED'}：${error.message}`;
+    status.dataset.state = 'error';
     result.textContent = `保存失敗：${error.message}`;
   } finally {
     button.disabled = false;

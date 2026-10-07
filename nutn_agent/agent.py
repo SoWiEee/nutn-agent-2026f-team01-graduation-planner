@@ -126,6 +126,8 @@ def run_gemini_flow(
         "function_response": [],
         "model_summary": None,
         "model": model,
+        "retries": 0,
+        "max_retries": 0,
     }
     client = None
     request_sent = False

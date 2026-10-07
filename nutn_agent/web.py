@@ -51,6 +51,8 @@ def tool_use_result(tool: str, arguments: object, *, confirmed: bool = False) ->
                 "stop_code": exc.code,
                 "retryable": exc.retryable,
                 "result_unknown": exc.result_unknown,
+                "retries": 0,
+                "max_retries": 0,
             },
             "error": exc.as_dict(),
         }
@@ -65,9 +67,40 @@ def tool_use_result(tool: str, arguments: object, *, confirmed: bool = False) ->
             "stop_code": None,
             "retryable": False,
             "result_unknown": False,
+            "retries": 0,
+            "max_retries": 0,
         },
         "result": result,
     }
+
+
+def _corpus_from_read_tool(corpus: dict, registry: dict, result: dict) -> tuple[dict, dict]:
+    """Use the read tool's returned course/source facts as the RAG input."""
+    course = result["course"]
+    tool_source = result["source"]
+    canonical_chunks = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
+    chunks = [
+        {
+            **canonical_chunks.get(chunk["chunk_id"], {}),
+            **chunk,
+            "source_id": tool_source["source_id"],
+            "source_version": tool_source["source_version"],
+        }
+        for chunk in course["chunks"]
+    ]
+    source_cards = [
+        {
+            **source,
+            "original_url": tool_source["url"],
+            "status": tool_source["status"],
+        }
+        for source in registry["sources"]
+        if source["source_id"] == tool_source["source_id"]
+    ]
+    return (
+        {**corpus, "index_version": course["index_version"], "chunks": chunks},
+        {"sources": source_cards},
+    )
 
 
 def classify_question(question: str, fixtures: dict) -> dict | None:
@@ -112,7 +145,19 @@ def answer_question(question: str, mode: str = "offline") -> dict:
             "answer": None,
             "retrieval": None,
             "generation": None,
+            "tool_use": None,
         }
+    read_tool = tool_use_result("read_course_data", {"course_id": "computer-graphics"})
+    if read_tool["status"] != "tool_executed":
+        return {
+            "status": "tool_failed",
+            "reason": "讀取課程資料工具失敗，系統已停止 RAG 檢索。",
+            "answer": None,
+            "retrieval": None,
+            "generation": {"mode": mode, "llm_actually_called": False},
+            "tool_use": read_tool,
+        }
+    corpus, registry = _corpus_from_read_tool(corpus, registry, read_tool["result"])
     result = run_query(case, corpus, registry, top_k=fixtures["top_k"])
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
     source = registry["sources"][0]
@@ -154,6 +199,7 @@ def answer_question(question: str, mode: str = "offline") -> dict:
             "answer": None,
             "retrieval": retrieval,
             "generation": {"mode": mode, "llm_actually_called": False},
+            "tool_use": read_tool,
         }
     try:
         generated = generate(result, corpus, mode=mode)
@@ -167,6 +213,7 @@ def answer_question(question: str, mode: str = "offline") -> dict:
                 "mode": mode,
                 "llm_actually_called": getattr(exc, "request_sent", False),
             },
+            "tool_use": read_tool,
         }
     return {
         "status": "answered",
@@ -178,6 +225,7 @@ def answer_question(question: str, mode: str = "offline") -> dict:
             "provider_call_state", "fact_coverage",
             "citation_validation", "answer_completion", "unsupported_numeric_claims",
         )},
+        "tool_use": read_tool,
     }
 
 

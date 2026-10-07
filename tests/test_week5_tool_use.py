@@ -3,12 +3,33 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from nutn_agent.agent import default_read_proposal, default_write_proposal, run_fixture_flow
+from nutn_agent.agent import (
+    default_read_proposal,
+    default_write_proposal,
+    run_fixture_flow,
+    run_gemini_flow,
+)
 from nutn_agent.mcp import McpServer
 from nutn_agent.tool_use import ToolError, load_tool_host
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class _FailingGeminiModels:
+    def __init__(self, error: Exception) -> None:
+        self.error = error
+
+    def generate_content(self, **_kwargs):
+        raise self.error
+
+
+class _FailingGeminiClient:
+    def __init__(self, error: Exception) -> None:
+        self.models = _FailingGeminiModels(error)
+
+    def close(self) -> None:
+        pass
 
 
 class Week5ToolUseTests(unittest.TestCase):
@@ -70,6 +91,20 @@ class Week5ToolUseTests(unittest.TestCase):
         self.assertTrue(second["replayed"])
         self.assertEqual(1, len(records))
 
+    def test_confirmed_write_accepts_empty_plan_note(self):
+        result = self.host.call(
+            "save_plan_draft",
+            {
+                "request_id": "week5-empty-note-001",
+                "course_id": "computer-graphics",
+                "semester": "116-1",
+                "plan_note": "",
+            },
+            confirmed=True,
+        )
+        self.assertTrue(result["persisted"])
+        self.assertEqual("", result["plan_note"])
+
     def test_reusing_request_id_with_different_payload_stops(self):
         arguments = {
             "request_id": "week5-idempotency-002",
@@ -112,6 +147,34 @@ class Week5ToolUseTests(unittest.TestCase):
         completed = run_fixture_flow(self.host, proposal, confirmed=True)
         self.assertEqual("completed", completed["status"])
         self.assertFalse(completed["result"]["replayed"])
+
+    def test_gemini_429_failure_is_reproducible_and_stops_without_retry(self):
+        result = run_gemini_flow(
+            "請讀取課程資料。",
+            self.host,
+            client_factory=lambda: _FailingGeminiClient(
+                RuntimeError("RESOURCE_EXHAUSTED: quota exceeded",)
+            ),
+        )
+        self.assertEqual("failed", result["status"])
+        self.assertEqual("LIVE_FAIL", result["trace"]["live_status"])
+        self.assertEqual("GEMINI_429", result["error"]["code"])
+        self.assertTrue(result["error"]["retryable"])
+        self.assertEqual(0, result["trace"]["retries"])
+        self.assertEqual("gemini_provider", result["trace"]["stop_layer"])
+
+    def test_gemini_timeout_failure_is_reproducible_and_stops_without_retry(self):
+        result = run_gemini_flow(
+            "請讀取課程資料。",
+            self.host,
+            client_factory=lambda: _FailingGeminiClient(TimeoutError("deadline exceeded")),
+        )
+        self.assertEqual("failed", result["status"])
+        self.assertEqual("LIVE_FAIL", result["trace"]["live_status"])
+        self.assertEqual("GEMINI_TIMEOUT", result["error"]["code"])
+        self.assertTrue(result["error"]["retryable"])
+        self.assertEqual(0, result["trace"]["retries"])
+        self.assertEqual("gemini_provider", result["trace"]["stop_layer"])
 
 
 if __name__ == "__main__":

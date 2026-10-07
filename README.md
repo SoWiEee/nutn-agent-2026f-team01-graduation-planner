@@ -20,10 +20,10 @@
 
 ## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
 
-本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。模型只提出工具呼叫；Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿必須經由 Host 確認，且不會送出實際選課。
+本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。RAG 問答送出時會先由 Host 執行唯讀工具，再進行檢索；計畫頁保存時才執行寫入。Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿不會送出實際選課。
 
 - `read_course_data`：唯讀查詢計算機圖學的本機課綱證據。
-- `save_plan_draft`：確認後保存本機規劃草稿；相同 request ID 重送只回放結果。
+- `save_plan_draft`：使用者按下保存後保存本機規劃草稿；相同 request ID 重送只回放結果。
 - `get_plan_draft_status`：查詢寫入狀態，不在逾時或結果不明時盲目重做。
 - `POST /mcp`：提供 `initialize`、`tools/list`、`tools/call` 的最小 MCP surface。
 
@@ -170,7 +170,7 @@ Agent／規劃介面的回覆預計包含以下內容。
 
 ```text
 學生／瀏覽器
-   │ 讀取課程、填寫草稿、明確勾選確認
+   │ 讀取課程、填寫草稿、按下保存即確認
    ▼
 本機 Web Host（nutn_agent.web）
    ├─ /mcp：JSON-RPC tools/list、tools/call（預設只公開唯讀工具）
@@ -213,7 +213,7 @@ Function Calling（nutn_agent.agent）
 | 工具 | 必要輸入 | 成功輸出 | 失敗／停止策略 |
 | --- | --- | --- | --- |
 | `read_course_data` | `course_id=computer-graphics` | 課程、5 個 frozen chunks、source ID、版本、URL | 參數錯誤停止；來源故障標為可重試的唯讀錯誤 |
-| `save_plan_draft` | `request_id`、`course_id`、`semester`、`plan_note` | `draft_id`、`persisted=true`、`registration_submitted=false` | 未確認不寫入；逾時／寫入不明先查狀態，不盲目重做 |
+| `save_plan_draft` | `request_id`、`course_id`、`semester`、`plan_note`（可空） | `draft_id`、`persisted=true`、`registration_submitted=false` | 未確認不寫入；逾時／寫入不明先查狀態，不盲目重做 |
 | `get_plan_draft_status` | `request_id` | `saved`、`not_found` 或原寫入結果 | 只查狀態，不觸發第二次寫入 |
 
 ### Week 5 Project Studio 作業要求與驗收
@@ -226,8 +226,9 @@ Function Calling（nutn_agent.agent）
 | 可重現失敗，記錄錯誤、重試次數、停止位置 | `artifacts/week05-tool-use-evidence.json` 的 `reproducible_failures` | PASS |
 | MCP `tools/list` 與唯讀 `tools/call` | artifact 的 `mcp` 區段、`POST /mcp` | PASS |
 | 模型提案 → Host 驗證 → tool result → `functionResponse` → 模型摘要 | artifact 的 `function_call_trace` | PASS |
+| UI 證據鏈一讀一寫 | `#plan` 的 Tool-Use 證據鏈；可展開 read/write trace | PASS |
 | 真實 Gemini 成功呼叫 | `live_status=LIVE_PASS`；本次 run ID：`week5-local-fixture-001` | LIVE_PASS |
-| 真實 Gemini 429／timeout | 程式分類為 `GEMINI_429`／`GEMINI_TIMEOUT`；本次未觸發 | 未測 |
+| Gemini 429／timeout 可重現失敗 | artifact 的 `reproducible_failures.gemini_429`／`gemini_timeout`、對應單元測試 | PASS（provider mock；`LIVE_FAIL`） |
 | GitHub 最新程式、README、`.env.example` 與受測 commit SHA | `b9dae7c6f226dbb8c11cc4a0dae74028698a8a76`（Tool-Use/Gemini live 受測版本；本次架構圖為 docs-only 後續提交） | PASS |
 
 可重跑完整證據：
@@ -237,13 +238,13 @@ uv run python scripts/run_week5_tool_use_evidence.py --live
 python -m unittest discover -s tests -v
 ```
 
-結果寫入 [`artifacts/week05-tool-use-evidence.json`](artifacts/week05-tool-use-evidence.json)。`--live` 會使用本機 ADC 與 `.env` 的 `GOOGLE_CLOUD_PROJECT`／`GOOGLE_CLOUD_LOCATION`，會消耗該 GCP 專案額度；不含金鑰的設定範本仍在 [`.env.example`](.env.example)。沒有要耗用額度時，省略 `--live` 即可跑 fixture。
+結果寫入 [`artifacts/week05-tool-use-evidence.json`](artifacts/week05-tool-use-evidence.json)。預設 fixture 會重現 `GEMINI_429` 與 `GEMINI_TIMEOUT`，兩者都記錄 `LIVE_FAIL`、`retries=0` 與 `stop_layer=gemini_provider`，不消耗雲端額度。`--live` 會使用本機 ADC 與 `.env` 的 `GOOGLE_CLOUD_PROJECT`／`GOOGLE_CLOUD_LOCATION`，會消耗該 GCP 專案額度；不含金鑰的設定範本仍在 [`.env.example`](.env.example)。
 
 ### 已知限制與補驗證計畫
 
 - 目前 MCP 是課堂用的最小 JSON-RPC `tools/list`／`tools/call` surface，不宣稱已涵蓋完整 Streamable HTTP transport、session 或 OAuth。
 - 課程資料是固定的 115-1 fixture；不能證明目前場地／開課狀態，也不能代替正式畢業審查。
-- `GEMINI_429`／`GEMINI_TIMEOUT` 已有分類與停止策略，但尚未為了製造錯誤而消耗配額；後續可用 provider mock 或實際低額度測試補上。
+- `GEMINI_429`／`GEMINI_TIMEOUT` 已用 deterministic provider mock 驗證分類與停止策略；未刻意對真實 Gemini 配額製造 429／timeout。
 - 寫入檔案目前是單一本機 process 的 atomic JSON store；若改成多人或多 process 使用，需換成具交易與唯一鍵約束的儲存層。
 
 本機啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。使用「修課計畫」頁面可在確認後保存草稿；這個按鈕只保存規劃，不會送出選課。

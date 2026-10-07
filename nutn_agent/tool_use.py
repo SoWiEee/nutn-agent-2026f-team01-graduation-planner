@@ -88,7 +88,7 @@ SAVE_PLAN_TOOL = {
             },
             "plan_note": {
                 "type": "string",
-                "description": "The student's planning note, not an enrollment command.",
+                "description": "Optional planning note, not an enrollment command.",
             },
         },
         "required": ["request_id", "course_id", "semester", "plan_note"],
@@ -251,8 +251,8 @@ class ToolHost:
             raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
         if not isinstance(arguments["semester"], str) or not re.fullmatch(r"\d{3}-[12]", arguments["semester"]):
             raise ToolError("INVALID_ARGUMENTS", "semester must look like 116-1", details={"field": "semester"})
-        if not isinstance(arguments["plan_note"], str) or not arguments["plan_note"].strip() or len(arguments["plan_note"]) > 1000:
-            raise ToolError("INVALID_ARGUMENTS", "plan_note must be 1-1000 characters", details={"field": "plan_note"})
+        if not isinstance(arguments["plan_note"], str) or len(arguments["plan_note"]) > 1000:
+            raise ToolError("INVALID_ARGUMENTS", "plan_note must be 0-1000 characters", details={"field": "plan_note"})
         if not confirmed:
             raise ToolError(
                 "CONFIRMATION_REQUIRED",

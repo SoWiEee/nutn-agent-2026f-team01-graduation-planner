@@ -54,7 +54,7 @@
             </form>
             <p class="composer-note mode-help" id="mode-help">不使用 Gemini：直接整理檢索證據，不呼叫模型。</p>
             <p class="composer-note" id="question-help">Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。</p>
-            <div class="conversation" id="conversation"><div id="result" class="empty" tabindex="-1"><h3>回答會顯示在這裡</h3><p>輸入問題，或點選上方問題帶入。<br>可查詢內容、成果、先備知識與評量。</p></div></div>
+            <div class="conversation" id="conversation"><div id="result" class="empty" tabindex="-1"><h3>回答會顯示在這裡</h3><p>輸入問題，或點選上方問題帶入。<br>可查詢內容、成果、先備知識與評量。</p></div><section id="rag-tool-evidence" class="tool-evidence rag-tool-evidence" hidden aria-labelledby="rag-tool-evidence-heading"><div class="tool-evidence-header"><div><h3 id="rag-tool-evidence-heading">Tool-Use · read_course_data</h3><p>此唯讀工具由 RAG 問答流程自動觸發，先取得課程資料，再進行檢索。</p></div><p id="rag-tool-status" class="tool-call-status" role="status"></p></div><details id="rag-tool-trace" class="tool-trace" hidden><summary>查看 read trace</summary><div id="rag-tool-trace-body" class="tool-trace-list"></div></details></section></div>
           </section>
         </div>
         <details class="inspector" id="inspector" hidden><summary><span>檢索與生成紀錄 <small>RAG</small></span><span class="inspector-summary" id="inspector-summary">檢索與覆蓋率</span></summary><div class="inspector-body"><p class="hint" id="result-detail"></p><p class="hint" id="generation-detail"></p><div class="metrics"><div><span>Evidence coverage</span><strong id="coverage">—</strong><p id="coverage-note"></p></div><div><span>Index / Top-k</span><strong id="index-version">—</strong><p id="retrieval-time"></p></div></div><div id="aspects"></div><div class="table-wrap" tabindex="0" role="region" aria-label="可水平捲動的 RAG 檢索分數"><table><caption>BM25 + TF-IDF cosine 經 RRF 融合的前 3 筆候選</caption><thead><tr><th scope="col">課綱片段</th><th scope="col">BM25</th><th scope="col">TF-IDF cosine</th><th scope="col">RRF</th><th scope="col">採用</th></tr></thead><tbody id="rows"></tbody></table></div><p class="small-note">相似度為稀疏 TF-IDF 詞彙餘弦相似度，分數表示本次查詢的排序，不代表答案正確機率。必要面向皆有 top-k 證據才進入生成。</p></div></details>
@@ -66,11 +66,28 @@
             <label for="plan-semester">規劃學期</label>
             <input id="plan-semester" name="semester" value="116-1" pattern="[0-9]{3}-[12]" maxlength="5" required>
             <label for="plan-note">規劃備註</label>
-            <textarea id="plan-note" name="plan-note" maxlength="1000" rows="4" placeholder="例如：先閱讀課綱，再評估是否安排這門課。" required></textarea>
-            <label class="plan-confirm"><input id="plan-confirm" type="checkbox" required>我確認要保存這份規劃草稿。</label>
+            <textarea id="plan-note" name="plan-note" maxlength="1000" rows="4" placeholder="例如：先閱讀課綱，再評估是否安排這門課。"></textarea>
             <button id="plan-submit" type="submit">保存草稿 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5"/></svg></button>
             <p id="plan-result" class="composer-note" role="status"></p>
           </form>
+          <section class="tool-evidence" aria-labelledby="tool-evidence-heading">
+            <div class="tool-evidence-header">
+              <div>
+                <h3 id="tool-evidence-heading">Write Tool-Use 證據鏈</h3>
+                <p>按下保存草稿後保留模型提案、Host 驗證、工具結果與 <code>functionResponse</code>。</p>
+              </div>
+              <p id="tool-call-status" class="tool-call-status" role="status" aria-live="polite" hidden></p>
+            </div>
+            <div class="tool-evidence-list">
+              <article class="tool-evidence-row">
+                <div class="tool-evidence-meta">
+                  <div><span class="tool-evidence-kind">WRITE · 確認後寫入</span><strong>save_plan_draft</strong></div>
+                </div>
+                <p id="tool-write-status" class="tool-evidence-status" role="status">尚未執行；按下保存草稿即代表使用者確認。</p>
+                <details id="tool-write-trace" class="tool-trace" hidden><summary>查看 write trace</summary><div id="tool-write-trace-body" class="tool-trace-list"></div></details>
+              </article>
+            </div>
+          </section>
         </section>
       </section>
       <section id="development-page" class="development-page" hidden aria-labelledby="development-title"><div class="development-box"><span class="development-status">開發中</span><h2 id="development-title">這個功能正在準備中</h2><p id="development-description"></p><a href="#courses" class="primary-link">返回課程探索 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg></a><p class="development-footnote">目前可使用課綱問答。</p></div></section>
