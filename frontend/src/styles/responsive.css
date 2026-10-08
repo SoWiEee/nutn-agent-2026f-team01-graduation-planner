@@ -60,6 +60,15 @@
   .topbar {
     padding-inline: 12px;
     gap: 8px;
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+  .topbar-actions {
+    margin-left: auto;
+  }
+  .breadcrumb-root,
+  .breadcrumb-separator {
+    display: none;
   }
   .topbar-left {
     gap: 6px;
@@ -115,7 +124,7 @@
     font-size: 26px;
   }
   .page-heading p {
-    font-size: 13px;
+    font-size: 14px;
     max-width: 24ch;
   }
   .page-badge {
@@ -163,7 +172,7 @@
     width: 16px;
   }
   .composer-note {
-    font-size: 12px;
+    font-size: 14px;
   }
   .example-section {
     margin-top: 0;
@@ -221,6 +230,8 @@
   }
   .page-footer {
     margin-top: 28px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 @media (max-width: 400px) {

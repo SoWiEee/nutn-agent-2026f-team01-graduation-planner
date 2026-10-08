@@ -2,14 +2,18 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { askQuestion } from "./api";
+import { summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
+import { useDisplayModeStore } from "./stores/displayMode";
 import type { AskResponse, RetrievalCandidate, ToolTrace } from "./types";
 
 const catalog = useCatalogStore();
 const { courses, examples, selectedCourse, selectedCourseId, loading, error } =
   storeToRefs(catalog);
 const draft = useDraftStore();
+const displayMode = useDisplayModeStore();
+const { developerMode } = storeToRefs(displayMode);
 const {
   savedDraft,
   semester,
@@ -203,6 +207,13 @@ const generationSummary = computed(() => {
       : "";
   const provider = generation.mode === "gemini_enterprise" ? "Gemini · Google Cloud" : "證據摘要";
   return `生成：${provider}${generation.model ? ` · ${generation.model}` : ""} · LLM ${generation.llm_actually_called ? "已呼叫" : "未呼叫"}${generation.fact_coverage ? ` · 事實覆蓋 ${generation.fact_coverage}` : ""}${tokens}`;
+});
+const userGenerationSummary = computed(() => summarizeUserGeneration(answerData.value));
+const userDraftToolStatus = computed(() => {
+  if (draftToolCallState.value === "running") return "正在保存草稿…";
+  if (draftToolCallState.value === "success") return "草稿已保存。";
+  if (draftToolCallState.value === "error") return "草稿保存未完成，請查看下方訊息。";
+  return "";
 });
 
 function setPage(page: Page) {
@@ -503,23 +514,33 @@ onUnmounted(() => {
           ><strong>{{ pageInfo.title }}</strong></span
         >
       </div>
-      <button
-        class="theme-switch"
-        type="button"
-        role="switch"
-        :aria-checked="theme === 'dark'"
-        :aria-label="theme === 'dark' ? '淺色模式' : '深色模式'"
-        @click="toggleTheme"
-      >
-        <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4" />
-          <path
-            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
-          /></svg
-        ><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
-        </svg>
-      </button>
+      <div class="topbar-actions">
+        <button
+          class="display-mode-toggle"
+          type="button"
+          :aria-pressed="developerMode"
+          @click="displayMode.toggle"
+        >
+          開發展示
+        </button>
+        <button
+          class="theme-switch"
+          type="button"
+          role="switch"
+          :aria-checked="theme === 'dark'"
+          :aria-label="theme === 'dark' ? '淺色模式' : '深色模式'"
+          @click="toggleTheme"
+        >
+          <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+            /></svg
+          ><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <main id="main-content" tabindex="-1">
@@ -530,6 +551,9 @@ onUnmounted(() => {
         </div>
         <span v-if="currentPage === 'courses'" class="page-badge">{{ pageBadge }}</span>
       </div>
+      <p v-if="developerMode" class="display-mode-note">
+        開發展示只顯示目前頁面最近一次操作的細節；重新整理後，這些紀錄會清除。
+      </p>
 
       <section
         v-if="currentPage === 'courses'"
@@ -617,15 +641,19 @@ onUnmounted(() => {
                   @click="fillExample(example)"
                 >
                   {{
-                    example.includes("期末")
-                      ? "期末成果"
-                      : example.includes("先備")
-                        ? "先備知識"
-                        : example.includes("評量") ||
-                            example.includes("評分") ||
-                            example.includes("如何評")
-                          ? "評量方式"
-                          : "課程內容"
+                    example.includes("課綱主題")
+                      ? "課綱主題"
+                      : example.includes("期末專題一定")
+                        ? "專題形式"
+                        : example.includes("期末")
+                          ? "期末成果"
+                          : example.includes("先備")
+                            ? "先備知識"
+                            : example.includes("評量") ||
+                                example.includes("評分") ||
+                                example.includes("如何評")
+                              ? "評量方式"
+                              : "課程內容"
                   }}
                 </button>
               </div>
@@ -696,12 +724,15 @@ onUnmounted(() => {
               </div>
               <div v-else-if="!answerData" class="empty">
                 <h3>尚未查詢</h3>
-                <p>
-                  輸入問題，或選擇上方範例，再按「送出查詢」。<br />可詢問課程內容、期末成果、先備知識與評量方式。
-                </p>
+                <p>送出後，查詢結果會顯示在這裡。</p>
               </div>
               <div v-else class="answer-panel">
-                <p v-if="answerData.reason" class="hint">{{ answerData.reason }}</p>
+                <p
+                  v-if="answerData.reason && (answerData.status !== 'answered' || developerMode)"
+                  class="hint"
+                >
+                  {{ answerData.reason }}
+                </p>
                 <div v-if="answerData.answer" class="answer">
                   <template v-for="(block, blockIndex) in answerBlocks" :key="blockIndex">
                     <h3 v-if="block.type === 'heading'">
@@ -731,7 +762,13 @@ onUnmounted(() => {
                     </template>
                   </template>
                 </div>
-                <p v-else class="query-error">這次查詢未能取得答案，請查看檢索證據或修改問題。</p>
+                <p v-else class="query-error">
+                  {{
+                    developerMode
+                      ? "這次查詢未能取得答案，請查看檢索證據或修改問題。"
+                      : "這次查詢未能取得答案，請重試或修改問題。"
+                  }}
+                </p>
                 <section
                   v-if="['insufficient_evidence', 'unsupported'].includes(answerData.status)"
                   class="recovery"
@@ -784,7 +821,9 @@ onUnmounted(() => {
                     >{{ index + 1 }}. {{ citation.locator }}</a
                   >
                 </div>
-                <p v-if="generationSummary" class="hint">{{ generationSummary }}</p>
+                <p v-if="answerData.generation" class="hint">
+                  {{ developerMode ? generationSummary : userGenerationSummary }}
+                </p>
                 <div class="result-actions">
                   <template v-if="answerData.answer">
                     <button class="secondary-button" type="button" @click="copyAnswer">
@@ -796,7 +835,23 @@ onUnmounted(() => {
                     {{ answerData.status === "generation_failed" ? "重試這個問題" : "修改問題" }}
                   </button>
                 </div>
-                <details v-if="answerData.retrieval" class="inspector">
+                <p
+                  v-if="answerData.tool_use"
+                  class="tool-call-status"
+                  :data-state="answerData.tool_use.status === 'tool_executed' ? 'success' : 'error'"
+                  role="status"
+                >
+                  {{
+                    developerMode
+                      ? answerData.tool_use.status === "tool_executed"
+                        ? "工具完成 · read_course_data"
+                        : `工具停止 · ${answerData.tool_use.error?.code || "TOOL_CALL_FAILED"}`
+                      : answerData.tool_use.status === "tool_executed"
+                        ? "課程資料已讀取。"
+                        : "課程資料讀取未完成，請重試。"
+                  }}
+                </p>
+                <details v-if="developerMode && answerData.retrieval" class="inspector">
                   <summary>
                     <span
                       >檢索證據<small>{{ answerData.retrieval.index_version }}</small></span
@@ -884,7 +939,10 @@ onUnmounted(() => {
                     </p>
                   </div>
                 </details>
-                <section v-if="answerData.tool_use" class="tool-evidence rag-tool-evidence">
+                <section
+                  v-if="developerMode && answerData.tool_use"
+                  class="tool-evidence rag-tool-evidence"
+                >
                   <div class="tool-evidence-header">
                     <div>
                       <h3>課程資料讀取紀錄</h3>
@@ -892,18 +950,6 @@ onUnmounted(() => {
                         查詢時先透過 <code>read_course_data</code> 讀取課程資料，再查找課綱證據。
                       </p>
                     </div>
-                    <p
-                      class="tool-call-status"
-                      :data-state="
-                        answerData.tool_use.status === 'tool_executed' ? 'success' : 'error'
-                      "
-                    >
-                      {{
-                        answerData.tool_use.status === "tool_executed"
-                          ? "工具完成 · read_course_data"
-                          : `工具停止 · ${answerData.tool_use.error?.code || "TOOL_CALL_FAILED"}`
-                      }}
-                    </p>
                   </div>
                   <details v-if="toolTrace" class="tool-trace">
                     <summary>查看讀取工具的執行細節</summary>
@@ -925,35 +971,10 @@ onUnmounted(() => {
             </div>
             <a class="source-button" href="#courses" @click="setPage('courses')">回到課程探索</a>
           </div>
-          <section class="plan-summary" aria-labelledby="draft-summary-heading">
-            <h3 id="draft-summary-heading">
-              {{ savedDraft ? "本次最近保存的草稿" : "草稿預覽" }}
-            </h3>
-            <dl>
-              <dt>規劃課程</dt>
-              <dd>
-                {{ draftCourse?.title || draft.courseId
-                }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
-              </dd>
-              <dt>規劃學期</dt>
-              <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
-              <dt>規劃備註</dt>
-              <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
-              <template v-if="savedDraft">
-                <dt>草稿編號</dt>
-                <dd>{{ savedDraft.draft_id }}</dd>
-              </template>
-            </dl>
-            <p class="composer-note">
-              {{
-                savedDraft
-                  ? "已保存至本機。此處只顯示本次操作最近保存的一筆，重新整理後不會載入草稿紀錄。"
-                  : "尚未保存。確認規劃學期後，按「保存草稿」；備註可留空。"
-              }}
-            </p>
-            <p class="composer-note">目前草稿功能僅支援上方課程。規劃學期不代表已確認開課。</p>
-          </section>
           <form class="plan-form" @submit.prevent="submitPlan">
+            <p>
+              規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
+            </p>
             <label for="plan-semester">規劃學期</label>
             <input
               id="plan-semester"
@@ -984,7 +1005,48 @@ onUnmounted(() => {
             </button>
             <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
           </form>
-          <section class="tool-evidence" aria-labelledby="tool-evidence-heading">
+          <section class="plan-summary" aria-labelledby="draft-summary-heading">
+            <h3 id="draft-summary-heading">
+              {{ savedDraft ? "本次最近保存的草稿" : "草稿預覽" }}
+            </h3>
+            <dl>
+              <dt>規劃課程</dt>
+              <dd>
+                {{ draftCourse?.title || draft.courseId
+                }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
+              </dd>
+              <dt>規劃學期</dt>
+              <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
+              <dt>規劃備註</dt>
+              <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
+              <template v-if="savedDraft">
+                <dt>草稿編號</dt>
+                <dd>{{ savedDraft.draft_id }}</dd>
+              </template>
+            </dl>
+            <p class="composer-note">
+              {{
+                savedDraft
+                  ? "已保存至本機。此處只顯示本次操作最近保存的一筆，重新整理後不會載入草稿紀錄。"
+                  : "尚未保存。確認規劃學期後，按「保存草稿」；備註可留空。"
+              }}
+            </p>
+            <p class="composer-note">目前草稿功能僅支援上方課程。規劃學期不代表已確認開課。</p>
+          </section>
+          <p
+            v-if="draftToolCallStatus"
+            class="tool-call-status"
+            :data-state="draftToolCallState"
+            role="status"
+            aria-live="polite"
+          >
+            {{ developerMode ? draftToolCallStatus : userDraftToolStatus }}
+          </p>
+          <section
+            v-if="developerMode"
+            class="tool-evidence"
+            aria-labelledby="tool-evidence-heading"
+          >
             <div class="tool-evidence-header">
               <div>
                 <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
@@ -993,15 +1055,6 @@ onUnmounted(() => {
                   <code>functionResponse</code>。
                 </p>
               </div>
-              <p
-                v-if="draftToolCallStatus"
-                class="tool-call-status"
-                :data-state="draftToolCallState"
-                role="status"
-                aria-live="polite"
-              >
-                {{ draftToolCallStatus }}
-              </p>
             </div>
             <div class="tool-evidence-list">
               <article class="tool-evidence-row">
