@@ -604,13 +604,14 @@ onUnmounted(() => {
               >
             </div>
             <div class="example-section">
-              <div>
+              <div id="examples">
                 <button
                   v-for="example in courseExamples"
                   :key="example"
                   type="button"
                   :aria-label="example"
                   :title="example"
+                  :disabled="asking"
                   @click="fillExample(example)"
                 >
                   {{
@@ -638,11 +639,12 @@ onUnmounted(() => {
                   placeholder="例如：這門課會學到什麼？期末能做出什麼？"
                   aria-describedby="question-help query-status"
                   required
+                  :disabled="asking"
                   @keydown="handleQuestionKeydown"
                 ></textarea>
               </div>
               <div class="composer-tools">
-                <fieldset class="mode-toggle">
+                <fieldset class="mode-toggle" :disabled="asking">
                   <legend class="sr-only">回答方式</legend>
                   <label
                     ><input v-model="mode" class="sr-only" type="radio" value="offline" /><span

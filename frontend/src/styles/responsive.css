@@ -47,6 +47,16 @@
   }
 }
 @media (max-width: 680px) {
+  .plan-page > .qa-panel {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .plan-page .qa-header {
+    flex-wrap: wrap;
+  }
+  .plan-page .qa-header p {
+    display: block;
+  }
   .topbar {
     padding-inline: 12px;
     gap: 8px;
@@ -214,6 +224,13 @@
   }
 }
 @media (max-width: 400px) {
+  .page-heading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .page-heading > div {
+    min-width: 0;
+  }
   .breadcrumb-root,
   .breadcrumb-separator {
     display: none;

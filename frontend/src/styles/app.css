@@ -11,7 +11,9 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 16px/1.7 var(--font-body);
+  scrollbar-color: var(--rule) var(--paper);
 }
+input,
 button,
 textarea,
 select {
@@ -364,7 +366,7 @@ h3 {
   overflow-wrap: anywhere;
 }
 .course-card-meta {
-  margin-top: 24px;
+  margin-top: 12px;
   font-size: 13px;
 }
 .course-card-term {
@@ -442,6 +444,15 @@ main {
   margin-top: 32px;
   padding-top: 28px;
   border-top: 3px double var(--rule);
+  animation: workspace-reveal 240ms var(--ease-out);
+}
+@keyframes workspace-reveal {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 .small-note {
   color: var(--muted);
@@ -620,6 +631,7 @@ button[type="submit"],
   font-size: 14px;
   font-weight: 500;
   text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out);
 }
 button[type="submit"]:not(:disabled):hover,
 .primary-link:hover {
@@ -641,19 +653,34 @@ textarea:disabled {
 }
 .plan-page {
   min-height: 55vh;
-  padding: 30px 0 60px;
+  padding: 0 0 40px;
+}
+.plan-page > .qa-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.plan-page .qa-header,
+.plan-page .tool-evidence {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 .plan-form {
+  min-width: 0;
   max-width: 620px;
-  padding-top: 20px;
 }
 .plan-summary {
-  margin-top: 24px;
+  min-width: 0;
+}
+.plan-summary h3 {
+  font-size: 16px;
+  font-weight: 600;
 }
 .plan-summary dl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 8px 20px;
+  margin-block: 16px 20px;
 }
 .plan-summary dt {
   color: var(--muted);
@@ -669,6 +696,19 @@ textarea:disabled {
   font-size: 13px;
   margin: 18px 0 8px;
 }
+.plan-form > label:first-child {
+  margin-top: 0;
+}
+.plan-form textarea {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  padding: 12px 14px;
+}
+.plan-form textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
 .plan-form input:not([type="checkbox"]) {
   width: 100%;
   border: 1px solid var(--rule);
@@ -677,6 +717,7 @@ textarea:disabled {
   color: var(--ink);
   padding: 12px 14px;
   font-size: 16px;
+  caret-color: var(--accent);
 }
 .plan-form input:not([type="checkbox"]):focus-visible {
   outline: 2px solid var(--accent);
@@ -685,10 +726,11 @@ textarea:disabled {
 .plan-form > button {
   border: 0;
   border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--action);
+  color: var(--action-ink);
   padding: 12px 16px;
   font-size: 14px;
+  margin-top: 16px;
 }
 .tool-call-status {
   display: inline-flex;
@@ -701,9 +743,20 @@ textarea:disabled {
   color: var(--ink);
   padding: 7px 10px;
   font-size: 12px;
+  animation: status-reveal var(--dur-fast) var(--ease-out);
   transition:
     opacity var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
+}
+@keyframes status-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0);
+  }
 }
 .tool-call-status::before {
   content: "";
