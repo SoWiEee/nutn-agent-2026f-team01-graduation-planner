@@ -17,3 +17,7 @@ client_secret_*.json
 .archify/*/candidate.pre-repair.json
 .archify/*/review-*/
 __pycache__/
+
+.uv-cache-*/
+.impeccable/
+.hallmark/

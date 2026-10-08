@@ -49,16 +49,16 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #111f1c;
-  --surface: #192b25;
+  --paper: #191817;
+  --surface: #242220;
   --ink: #eee3ca;
   --muted: #b7b39d;
-  --rule: #596047;
+  --rule: #625b50;
   --accent: #dbbd84;
   --accent-hover: #ead5a7;
-  --accent-soft: #2c3d30;
+  --accent-soft: #34302a;
   --action: #dbbd84;
-  --action-ink: #111f1c;
+  --action-ink: #191817;
   --success: #c0d3a7;
   --success-soft: #263d2a;
   --query-success: #94c8a2;

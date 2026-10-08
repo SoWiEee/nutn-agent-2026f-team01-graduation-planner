@@ -18,7 +18,7 @@
 
 > 📚 **GitHub 閱讀入口**
 >
-> 想先了解系統怎麼運作，請看 [目前系統架構與 Mermaid 管線](docs/architecture.md)。
+> 想先了解系統怎麼運作，請看 [系統架構說明](docs/architecture.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) 與 [Tool Call／MCP 概念圖](docs/diagrams/tool-call-concept.html)；HTML 圖請下載後用瀏覽器開啟。
 > 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
 > 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
 

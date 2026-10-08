@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "d3ec0267-3c2b-4703-abe7-6f93ade45890",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\rag-concept.candidate.json",
+  "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\rag-concept.html",
+  "specification": {
+    "sha256": "d243da55226f54f76a256722eba97288d13435bba1987382b9f82cc3a4a9cfb0",
+    "bytes": 5382
+  },
+  "artifact": {
+    "sha256": "2564a05bad063aa6dcad6cb5bbd361b1d6eacb5b4b83db1b2ab2ff5f232f2f82",
+    "bytes": 764469
+  }
+}

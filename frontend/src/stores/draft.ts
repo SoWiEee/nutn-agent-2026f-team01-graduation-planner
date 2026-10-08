@@ -14,7 +14,7 @@ export const useDraftStore = defineStore("draft", () => {
   const toolCallStatus = ref("");
   const toolCallState = ref<"running" | "success" | "error" | "">("");
   const resultMessage = ref("");
-  const evidenceStatus = ref("尚未執行；按下保存草稿即代表使用者確認。");
+  const evidenceStatus = ref("尚無保存紀錄。");
   const evidenceState = ref<"success" | "error" | "">("");
   const toolTrace = ref<ToolTrace | null>(null);
   const traceOpen = ref(false);
@@ -76,7 +76,7 @@ export const useDraftStore = defineStore("draft", () => {
       traceOpen.value = true;
       evidenceState.value = "success";
       evidenceStatus.value = `工具完成 · save_plan_draft（${response.result.draft_id}）`;
-      resultMessage.value = `已保存草稿 ${response.result.draft_id}。只保存規劃，不會送出選課。`;
+      resultMessage.value = "草稿已保存至本機，可在草稿摘要查看編號與內容。";
       showToolCallStatus("工具完成 · save_plan_draft", "success");
       semester.value = "116-1";
       planNote.value = "";
@@ -86,7 +86,7 @@ export const useDraftStore = defineStore("draft", () => {
       traceOpen.value = Boolean(failure.trace);
       evidenceState.value = "error";
       evidenceStatus.value = `工具停止 · ${failure.code}：${failure.message}`;
-      resultMessage.value = `保存失敗：${failure.message}`;
+      resultMessage.value = `保存失敗：${failure.message} 本次輸入仍保留。`;
       showToolCallStatus(`工具停止 · ${failure.code}`, "error");
     } finally {
       saving.value = false;

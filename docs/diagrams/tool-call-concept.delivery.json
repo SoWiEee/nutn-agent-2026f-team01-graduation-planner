@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "96e26cd4-9182-440c-977b-c82a9ddd5148",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\tool-call-concept.candidate.json",
+  "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\tool-call-concept.html",
+  "specification": {
+    "sha256": "ba0567032b4c1208761ad0bf0db7d4885c14683a8a7c62cd4f6cdefe5aad132a",
+    "bytes": 6034
+  },
+  "artifact": {
+    "sha256": "59b739c0d84ed7ca86194ddd054ca5319470a8fb75f1768252759e621de050b2",
+    "bytes": 766733
+  }
+}

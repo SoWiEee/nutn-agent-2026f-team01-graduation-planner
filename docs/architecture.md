@@ -1,5 +1,38 @@
 # NUTN Planner 系統架構
 
+## 給評閱者：先看兩張概念圖
+
+本專題讓學生先理解課程，再保存修課規劃草稿。以下兩張圖以使用者操作與系統分工為主；程式名稱、API 路徑與資料格式放在後面的技術說明。
+
+- [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
+- [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)
+
+HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內容，無法直接呈現互動圖。
+
+### RAG 負責「回答有沒有根據」
+
+學生選擇課程並提問後，系統讀取已收錄的官方課綱，找出與問題相關的片段，再檢查是否涵蓋回答需要的內容。證據足夠時，可直接顯示證據摘要，或交給 Gemini 整理回答；證據不足時，系統說明缺口，讓學生查看課綱或向教師確認。回答附上來源，方便評閱者核對。
+
+### Tool Call 負責「動作有沒有真的完成」
+
+工具把系統能執行的動作定義清楚。模型可以提出讀取課程資料的要求，系統先檢查輸入與權限，再執行讀取，並把實際結果回傳給模型。保存草稿由使用者按下「保存草稿」確認，系統通過檢查後才寫入；相同請求再次送達時，不建立第二份草稿。兩條操作路徑都保留執行紀錄。
+
+MCP 是外部應用探索與呼叫工具的共同介面。目前只開放唯讀能力，仍須經過系統檢查；草稿保存另走使用者確認流程。
+
+目前課程問答頁的資料讀取由系統流程自動觸發，Gemini 可選擇用於回答整理。另外，專題也有獨立驗證過的 Gemini 工具提案流程：模型提出要求、系統執行、結果回傳模型。兩者都使用同一套受控工具，但觸發方式不同。
+
+| 教授想確認的問題 | 圖上對應的概念 |
+| --- | --- |
+| 答案從哪裡來？ | 課綱資料、證據檢查、來源引用 |
+| 課綱沒有寫時怎麼辦？ | 證據不足，說明缺口 |
+| 模型能直接改資料嗎？ | 系統檢查、使用者確認、受控執行 |
+| 重送會不會保存兩份？ | 相同請求不重複寫入 |
+| 怎麼知道工具真的完成？ | 實際結果、執行紀錄 |
+
+目前使用固定學期的課綱資料；草稿保存只做規劃筆記。這些流程不代表正式選課、即時開課查詢或畢業資格審查。
+
+## 技術補充與驗證入口
+
 這份文件回答三個問題：系統現在由哪些部分組成、RAG 問答怎麼從課綱證據產生回答，以及 Tool Use／Function Calling／MCP 如何把「讀取」與「寫入」控制在可驗證的邊界內。
 
 先記住一個原則：模型可以提出建議，但不能因為模型說「完成了」就當成真的完成。實際工具結果、Host 驗證、寫入狀態與來源證據，才是系統的判定依據。
@@ -88,33 +121,26 @@ Week 3 先固定輸入、輸出、schema 與 grounding 的驗證方式；Week 4 
 
 ```mermaid
 flowchart LR
-    Q[學生問題＋course_id]
-    Classify{classify_question<br/>判定問題面向}
-    Unsupported[unsupported<br/>停止，不進行生成]
-    Read[read_course_data<br/>唯讀取得課程 chunks]
-    Normalize[以 tool result 建立<br/>本輪 RAG corpus]
-    Retrieve[run_query]
-    BM25[BM25 lexical score]
-    TFIDF[TF-IDF cosine score]
-    RRF[RRF fusion<br/>k=60，取 top-k]
+    Q[學生選擇課程並提問]
+    Classify{問題在支援範圍內？}
+    Unsupported[說明支援範圍]
+    Read[受控讀取課程資料]
+    Corpus[已收錄的官方課綱]
+    Retrieve[找出相關課綱片段]
     Gate{必要面向都有證據？}
-    Insufficient[insufficient_evidence<br/>列出缺口，不生成]
-    Offline[offline<br/>證據摘要]
-    Gemini[Gemini Enterprise<br/>依固定證據生成]
-    Validate[coverage／citation／numeric<br/>validation]
-    Response[AskResponse：answer<br/>retrieval／generation／tool_use]
+    Insufficient[說明證據缺口<br/>提供確認方向]
+    Offline[直接顯示證據摘要]
+    Gemini[Gemini 依證據整理回答]
+    Validate[檢查回答與來源是否一致]
+    Response[回答附上課綱引用]
 
     Q --> Classify
-    Classify -->|無法判定或超出範圍| Unsupported
-    Classify -->|required_aspects| Read --> Normalize --> Retrieve
-    Retrieve --> BM25
-    Retrieve --> TFIDF
-    BM25 --> RRF
-    TFIDF --> RRF
-    RRF --> Gate
+    Classify -->|否| Unsupported
+    Classify -->|是| Read
+    Corpus --> Read --> Retrieve --> Gate
     Gate -->|否| Insufficient
-    Gate -->|是| Offline
-    Gate -->|是且 mode=gemini_enterprise| Gemini
+    Gate -->|是，不使用 Gemini| Offline
+    Gate -->|是，使用 Gemini| Gemini
     Offline --> Response
     Gemini --> Validate --> Response
 ```
@@ -146,31 +172,28 @@ Week 5 把每個動作拆成工具契約與證據鏈。模型提出工具呼叫�
 
 ```mermaid
 sequenceDiagram
-    participant Model as Gemini／Function Calling
-    participant Host as Host validation
-    participant Tool as ToolHost
-    participant Store as 課程資料／草稿檔
-    participant Model2 as Gemini summary
+    participant User as 使用者
+    participant Model as Gemini
+    participant Host as 系統檢查與執行
+    participant Store as 課綱資料／規劃草稿
 
-    Model->>Host: model proposal：name＋arguments
-    Host->>Host: schema、語意、來源／權限檢查
-    alt 讀取工具
-        Host->>Tool: read_course_data(course_id)
-        Tool->>Store: read-only
-        Store-->>Tool: course chunks＋source metadata
-        Tool-->>Host: tool_result
-    else 寫入工具且未確認
-        Host-->>Model: functionResponse：CONFIRMATION_REQUIRED
-    else 寫入工具且已確認
-        Host->>Tool: save_plan_draft(arguments)
-        Tool->>Store: atomic write with request_id
-        Store-->>Tool: persisted result／replayed result
-        Tool-->>Host: tool_result
+    opt 模型提出讀取要求的驗證流程
+        User->>Model: 請了解某門課
+        Model->>Host: 提出工具與輸入
+        Host->>Host: 檢查輸入、來源與權限
+        Host->>Store: 唯讀取得課程資料
+        Store-->>Host: 實際資料與來源
+        Host-->>Model: 回傳工具結果
+        Model-->>User: 根據結果整理說明
     end
-    Host-->>Model: functionResponse：result or error
-    Host->>Host: 保存 trace：proposal／validation／result／response
-    Host-->>Model2: tool result
-    Model2-->>Host: summary
+    opt 使用者保存規劃草稿的操作流程
+        User->>Host: 按「保存草稿」，確認本次寫入
+        Host->>Host: 檢查輸入、確認與重複請求
+        Host->>Store: 通過檢查才保存，相同請求不重複寫入
+        Store-->>Host: 保存結果
+        Host-->>User: 顯示草稿與保存狀態
+    end
+    Note over Host,Store: 未通過檢查就停止；執行過程與結果留下紀錄
 ```
 
 ### 工具契約

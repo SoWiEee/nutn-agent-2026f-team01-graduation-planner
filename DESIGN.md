@@ -1,6 +1,6 @@
 ---
 name: NUTN 資工系課程理解與畢業規劃 Agent
-description: 暖紙與森林雙主題的課程探索工作區
+description: 暖紙與炭黑雙主題的課程探索工作區
 colors:
   primary: "#79582b"
   primary-hover: "#59401f"
@@ -14,14 +14,14 @@ colors:
   success-soft: "#eaf0df"
   warning: "#8a4827"
   warning-soft: "#f7e6d6"
-  dark-background: "#111f1c"
-  dark-surface: "#192b25"
+  dark-background: "#191817"
+  dark-surface: "#242220"
   dark-text: "#eee3ca"
   dark-secondary: "#b7b39d"
-  dark-border: "#596047"
+  dark-border: "#625b50"
   dark-primary: "#dbbd84"
   dark-primary-hover: "#ead5a7"
-  dark-primary-soft: "#2c3d30"
+  dark-primary-soft: "#34302a"
   dark-success: "#c0d3a7"
   dark-success-soft: "#263d2a"
   dark-warning: "#edbb91"
@@ -70,9 +70,9 @@ components:
 
 **Creative North Star: "可操作的修課筆記"**
 
-依使用者提供的兩張參考圖，淺色使用暖紙色與黃銅細線，深色使用森林綠、暖金與米色文字。介面以課程資訊、提問、答案和來源為中心；字體依使用者要求維持 LINE Seed TW＋Geist。表面平整，利用線條和留白分隔工作區。
+淺色使用暖紙色與黃銅細線；依使用者最新偏好，深色改為帶暖灰調的炭黑、暖金與米色文字，背景不使用純黑。介面以課程資訊、提問、答案和來源為中心；字體依使用者要求維持 LINE Seed TW＋Geist。表面平整，利用線條和留白分隔工作區。
 
-**Key Characteristics:** 暖紙與森林雙主題、典雅票券框線導覽、直接提問、來源可追溯、漸進展開的進階資訊。
+**Key Characteristics:** 暖紙與炭黑雙主題、典雅票券框線導覽、直接提問、來源可追溯、漸進展開的進階資訊。
 
 ## Colors
 

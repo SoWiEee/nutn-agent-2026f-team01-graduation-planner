@@ -231,7 +231,7 @@ function syncTheme(nextTheme: "light" | "dark") {
   document.documentElement.dataset.theme = nextTheme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", nextTheme === "dark" ? "#111f1c" : "#f6eddd");
+    ?.setAttribute("content", nextTheme === "dark" ? "#191817" : "#f6eddd");
   try {
     localStorage.setItem("nutn-color-theme", nextTheme);
   } catch {
@@ -336,7 +336,7 @@ function restoreDraft() {
     }
     question.value = value.question;
     if (value.course) catalog.select(value.course);
-    draftNotice.value = "已恢復這個分頁的問題與課程選取。回答需重新查詢，預設不使用 Gemini。";
+    draftNotice.value = "已恢復上次的問題與課程選取。按下「送出查詢」取得回答；目前未啟用 Gemini。";
   } catch {
     try {
       sessionStorage.removeItem("nutn-course-draft-v1");
@@ -585,7 +585,9 @@ onUnmounted(() => {
         </p>
         <div v-if="draftNotice" class="draft-notice">
           <p>{{ draftNotice }}</p>
-          <button class="secondary-button" type="button" @click="clearCourseDraft">清除草稿</button>
+          <button class="secondary-button" type="button" @click="clearCourseDraft">
+            清除問題與選課
+          </button>
         </div>
 
         <div v-if="selectedCourse" id="course-workspace" class="course-workspace">
@@ -674,8 +676,8 @@ onUnmounted(() => {
             <p id="mode-help" class="composer-note mode-help">
               {{
                 mode === "gemini_enterprise"
-                  ? "使用 Gemini：依同一份檢索證據生成說明，使用所設定 GCP 專案的額度。"
-                  : "不使用 Gemini：直接整理檢索證據，不呼叫模型。"
+                  ? "使用 Gemini：根據課綱證據整理回答，會使用已設定的 Google Cloud 專案額度。"
+                  : "不使用 Gemini：直接列出課綱證據摘要，不消耗模型額度。"
               }}
             </p>
             <p id="question-help" class="composer-note">
@@ -693,8 +695,10 @@ onUnmounted(() => {
                 <p class="query-error">{{ askError }}</p>
               </div>
               <div v-else-if="!answerData" class="empty">
-                <h3>回答會顯示在這裡</h3>
-                <p>輸入問題，或點選上方問題帶入。<br />可查詢內容、成果、先備知識與評量。</p>
+                <h3>尚未查詢</h3>
+                <p>
+                  輸入問題，或選擇上方範例，再按「送出查詢」。<br />可詢問課程內容、期末成果、先備知識與評量方式。
+                </p>
               </div>
               <div v-else class="answer-panel">
                 <p v-if="answerData.reason" class="hint">{{ answerData.reason }}</p>
@@ -883,8 +887,10 @@ onUnmounted(() => {
                 <section v-if="answerData.tool_use" class="tool-evidence rag-tool-evidence">
                   <div class="tool-evidence-header">
                     <div>
-                      <h3>Tool-Use · read_course_data</h3>
-                      <p>此唯讀工具由 RAG 問答流程自動觸發，先取得課程資料，再進行檢索。</p>
+                      <h3>課程資料讀取紀錄</h3>
+                      <p>
+                        查詢時先透過 <code>read_course_data</code> 讀取課程資料，再查找課綱證據。
+                      </p>
                     </div>
                     <p
                       class="tool-call-status"
@@ -900,7 +906,7 @@ onUnmounted(() => {
                     </p>
                   </div>
                   <details v-if="toolTrace" class="tool-trace">
-                    <summary>查看 read trace</summary>
+                    <summary>查看讀取工具的執行細節</summary>
                     <pre class="tool-trace-code">{{ renderTrace(toolTrace) }}</pre>
                   </details>
                 </section>
@@ -921,7 +927,7 @@ onUnmounted(() => {
           </div>
           <section class="plan-summary" aria-labelledby="draft-summary-heading">
             <h3 id="draft-summary-heading">
-              {{ savedDraft ? "本次最近保存的草稿" : "待保存草稿" }}
+              {{ savedDraft ? "本次最近保存的草稿" : "草稿預覽" }}
             </h3>
             <dl>
               <dt>規劃課程</dt>
@@ -941,8 +947,8 @@ onUnmounted(() => {
             <p class="composer-note">
               {{
                 savedDraft
-                  ? "已保存至本機；此處只顯示本次操作最近保存的一筆。"
-                  : "本次尚未保存草稿；填寫下方學期與備註後即可保存。"
+                  ? "已保存至本機。此處只顯示本次操作最近保存的一筆，重新整理後不會載入草稿紀錄。"
+                  : "尚未保存。確認規劃學期後，按「保存草稿」；備註可留空。"
               }}
             </p>
             <p class="composer-note">目前草稿功能僅支援上方課程。規劃學期不代表已確認開課。</p>
@@ -960,7 +966,7 @@ onUnmounted(() => {
               :disabled="savingDraft"
             />
             <p id="plan-semester-help" class="composer-note">
-              請填入民國學年度與學期，例如 116-1 或 116-2。
+              格式為民國學年度－學期：116-1 表示 116 學年度第 1 學期，116-2 為第 2 學期。
             </p>
             <label for="plan-note">規劃備註（選填）</label>
             <textarea
@@ -981,8 +987,11 @@ onUnmounted(() => {
           <section class="tool-evidence" aria-labelledby="tool-evidence-heading">
             <div class="tool-evidence-header">
               <div>
-                <h3 id="tool-evidence-heading">Write Tool-Use 證據鏈</h3>
-                <p>按下保存草稿後保留 Host 驗證、工具結果與 <code>functionResponse</code>。</p>
+                <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
+                <p>
+                  按下「保存草稿」即確認寫入。執行細節包含參數驗證、保存結果與
+                  <code>functionResponse</code>。
+                </p>
               </div>
               <p
                 v-if="draftToolCallStatus"
@@ -1011,7 +1020,7 @@ onUnmounted(() => {
                   :open="draftTraceOpen"
                   @toggle="syncPlanTrace"
                 >
-                  <summary>查看 write trace</summary>
+                  <summary>查看保存工具的執行細節</summary>
                   <pre class="tool-trace-code">{{ renderTrace(draftToolTrace) }}</pre>
                 </details>
               </article>
@@ -1029,7 +1038,7 @@ onUnmounted(() => {
             >返回課程探索
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg
           ></a>
-          <p class="development-footnote">目前可使用課綱問答。</p>
+          <p class="development-footnote">目前可使用課程探索與修課計畫中的草稿保存。</p>
         </div>
       </section>
       <footer class="page-footer">
