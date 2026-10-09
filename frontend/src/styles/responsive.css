@@ -12,13 +12,10 @@
   main {
     padding: 28px 28px 0;
   }
-  .course-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .course-list-heading,
+  .course-row {
+    grid-template-columns: minmax(0, 1fr) 100px 160px 20px;
     gap: 16px;
-  }
-  .course-card {
-    padding: 16px;
-    gap: 10px;
   }
   .character-count {
     display: none;
@@ -33,6 +30,9 @@
   .sidebar.is-open {
     transform: translateX(0);
   }
+  .sidebar > .navigation:first-of-type {
+    margin-top: 16px;
+  }
   .app-layout {
     margin-left: 0;
   }
@@ -41,12 +41,33 @@
   }
   .topbar {
     min-height: 60px;
+    display: flex;
   }
   body.nav-open {
     overflow: hidden;
   }
 }
 @media (max-width: 680px) {
+  .page-identity {
+    gap: 8px;
+  }
+  .page-identity svg {
+    width: 20px;
+    height: 20px;
+  }
+  .page-identity h1 {
+    font-size: 17px;
+  }
+  .developer-workbench dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .semester-overview {
+    padding: 20px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .semester-overview dl {
+    justify-content: flex-start;
+  }
   .plan-page > .qa-panel {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -66,72 +87,39 @@
   .topbar-actions {
     margin-left: auto;
   }
-  .breadcrumb-root,
-  .breadcrumb-separator {
-    display: none;
-  }
   .topbar-left {
     gap: 6px;
   }
-  .breadcrumb {
-    gap: 6px;
-  }
-  .environment-label {
+  .course-list-heading {
     display: none;
   }
-  .course-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .course-row {
+    grid-template-columns: minmax(0, 1fr) 24px;
+    gap: 4px 12px;
+    padding: 16px 12px;
   }
-  .has-selection .course-picker legend {
-    margin-bottom: 8px;
-  }
-  .has-selection .course-card {
-    padding: 12px 16px;
-    gap: 12px;
-  }
-  .has-selection .course-icon {
-    width: 24px;
-    height: 24px;
-  }
-  .has-selection .course-card-body > strong {
+  .course-name > strong {
     font-size: 18px;
   }
-  .has-selection .course-en {
-    display: none;
+  .course-attributes {
+    grid-column: 1;
+    flex-direction: row;
+    gap: 12px;
   }
-  .has-selection .course-card-meta {
+  .course-term {
+    grid-column: 1;
+  }
+  .course-selection {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: start;
     margin-top: 4px;
   }
-  .has-selection .course-card-term {
-    margin-top: 0;
-  }
-  .breadcrumb {
-    font-size: 14px;
-  }
   .topbar-left {
-    min-width: 0;
-  }
-  .breadcrumb {
     min-width: 0;
   }
   main {
     padding: 24px 20px 0;
-  }
-  .page-heading {
-    margin-bottom: 22px;
-  }
-  .page-heading h1 {
-    font-size: 26px;
-  }
-  .page-heading p {
-    font-size: 14px;
-    max-width: 24ch;
-  }
-  .page-badge {
-    white-space: normal;
-    width: 4em;
-    flex-shrink: 0;
-    text-align: right;
   }
   .source-button {
     margin-left: auto;
@@ -235,17 +223,6 @@
   }
 }
 @media (max-width: 400px) {
-  .page-heading {
-    align-items: flex-start;
-    gap: 12px;
-  }
-  .page-heading > div {
-    min-width: 0;
-  }
-  .breadcrumb-root,
-  .breadcrumb-separator {
-    display: none;
-  }
   .composer-tools {
     align-items: stretch;
   }

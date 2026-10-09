@@ -1,0 +1,23 @@
+{
+  "graduation_rules": {
+    "status": "missing",
+    "applicable_cohort": null,
+    "official_source_url": null,
+    "verified_at": null,
+    "needed": ["入學年度適用版本", "畢業總學分與分類門檻", "必修與學程要求", "抵免及例外規則"]
+  },
+  "offering_history": {
+    "status": "missing",
+    "covered_terms": [],
+    "official_source_url": null,
+    "verified_at": null,
+    "needed": ["各學期實際開課清單", "課程對應與資料涵蓋範圍"]
+  },
+  "planned_term_offerings": {
+    "status": "missing",
+    "term": "116-1",
+    "official_source_url": null,
+    "verified_at": null,
+    "needed": ["該學期正式開課與時段公告"]
+  }
+}

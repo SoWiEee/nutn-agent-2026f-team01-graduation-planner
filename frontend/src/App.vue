@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { askQuestion } from "./api";
 import { summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
+import PlanningPreview from "./components/PlanningPreview.vue";
+import DevModeSwitch from "./components/DevModeSwitch.vue";
 import type { AskResponse, RetrievalCandidate, ToolTrace } from "./types";
 
 const catalog = useCatalogStore();
@@ -61,10 +63,28 @@ const pages = {
   },
 } as const;
 type Page = keyof typeof pages;
+const navigationPages: Page[] = ["overview", "graduation", "plan", "courses", "advisor"];
+const navigationIcons: Record<Page, string> = {
+  overview: "M3 20V8l9-5 9 5v12h-6v-7H9v7z",
+  graduation: "m2 9 10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7",
+  plan: "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3",
+  courses: "M3 5c4-2 7-2 9 0 2-2 5-2 9 0v15c-4-2-7-2-9 0-2 0-5-2-9 0zM12 5v15",
+  advisor: "M12 3a9 9 0 1 0 9 9M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z",
+  sources: "M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0",
+};
 
 const currentPage = ref<Page>("courses");
 const menuOpen = ref(false);
 const isMobile = ref(false);
+const desktopNavigationHidden = ref(false);
+const courseFilter = ref("all");
+const filteredCourses = computed(() =>
+  courses.value.filter(
+    (course) =>
+      courseFilter.value === "all" ||
+      (courseFilter.value === "required" ? course.category === "必修" : course.category !== "必修"),
+  ),
+);
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
 const mode = ref("offline");
@@ -73,6 +93,7 @@ const askError = ref("");
 const answerData = ref<AskResponse | null>(null);
 const copyFeedback = ref("");
 const draftNotice = ref("");
+const courseNotice = ref("");
 let mediaQuery: MediaQueryList | null = null;
 
 const aspectLabels: Record<string, string> = {
@@ -158,9 +179,6 @@ const courseExamples = computed(() => {
     `${selectedCourse.value.title}如何評量？`,
   ];
 });
-const pageBadge = computed(() =>
-  loading.value ? "載入課程中" : `目前收錄 ${courses.value.length} 門課`,
-);
 const selectedSourceUrl = computed(() => selectedCourse.value?.url || "#");
 const canAsk = computed(() =>
   Boolean(selectedCourse.value && question.value.trim() && !asking.value),
@@ -210,9 +228,9 @@ const generationSummary = computed(() => {
 });
 const userGenerationSummary = computed(() => summarizeUserGeneration(answerData.value));
 const userDraftToolStatus = computed(() => {
-  if (draftToolCallState.value === "running") return "正在保存草稿…";
-  if (draftToolCallState.value === "success") return "草稿已保存。";
-  if (draftToolCallState.value === "error") return "草稿保存未完成，請查看下方訊息。";
+  if (draftToolCallState.value === "running") return "正在保存修課規劃…";
+  if (draftToolCallState.value === "success") return "修課規劃已保存。";
+  if (draftToolCallState.value === "error") return "修課規劃保存未完成，請查看保存訊息。";
   return "";
 });
 
@@ -223,18 +241,44 @@ function setPage(page: Page) {
 
 function syncPage() {
   const requested = window.location.hash.slice(1) as Page;
-  currentPage.value = Object.hasOwn(pages, requested) ? requested : "courses";
-  if (requested !== currentPage.value) history.replaceState(null, "", "#courses");
+  currentPage.value = Object.hasOwn(pages, requested) ? requested : "overview";
+  if (requested !== currentPage.value) history.replaceState(null, "", "#overview");
+  window.scrollTo({ top: 0 });
   document.title = `${pageInfo.value.title}｜NUTN 資工系課程理解與畢業規劃 Agent`;
 }
 
 function closeNavigation(restoreFocus = false) {
   menuOpen.value = false;
-  if (restoreFocus) document.querySelector<HTMLButtonElement>("#menu-toggle")?.focus();
+  if (restoreFocus)
+    void nextTick(() => document.querySelector<HTMLButtonElement>("#menu-toggle")?.focus());
 }
 
 function onMenuToggle() {
-  menuOpen.value = !menuOpen.value;
+  if (isMobile.value) menuOpen.value = !menuOpen.value;
+  else desktopNavigationHidden.value = !desktopNavigationHidden.value;
+}
+
+function scrollToEvidence(id: string) {
+  document.getElementById(id)?.scrollIntoView({ block: "start" });
+}
+
+function handleNavigationKey(event: KeyboardEvent) {
+  if (!isMobile.value || !menuOpen.value) return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeNavigation(true);
+  } else if (event.key === "Tab") {
+    const links = document.querySelectorAll<HTMLAnchorElement>("#sidebar a");
+    const first = links[0];
+    const last = links[links.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
 }
 
 function syncTheme(nextTheme: "light" | "dark") {
@@ -242,7 +286,7 @@ function syncTheme(nextTheme: "light" | "dark") {
   document.documentElement.dataset.theme = nextTheme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", nextTheme === "dark" ? "#191817" : "#f6eddd");
+    ?.setAttribute("content", nextTheme === "dark" ? "#191817" : "#f5f6f8");
   try {
     localStorage.setItem("nutn-color-theme", nextTheme);
   } catch {
@@ -255,7 +299,17 @@ function toggleTheme() {
 }
 
 function selectCourse(courseId: string) {
+  if (asking.value || courseId === selectedCourseId.value) return;
+  const clearedQuestion = Boolean(question.value);
+  question.value = "";
+  draftNotice.value = "";
   catalog.select(courseId);
+  courseNotice.value = `已選擇${selectedCourse.value?.title || "課程"}。${clearedQuestion ? "原問題已清空，請為這門課重新提問。" : "可以開始詢問課程內容。"}`;
+}
+
+function startAsking() {
+  document.querySelector<HTMLElement>("#qa-heading")?.focus({ preventScroll: true });
+  document.querySelector("#course-workspace")?.scrollIntoView({ block: "start" });
 }
 
 function fillExample(value: string) {
@@ -347,7 +401,8 @@ function restoreDraft() {
     }
     question.value = value.question;
     if (value.course) catalog.select(value.course);
-    draftNotice.value = "已恢復上次的問題與課程選取。按下「送出查詢」取得回答；目前未啟用 Gemini。";
+    draftNotice.value =
+      "已恢復本分頁暫存的問題與選課；答案不會恢復。按「送出查詢」重新查詢，目前未啟用 Gemini。";
   } catch {
     try {
       sessionStorage.removeItem("nutn-course-draft-v1");
@@ -368,7 +423,7 @@ function saveCourseDraft() {
       JSON.stringify({ version: 1, question: question.value, course: selectedCourseId.value }),
     );
   } catch {
-    draftNotice.value = "瀏覽器無法保存這個分頁的草稿；重整後需要重新輸入。";
+    draftNotice.value = "瀏覽器無法暫存本分頁的問題與選課；重新整理後需要重新輸入。";
   }
 }
 
@@ -378,6 +433,7 @@ function clearCourseDraft() {
   answerData.value = null;
   askError.value = "";
   draftNotice.value = "";
+  courseNotice.value = "";
   try {
     sessionStorage.removeItem("nutn-course-draft-v1");
   } catch {
@@ -389,6 +445,13 @@ function clearCourseDraft() {
 }
 
 watch([question, selectedCourseId], saveCourseDraft);
+watch(menuOpen, async (open) => {
+  document.body.classList.toggle("nav-open", open);
+  if (open && isMobile.value) {
+    await nextTick();
+    document.querySelector<HTMLAnchorElement>("#sidebar a")?.focus();
+  }
+});
 watch(selectedCourseId, () => {
   answerData.value = null;
   askError.value = "";
@@ -413,6 +476,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener("hashchange", syncPage);
+  document.body.classList.remove("nav-open");
 });
 </script>
 
@@ -426,103 +490,103 @@ onUnmounted(() => {
     :hidden="!menuOpen"
     @click="closeNavigation(true)"
   ></button>
-  <aside class="sidebar" :class="{ 'is-open': menuOpen }" aria-label="主要導覽">
+  <aside
+    id="sidebar"
+    class="sidebar"
+    :class="{ 'is-open': menuOpen, 'is-collapsed': !isMobile && desktopNavigationHidden }"
+    :inert="isMobile && !menuOpen"
+    aria-label="主要導覽"
+    @keydown="handleNavigationKey"
+  >
+    <div v-if="!isMobile" class="sidebar-controls">
+      <button
+        id="menu-toggle"
+        class="icon-button menu-toggle"
+        type="button"
+        :aria-label="desktopNavigationHidden ? '開啟導覽' : '收合導覽'"
+        aria-controls="sidebar"
+        :aria-expanded="!desktopNavigationHidden"
+        @click="onMenuToggle"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            :d="
+              desktopNavigationHidden ? 'm4 6 6 6-6 6m6-12 6 6-6 6' : 'm14 6-6 6 6 6m6-12-6 6 6 6'
+            "
+          />
+        </svg>
+      </button>
+    </div>
     <a
+      v-if="isMobile"
       class="brand"
-      href="#courses"
+      href="#overview"
       aria-label="NUTN 資工系課程理解與畢業規劃 Agent"
-      @click="setPage('courses')"
+      @click="setPage('overview')"
       ><strong>NUTN</strong><span>課程理解<br />與畢業規劃</span></a
     >
-    <nav class="navigation" aria-label="已開放功能">
+    <nav class="navigation" aria-label="規劃工作區">
       <a
-        href="#courses"
-        data-page="courses"
-        :aria-current="currentPage === 'courses' ? 'page' : undefined"
-        @click="setPage('courses')"
-        ><svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 5c4-2 7-2 9 0 2-2 5-2 9 0v15c-4-2-7-2-9 0-2 0-5-2-9 0zM12 5v15" /></svg
-        ><span>課程探索</span
-        ><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14m-5-5l5 5-5 5" /></svg
-      ></a>
+        v-for="page in navigationPages"
+        :key="page"
+        :href="`#${page}`"
+        :aria-current="currentPage === page ? 'page' : undefined"
+        @click="setPage(page)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons[page]" /></svg>
+        <span>{{ pages[page].title }}</span>
+        <small v-if="page === 'graduation' || page === 'advisor'">預置版</small>
+      </a>
+    </nav>
+    <nav v-if="developerMode" class="navigation future-navigation" aria-label="輔助資訊">
       <a
-        href="#plan"
-        data-page="plan"
-        :aria-current="currentPage === 'plan' ? 'page' : undefined"
-        @click="setPage('plan')"
-        ><svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 4h3m3 0h3m-9 4h3" /></svg
-        ><span>修課計畫</span><small>可保存草稿</small></a
+        href="#sources"
+        :aria-current="currentPage === 'sources' ? 'page' : undefined"
+        @click="setPage('sources')"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons.sources" /></svg
+        ><span>資料來源</span><small>開發中</small></a
       >
     </nav>
-    <nav class="navigation future-navigation" aria-label="開發中功能">
-      <a
-        v-for="(info, key) in pages"
-        v-show="key !== 'courses' && key !== 'plan'"
-        :key="key"
-        :href="`#${key}`"
-        :data-page="key"
-        :aria-current="currentPage === key ? 'page' : undefined"
-        @click="setPage(key)"
-        ><svg viewBox="0 0 24 24" aria-hidden="true">
-          <path v-if="key === 'overview'" d="M3 20V8l9-5 9 5v12h-6v-7H9v7zM7 10h.01M17 10h.01" />
-          <path
-            v-else-if="key === 'graduation'"
-            d="m2 9 10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7"
-          />
-          <path
-            v-else-if="key === 'advisor'"
-            d="M12 3a9 9 0 1 0 9 9M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"
-          />
-          <path
-            v-else
-            d="M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0"
-          /></svg
-        ><span>{{ info.title }}</span
-        ><small>開發中</small></a
-      >
-    </nav>
-    <div class="sidebar-ornament" aria-hidden="true">
-      <span></span
-      ><svg viewBox="0 0 40 24">
-        <path
-          d="M20 12c-4-8-9-8-9-3 0 3 5 4 9 3Zm0 0c4-8 9-8 9-3 0 3-5 4-9 3ZM20 12c-4 8-9 8-9 3 0-3 5-4 9-3Zm0 0c4 8 9 8 9 3 0-3-5-4-9-3ZM2 12h8m20 0h8M20 2v3m0 14v3"
-        /></svg
-      ><span></span>
-    </div>
     <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
   </aside>
 
-  <div class="app-layout">
+  <div
+    class="app-layout"
+    :class="{ 'navigation-hidden': !isMobile && desktopNavigationHidden }"
+    :inert="isMobile && menuOpen"
+  >
     <header class="topbar">
       <div class="topbar-left">
         <button
+          v-if="isMobile"
           id="menu-toggle"
           class="icon-button menu-toggle"
           type="button"
-          aria-label="開啟導覽"
+          :aria-label="(isMobile ? menuOpen : !desktopNavigationHidden) ? '收合導覽' : '開啟導覽'"
           aria-controls="sidebar"
-          :aria-expanded="menuOpen"
+          :aria-expanded="isMobile ? menuOpen : !desktopNavigationHidden"
           @click="onMenuToggle"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              :d="
+                (isMobile ? menuOpen : !desktopNavigationHidden)
+                  ? 'm14 6-6 6 6 6m6-12-6 6 6 6'
+                  : 'M4 6h16M4 12h16M4 18h16'
+              "
+            />
+          </svg>
         </button>
-        <span class="breadcrumb"
-          ><span class="breadcrumb-root">課程理解與畢業規劃</span
-          ><span class="breadcrumb-separator" aria-hidden="true">/</span
-          ><strong>{{ pageInfo.title }}</strong></span
-        >
+        <div class="page-identity">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="navigationIcons[currentPage]" />
+          </svg>
+          <h1>{{ pageInfo.title }}</h1>
+        </div>
       </div>
+      <span v-if="!isMobile" class="topbar-brand">NUTN 畢業規劃</span>
       <div class="topbar-actions">
-        <button
-          class="display-mode-toggle"
-          type="button"
-          :aria-pressed="developerMode"
-          @click="displayMode.toggle"
-        >
-          開發展示
-        </button>
+        <DevModeSwitch :enabled="developerMode" @toggle="displayMode.toggle" />
         <button
           class="theme-switch"
           type="button"
@@ -543,17 +607,79 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <main id="main-content" tabindex="-1">
-      <div class="page-heading">
-        <div>
-          <h1>{{ pageInfo.title }}</h1>
-          <p>{{ pageInfo.description }}</p>
+    <main id="main-content" :data-page="currentPage" tabindex="-1">
+      <p class="sr-only">{{ pageInfo.description }}</p>
+      <section v-if="developerMode" class="developer-workbench" aria-labelledby="workbench-heading">
+        <div class="workbench-header">
+          <h2 id="workbench-heading">開發工作台</h2>
+          <span>本次分頁操作 · 重整後清除</span>
         </div>
-        <span v-if="currentPage === 'courses'" class="page-badge">{{ pageBadge }}</span>
-      </div>
-      <p v-if="developerMode" class="display-mode-note">
-        開發展示只顯示目前頁面最近一次操作的細節；重新整理後，這些紀錄會清除。
-      </p>
+        <dl>
+          <div>
+            <dt>目前頁面</dt>
+            <dd>
+              {{ currentPage }} ·
+              {{
+                currentPage === "courses" || currentPage === "plan"
+                  ? "API 已串接"
+                  : "UI 預置，未串接工具"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>課程資料</dt>
+            <dd>
+              {{
+                loading
+                  ? "GET /api/meta · 載入中"
+                  : error
+                    ? `載入失敗：${error}`
+                    : `${courses.length} 門固定課綱 · 非即時資料`
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>READ</dt>
+            <dd>
+              {{
+                asking
+                  ? "read_course_data · 執行中"
+                  : answerData?.tool_use?.status || "本次尚無工具結果"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>WRITE</dt>
+            <dd>{{ draftEvidenceStatus }}</dd>
+          </div>
+        </dl>
+        <p v-if="generationSummary">{{ generationSummary }}</p>
+        <div class="workbench-links">
+          <a
+            v-if="currentPage === 'courses' && answerData?.tool_use"
+            href="#read-tool-evidence"
+            @click.prevent="scrollToEvidence('read-tool-evidence')"
+            >查看讀取紀錄</a
+          ><a
+            v-if="currentPage === 'plan'"
+            href="#tool-evidence-heading"
+            @click.prevent="scrollToEvidence('tool-evidence-heading')"
+            >查看保存紀錄</a
+          ><span>顯示模式不改變權限，不累積歷史稽核紀錄。</span>
+        </div>
+      </section>
+
+      <PlanningPreview
+        v-show="
+          currentPage === 'overview' || currentPage === 'graduation' || currentPage === 'advisor'
+        "
+        :page="currentPage === 'graduation' || currentPage === 'advisor' ? currentPage : 'overview'"
+        :courses="courses"
+        :loading="loading"
+        :error="error"
+        @navigate="setPage"
+        @retry="catalog.load"
+      />
 
       <section
         v-if="currentPage === 'courses'"
@@ -562,44 +688,56 @@ onUnmounted(() => {
         :class="{ 'has-selection': selectedCourse }"
         aria-label="課程探索"
       >
+        <p class="sr-only" role="status" aria-live="polite">{{ courseNotice }}</p>
         <fieldset class="course-picker">
           <legend>選擇一門課，開始了解</legend>
-          <div class="course-grid">
-            <label v-for="course in courses" :key="course.course_id" class="course-card"
+          <div class="course-toolbar">
+            <label for="course-filter">修課屬性</label>
+            <select id="course-filter" v-model="courseFilter">
+              <option value="all">全部課程</option>
+              <option value="required">必修課</option>
+              <option value="elective">選修課</option>
+            </select>
+            <span role="status">{{ filteredCourses.length }} 門課</span>
+          </div>
+          <div v-if="selectedCourse" class="course-next">
+            <p>{{ courseNotice || `已選擇${selectedCourse.title}，可以開始詢問課程內容。` }}</p>
+            <button class="secondary-button" type="button" @click="startAsking">
+              開始詢問{{ selectedCourse.title }}
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" /></svg>
+            </button>
+          </div>
+          <div class="course-list">
+            <div class="course-list-heading" aria-hidden="true">
+              <span>課程</span><span>修課屬性</span><span>課綱學期</span>
+            </div>
+            <label v-for="course in filteredCourses" :key="course.course_id" class="course-row"
               ><input
                 class="sr-only"
                 type="radio"
                 name="course"
                 :value="course.course_id"
                 :checked="selectedCourseId === course.course_id"
+                :disabled="asking"
                 aria-controls="course-workspace"
-                @change="selectCourse(course.course_id)"
-              /><svg class="course-icon" viewBox="0 0 32 32" aria-hidden="true">
-                <path
-                  v-if="course.course_id === 'computer-graphics'"
-                  d="m16 3 12 7v12l-12 7L4 22V10Zm0 14L4 10m12 7 12-7M16 17v12M4 22l12-7 12 7M16 3v12"
-                />
-                <path
-                  v-else-if="course.course_id === 'data-structures'"
-                  d="M16 4v24M5 10h22M5 22h22M5 4h22v24H5z"
-                />
-                <path
-                  v-else-if="course.course_id === 'operating-systems'"
-                  d="M5 6h22v15H5zM11 27h10M16 21v6M10 11h.01M15 11h.01M20 11h.01"
-                />
-                <path v-else d="M6 25 13 17l5 4 8-12M6 7h.01M6 25h.01M26 9h.01" /></svg
-              ><span class="course-card-body"
+                @change="selectCourse(course.course_id)" /><span class="course-name"
                 ><strong>{{ course.title }}</strong
-                ><span class="course-en" lang="en">{{ course.title_en }}</span
-                ><span class="course-card-meta"
-                  >{{ course.category }} · {{ course.credits }} 學分</span
-                ><span class="course-card-term"
-                  >課綱學期 {{ course.term.replace("-", "–") }}</span
-                ></span
-              ></label
-            >
+                ><span class="course-en" lang="en">{{ course.title_en }}</span></span
+              ><span class="course-attributes"
+                ><span>{{ course.category }}</span
+                ><span class="course-credits">{{ course.credits }} 學分</span></span
+              ><span class="course-term">課綱學期 {{ course.term.replace("-", "–") }}</span
+              ><svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12l4 4L19 6" /></svg
+            ></label>
           </div>
+          <p v-if="!loading && !error && !filteredCourses.length" class="selection-hint">
+            目前沒有符合篩選的課程，請切換修課屬性。
+          </p>
         </fieldset>
+        <p class="composer-note">
+          問題與選課只暫存在這個分頁，重新整理可恢復；答案不會暫存，關閉分頁後問題與選課也會清除。
+        </p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。
         </p>
@@ -614,14 +752,27 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div v-if="selectedCourse" id="course-workspace" class="course-workspace">
+        <div id="course-workspace" class="course-workspace">
           <section class="qa-panel" aria-labelledby="qa-heading">
             <div class="qa-header">
               <div>
-                <h2 id="qa-heading">詢問{{ selectedCourse.title }}</h2>
-                <p>選一個問題帶入下方，或輸入你想了解的內容。</p>
+                <h2 id="qa-heading" tabindex="-1">
+                  {{
+                    selectedCourse
+                      ? `詢問${selectedCourse.title}`
+                      : "對課程有什麼疑問，都可以在這裡問清楚。"
+                  }}
+                </h2>
+                <p>
+                  {{
+                    selectedCourse
+                      ? "選一個問題帶入下方，或輸入你想了解的內容。"
+                      : "先選擇上方課程，再輸入問題。"
+                  }}
+                </p>
               </div>
               <a
+                v-if="selectedCourse"
                 class="source-button"
                 :href="selectedSourceUrl"
                 target="_blank"
@@ -637,7 +788,7 @@ onUnmounted(() => {
                   type="button"
                   :aria-label="example"
                   :title="example"
-                  :disabled="asking"
+                  :disabled="asking || !selectedCourse"
                   @click="fillExample(example)"
                 >
                   {{
@@ -669,12 +820,12 @@ onUnmounted(() => {
                   placeholder="例如：這門課會學到什麼？期末能做出什麼？"
                   aria-describedby="question-help query-status"
                   required
-                  :disabled="asking"
+                  :disabled="asking || !selectedCourse"
                   @keydown="handleQuestionKeydown"
                 ></textarea>
               </div>
               <div class="composer-tools">
-                <fieldset class="mode-toggle" :disabled="asking">
+                <fieldset class="mode-toggle" :disabled="asking || !selectedCourse">
                   <legend class="sr-only">回答方式</legend>
                   <label
                     ><input v-model="mode" class="sr-only" type="radio" value="offline" /><span
@@ -698,7 +849,11 @@ onUnmounted(() => {
                 </button>
               </div>
               <span id="query-status" class="sr-only" role="status" aria-live="polite">{{
-                asking ? "正在呼叫 read_course_data，再進行 RAG 檢索。" : ""
+                asking
+                  ? developerMode
+                    ? "正在呼叫 read_course_data，再進行 RAG 檢索。"
+                    : "正在讀取課綱資料，整理有依據的回答。"
+                  : ""
               }}</span>
             </form>
             <p id="mode-help" class="composer-note mode-help">
@@ -942,6 +1097,7 @@ onUnmounted(() => {
                 <section
                   v-if="developerMode && answerData.tool_use"
                   class="tool-evidence rag-tool-evidence"
+                  id="read-tool-evidence"
                 >
                   <div class="tool-evidence-header">
                     <div>
@@ -963,10 +1119,45 @@ onUnmounted(() => {
       </section>
 
       <section v-else-if="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
+        <section class="semester-overview" aria-label="學期計畫預覽">
+          <div>
+            <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>
+            <p>{{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} · 目前僅支援單門課規劃</p>
+          </div>
+          <dl>
+            <div>
+              <dt>必修</dt>
+              <dd>
+                {{
+                  draftCourse ? (draftCourse.category === "必修" ? draftCourse.credits : 0) : "—"
+                }}
+                學分
+              </dd>
+            </div>
+            <div>
+              <dt>選修</dt>
+              <dd>
+                {{
+                  draftCourse ? (draftCourse.category !== "必修" ? draftCourse.credits : 0) : "—"
+                }}
+                學分
+              </dd>
+            </div>
+            <div>
+              <dt>合計</dt>
+              <dd>{{ draftCourse?.credits ?? "—" }} 學分</dd>
+            </div>
+          </dl>
+          <p class="semester-course">
+            {{ draftCourse?.title || "課程資料尚未載入"
+            }}<span>{{ draftCourse?.category || "待確認" }}</span>
+          </p>
+          <p class="composer-note">以上只計算這份單門課草稿，不代表整學期課表或已確認開課。</p>
+        </section>
         <section class="qa-panel" aria-labelledby="plan-heading">
           <div class="qa-header">
             <div>
-              <h2 id="plan-heading">保存修課規劃草稿</h2>
+              <h2 id="plan-heading">保存修課規劃</h2>
               <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
             </div>
             <a class="source-button" href="#courses" @click="setPage('courses')">回到課程探索</a>
@@ -1003,11 +1194,14 @@ onUnmounted(() => {
               {{ savingDraft ? "正在保存…" : "保存草稿" }}
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
             </button>
+            <p class="composer-note">
+              按「保存草稿」會把這份修課規劃保存到此服務所在的電腦。重新整理後，這個頁面不會重新載入已保存紀錄。
+            </p>
             <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
           </form>
           <section class="plan-summary" aria-labelledby="draft-summary-heading">
             <h3 id="draft-summary-heading">
-              {{ savedDraft ? "本次最近保存的草稿" : "草稿預覽" }}
+              {{ savedDraft ? "本次已保存的修課規劃" : "修課規劃預覽" }}
             </h3>
             <dl>
               <dt>規劃課程</dt>
@@ -1027,11 +1221,10 @@ onUnmounted(() => {
             <p class="composer-note">
               {{
                 savedDraft
-                  ? "已保存至本機。此處只顯示本次操作最近保存的一筆，重新整理後不會載入草稿紀錄。"
-                  : "尚未保存。確認規劃學期後，按「保存草稿」；備註可留空。"
+                  ? "此處顯示本次最近保存的一份修課規劃。"
+                  : "這份草稿尚未保存；按「保存草稿」才會寫入，備註可留空。"
               }}
             </p>
-            <p class="composer-note">目前草稿功能僅支援上方課程。規劃學期不代表已確認開課。</p>
           </section>
           <p
             v-if="draftToolCallStatus"
@@ -1082,7 +1275,11 @@ onUnmounted(() => {
         </section>
       </section>
 
-      <section v-else class="development-page" aria-labelledby="development-title">
+      <section
+        v-else-if="currentPage === 'sources'"
+        class="development-page"
+        aria-labelledby="development-title"
+      >
         <div class="development-box">
           <span class="development-status">開發中</span>
           <h2 id="development-title">{{ pageInfo.title }}正在開發中</h2>
@@ -1095,7 +1292,7 @@ onUnmounted(() => {
         </div>
       </section>
       <footer class="page-footer">
-        <span>NUTN 資工系課程理解與畢業規劃 Agent</span><span>選擇之前，先理解。</span>
+        <span>NUTN 資工系課程理解與畢業規劃 Agent</span>
       </footer>
     </main>
   </div>

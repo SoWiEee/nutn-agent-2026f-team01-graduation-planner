@@ -1,0 +1,25 @@
+{
+  "fixture_id": "synthetic-csie-planning-01",
+  "status": "synthetic_example",
+  "cohort_entry_year": "113",
+  "progress": {
+    "source": "synthetic_self_report",
+    "completed_courses": [
+      {"course_id": "data-structures", "credits": 3},
+      {"course_id": "operating-systems", "credits": 3}
+    ],
+    "official_record_verified": false
+  },
+  "preferences": {
+    "interests": ["圖學", "資料分析"],
+    "planning_note": "先比較課綱主題與明載成果，再決定選修順序。"
+  },
+  "semester_plan_example": [
+    {
+      "term": "116-1",
+      "candidate_course_ids": ["computer-graphics", "data-mining"],
+      "offering_status": "unverified",
+      "graduation_fit_status": "unverified"
+    }
+  ]
+}

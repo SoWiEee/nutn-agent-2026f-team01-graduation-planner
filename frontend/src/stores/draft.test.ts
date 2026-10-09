@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from "pinia";
 import { expect, test, vi } from "vite-plus/test";
-import { savePlanDraft } from "../api";
+import { ApiError, savePlanDraft } from "../api";
 import { useDraftStore } from "./draft";
 import type { PlanDraftResult } from "../types";
 
@@ -49,10 +49,21 @@ test("draft summary keeps the confirmed result after form reset and a failed sav
     );
     expect(draft.savedDraft).toEqual(result);
     expect(draft.planNote).toBe("");
+    expect(draft.resultMessage).toBe("修課規劃已保存至服務所在的電腦，編號：draft-test。");
+    draft.planNote = "再次確認";
     vi.mocked(savePlanDraft).mockRejectedValueOnce(new Error("連線中斷"));
     await draft.save();
     expect(draft.savedDraft).toEqual(result);
-    expect(draft.resultMessage).toContain("保存失敗");
+    expect(draft.planNote).toBe("再次確認");
+    expect(draft.resultMessage).toBe(
+      "修課規劃保存狀態未知：連線中斷 請勿直接重試；本次輸入仍保留。",
+    );
+    vi.mocked(savePlanDraft).mockRejectedValueOnce(
+      new ApiError("格式不符", "INVALID_ARGUMENTS", {}),
+    );
+    await draft.save();
+    expect(draft.planNote).toBe("再次確認");
+    expect(draft.resultMessage).toBe("修課規劃保存失敗：格式不符 本次輸入仍保留。");
   } finally {
     vi.clearAllTimers();
     vi.useRealTimers();

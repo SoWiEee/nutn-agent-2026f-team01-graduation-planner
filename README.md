@@ -21,6 +21,7 @@
 > 想先了解系統怎麼運作，請看 [系統架構說明](docs/architecture.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) 與 [Tool Call／MCP 概念圖](docs/diagrams/tool-call-concept.html)；HTML 圖請下載後用瀏覽器開啟。
 > 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
 > 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
+> 想準備後續週次，請看 [資料準備與功能缺口](docs/data-readiness.md)；桌面介面展示見 [Demo 截圖](assets/README.md)。資料預備檔尚未接入產品流程，不代表新功能已完成。
 
 ## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
 
@@ -33,7 +34,7 @@
 
 契約、啟動方式、失敗處理和驗收證據見 [Week 5 Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)。
 
-介面預設面向一般使用者；右上角可開啟「開發展示」，查看本次操作的檢索與工具執行紀錄，方便期末 Demo。切換不改變查詢、保存或權限；完整說明見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
+介面預設面向一般使用者；右上角可開啟「Dev」switch，查看本次操作的檢索與工具執行紀錄，方便期末 Demo。切換不改變查詢、保存或權限；完整說明見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
 
 ## 📌 Problem
 

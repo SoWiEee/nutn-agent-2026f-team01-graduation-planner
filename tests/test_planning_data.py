@@ -1,0 +1,76 @@
+import json
+import re
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLANNING = ROOT / "data" / "planning"
+
+
+def load_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+class PlanningDataTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.student = load_json(PLANNING / "student_example.json")
+        cls.official = load_json(PLANNING / "official_data_status.json")
+        cls.cases = load_json(PLANNING / "evaluation_cases.json")["cases"]
+        cls.sources = load_json(ROOT / "data" / "source_registry.json")["sources"]
+        cls.courses = {source["course_id"]: source for source in cls.sources}
+
+    def test_synthetic_progress_and_plan_reference_known_courses(self):
+        student = self.student
+        self.assertEqual("synthetic_example", student["status"])
+        self.assertEqual("synthetic_self_report", student["progress"]["source"])
+        self.assertFalse(student["progress"]["official_record_verified"])
+        completed = student["progress"]["completed_courses"]
+        self.assertEqual(len(completed), len({course["course_id"] for course in completed}))
+        for course in completed:
+            self.assertEqual(self.courses[course["course_id"]]["credits"], course["credits"])
+        for term in student["semester_plan_example"]:
+            self.assertEqual("unverified", term["offering_status"])
+            self.assertEqual("unverified", term["graduation_fit_status"])
+            self.assertTrue(set(term["candidate_course_ids"]) <= self.courses.keys())
+        for path in PLANNING.glob("*.json"):
+            self.assertFalse(
+                re.search(r"S\d{8}|student_id|password|api_key|email|grade", path.read_text(encoding="utf-8"), re.I),
+                path.name,
+            )
+
+    def test_official_rules_and_offerings_remain_explicitly_missing(self):
+        self.assertEqual(
+            {"graduation_rules", "offering_history", "planned_term_offerings"},
+            set(self.official),
+        )
+        for item in self.official.values():
+            self.assertEqual("missing", item["status"])
+            self.assertIsNone(item["official_source_url"])
+            self.assertIsNone(item["verified_at"])
+            self.assertTrue(item["needed"])
+        self.assertIsNone(self.official["graduation_rules"]["applicable_cohort"])
+        self.assertEqual([], self.official["offering_history"]["covered_terms"])
+
+    def test_cases_have_valid_references_and_unrun_expectations(self):
+        self.assertEqual(7, len(self.cases))
+        self.assertEqual(len(self.cases), len({case["case_id"] for case in self.cases}))
+        source_ids = {source["source_id"] for source in self.sources}
+        for case in self.cases:
+            self.assertEqual("not_run", case["status"])
+            self.assertTrue(case["future_llm_rubric"])
+            expected = case["deterministic_expectation"]
+            self.assertTrue(expected)
+            self.assertTrue(set(case["input"].get("course_ids", [])) <= self.courses.keys())
+            self.assertTrue(set(expected.get("required_source_ids", [])) <= source_ids)
+            self.assertTrue(set(expected.get("missing_data", [])) <= {*self.official, "completed_courses"})
+            self.assertTrue(set(case["input"].get("completed_course_ids", [])) <= self.courses.keys())
+        self.assertEqual(
+            {"course-comparison", "missing-graduation-rules", "missing-progress", "duplicate-completed-course", "missing-offering-evidence", "write-confirmation-idempotency", "untrusted-instructions"},
+            {case["case_id"] for case in self.cases},
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

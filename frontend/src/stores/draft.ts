@@ -57,7 +57,7 @@ export const useDraftStore = defineStore("draft", () => {
   async function save() {
     if (!canSave.value) return;
     saving.value = true;
-    resultMessage.value = "正在保存草稿…";
+    resultMessage.value = "正在保存修課規劃…";
     evidenceStatus.value = "工具呼叫中…";
     evidenceState.value = "";
     toolTrace.value = null;
@@ -76,7 +76,7 @@ export const useDraftStore = defineStore("draft", () => {
       traceOpen.value = true;
       evidenceState.value = "success";
       evidenceStatus.value = `工具完成 · save_plan_draft（${response.result.draft_id}）`;
-      resultMessage.value = "草稿已保存至本機，可在草稿摘要查看編號與內容。";
+      resultMessage.value = `修課規劃已保存至服務所在的電腦，編號：${response.result.draft_id}。`;
       showToolCallStatus("工具完成 · save_plan_draft", "success");
       semester.value = "116-1";
       planNote.value = "";
@@ -86,7 +86,10 @@ export const useDraftStore = defineStore("draft", () => {
       traceOpen.value = Boolean(failure.trace);
       evidenceState.value = "error";
       evidenceStatus.value = `工具停止 · ${failure.code}：${failure.message}`;
-      resultMessage.value = `保存失敗：${failure.message} 本次輸入仍保留。`;
+      resultMessage.value =
+        cause instanceof ApiError
+          ? `修課規劃保存失敗：${failure.message} 本次輸入仍保留。`
+          : `修課規劃保存狀態未知：${failure.message} 請勿直接重試；本次輸入仍保留。`;
       showToolCallStatus(`工具停止 · ${failure.code}`, "error");
     } finally {
       saving.value = false;
