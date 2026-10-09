@@ -22,6 +22,7 @@
 > 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
 > 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
 > 想準備後續週次，請看 [資料準備與功能缺口](docs/data-readiness.md)；桌面介面展示見 [Demo 截圖](assets/README.md)。資料預備檔尚未接入產品流程，不代表新功能已完成。
+> 112 學年度入學的官方要求與來源核對，請看 [畢業規則資料整理](docs/graduation-requirements-112.md)。這是規則資料準備，不是個人畢業資格判定。
 
 ## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
 
@@ -181,4 +182,4 @@ vp install
 vp dev --host 127.0.0.1
 ```
 
-開啟 `http://127.0.0.1:5173/#courses`；前端會把 `/api` 與 `/mcp` 代理到 8765。驗證前端可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。
+開啟 `http://127.0.0.1:5173/courses`；前端使用 Vue Router 的 history 路由，會把 `/api` 與 `/mcp` 代理到 8765。正式入口同樣支援 `/courses`、`/plan` 等頁面直接開啟與重新整理；舊的 hash 分頁網址不再支援。驗證前端可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。

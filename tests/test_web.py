@@ -1,8 +1,15 @@
 """User-facing Week 4 web answers and evidence gate."""
 
 import unittest
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
-from nutn_agent.web import answer_question, classify_question, load_data
+from nutn_agent.web import Handler, answer_question, classify_question, load_data
 
 
 class WebAnswerTests(unittest.TestCase):
@@ -54,6 +61,31 @@ class WebAnswerTests(unittest.TestCase):
     def test_rejects_long_question(self):
         with self.assertRaises(ValueError):
             answer_question("課" * 501)
+
+
+class WebStaticRouteTests(unittest.TestCase):
+    def test_known_pages_serve_index_and_other_get_paths_do_not(self):
+        with TemporaryDirectory() as temp_dir, patch("nutn_agent.web.FRONTEND_DIST", Path(temp_dir)):
+            Path(temp_dir, "index.html").write_text("<html>planner</html>", encoding="utf-8")
+            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+            worker = Thread(target=server.serve_forever)
+            worker.start()
+            try:
+                base = f"http://127.0.0.1:{server.server_address[1]}"
+                for path in ("/", "/overview", "/graduation", "/plan", "/courses", "/advisor", "/sources"):
+                    with self.subTest(path=path), urlopen(base + path) as response:
+                        self.assertEqual(response.status, 200)
+                        self.assertIn("text/html", response.headers["Content-Type"])
+                        self.assertEqual(response.read(), b"<html>planner</html>")
+                for path in ("/assets/missing.js", "/unknown", "/api/unknown", "/mcp"):
+                    with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
+                        urlopen(base + path)
+                    self.assertEqual(caught.exception.code, 404)
+                    self.assertNotIn("text/html", caught.exception.headers["Content-Type"])
+            finally:
+                server.shutdown()
+                worker.join()
+                server.server_close()
 
 
 if __name__ == "__main__":

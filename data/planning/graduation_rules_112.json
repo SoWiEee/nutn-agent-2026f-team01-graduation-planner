@@ -1,0 +1,148 @@
+{
+  "institution": "國立臺南大學",
+  "department": "資訊工程學系",
+  "degree": "日間學士班",
+  "entry_academic_year": 112,
+  "status": "partial_verified",
+  "checked_at": "2026-10-09",
+  "checked_timezone": "Asia/Taipei",
+  "sources": {
+    "curriculum": {
+      "title": "112年度入學學生適用課程表：資訊工程學系",
+      "url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+      "version": "112學年度入學適用；教務處網頁註明系所後續修改以系所公告為主"
+    },
+    "general_education": {
+      "title": "112學年度通識課程架構暨選課注意事項",
+      "url": "https://genedu.nutn.edu.tw/download/lessonFile_20231120095231.pdf",
+      "version": "112學年度入學新生適用"
+    },
+    "school_rules": {
+      "title": "國立臺南大學學則",
+      "url": "https://academic.nutn.edu.tw/upload/cht/158/3781_file_1.pdf",
+      "version": "115年6月25日教育部備查版本"
+    },
+    "english": {
+      "title": "國立臺南大學英語文能力檢定標準實施辦法",
+      "url": "https://student.nutn.edu.tw/freshInfo/freshFiles/%E5%9C%8B%E7%AB%8B%E8%87%BA%E5%8D%97%E5%A4%A7%E5%AD%B8%E8%8B%B1%E8%AA%9E%E6%96%87%E8%83%BD%E5%8A%9B%E6%AA%A2%E5%AE%9A%E6%A8%99%E6%BA%96%E5%AF%A6%E6%96%BD%E8%BE%A6%E6%B3%95.pdf",
+      "version": "113年4月10日修正版本"
+    },
+    "passport": {
+      "title": "國立臺南大學學生通識護照實施要點",
+      "url": "https://genedu.nutn.edu.tw/download/lawFile_20250325103039.pdf",
+      "version": "113年10月16日修正版本"
+    },
+    "academic_ethics": {
+      "title": "國立臺南大學學術倫理教育課程實施要點",
+      "url": "https://academic.nutn.edu.tw/upload/cht/158/3789_file_1.pdf",
+      "version": "108年11月6日修正版本"
+    }
+  },
+  "credit_requirements": {
+    "minimum_total": {"credits": 132, "source": "curriculum", "locator": "p.1 課程規劃說明一"},
+    "general_education": {
+      "minimum_credits": 28,
+      "core_required_credits": 10,
+      "core_courses": [
+        {"title": "中文閱讀與書寫", "credits": 4},
+        {"title": "英文", "credits": 4},
+        {"title": "體育", "credits": 2}
+      ],
+      "domain_elective_minimum_credits": 18,
+      "minimum_distinct_domains": 3,
+      "available_domains": ["文史哲藝術", "社會脈動", "生命科學", "科技探索", "國際視野"],
+      "source": "general_education",
+      "locator": "pp.1-2 通識課程表及選課注意事項"
+    },
+    "college_core": {
+      "minimum_credits": 4,
+      "courses": [
+        {"title": "科技法律", "credits": 2},
+        {"title": "運算思維與程式設計", "credits": 2}
+      ],
+      "source": "curriculum",
+      "locator": "p.1 課程架構表"
+    },
+    "professional_required": {
+      "minimum_credits": 70,
+      "source": "curriculum",
+      "locator": "pp.2-3 專業必修科目表"
+    },
+    "professional_elective": {"minimum_credits": 10, "source": "curriculum", "locator": "p.1 課程架構表"},
+    "free_elective": {
+      "minimum_credits": 20,
+      "general_education_courses_count": false,
+      "source": "curriculum",
+      "locator": "p.1 課程規劃說明一(三)"
+    }
+  },
+  "required_professional_courses": {
+    "source": "curriculum",
+    "locator": "pp.2-3 專業必修科目表；授課學期是課表規劃，不是開課證明",
+    "courses": [
+      {"code": "NN1001", "title_en": "Calculus I", "credits": 3},
+      {"code": "NN1014", "title_en": "Introduction to Computer Science", "credits": 3},
+      {"code": "NN1004", "title_en": "Computer Programming I", "credits": 3},
+      {"code": "NN1005", "title_en": "Computer Programming Practices I", "credits": 2},
+      {"code": "NN1009", "title_en": "Calculus II", "credits": 3},
+      {"code": "NN1002", "title_en": "General Physics", "credits": 3},
+      {"code": "NN1106", "title_en": "Physics Lab", "credits": 2},
+      {"code": "NN1013", "title_en": "Discrete Mathematics", "credits": 3},
+      {"code": "NN1010", "title_en": "Computer Programming II", "credits": 3},
+      {"code": "NN1011", "title_en": "Computer Programming Practices II", "credits": 2},
+      {"code": "NN1019", "title_en": "Engineering Mathematics", "credits": 3},
+      {"code": "NN1016", "title_en": "Linear Algebra", "credits": 3},
+      {"code": "NN1018", "title_en": "Data Structures", "credits": 3},
+      {"code": "NN1199", "title_en": "Logic Design", "credits": 3},
+      {"code": "NN1200", "title_en": "Logic Design Lab", "credits": 2},
+      {"code": "NN1022", "title_en": "Probability and Statistics", "credits": 3},
+      {"code": "NN1023", "title_en": "System Programming", "credits": 3},
+      {"code": "NN1024", "title_en": "Computer Networks", "credits": 3},
+      {"code": "NN1066", "title_en": "Digital System", "credits": 3},
+      {"code": "NN1067", "title_en": "Digital System Lab", "credits": 2},
+      {"code": "NN1031", "title_en": "Operating Systems", "credits": 3},
+      {"code": "NN1032", "title_en": "Algorithms", "credits": 3},
+      {"code": "NN1030", "title_en": "Database Systems", "credits": 3},
+      {"code": "NN1033", "title_en": "Computer Organization", "credits": 3},
+      {"code": "NN1053", "title_en": "Project I", "credits": 1},
+      {"code": "NN1062", "title_en": "Project II", "credits": 1},
+      {"code": "NN1099", "title_en": "Seminars on Computer Science and Information Engineering", "credits": 1}
+    ]
+  },
+  "field_programs": {
+    "minimum_completed": 2,
+    "courses_to_complete_each": 3,
+    "program_names": ["應用資訊", "智慧計算", "雲端網路"],
+    "eligible_courses": null,
+    "eligible_courses_status": "unresolved",
+    "source": "curriculum",
+    "locator": "p.1 課程規劃說明三"
+  },
+  "noncredit_conditions": {
+    "english_proficiency": {
+      "required": true,
+      "acceptable_test_options": null,
+      "acceptable_test_options_status": "see_official_rule_for_full_alternatives_and_exemptions",
+      "source": "english",
+      "locator": "第2、3、6-8條"
+    },
+    "general_education_passport": {
+      "minimum_certified_events": 12,
+      "source": "passport",
+      "locator": "第2-4點；適用109學年度起日間部入學新生"
+    },
+    "academic_ethics": {
+      "online_course_test_pass_required": true,
+      "source": "academic_ethics",
+      "locator": "第2-4條；適用107學年度起入學學士班"
+    },
+    "conduct": {"each_term_pass_required": true, "source": "school_rules", "locator": "第44條"},
+    "service_learning": {"graduation_threshold_required": false, "source": "school_rules", "locator": "第44條；113學年度修正後已刪除服務學習門檻"}
+  },
+  "unresolved": [
+    "教務處112課程表註明系所後續修改以系所公告為主；尚未核定系所最新112版本及個別替代、抵免例外",
+    "系所112課程地圖中英文頁面的領域學程選課清單不一致，故未匯入可採計課程清單",
+    "英語檢定完整替代與免適用條件需依個人身分及系所核定；未以單一分數代替完整規則",
+    "通識個別課程採計、轉學或雙主修等特殊情形仍須校方審核；此資料不含個人進度或未來開課"
+  ]
+}

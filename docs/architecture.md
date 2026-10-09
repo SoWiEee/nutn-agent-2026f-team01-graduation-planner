@@ -254,7 +254,7 @@ vp install
 vp dev --host 127.0.0.1
 ```
 
-開啟 `http://127.0.0.1:5173/#courses`。Vite+ 會將 `/api` 與 `/mcp` 代理到 `127.0.0.1:8765`。
+開啟 `http://127.0.0.1:5173/courses`。Vue Router 使用 history 路由；Vite+ 會將 `/api` 與 `/mcp` 代理到 `127.0.0.1:8765`。正式 HTTP Host 對已知前端路由提供 SPA 入口，支援直接開啟與重新整理；不存在的靜態檔案與 API 不會回傳 SPA HTML。舊的 hash 分頁網址已捨棄，頁內可存取性與工具紀錄錨點仍保留。
 
 ### Production-like 靜態入口
 

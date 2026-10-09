@@ -17,6 +17,7 @@ class PlanningDataTests(unittest.TestCase):
     def setUpClass(cls):
         cls.student = load_json(PLANNING / "student_example.json")
         cls.official = load_json(PLANNING / "official_data_status.json")
+        cls.rules = load_json(PLANNING / "graduation_rules_112.json")
         cls.cases = load_json(PLANNING / "evaluation_cases.json")["cases"]
         cls.sources = load_json(ROOT / "data" / "source_registry.json")["sources"]
         cls.courses = {source["course_id"]: source for source in cls.sources}
@@ -40,18 +41,58 @@ class PlanningDataTests(unittest.TestCase):
                 path.name,
             )
 
-    def test_official_rules_and_offerings_remain_explicitly_missing(self):
+    def test_official_rules_are_partial_and_offerings_remain_missing(self):
         self.assertEqual(
             {"graduation_rules", "offering_history", "planned_term_offerings"},
             set(self.official),
         )
-        for item in self.official.values():
+        registry = self.official["graduation_rules"]
+        self.assertEqual("partial_verified", registry["status"])
+        self.assertEqual(112, registry["applicable_cohort"])
+        self.assertEqual("2026-10-09", registry["verified_at"])
+        self.assertEqual("data/planning/graduation_rules_112.json", registry["relative_file_path"])
+        self.assertEqual(self.rules["sources"]["curriculum"]["url"], registry["official_source_url"])
+        self.assertTrue(registry["needed"])
+        self.assertEqual(112, self.rules["entry_academic_year"])
+        self.assertEqual("partial_verified", self.rules["status"])
+        self.assertEqual(registry["verified_at"], self.rules["checked_at"])
+        self.assertEqual(self.rules, load_json(ROOT / registry["relative_file_path"]))
+        self.assertEqual(
+            {"curriculum", "general_education", "school_rules", "english", "passport", "academic_ethics"},
+            set(self.rules["sources"]),
+        )
+        for source in self.rules["sources"].values():
+            self.assertRegex(source["url"], r"^https://[^/]+\.nutn\.edu\.tw/")
+            self.assertTrue(source["title"])
+            self.assertTrue(source["version"])
+        self.assertTrue(self.rules["unresolved"])
+        for key in ("offering_history", "planned_term_offerings"):
+            item = self.official[key]
             self.assertEqual("missing", item["status"])
             self.assertIsNone(item["official_source_url"])
             self.assertIsNone(item["verified_at"])
             self.assertTrue(item["needed"])
-        self.assertIsNone(self.official["graduation_rules"]["applicable_cohort"])
         self.assertEqual([], self.official["offering_history"]["covered_terms"])
+
+    def test_cohort_112_credit_requirements_are_consistent(self):
+        requirements = self.rules["credit_requirements"]
+        self.assertEqual(132, requirements["minimum_total"]["credits"])
+        self.assertEqual(
+            132,
+            sum(requirements[key]["minimum_credits"] for key in (
+                "general_education", "college_core", "professional_required", "professional_elective", "free_elective"
+            )),
+        )
+        courses = self.rules["required_professional_courses"]["courses"]
+        self.assertEqual(27, len(courses))
+        self.assertEqual(27, len({course["code"] for course in courses}))
+        self.assertEqual(70, sum(course["credits"] for course in courses))
+        self.assertEqual(requirements["professional_required"]["minimum_credits"], sum(course["credits"] for course in courses))
+        self.assertIsNone(self.rules["field_programs"]["eligible_courses"])
+        self.assertEqual("unresolved", self.rules["field_programs"]["eligible_courses_status"])
+        self.assertEqual("113", self.student["cohort_entry_year"])
+        cohort_cases = (case for case in self.cases if "cohort_entry_year" in case["input"])
+        self.assertEqual({"113"}, {case["input"]["cohort_entry_year"] for case in cohort_cases})
 
     def test_cases_have_valid_references_and_unrun_expectations(self):
         self.assertEqual(7, len(self.cases))

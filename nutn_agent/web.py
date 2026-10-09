@@ -17,6 +17,7 @@ from .tool_use import ToolError, load_tool_host
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_DIST = ROOT / "frontend" / "dist"
+SPA_ROUTES = {"/", "/overview", "/graduation", "/plan", "/courses", "/advisor", "/sources"}
 ASPECT_LABELS = {
     "course_approach": "教學方式與目標",
     "course_topics": "課程主題",
@@ -249,7 +250,7 @@ class Handler(BaseHTTPRequestHandler):
         if not FRONTEND_DIST.is_dir():
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
             return
-        relative = path.lstrip("/") or "index.html"
+        relative = "index.html" if path in SPA_ROUTES else path.lstrip("/")
         root = FRONTEND_DIST.resolve()
         candidate = (root / relative).resolve()
         try:
@@ -297,6 +298,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tools":
             response = McpServer(load_tool_host()).handle({"jsonrpc": "2.0", "id": "tools-list", "method": "tools/list"})
             self._json(HTTPStatus.OK, response or {})
+            return
+        if path == "/api" or path.startswith("/api/") or path == "/mcp" or path.startswith("/mcp/"):
+            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
             return
         self._serve_frontend(path)
 

@@ -95,7 +95,7 @@ Parity 不只看畫面截圖，還要包含：鍵盤操作、ARIA label、hash U
 | 2. Vue shell | `frontend/`、pnpm／Vite+、Vue layout、原 CSS | `vp check`、`vp build` 通過 |
 | 3. Course parity | 課程卡、來源連結、課程切換 | 四門課與舊版內容一致 |
 | 4. Query parity | RAG、Gemini、Tool-Use trace、錯誤提示 | 課程探索、Gemini、read trace、429／timeout 顯示與檢索 inspector 已完成 |
-| 5. Draft parity | 草稿表單與保存流程 | 已完成 Vue `#plan`；空備註可保存，按鈕即確認，write trace 可見 |
+| 5. Draft parity | 草稿表單與保存流程 | 已完成 Vue `/plan`；空備註可保存，按鈕即確認，write trace 可見；早期 hash snapshot 僅作遷移歷史，不是目前入口 |
 | 6. Cutover | 後端 static entrypoint → `frontend/dist` | 已完成；`web/` 已移除，production smoke 通過 |
 
 ## 已完成的實作切片

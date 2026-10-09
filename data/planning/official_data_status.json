@@ -1,10 +1,11 @@
 {
   "graduation_rules": {
-    "status": "missing",
-    "applicable_cohort": null,
-    "official_source_url": null,
-    "verified_at": null,
-    "needed": ["入學年度適用版本", "畢業總學分與分類門檻", "必修與學程要求", "抵免及例外規則"]
+    "status": "partial_verified",
+    "applicable_cohort": 112,
+    "official_source_url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+    "relative_file_path": "data/planning/graduation_rules_112.json",
+    "verified_at": "2026-10-09",
+    "needed": ["系所後續修訂版本及抵免、替代等個案例外", "領域學程可採計課程清單", "英語檢定替代與免適用之個案核定", "通識個別課程採計與特殊身分審核"]
   },
   "offering_history": {
     "status": "missing",

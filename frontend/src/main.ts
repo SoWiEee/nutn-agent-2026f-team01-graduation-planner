@@ -1,7 +1,20 @@
-import { createApp } from "vue";
+import { createApp, h } from "vue";
 import { createPinia } from "pinia";
+import { createRouter, createWebHistory, RouterView } from "vue-router";
 import "./styles/app.css";
 import "./styles/responsive.css";
-import App from "./App.vue";
+import { routes } from "./router";
 
-createApp(App).use(createPinia()).mount("#app");
+const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior(to, from) {
+    if (to.path !== from.path) return { top: 0 };
+    if (to.hash) return { el: to.hash };
+  },
+});
+
+createApp({ render: () => h(RouterView) })
+  .use(createPinia())
+  .use(router)
+  .mount("#app");

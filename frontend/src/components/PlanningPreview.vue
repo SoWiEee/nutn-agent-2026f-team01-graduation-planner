@@ -10,7 +10,6 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  navigate: [page: "courses" | "graduation" | "plan" | "advisor"];
   retry: [];
 }>();
 
@@ -54,22 +53,22 @@ function summarizeExploration() {
         </p>
         <ol class="guide-list">
           <li>
-            <a href="#courses" @click.prevent="emit('navigate', 'courses')">探索課程</a>
+            <RouterLink to="/courses">探索課程</RouterLink>
             <p>查看已收錄課綱並提問，回答附有來源。</p>
             <span class="guide-state">可使用</span>
           </li>
           <li>
-            <a href="#plan" @click.prevent="emit('navigate', 'plan')">整理修課計畫</a>
+            <RouterLink to="/plan">整理修課計畫</RouterLink>
             <p>為計算機圖學記下學期與備註，保存規劃草稿。</p>
             <span class="guide-state">可使用</span>
           </li>
           <li>
-            <a href="#graduation" @click.prevent="emit('navigate', 'graduation')">準備畢業核對</a>
+            <RouterLink to="/graduation">準備畢業核對</RouterLink>
             <p>記下入學年度與待確認事項，留待對照正式資料。</p>
             <span class="guide-state">準備介面</span>
           </li>
           <li>
-            <a href="#advisor" @click.prevent="emit('navigate', 'advisor')">整理探索方向</a>
+            <RouterLink to="/advisor">整理探索方向</RouterLink>
             <p>整理興趣與目標，再到課程探索自行比較。</p>
             <span class="guide-state">準備介面</span>
           </li>
@@ -235,7 +234,7 @@ function summarizeExploration() {
             ><span class="verbatim">{{ explorationSummary.text }}</span>
           </p>
           <p>帶著這些條件查看課程資料，自行比較是否符合目標。</p>
-          <a href="#courses" @click.prevent="emit('navigate', 'courses')">前往課程探索</a>
+          <RouterLink to="/courses">前往課程探索</RouterLink>
         </div>
         <p v-else>選擇主題並寫下想法後，這裡會原樣整理你的輸入。</p>
       </section>

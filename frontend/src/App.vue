@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
+import { useRoute } from "vue-router";
 import { askQuestion } from "./api";
 import { summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
@@ -73,7 +74,8 @@ const navigationIcons: Record<Page, string> = {
   sources: "M4 5c0-2 16-2 16 0v14c0 2-16 2-16 0zm0 0c0 2 16 2 16 0M4 12c0 2 16 2 16 0",
 };
 
-const currentPage = ref<Page>("courses");
+const route = useRoute();
+const currentPage = computed(() => route.path.slice(1) as Page);
 const menuOpen = ref(false);
 const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
@@ -233,19 +235,6 @@ const userDraftToolStatus = computed(() => {
   if (draftToolCallState.value === "error") return "修課規劃保存未完成，請查看保存訊息。";
   return "";
 });
-
-function setPage(page: Page) {
-  window.location.hash = page;
-  closeNavigation();
-}
-
-function syncPage() {
-  const requested = window.location.hash.slice(1) as Page;
-  currentPage.value = Object.hasOwn(pages, requested) ? requested : "overview";
-  if (requested !== currentPage.value) history.replaceState(null, "", "#overview");
-  window.scrollTo({ top: 0 });
-  document.title = `${pageInfo.value.title}｜NUTN 資工系課程理解與畢業規劃 Agent`;
-}
 
 function closeNavigation(restoreFocus = false) {
   menuOpen.value = false;
@@ -445,6 +434,14 @@ function clearCourseDraft() {
 }
 
 watch([question, selectedCourseId], saveCourseDraft);
+watch(
+  () => route.path,
+  () => {
+    closeNavigation();
+    document.title = `${pageInfo.value.title}｜NUTN 資工系課程理解與畢業規劃 Agent`;
+  },
+  { immediate: true },
+);
 watch(menuOpen, async (open) => {
   document.body.classList.toggle("nav-open", open);
   if (open && isMobile.value) {
@@ -468,14 +465,11 @@ onMounted(async () => {
   const savedTheme = localStorage.getItem("nutn-color-theme");
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   syncTheme(savedTheme === "dark" || savedTheme === "light" ? savedTheme : systemTheme);
-  window.addEventListener("hashchange", syncPage);
-  syncPage();
   await catalog.load();
   restoreDraft();
 });
 
 onUnmounted(() => {
-  window.removeEventListener("hashchange", syncPage);
   document.body.classList.remove("nav-open");
 });
 </script>
@@ -517,34 +511,34 @@ onUnmounted(() => {
         </svg>
       </button>
     </div>
-    <a
+    <RouterLink
       v-if="isMobile"
       class="brand"
-      href="#overview"
+      to="/overview"
       aria-label="NUTN 資工系課程理解與畢業規劃 Agent"
-      @click="setPage('overview')"
-      ><strong>NUTN</strong><span>課程理解<br />與畢業規劃</span></a
+      @click="closeNavigation()"
+      ><strong>NUTN</strong><span>課程理解<br />與畢業規劃</span></RouterLink
     >
     <nav class="navigation" aria-label="規劃工作區">
-      <a
+      <RouterLink
         v-for="page in navigationPages"
         :key="page"
-        :href="`#${page}`"
+        :to="`/${page}`"
         :aria-current="currentPage === page ? 'page' : undefined"
-        @click="setPage(page)"
+        @click="closeNavigation()"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons[page]" /></svg>
         <span>{{ pages[page].title }}</span>
         <small v-if="page === 'graduation' || page === 'advisor'">預置版</small>
-      </a>
+      </RouterLink>
     </nav>
     <nav v-if="developerMode" class="navigation future-navigation" aria-label="輔助資訊">
-      <a
-        href="#sources"
+      <RouterLink
+        to="/sources"
         :aria-current="currentPage === 'sources' ? 'page' : undefined"
-        @click="setPage('sources')"
+        @click="closeNavigation()"
         ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons.sources" /></svg
-        ><span>資料來源</span><small>開發中</small></a
+        ><span>資料來源</span><small>開發中</small></RouterLink
       >
     </nav>
     <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
@@ -677,7 +671,6 @@ onUnmounted(() => {
         :courses="courses"
         :loading="loading"
         :error="error"
-        @navigate="setPage"
         @retry="catalog.load"
       />
 
@@ -1160,7 +1153,7 @@ onUnmounted(() => {
               <h2 id="plan-heading">保存修課規劃</h2>
               <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
             </div>
-            <a class="source-button" href="#courses" @click="setPage('courses')">回到課程探索</a>
+            <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
           </div>
           <form class="plan-form" @submit.prevent="submitPlan">
             <p>
@@ -1284,10 +1277,10 @@ onUnmounted(() => {
           <span class="development-status">開發中</span>
           <h2 id="development-title">{{ pageInfo.title }}正在開發中</h2>
           <p>{{ developmentText }}</p>
-          <a href="#courses" class="primary-link" @click="setPage('courses')"
+          <RouterLink to="/courses" class="primary-link"
             >返回課程探索
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg
-          ></a>
+          ></RouterLink>
           <p class="development-footnote">目前可使用課程探索與修課計畫中的草稿保存。</p>
         </div>
       </section>
