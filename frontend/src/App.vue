@@ -11,9 +11,10 @@ import PlanningPreview from "./components/PlanningPreview.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
+import OrchestrationPanel from "./components/OrchestrationPanel.vue";
 import SourcesPanel from "./components/SourcesPanel.vue";
 import CourseFilter from "./components/CourseFilter.vue";
-import type { AskResponse, RetrievalCandidate, ToolTrace } from "./types";
+import type { AskExecutor, AskResponse, RetrievalCandidate, ToolTrace } from "./types";
 
 const catalog = useCatalogStore();
 const { courses, examples, selectedCourse, selectedCourseId, loading, error } =
@@ -93,14 +94,18 @@ const filteredCourses = computed(() =>
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
 const mode = ref("offline");
+const executor = ref<AskExecutor>("manual");
 const asking = ref(false);
 const askError = ref("");
 const answerData = ref<AskResponse | null>(null);
 const submittedQuestion = ref("");
 const submittedMode = ref("");
+const submittedExecutor = ref<AskExecutor>("manual");
 const queryState = computed(() =>
   asking.value ||
-  (question.value.trim() === submittedQuestion.value && mode.value === submittedMode.value)
+  (question.value.trim() === submittedQuestion.value &&
+    mode.value === submittedMode.value &&
+    executor.value === submittedExecutor.value)
     ? queryFeedbackState(asking.value, askError.value, answerData.value)
     : "",
 );
@@ -364,6 +369,7 @@ async function submitQuestion() {
   asking.value = true;
   submittedQuestion.value = question.value.trim();
   submittedMode.value = mode.value;
+  submittedExecutor.value = executor.value;
   askError.value = "";
   answerData.value = null;
   copyFeedback.value = "";
@@ -372,6 +378,7 @@ async function submitQuestion() {
       question.value.trim(),
       mode.value,
       selectedCourse.value.course_id,
+      executor.value,
     );
   } catch (cause) {
     askError.value =
@@ -868,6 +875,12 @@ onUnmounted(() => {
                   : "目前直接整理課綱證據，不使用模型額度。"
               }}
             </p>
+            <OrchestrationPanel
+              v-if="developerMode"
+              v-model="executor"
+              :disabled="asking || !selectedCourse"
+              :orchestration="answerData?.orchestration ?? null"
+            />
             <details class="query-help">
               <summary>提問與暫存說明</summary>
               <p id="question-help" class="composer-note">

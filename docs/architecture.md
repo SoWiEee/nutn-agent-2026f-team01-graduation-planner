@@ -33,6 +33,8 @@ MCP 是外部應用探索與呼叫工具的共同介面。目前只開放唯讀�
 
 ## 技術補充與驗證入口
 
+Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGraph `StateGraph`：框架負責安排步驟與停止路徑，兩者共用資料讀取、檢索、證據 gate 和生成驗證。預設為 Manual；只有 Dev 介面提供下一次提問的執行器選項，切換不立即執行，也不自動送出兩份模型請求。關閉 Dev 不重設選擇。保存草稿與 MCP 的權限不變；詳見 [編排方式與 Architecture／Framework Decision Record](week06-frameworks-orchestration.md)。
+
 這份文件回答三個問題：系統現在由哪些部分組成、RAG 問答怎麼從課綱證據產生回答，以及 Tool Use／Function Calling／MCP 如何把「讀取」與「寫入」控制在可驗證的邊界內。
 
 先記住一個原則：模型可以提出建議，但不能因為模型說「完成了」就當成真的完成。實際工具結果、Host 驗證、寫入狀態與來源證據，才是系統的判定依據。
@@ -63,9 +65,16 @@ flowchart TB
 
     subgraph Core[Python 核心]
         Answer[answer_question]
-        Service[RAG service：run_query]
+        Executor{orchestration.execute：選擇編排}
+        Manual[Manual：逐步執行與提前停止]
+        LangGraph[LangGraph StateGraph：節點與條件路徑]
+        Prepare[prepare：判斷問題]
+        ReadCourse[read_course：受控讀取]
+        Service[retrieve：run_query]
         Retrieval[BM25 + TF-IDF + RRF]
-        Generate[offline／Gemini generation]
+        Gate[evidence_gate：不足就停止]
+        Generate[generate：offline／Gemini]
+        Validate[共用事實覆蓋／引用／數字檢查]
         ToolHost[ToolHost：schema／語意／確認／idempotency]
         Function[agent.py：manual Function Calling loop]
         McpServer[mcp.py：JSON-RPC MCP surface]
@@ -86,9 +95,12 @@ flowchart TB
     ToolAPI --> ToolHost
     MCP --> McpServer --> ToolHost
     Function --> ToolHost
-    Answer --> ToolHost
-    Answer --> Service --> Retrieval
-    Answer --> Generate
+    Answer --> Executor
+    Executor --> Manual --> Prepare
+    Executor --> LangGraph --> Prepare
+    Prepare --> ReadCourse --> Service --> Gate --> Generate --> Validate
+    ReadCourse --> ToolHost
+    Service --> Retrieval
     Retrieval --> Corpus
     Service --> Registry
     Answer --> Registry
@@ -102,8 +114,9 @@ flowchart TB
 
 | 元件 | 做什麼 | 不做什麼 |
 | --- | --- | --- |
-| Vue／Pinia | 顯示課程、送出問題、呈現引用與 Tool-Use trace、送出草稿保存 | 不保存 Gemini 金鑰；不自行判定工具成功；不送出正式選課 |
+| Vue／Pinia | 顯示課程、送出問題、呈現引用與 Tool-Use trace、送出草稿保存；Dev 可選下一次提問的執行器並查看編排紀錄 | 不保存 Gemini 金鑰；不自行判定工具成功；不送出正式選課 |
 | `nutn_agent.web` | 提供 API、靜態前端入口，組合 RAG 與工具結果 | 不把模型文字當成寫入證據 |
+| `nutn_agent.orchestration` | 以 Manual 或 LangGraph `StateGraph` 執行同一組節點，記錄順序、耗時與停止原因 | 不變更檢查或工具權限；不自動雙跑或重試模型請求 |
 | `nutn_agent.service`／`retrieval` | 從允許的課程片段中檢索、融合排序、檢查證據覆蓋 | 不補寫課綱沒有記載的事實 |
 | `nutn_agent.tool_use.ToolHost` | 驗證工具輸入、來源狀態、使用者確認、寫入防重複 | 不登入校務系統；不判定正式畢業資格 |
 | `nutn_agent.agent` | 執行手動 Function Calling loop，保存 proposal、result、`functionResponse` 與摘要 | 不開啟 SDK 自動執行工具 |
@@ -112,7 +125,7 @@ flowchart TB
 
 ### 目前可操作的兩條主流程
 
-1. **課程問答**：選課 → 送出問題 → Host 先呼叫 `read_course_data` → RAG 檢索 → 證據足夠才生成 → UI 顯示答案、引用與 read trace。
+1. **課程問答**：選課 → 送出問題 → 選定編排執行器 → `prepare` 判斷問題 → `read_course` 透過 Host 呼叫 `read_course_data` → `retrieve` 檢索 → `evidence_gate` 檢查 → `generate` 生成與驗證 → UI 顯示答案、引用與 read trace。Manual 與 LangGraph 共用這五個節點；問題不支援、工具失敗或證據不足時都提前停止，模型失敗不自動重試。
 2. **保存規劃草稿**：進入修課計畫 → 填寫學期與可選備註 → 按下「保存草稿」即代表本次確認 → Host 執行 `save_plan_draft` → 回傳 `draft_id`、寫入狀態與 write trace。這不等於選課。
 
 ## 2. Week 3／4：從可重現 baseline 到 RAG
@@ -240,7 +253,15 @@ flowchart LR
 - [Week 5 tests](../tests/test_week5_tool_use.py)：寫入確認、重送、MCP allowlist、工具流程與可重現失敗案例。
 - [Week 5 動態架構圖](week5-tool-use-architecture.html)：可互動查看 Tool Use、Host、MCP 與資料狀態的關係。
 
-## 4. 啟動與驗證
+## 4. Week 6：編排比較與採用決策
+
+`/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 Manual。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
+
+比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。5 個離線案例均比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。真實 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充，最終引用與事實覆蓋才完整。這次 Live 驗證的是 Host 先讀取資料的 RAG 生成，不是模型自主提出工具呼叫。
+
+目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](week06-frameworks-orchestration.md)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
+
+## 5. 啟動與驗證
 
 ### 開發模式
 

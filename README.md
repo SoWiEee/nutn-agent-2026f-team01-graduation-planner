@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 5：Tool Use、Function Calling 與 MCP |
+| 專案階段 | Week 6：Frameworks & Orchestration |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -21,22 +21,20 @@
 > 想先了解系統怎麼運作，請看 [系統架構說明](docs/architecture.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) 與 [Tool Call／MCP 概念圖](docs/diagrams/tool-call-concept.html)；HTML 圖請下載後用瀏覽器開啟。
 > 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
 > 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
+> 想看 Week 6 的手寫／LangGraph 同條件比較，請看 [編排方式與決策紀錄](docs/week06-frameworks-orchestration.md) 與 [比較證據](artifacts/week06-orchestration-evidence.json)。一般操作不變；Dev 模式可選擇下一次提問的執行器。
 > 想準備後續週次，請看 [資料準備與功能缺口](docs/data-readiness.md)；桌面介面展示見 [Demo 截圖](assets/README.md)。來源頁已顯示資料核對狀態，但尚未實作畢業計算。
 > 112 學年度入學的官方要求與來源核對，請看 [畢業規則資料整理](docs/graduation-requirements-112.md)。這是規則資料準備，不是個人畢業資格判定。
 > 本機標準化修課紀錄匯入與來源摘要 API 見 [修課紀錄匯入說明](docs/student-record-import.md)；不支援直接連接 iSTU 或正式學分採認。
 
-## 🛠️ Week 5 實作：Tool Use、Function Calling 與 MCP
+## 🛠️ Week 6 實作：Frameworks & Orchestration
 
-本週以「讀取課程資料」和「保存規劃草稿」完成一個最小可驗證切片。RAG 問答送出時會先由 Host 執行唯讀工具，再進行檢索；計畫頁保存時才執行寫入。Host 負責 schema／語意檢查、來源狀態、寫入確認與 `request_id` 防重複。MCP 的預設 allowlist 只公開唯讀工具，保存草稿不會送出實際選課。目前課程探索已收錄四門 115-1 資工系課綱，課程資料仍以官方來源與固定 fixture 為準。
+本週比較同一個課程問答流程的兩種編排方式：由手寫程式（Manual）依序執行，或交給 LangGraph `StateGraph` 安排節點與停止路徑。兩者都經過「判斷問題 → 讀取課程 → 檢索 → 證據檢查 → 生成與驗證」，共用相同課綱、工具權限、證據與回答檢查；資料不足就停止，不因更換框架而放寬標準。
 
-- `read_course_data`：唯讀查詢目前課程清單中的本機課綱證據。
-- `save_plan_draft`：使用者按下保存後保存本機規劃草稿；相同 request ID 重送只回放結果。
-- `get_plan_draft_status`：查詢寫入狀態，不在逾時或結果不明時盲目重做。
-- `POST /mcp`：提供 `initialize`、`tools/list`、`tools/call` 的最小 MCP surface。
+一般使用者照常選課、提問與查看引用，預設使用 Manual。右上角開啟 Dev 後，可選擇「下一次提問」使用 Manual 或 LangGraph，並查看實際節點、耗時與停止原因。切換選項不會立即執行，也不會自動呼叫兩個版本；每次提問最多一次 Gemini 請求。關閉 Dev 只隱藏開發介面，不重設選擇。保存草稿仍需使用者確認，MCP 仍只開放唯讀工具。
 
-契約、啟動方式、失敗處理和驗收證據見 [Week 5 Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)。
+同條件驗證包含 5 個離線案例，以及明確標為非 Live 的 429／timeout 注入測試。真實 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中一份回答需要確定性事實補充才達到完整覆蓋。這些小樣本支持流程與檢查可共用，尚不足以判斷哪個框架更快或更便宜，因此保留 Manual 為預設。
 
-介面預設面向一般使用者；右上角可開啟「Dev」switch，查看本次操作的檢索與工具執行紀錄，方便期末 Demo。切換不改變查詢、保存或權限；完整說明見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
+實作、取捨與重跑方式見 [Week 6 編排方式與決策紀錄](docs/week06-frameworks-orchestration.md)，逐次結果見 [比較證據](artifacts/week06-orchestration-evidence.json)；介面操作見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
 
 ## 📌 Problem
 
@@ -171,7 +169,7 @@ Agent／規劃介面的回覆預計包含以下內容。
 
 ## 🧭 技術架構與驗收
 
-目前前端、RAG、Tool Use 與 MCP 的責任邊界，以及 Week 3／4、Week 5 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
+目前前端、RAG、Tool Use、MCP 與編排執行器的責任邊界，以及 Week 3／4、Week 5、Week 6 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
 
 後端 API 與正式靜態入口：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
 

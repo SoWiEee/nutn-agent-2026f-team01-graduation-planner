@@ -91,7 +91,10 @@ def _create_agent_platform_client(project: str, location: str):
         raise GenerationError(
             "尚未安裝 Google Gen AI SDK，請在專案根目錄執行 `uv sync`。"
         ) from None
-    return genai.Client(enterprise=True, project=project, location=location)
+    from google.genai import types
+    return genai.Client(enterprise=True, project=project, location=location,
+                        http_options=types.HttpOptions(timeout=30000,
+                            retry_options=types.HttpRetryOptions(attempts=1)))
 
 
 def _gemini_agent_platform(
@@ -207,7 +210,7 @@ def _validate_generated_answer(
         answer = f"{answer.rstrip()}\n\n依課綱證據補充：\n{supplements}"
     covered_after_completion = _answer_coverage(answer, claims_by_aspect)
     if len(covered_after_completion) != len(result["required_aspects"]):
-        raise GenerationError("Unable to complete all required facts from selected evidence")
+        raise GenerationError("Unable to complete all required facts from selected evidence", request_sent=True)
 
     cited_ids = sorted(set(re.findall(r"\[([a-zA-Z0-9_-]+)\]", answer)))
     selected_ids = set(result["selected_context"])

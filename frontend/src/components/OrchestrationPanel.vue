@@ -1,0 +1,200 @@
+<script setup lang="ts">
+import type { AskExecutor, Orchestration } from "../types";
+
+defineProps<{
+  modelValue: AskExecutor;
+  disabled: boolean;
+  orchestration: Orchestration | null;
+}>();
+const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
+</script>
+
+<template>
+  <section class="orchestration-panel" aria-label="問答執行方式與紀錄">
+    <fieldset :disabled="disabled">
+      <legend>下一次提問的執行方式</legend>
+      <div class="executor-choices">
+        <label>
+          <input
+            type="radio"
+            name="ask-executor"
+            value="manual"
+            :checked="modelValue === 'manual'"
+            @change="emit('update:modelValue', 'manual')"
+          />
+          Manual
+        </label>
+        <label>
+          <input
+            type="radio"
+            name="ask-executor"
+            value="langgraph"
+            :checked="modelValue === 'langgraph'"
+            @change="emit('update:modelValue', 'langgraph')"
+          />
+          LangGraph
+        </label>
+      </div>
+    </fieldset>
+    <p class="panel-note">
+      切換只影響下一次提問，不會立即執行。啟用 Gemini 時送出提問會使用模型額度。
+    </p>
+
+    <div v-if="orchestration" class="run-result">
+      <h3>最近一次結果 · {{ orchestration.executor }}</h3>
+      <dl>
+        <div>
+          <dt>執行編號</dt>
+          <dd>{{ orchestration.run_id }}</dd>
+        </div>
+        <div>
+          <dt>框架版本</dt>
+          <dd>{{ orchestration.framework_version ?? "不適用" }}</dd>
+        </div>
+        <div>
+          <dt>總耗時</dt>
+          <dd>{{ orchestration.elapsed_ms }} ms</dd>
+        </div>
+        <div>
+          <dt>停止原因</dt>
+          <dd>{{ orchestration.stop_reason }}</dd>
+        </div>
+        <div>
+          <dt>模型請求</dt>
+          <dd>{{ orchestration.model_requests }}</dd>
+        </div>
+        <div>
+          <dt>重試</dt>
+          <dd>{{ orchestration.retries }}</dd>
+        </div>
+      </dl>
+      <div class="node-table-wrap">
+        <table>
+          <caption>
+            本次節點執行順序
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">順序</th>
+              <th scope="col">節點</th>
+              <th scope="col">狀態</th>
+              <th scope="col">耗時</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(node, index) in orchestration.nodes" :key="index">
+              <td>{{ index + 1 }}</td>
+              <td>{{ node.name }}</td>
+              <td>{{ node.status }}</td>
+              <td>{{ node.elapsed_ms }} ms</td>
+            </tr>
+            <tr v-if="!orchestration.nodes.length">
+              <td colspan="4">本次沒有節點紀錄。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p v-else class="panel-note">本次尚無執行結果。</p>
+  </section>
+</template>
+
+<style scoped>
+.orchestration-panel {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  corner-shape: superellipse(1.5);
+  background: var(--surface);
+  font-size: 14px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+legend {
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.executor-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.executor-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+.executor-choices label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.executor-choices input {
+  accent-color: var(--accent);
+}
+fieldset:disabled label {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.panel-note {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.run-result {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+.run-result h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+.run-result dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+}
+.run-result dt {
+  color: var(--muted);
+}
+.run-result dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.node-table-wrap {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  text-align: left;
+  font-weight: 700;
+  padding-bottom: 8px;
+}
+th,
+td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+th {
+  color: var(--muted);
+  font-weight: 600;
+}
+</style>

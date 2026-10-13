@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 from .generation import generate
 from .mcp import McpServer
+from .orchestration import execute
 from .service import run_query
 from .student_records import sources_payload
 from .tool_use import ToolError, load_tool_host
@@ -134,36 +135,75 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
     return {"case_id": "web-custom", "query": question, "required_aspects": aspects}
 
 
-def answer_question(question: str, mode: str = "offline", course_id: str = "computer-graphics") -> dict:
-    corpus, registry, fixtures = load_data()
-    if not question.strip() or len(question) > 500:
+def answer_question(question: str, mode: str = "offline", course_id: str = "computer-graphics", executor: str = "manual") -> dict:
+    if not isinstance(question, str) or not question.strip() or len(question) > 500:
         raise ValueError("問題需為 1–500 個字元。")
     if mode not in ("offline", "gemini_enterprise"):
         raise ValueError("不支援的回答模式。")
-    case = classify_question(question.strip(), fixtures)
-    if case is None:
-        return {
-            "status": "unsupported",
-            "reason": "目前只支援已收錄課程的內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
-            "answer": None,
-            "retrieval": None,
-            "generation": None,
-            "tool_use": None,
-        }
-    read_tool = tool_use_result("read_course_data", {"course_id": course_id})
-    if read_tool["status"] != "tool_executed":
-        return {
-            "status": "tool_failed",
-            "reason": "讀取課程資料工具失敗，系統已停止 RAG 檢索。",
-            "answer": None,
-            "retrieval": None,
-            "generation": {"mode": mode, "llm_actually_called": False},
-            "tool_use": read_tool,
-        }
-    corpus, registry = _corpus_from_read_tool(corpus, registry, read_tool["result"])
-    result = run_query(case, corpus, registry, top_k=fixtures["top_k"])
+    if executor not in ("manual", "langgraph"):
+        raise ValueError("不支援的執行器。")
+    if not isinstance(course_id, str) or not course_id:
+        raise ValueError("course_id 必須是非空文字。")
+
+    def stopped(status, reason, state, generation=None):
+        return {"response": {
+            "status": status, "reason": reason, "answer": None,
+            "retrieval": state.get("retrieval"), "generation": generation,
+            "tool_use": state.get("read_tool"),
+        }}
+
+    def prepare(state):
+        corpus, registry, fixtures = load_data()
+        case = classify_question(question.strip(), fixtures)
+        if case is None:
+            return stopped(
+                "unsupported",
+                "目前只支援已收錄課程的內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
+                state,
+            )
+        return {"case": case, "corpus": corpus, "registry": registry, "fixtures": fixtures}
+
+    def read(state):
+        read_tool = tool_use_result("read_course_data", {"course_id": course_id})
+        if read_tool["status"] != "tool_executed":
+            return stopped("tool_failed", "讀取課程資料工具失敗，系統已停止 RAG 檢索。",
+                           {"read_tool": read_tool}, {"mode": mode, "llm_actually_called": False})
+        corpus, registry = _corpus_from_read_tool(state["corpus"], state["registry"], read_tool["result"])
+        return {"read_tool": read_tool, "corpus": corpus, "registry": registry}
+
+    def retrieve(state):
+        result = run_query(state["case"], state["corpus"], state["registry"], top_k=state["fixtures"]["top_k"])
+        return {"result": result, "retrieval": _retrieval_details(state, result)}
+
+    def gate(state):
+        if not state["result"]["can_answer"]:
+            return stopped("insufficient_evidence", "前 3 個檢索片段沒有覆蓋所有必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
+                           state, {"mode": mode, "llm_actually_called": False})
+        return {}
+
+    def summarize(state):
+        try:
+            generated = generate(state["result"], state["corpus"], mode=mode)
+        except RuntimeError as exc:
+            return stopped("generation_failed", str(exc), state,
+                           {"mode": mode, "llm_actually_called": getattr(exc, "request_sent", False)})
+        return {"response": {
+            "status": "answered",
+            "reason": "必要面向都有檢索證據。" + ("已完成 Gemini Enterprise 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
+            "answer": generated["answer"], "retrieval": state["retrieval"], "tool_use": state["read_tool"],
+            "generation": {key: generated.get(key) for key in (
+                "mode", "provider", "model", "llm_actually_called", "usage", "provider_call_state",
+                "fact_coverage", "citation_validation", "answer_completion", "unsupported_numeric_claims",
+            )},
+        }}
+
+    return execute({"prepare": prepare, "read_course": read, "retrieve": retrieve,
+                    "evidence_gate": gate, "generate": summarize}, executor)
+
+
+def _retrieval_details(state: dict, result: dict) -> dict:
+    corpus, case, fixtures = state["corpus"], state["case"], state["fixtures"]
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
-    source = next(source for source in registry["sources"] if source.get("course_id") == course_id)
     candidates = [
         {
             **row,
@@ -175,61 +215,19 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         for row in result["candidate_chunks"]
     ]
     evidence = {
-        aspect: [
-            row["chunk_id"] for row in candidates
-            if aspect in row["supported_aspects"]
-        ]
+        aspect: [row["chunk_id"] for row in candidates if aspect in row["supported_aspects"]]
         for aspect in case["required_aspects"]
     }
-    retrieval = {
-        "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
-        "top_k": fixtures["top_k"],
-        "index_version": result["index_version"],
-        "latency_ms": result["latency_ms"],
-        "required_aspects": case["required_aspects"],
-        "aspect_evidence": evidence,
-        "covered": sum(bool(ids) for ids in evidence.values()),
-        "total": len(evidence),
-        "missing_aspects": result["missing_aspects"],
-        "candidates": candidates,
-        "selected_context": result["selected_context"],
-        "citations": result["citations"],
-    }
-    if not result["can_answer"]:
-        return {
-            "status": "insufficient_evidence",
-            "reason": "前 3 個檢索片段沒有覆蓋所有必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
-            "answer": None,
-            "retrieval": retrieval,
-            "generation": {"mode": mode, "llm_actually_called": False},
-            "tool_use": read_tool,
-        }
-    try:
-        generated = generate(result, corpus, mode=mode)
-    except RuntimeError as exc:
-        return {
-            "status": "generation_failed",
-            "reason": str(exc),
-            "answer": None,
-            "retrieval": retrieval,
-            "generation": {
-                "mode": mode,
-                "llm_actually_called": getattr(exc, "request_sent", False),
-            },
-            "tool_use": read_tool,
-        }
     return {
-        "status": "answered",
-        "reason": "必要面向都有檢索證據。" + ("已完成 Gemini Enterprise 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
-        "answer": generated["answer"],
-        "retrieval": retrieval,
-        "generation": {key: generated.get(key) for key in (
-            "mode", "provider", "model", "llm_actually_called", "usage",
-            "provider_call_state", "fact_coverage",
-            "citation_validation", "answer_completion", "unsupported_numeric_claims",
-        )},
-        "tool_use": read_tool,
+        "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
+        "top_k": fixtures["top_k"], "index_version": result["index_version"],
+        "latency_ms": result["latency_ms"], "required_aspects": case["required_aspects"],
+        "aspect_evidence": evidence, "covered": sum(bool(ids) for ids in evidence.values()),
+        "total": len(evidence), "missing_aspects": result["missing_aspects"],
+        "candidates": candidates, "selected_context": result["selected_context"], "citations": result["citations"],
     }
+
+
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -367,6 +365,7 @@ class Handler(BaseHTTPRequestHandler):
                 data["question"],
                 data.get("mode", "offline"),
                 data.get("course_id", "computer-graphics"),
+                data.get("executor", "manual"),
             )
             self._json(HTTPStatus.OK, result)
         except (ValueError, json.JSONDecodeError) as exc:

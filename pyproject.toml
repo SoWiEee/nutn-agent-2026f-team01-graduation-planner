@@ -5,4 +5,5 @@ description = "本機課程大綱 RAG 問答展示"
 requires-python = ">=3.10"
 dependencies = [
     "google-genai>=2.25.0,<3.0.0",
+    "langgraph>=1,<2",
 ]

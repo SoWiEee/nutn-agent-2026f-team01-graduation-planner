@@ -123,8 +123,22 @@ export interface ToolCallFailure {
   error: ToolCallError;
 }
 
+export type AskExecutor = "manual" | "langgraph";
+
+export interface Orchestration {
+  executor: AskExecutor;
+  run_id: string;
+  framework_version: string | null;
+  elapsed_ms: number;
+  nodes: { name: string; status: string; elapsed_ms: number }[];
+  stop_reason: string;
+  model_requests: number;
+  retries: number;
+}
+
 export interface AskResponse {
   status: string;
+  orchestration: Orchestration;
   reason?: string;
   answer?: string | null;
   retrieval?: {

@@ -1,4 +1,10 @@
-import type { AskResponse, MetaResponse, SourcesResponse, ToolCallResponse } from "./types";
+import type {
+  AskExecutor,
+  AskResponse,
+  MetaResponse,
+  SourcesResponse,
+  ToolCallResponse,
+} from "./types";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -40,11 +46,16 @@ export function getSources() {
   return request<SourcesResponse>("/api/sources");
 }
 
-export function askQuestion(question: string, mode: string, courseId: string) {
+export function askQuestion(
+  question: string,
+  mode: string,
+  courseId: string,
+  executor: AskExecutor = "manual",
+) {
   return request<AskResponse>("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, mode, course_id: courseId }),
+    body: JSON.stringify({ question, mode, course_id: courseId, executor }),
   });
 }
 
