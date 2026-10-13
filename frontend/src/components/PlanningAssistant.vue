@@ -1,0 +1,616 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from "vue";
+import { planningWorkflow } from "../api";
+import type { AskExecutor, Course, PlanningSupplement, PlanningWorkflowResponse } from "../types";
+import ExpandableTextarea from "./ExpandableTextarea.vue";
+
+const props = defineProps<{ developerMode: boolean; courses: Course[] }>();
+const examples = ["幫我規劃下一學期的候選課程", "查詢112入學的畢業規則", "計算機圖學的課綱內容"];
+const question = ref("");
+const executor = ref<AskExecutor>("manual");
+const response = ref<PlanningWorkflowResponse | null>(null);
+const busy = ref(false);
+const error = ref("");
+const entryYear = ref("");
+const courseId = ref("");
+const completedCourseIds = ref<string[]>([]);
+const noCourseExclusions = ref(false);
+const maxCredits = ref("");
+
+const paused = computed(
+  () => response.value?.status === "needs_input" && !!response.value.session_id,
+);
+const canResume = computed(
+  () =>
+    paused.value &&
+    response.value!.questions.every(({ kind }) => {
+      if (kind === "year") return /^[1-9][0-9]{2}$/.test(entryYear.value);
+      if (kind === "course") return !!courseId.value;
+      if (kind === "credits") return /^(?:[3-9]|1[0-9]|2[0-4])$/.test(maxCredits.value);
+      return kind !== "courses" || noCourseExclusions.value || completedCourseIds.value.length > 0;
+    }),
+);
+
+function optionsFor(questionItem: PlanningWorkflowResponse["questions"][number]) {
+  return (
+    questionItem.options ??
+    props.courses.map((course) => ({ value: course.course_id, label: course.title }))
+  );
+}
+
+function reset() {
+  if (busy.value) return;
+  response.value = null;
+  question.value = "";
+  executor.value = "manual";
+  error.value = "";
+  entryYear.value = "";
+  courseId.value = "";
+  completedCourseIds.value = [];
+  noCourseExclusions.value = false;
+  maxCredits.value = "";
+  void nextTick(() => document.getElementById("planning-question")?.focus());
+}
+
+async function submitStart() {
+  if (busy.value || response.value || !question.value.trim()) return;
+  busy.value = true;
+  error.value = "";
+  let focusFollowup = false;
+  try {
+    response.value = await planningWorkflow({
+      question: question.value.trim(),
+      executor: executor.value,
+    });
+    focusFollowup = response.value.status === "needs_input" && !!response.value.session_id;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "請求失敗，請稍後重試。";
+  } finally {
+    busy.value = false;
+  }
+  if (focusFollowup) await focusNextQuestion();
+}
+
+async function submitResume() {
+  if (busy.value || !canResume.value || !response.value?.session_id) return;
+  const supplements: PlanningSupplement = {};
+  for (const { field } of response.value.questions) {
+    if (field === "entry_year") supplements.entry_year = Number(entryYear.value);
+    if (field === "course_id") supplements.course_id = courseId.value;
+    if (field === "completed_course_ids")
+      supplements.completed_course_ids = [...completedCourseIds.value];
+    if (field === "max_credits") supplements.max_credits = Number(maxCredits.value);
+  }
+  busy.value = true;
+  error.value = "";
+  let focusFollowup = false;
+  try {
+    response.value = await planningWorkflow({ session_id: response.value.session_id, supplements });
+    if (response.value.status === "needs_input") {
+      entryYear.value = "";
+      courseId.value = "";
+      completedCourseIds.value = [];
+      noCourseExclusions.value = false;
+      maxCredits.value = "";
+      focusFollowup = !!response.value.session_id;
+    }
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "補充資料未送出，請重試。";
+  } finally {
+    busy.value = false;
+  }
+  if (focusFollowup) await focusNextQuestion();
+}
+
+async function focusNextQuestion() {
+  await nextTick();
+  document
+    .querySelector<HTMLElement>("#planning-followup input, #planning-followup select")
+    ?.focus();
+}
+</script>
+
+<template>
+  <section class="planning-assistant" aria-labelledby="planning-assistant-heading">
+    <div class="assistant-heading">
+      <div>
+        <h2 id="planning-assistant-heading">規劃與規則查詢</h2>
+        <p>先描述需求；需要條件時會逐步詢問，再整理有來源的候選結果。</p>
+      </div>
+      <button
+        v-if="response"
+        class="secondary-button"
+        type="button"
+        :disabled="busy"
+        @click="reset"
+      >
+        重新開始
+      </button>
+    </div>
+
+    <form v-if="!response" class="assistant-form" @submit.prevent="submitStart">
+      <label for="planning-question">你的問題</label>
+      <ExpandableTextarea
+        id="planning-question"
+        v-model="question"
+        label="規劃問題"
+        :maxlength="500"
+        :rows="3"
+        :disabled="busy"
+        required
+        placeholder="例如：幫我規劃下一學期的候選課程"
+      />
+      <div class="examples" aria-label="問題範例">
+        <button
+          v-for="example in examples"
+          :key="example"
+          type="button"
+          :disabled="busy"
+          @click="question = example"
+        >
+          {{ example }}
+        </button>
+      </div>
+      <fieldset v-if="developerMode" class="executor-choice" :disabled="busy">
+        <legend>執行方式（Dev）</legend>
+        <label
+          ><input v-model="executor" type="radio" name="planning-executor" value="manual" />
+          手動流程</label
+        >
+        <label
+          ><input v-model="executor" type="radio" name="planning-executor" value="langgraph" />
+          LangGraph</label
+        >
+      </fieldset>
+      <button class="primary-button" type="submit" :disabled="busy || !question.trim()">
+        {{ busy ? "正在查詢…" : "開始查詢" }}
+      </button>
+    </form>
+
+    <div v-if="response" class="assistant-result">
+      <p class="status-message" role="status" aria-live="polite">{{ response.message }}</p>
+      <form
+        v-if="paused"
+        id="planning-followup"
+        class="assistant-form followup"
+        aria-label="補充規劃條件"
+        @submit.prevent="submitResume"
+      >
+        <template v-for="(item, index) in response.questions" :key="item.field">
+          <div v-if="item.kind === 'year'" class="field">
+            <label :for="`planning-answer-${index}`">{{ item.label }}</label>
+            <input
+              :id="`planning-answer-${index}`"
+              v-model="entryYear"
+              type="text"
+              inputmode="numeric"
+              pattern="[1-9][0-9]{2}"
+              maxlength="3"
+              required
+              :disabled="busy"
+              placeholder="民國入學年度"
+            />
+            <p class="hint">目前僅有 112 入學規則的部分已核對資料。</p>
+          </div>
+          <div v-else-if="item.kind === 'credits'" class="field">
+            <label :for="`planning-answer-${index}`">{{ item.label }}</label>
+            <input
+              :id="`planning-answer-${index}`"
+              v-model="maxCredits"
+              type="number"
+              min="3"
+              max="24"
+              step="1"
+              required
+              :disabled="busy"
+              placeholder="3–24"
+            />
+          </div>
+          <div v-else-if="item.kind === 'course'" class="field">
+            <label :for="`planning-answer-${index}`">{{ item.label }}</label>
+            <select :id="`planning-answer-${index}`" v-model="courseId" required :disabled="busy">
+              <option value="" disabled>請選擇課程</option>
+              <option v-for="option in optionsFor(item)" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </div>
+          <fieldset
+            v-else-if="item.kind === 'courses'"
+            class="field course-choices"
+            :disabled="busy"
+          >
+            <legend>{{ item.label }}</legend>
+            <p class="hint">
+              只勾選你自行確認已修畢的課程，用於排除候選；若不提供自述，選「本次不排除任何課程」。這不是完整修課紀錄，也不計算已得學分。
+            </p>
+            <label v-for="option in optionsFor(item)" :key="option.value">
+              <input
+                v-model="completedCourseIds"
+                type="checkbox"
+                :value="option.value"
+                @change="noCourseExclusions = false"
+              />
+              {{ option.label }}
+            </label>
+            <label
+              ><input
+                v-model="noCourseExclusions"
+                type="checkbox"
+                @change="completedCourseIds = []"
+              />本次不排除任何課程</label
+            >
+          </fieldset>
+        </template>
+        <button class="primary-button" type="submit" :disabled="busy || !canResume">
+          {{ busy ? "正在整理…" : "送出補充條件" }}
+        </button>
+      </form>
+
+      <template v-if="response.result">
+        <ul v-if="response.result.summary?.length" class="summary-list">
+          <li v-for="line in response.result.summary" :key="line">{{ line }}</li>
+        </ul>
+        <div v-if="response.result.courses?.length" class="table-wrap">
+          <table>
+            <caption>
+              候選課程（目前收錄的四門課）
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">課程</th>
+                <th scope="col">學分</th>
+                <th scope="col">建議理由</th>
+                <th scope="col">來源</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="course in response.result.courses" :key="course.course_id">
+                <th scope="row">{{ course.title }}</th>
+                <td class="number">{{ course.credits }}</td>
+                <td>{{ course.reason }}</td>
+                <td>
+                  <a :href="course.source.url" target="_blank" rel="noopener noreferrer">{{
+                    course.source.title
+                  }}</a
+                  ><small
+                    >{{ course.source.version
+                    }}{{ course.source.locator ? ` · ${course.source.locator}` : "" }}</small
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="response.result.total_credits != null" class="credit-total">
+          候選合計 {{ response.result.total_credits }} 學分<template
+            v-if="response.result.credit_limit != null"
+          >
+            · 你提供的上限 {{ response.result.credit_limit }} 學分</template
+          >
+        </p>
+        <div v-if="response.result.warnings.length" class="warnings">
+          <h3>仍需確認</h3>
+          <ul>
+            <li v-for="warning in response.result.warnings" :key="warning">{{ warning }}</li>
+          </ul>
+        </div>
+        <div v-if="response.result.sources.length" class="sources">
+          <h3>公開來源</h3>
+          <ul>
+            <li v-for="source in response.result.sources" :key="`${source.url}-${source.locator}`">
+              <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+              <span> · {{ source.version }}{{ source.locator ? ` · ${source.locator}` : "" }}</span>
+            </li>
+          </ul>
+        </div>
+      </template>
+      <p class="scope-note">
+        規則僅有 112 入學年度部分核對；候選課程限目前收錄的四門課，不代表正式畢業資格或未來開課。
+      </p>
+    </div>
+
+    <p v-if="error" class="error-message" role="alert">
+      {{ error }}。輸入已保留，可重試或重新開始。
+    </p>
+    <p class="memory-note">
+      資料留在本機服務，不送往模型。此流程暫存在記憶體中約 15
+      分鐘；重整會清除頁面狀態，服務重啟會清除流程。
+    </p>
+
+    <details v-if="developerMode && response" class="workflow-trace">
+      <summary>執行紀錄（Dev）</summary>
+      <dl>
+        <div>
+          <dt>執行方式</dt>
+          <dd>{{ response.orchestration.executor }}</dd>
+        </div>
+        <div>
+          <dt>版本</dt>
+          <dd>{{ response.orchestration.framework_version ?? "不適用" }}</dd>
+        </div>
+        <div>
+          <dt>執行編號</dt>
+          <dd>{{ response.orchestration.run_id }}</dd>
+        </div>
+        <div>
+          <dt>停止原因</dt>
+          <dd>{{ response.orchestration.stop_reason }}</dd>
+        </div>
+        <div>
+          <dt>耗時</dt>
+          <dd>{{ response.orchestration.elapsed_ms }} ms</dd>
+        </div>
+        <div>
+          <dt>暫停／恢復</dt>
+          <dd>
+            {{ response.orchestration.pause_count }}／{{ response.orchestration.resume_count }}
+          </dd>
+        </div>
+        <div>
+          <dt>模型請求／重試</dt>
+          <dd>{{ response.orchestration.model_requests }}／{{ response.orchestration.retries }}</dd>
+        </div>
+      </dl>
+      <div class="table-wrap">
+        <table>
+          <caption>
+            節點順序
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">節點</th>
+              <th scope="col">狀態</th>
+              <th scope="col">耗時</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(node, index) in response.orchestration.nodes" :key="index">
+              <td>{{ node.name }}</td>
+              <td>{{ node.status }}</td>
+              <td>{{ node.elapsed_ms }} ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+</template>
+
+<style scoped>
+.planning-assistant {
+  margin-bottom: 32px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  corner-shape: superellipse(1.5);
+  color: var(--ink);
+}
+.assistant-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+}
+h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+h3 {
+  margin: 20px 0 8px;
+  font-size: 16px;
+}
+p {
+  margin: 0;
+  max-width: 72ch;
+  line-height: 1.7;
+}
+.assistant-heading p,
+.hint,
+.memory-note,
+.scope-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.assistant-form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 72ch;
+  margin-top: 20px;
+}
+.assistant-form > label,
+.field > label,
+.course-choices legend {
+  font-weight: 700;
+}
+.assistant-form :deep(.expandable-field) {
+  width: 100%;
+}
+.assistant-form :deep(textarea),
+.field > input,
+.field select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  caret-color: var(--accent);
+}
+.assistant-form :deep(textarea) {
+  min-height: 96px;
+  resize: none;
+}
+.assistant-form :deep(textarea)::placeholder,
+.field > input::placeholder {
+  color: var(--muted);
+}
+.field {
+  width: min(100%, 32rem);
+  display: grid;
+  gap: 8px;
+}
+.field > input {
+  max-width: 12rem;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+button {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.examples button,
+.secondary-button {
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+.primary-button {
+  padding: 10px 18px;
+  color: var(--action-ink);
+  background: var(--action);
+  border: 1px solid var(--action);
+}
+.executor-choice,
+.course-choices {
+  padding: 0;
+  margin: 4px 0;
+  border: 0;
+}
+.executor-choice label,
+.course-choices label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: 18px;
+}
+.course-choices label {
+  display: flex;
+}
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+.assistant-result {
+  margin-top: 20px;
+}
+.status-message {
+  font-weight: 600;
+}
+.followup {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.summary-list,
+.warnings ul,
+.sources ul {
+  margin: 12px 0 0;
+  padding-left: 22px;
+  line-height: 1.7;
+}
+.table-wrap {
+  max-width: 100%;
+  margin-top: 20px;
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+caption {
+  text-align: left;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+th,
+td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+}
+td small {
+  display: block;
+  color: var(--muted);
+}
+.number,
+.credit-total,
+.workflow-trace dd {
+  font-variant-numeric: tabular-nums;
+}
+.credit-total {
+  margin-top: 16px;
+  font-weight: 700;
+}
+.scope-note {
+  margin-top: 20px;
+}
+.memory-note {
+  margin-top: 18px;
+}
+.error-message {
+  margin-top: 16px;
+  color: var(--query-error);
+}
+.workflow-trace {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+.workflow-trace summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.workflow-trace dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 20px;
+}
+.workflow-trace dl > div {
+  min-width: 0;
+}
+.workflow-trace dt {
+  color: var(--muted);
+}
+.workflow-trace dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+:is(button, a, input, select, summary):focus-visible,
+:deep(textarea:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 640px) {
+  .planning-assistant {
+    padding: 20px;
+  }
+  .assistant-heading {
+    flex-wrap: wrap;
+  }
+}
+</style>

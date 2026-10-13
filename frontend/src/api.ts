@@ -2,6 +2,8 @@ import type {
   AskExecutor,
   AskResponse,
   MetaResponse,
+  PlanningSupplement,
+  PlanningWorkflowResponse,
   SourcesResponse,
   ToolCallResponse,
 } from "./types";
@@ -56,6 +58,22 @@ export function askQuestion(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, mode, course_id: courseId, executor }),
+  });
+}
+
+export function planningWorkflow(
+  payload:
+    | { question: string; executor?: AskExecutor }
+    | { session_id: string; supplements: PlanningSupplement },
+) {
+  return request<PlanningWorkflowResponse>("/api/planning-workflow", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(
+      "question" in payload
+        ? { question: payload.question, executor: payload.executor ?? "manual" }
+        : payload,
+    ),
   });
 }
 

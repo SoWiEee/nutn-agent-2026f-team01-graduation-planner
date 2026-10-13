@@ -8,6 +8,7 @@ import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import PlanningPreview from "./components/PlanningPreview.vue";
+import PlanningAssistant from "./components/PlanningAssistant.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
@@ -1163,6 +1164,7 @@ onUnmounted(() => {
       </section>
 
       <section v-else-if="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
+        <PlanningAssistant :developer-mode="developerMode" :courses="courses" />
         <section class="semester-overview" aria-label="學期計畫預覽">
           <div>
             <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>

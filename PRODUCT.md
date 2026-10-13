@@ -32,6 +32,8 @@ web
 
 ## Evidence on Hand
 
+修課計畫另有確定性規劃問答：依需求查課綱或 112 部分核對規則，缺欄位先詢問，再列候選課程。補充資料只留在本機短暫記憶體，不送模型；候選清單不是正式畢業核定、完整個人進度或未來開課保證。既有單門課草稿保存與候選產生分開。
+
 `data/corpus.json`、`data/source_registry.json`、`eval/fixed_queries.json` 與 Week 4 驗收腳本。課程範圍仍是固定的 115-1 資工系官方課綱摘要。
 
 ## Product Principles

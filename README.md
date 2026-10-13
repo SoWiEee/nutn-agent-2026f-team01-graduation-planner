@@ -36,6 +36,8 @@
 
 實作、取捨與重跑方式見 [Week 6 編排方式與決策紀錄](docs/week06-frameworks-orchestration.md)，逐次結果見 [比較證據](artifacts/week06-orchestration-evidence.json)；介面操作見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
 
+修課計畫另加入可中斷的規劃流程：辨識課綱／畢業規則／候選規劃需求，缺資料時先詢問學生，補齊後才繼續。LangGraph 版使用 checkpoint 與 interrupt 恢復，Manual 版則手寫狀態管理；候選清單採確定性規則，不呼叫 Gemini，不代表畢業資格或未來開課。操作與限制見 [規劃流程說明](docs/planning-workflow.md)。
+
 ## 📌 Problem
 
 我在大二下開始想接下來幾年要怎麼修課時，得先自己拼起幾份不同地方的資料：系上的畢業學分、必修與學程課程要看系所資訊；通識課程要到課程／選課網站找；已經修過多少學分則要再到 iSTU 查。資料各自找得到，但開始規劃前，得先手動整理成自己看得懂的進度。

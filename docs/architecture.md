@@ -263,6 +263,12 @@ flowchart LR
 
 ## 5. 啟動與驗證
 
+### 可中斷的規劃流程
+
+`POST /api/planning-workflow` 是修課計畫的補資料入口，與原有 `/api/ask` 課程 RAG 問答分開。需求分流為課綱、入學年度規則與候選規劃；缺欄位時回覆 `needs_input`，前端顯示補充表單，使用者送出後才繼續。Manual 手寫待續狀態，LangGraph 使用記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)`。兩者共用來源與確定性候選篩選，不執行保存或選課，也不傳個人資料給 Gemini。流程只在本機記憶體中短暫保留，不是多使用者授權或長期記憶；詳見 [規劃流程與驗證](planning-workflow.md)。
+
+Dev 中 `collect_inputs` 的 `paused`／`passed` 分別代表等待補充與恢復，不是重複寫入。累積耗時包含節點之外的框架成本；單次執行不能判定框架優劣。人工截圖、同條件測試與計時限制分別說明於 [紀錄判讀與人工操作證據](planning-workflow.md#如何判讀暫停與恢復)。
+
 ### 開發模式
 
 ```powershell

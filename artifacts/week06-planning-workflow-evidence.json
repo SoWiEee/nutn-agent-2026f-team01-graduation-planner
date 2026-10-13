@@ -1,0 +1,918 @@
+{
+  "created_at": "2026-10-13T16:52:45.829587+00:00",
+  "test_kind": "public_and_synthetic_fixture",
+  "live_status": "LIVE_NOT_RUN",
+  "model_requests": 0,
+  "source_sha256": {
+    "nutn_agent/planning_workflow.py": "3c4bfd5676f3ed3df1e238c545a0be87ab74e090621ee38d3db7959e0972cc57",
+    "data/planning/graduation_rules_112.json": "5a8474c2484afdbac251597525ac81d8ccd56c3747b8fe2e5509a16907087074",
+    "data/source_registry.json": "b0ab38243196ff8399258447efd147abebee794a3010d6aafe0b43709e9f924c"
+  },
+  "cases": [
+    {
+      "case_id": "plan",
+      "comparison": "PASS",
+      "runs": [
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "55a13720-fabf-4210-9902-4d212aea7d36",
+            "intent": "plan",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "entry_year",
+                "label": "你的入學學年度是？",
+                "kind": "year",
+                "options": [
+                  {
+                    "value": 112,
+                    "label": "112 學年度"
+                  }
+                ]
+              },
+              {
+                "field": "completed_course_ids",
+                "label": "本次要排除哪些已索引課程？可留空表示「本次不排除任何課程」；此處不代表已修課紀錄。",
+                "kind": "courses",
+                "options": [
+                  {
+                    "value": "computer-graphics",
+                    "label": "計算機圖學"
+                  },
+                  {
+                    "value": "data-structures",
+                    "label": "資料結構"
+                  },
+                  {
+                    "value": "operating-systems",
+                    "label": "作業系統"
+                  },
+                  {
+                    "value": "data-mining",
+                    "label": "資料探勘"
+                  }
+                ]
+              },
+              {
+                "field": "max_credits",
+                "label": "候選課程的學分上限？",
+                "kind": "credits"
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "79aca742-4da0-4c09-aeed-2e02ec2e2f30",
+              "framework_version": null,
+              "elapsed_ms": 1.115,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.185
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.853
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "plan",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "courses": [
+                {
+                  "course_id": "operating-systems",
+                  "title": "作業系統",
+                  "credits": 3,
+                  "reason": "公開課綱列為必修；僅作候選參考，未核對 112 課程表對應。",
+                  "source": {
+                    "title": "NUTN 資訊工程學系 115 學年度第 1 學期作業系統課綱",
+                    "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159011&course_dep_code=5900&syear=115&term=1",
+                    "version": "115-1",
+                    "locator": "課程目標"
+                  }
+                },
+                {
+                  "course_id": "computer-graphics",
+                  "title": "計算機圖學",
+                  "credits": 3,
+                  "reason": "公開課綱列為系上選修；僅作候選參考，未核對 112 課程表對應。",
+                  "source": {
+                    "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                    "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                    "version": "115-1",
+                    "locator": "課程基本資料／課程目標"
+                  }
+                }
+              ],
+              "total_credits": 6,
+              "credit_limit": 6,
+              "warnings": [
+                "教務處112課程表註明系所後續修改以系所公告為主；尚未核定系所最新112版本及個別替代、抵免例外",
+                "系所112課程地圖中英文頁面的領域學程選課清單不一致，故未匯入可採計課程清單",
+                "英語檢定完整替代與免適用條件需依個人身分及系所核定；未以單一分數代替完整規則",
+                "通識個別課程採計、轉學或雙主修等特殊情形仍須校方審核；此資料不含個人進度或未來開課",
+                "候選課程未核實 112 課程表對應、先修資格或未來開課；不能據此判定剩餘學分或畢業資格。"
+              ],
+              "sources": [
+                {
+                  "title": "112年度入學學生適用課程表：資訊工程學系",
+                  "url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+                  "version": "112學年度入學適用；教務處網頁註明系所後續修改以系所公告為主",
+                  "locator": "p.1 課程規劃說明一"
+                },
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期作業系統課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159011&course_dep_code=5900&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程目標"
+                },
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程基本資料／課程目標"
+                }
+              ],
+              "rule_status": "partial_verified"
+            },
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "79aca742-4da0-4c09-aeed-2e02ec2e2f30",
+              "framework_version": null,
+              "elapsed_ms": 2.185,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.185
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.853
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.002
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 1.032
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.017
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        },
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "467a5ef3-44b5-42bf-ab4b-52563d45c4bf",
+            "intent": "plan",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "entry_year",
+                "label": "你的入學學年度是？",
+                "kind": "year",
+                "options": [
+                  {
+                    "value": 112,
+                    "label": "112 學年度"
+                  }
+                ]
+              },
+              {
+                "field": "completed_course_ids",
+                "label": "本次要排除哪些已索引課程？可留空表示「本次不排除任何課程」；此處不代表已修課紀錄。",
+                "kind": "courses",
+                "options": [
+                  {
+                    "value": "computer-graphics",
+                    "label": "計算機圖學"
+                  },
+                  {
+                    "value": "data-structures",
+                    "label": "資料結構"
+                  },
+                  {
+                    "value": "operating-systems",
+                    "label": "作業系統"
+                  },
+                  {
+                    "value": "data-mining",
+                    "label": "資料探勘"
+                  }
+                ]
+              },
+              {
+                "field": "max_credits",
+                "label": "候選課程的學分上限？",
+                "kind": "credits"
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "6fab89a4-b29f-4d45-bdef-d3018141e732",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 1062.946,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.014
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 1.291
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "plan",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "courses": [
+                {
+                  "course_id": "operating-systems",
+                  "title": "作業系統",
+                  "credits": 3,
+                  "reason": "公開課綱列為必修；僅作候選參考，未核對 112 課程表對應。",
+                  "source": {
+                    "title": "NUTN 資訊工程學系 115 學年度第 1 學期作業系統課綱",
+                    "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159011&course_dep_code=5900&syear=115&term=1",
+                    "version": "115-1",
+                    "locator": "課程目標"
+                  }
+                },
+                {
+                  "course_id": "computer-graphics",
+                  "title": "計算機圖學",
+                  "credits": 3,
+                  "reason": "公開課綱列為系上選修；僅作候選參考，未核對 112 課程表對應。",
+                  "source": {
+                    "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                    "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                    "version": "115-1",
+                    "locator": "課程基本資料／課程目標"
+                  }
+                }
+              ],
+              "total_credits": 6,
+              "credit_limit": 6,
+              "warnings": [
+                "教務處112課程表註明系所後續修改以系所公告為主；尚未核定系所最新112版本及個別替代、抵免例外",
+                "系所112課程地圖中英文頁面的領域學程選課清單不一致，故未匯入可採計課程清單",
+                "英語檢定完整替代與免適用條件需依個人身分及系所核定；未以單一分數代替完整規則",
+                "通識個別課程採計、轉學或雙主修等特殊情形仍須校方審核；此資料不含個人進度或未來開課",
+                "候選課程未核實 112 課程表對應、先修資格或未來開課；不能據此判定剩餘學分或畢業資格。"
+              ],
+              "sources": [
+                {
+                  "title": "112年度入學學生適用課程表：資訊工程學系",
+                  "url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+                  "version": "112學年度入學適用；教務處網頁註明系所後續修改以系所公告為主",
+                  "locator": "p.1 課程規劃說明一"
+                },
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期作業系統課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159011&course_dep_code=5900&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程目標"
+                },
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程基本資料／課程目標"
+                }
+              ],
+              "rule_status": "partial_verified"
+            },
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "6fab89a4-b29f-4d45-bdef-d3018141e732",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 1069.374,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.014
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 1.291
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.789
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 0.884
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.013
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "rules",
+      "comparison": "PASS",
+      "runs": [
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "80b95a68-3ee1-41f0-b452-c18912218a74",
+            "intent": "rules",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "entry_year",
+                "label": "你的入學學年度是？",
+                "kind": "year",
+                "options": [
+                  {
+                    "value": 112,
+                    "label": "112 學年度"
+                  }
+                ]
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "55abb7d7-5322-45fa-a238-ca1002c90557",
+              "framework_version": null,
+              "elapsed_ms": 0.045,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.015
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.002
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "rules",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "summary": [
+                "112 學年度入學資工系日間學士班最低畢業學分為 132。",
+                "通識 28、院核心 4、專業必修 70、專業選修 10、自由選修 20 學分。",
+                "另有英語能力、通識護照、學術倫理及每學期操行等非學分條件。"
+              ],
+              "sources": [
+                {
+                  "title": "112年度入學學生適用課程表：資訊工程學系",
+                  "url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+                  "version": "112學年度入學適用；教務處網頁註明系所後續修改以系所公告為主",
+                  "locator": "p.1 課程規劃說明一"
+                },
+                {
+                  "title": "112學年度通識課程架構暨選課注意事項",
+                  "url": "https://genedu.nutn.edu.tw/download/lessonFile_20231120095231.pdf",
+                  "version": "112學年度入學新生適用",
+                  "locator": "pp.1-2 通識課程表及選課注意事項"
+                },
+                {
+                  "title": "國立臺南大學學則",
+                  "url": "https://academic.nutn.edu.tw/upload/cht/158/3781_file_1.pdf",
+                  "version": "115年6月25日教育部備查版本",
+                  "locator": "第44條"
+                },
+                {
+                  "title": "國立臺南大學英語文能力檢定標準實施辦法",
+                  "url": "https://student.nutn.edu.tw/freshInfo/freshFiles/%E5%9C%8B%E7%AB%8B%E8%87%BA%E5%8D%97%E5%A4%A7%E5%AD%B8%E8%8B%B1%E8%AA%9E%E6%96%87%E8%83%BD%E5%8A%9B%E6%AA%A2%E5%AE%9A%E6%A8%99%E6%BA%96%E5%AF%A6%E6%96%BD%E8%BE%A6%E6%B3%95.pdf",
+                  "version": "113年4月10日修正版本",
+                  "locator": "第2、3、6-8條"
+                },
+                {
+                  "title": "國立臺南大學學生通識護照實施要點",
+                  "url": "https://genedu.nutn.edu.tw/download/lawFile_20250325103039.pdf",
+                  "version": "113年10月16日修正版本",
+                  "locator": "第2-4點；適用109學年度起日間部入學新生"
+                },
+                {
+                  "title": "國立臺南大學學術倫理教育課程實施要點",
+                  "url": "https://academic.nutn.edu.tw/upload/cht/158/3789_file_1.pdf",
+                  "version": "108年11月6日修正版本",
+                  "locator": "第2-4條；適用107學年度起入學學士班"
+                }
+              ],
+              "warnings": [
+                "教務處112課程表註明系所後續修改以系所公告為主；尚未核定系所最新112版本及個別替代、抵免例外",
+                "系所112課程地圖中英文頁面的領域學程選課清單不一致，故未匯入可採計課程清單",
+                "英語檢定完整替代與免適用條件需依個人身分及系所核定；未以單一分數代替完整規則",
+                "通識個別課程採計、轉學或雙主修等特殊情形仍須校方審核；此資料不含個人進度或未來開課"
+              ],
+              "rule_status": "partial_verified"
+            },
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "55abb7d7-5322-45fa-a238-ca1002c90557",
+              "framework_version": null,
+              "elapsed_ms": 0.291,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.015
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.002
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.001
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 0.221
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.011
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        },
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "9302c6d9-db13-4949-b528-f85a705aae61",
+            "intent": "rules",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "entry_year",
+                "label": "你的入學學年度是？",
+                "kind": "year",
+                "options": [
+                  {
+                    "value": 112,
+                    "label": "112 學年度"
+                  }
+                ]
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "b71dcc23-ed2a-4730-975e-69e2f16fbf53",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 4.862,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.02
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.067
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "rules",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "summary": [
+                "112 學年度入學資工系日間學士班最低畢業學分為 132。",
+                "通識 28、院核心 4、專業必修 70、專業選修 10、自由選修 20 學分。",
+                "另有英語能力、通識護照、學術倫理及每學期操行等非學分條件。"
+              ],
+              "sources": [
+                {
+                  "title": "112年度入學學生適用課程表：資訊工程學系",
+                  "url": "https://academic.nutn.edu.tw/gac220/document/course/112_%E8%AA%B2%E7%A8%8B%E8%A1%A8/112%E8%B3%87%E5%B7%A5.pdf",
+                  "version": "112學年度入學適用；教務處網頁註明系所後續修改以系所公告為主",
+                  "locator": "p.1 課程規劃說明一"
+                },
+                {
+                  "title": "112學年度通識課程架構暨選課注意事項",
+                  "url": "https://genedu.nutn.edu.tw/download/lessonFile_20231120095231.pdf",
+                  "version": "112學年度入學新生適用",
+                  "locator": "pp.1-2 通識課程表及選課注意事項"
+                },
+                {
+                  "title": "國立臺南大學學則",
+                  "url": "https://academic.nutn.edu.tw/upload/cht/158/3781_file_1.pdf",
+                  "version": "115年6月25日教育部備查版本",
+                  "locator": "第44條"
+                },
+                {
+                  "title": "國立臺南大學英語文能力檢定標準實施辦法",
+                  "url": "https://student.nutn.edu.tw/freshInfo/freshFiles/%E5%9C%8B%E7%AB%8B%E8%87%BA%E5%8D%97%E5%A4%A7%E5%AD%B8%E8%8B%B1%E8%AA%9E%E6%96%87%E8%83%BD%E5%8A%9B%E6%AA%A2%E5%AE%9A%E6%A8%99%E6%BA%96%E5%AF%A6%E6%96%BD%E8%BE%A6%E6%B3%95.pdf",
+                  "version": "113年4月10日修正版本",
+                  "locator": "第2、3、6-8條"
+                },
+                {
+                  "title": "國立臺南大學學生通識護照實施要點",
+                  "url": "https://genedu.nutn.edu.tw/download/lawFile_20250325103039.pdf",
+                  "version": "113年10月16日修正版本",
+                  "locator": "第2-4點；適用109學年度起日間部入學新生"
+                },
+                {
+                  "title": "國立臺南大學學術倫理教育課程實施要點",
+                  "url": "https://academic.nutn.edu.tw/upload/cht/158/3789_file_1.pdf",
+                  "version": "108年11月6日修正版本",
+                  "locator": "第2-4條；適用107學年度起入學學士班"
+                }
+              ],
+              "warnings": [
+                "教務處112課程表註明系所後續修改以系所公告為主；尚未核定系所最新112版本及個別替代、抵免例外",
+                "系所112課程地圖中英文頁面的領域學程選課清單不一致，故未匯入可採計課程清單",
+                "英語檢定完整替代與免適用條件需依個人身分及系所核定；未以單一分數代替完整規則",
+                "通識個別課程採計、轉學或雙主修等特殊情形仍須校方審核；此資料不含個人進度或未來開課"
+              ],
+              "rule_status": "partial_verified"
+            },
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "b71dcc23-ed2a-4730-975e-69e2f16fbf53",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 9.859,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.02
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.067
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.016
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 0.353
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.011
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "case_id": "course",
+      "comparison": "PASS",
+      "runs": [
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "22bf1638-f2ae-4af7-b3a2-6d56fe67e123",
+            "intent": "course",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "course_id",
+                "label": "要查看哪門課的課綱？",
+                "kind": "course",
+                "options": [
+                  {
+                    "value": "computer-graphics",
+                    "label": "計算機圖學"
+                  },
+                  {
+                    "value": "data-structures",
+                    "label": "資料結構"
+                  },
+                  {
+                    "value": "operating-systems",
+                    "label": "作業系統"
+                  },
+                  {
+                    "value": "data-mining",
+                    "label": "資料探勘"
+                  }
+                ]
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "636dbf32-aa60-4d0c-a0e8-70f7a53edfef",
+              "framework_version": null,
+              "elapsed_ms": 1.168,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.635
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.503
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "course",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "summary": [
+                "計算機圖學：3 學分，系上選修。",
+                "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。"
+              ],
+              "sources": [
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程基本資料／課程目標"
+                }
+              ],
+              "warnings": [
+                "課綱屬所標示學期；不能推定未來開課或個人先修資格。"
+              ]
+            },
+            "orchestration": {
+              "executor": "manual",
+              "run_id": "636dbf32-aa60-4d0c-a0e8-70f7a53edfef",
+              "framework_version": null,
+              "elapsed_ms": 1.723,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.635
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.503
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.001
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 0.535
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.005
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        },
+        {
+          "paused": {
+            "status": "needs_input",
+            "session_id": "dd0cf330-3f56-4a20-ac8e-95bf5e577514",
+            "intent": "course",
+            "message": "請補充以下資料後繼續。",
+            "questions": [
+              {
+                "field": "course_id",
+                "label": "要查看哪門課的課綱？",
+                "kind": "course",
+                "options": [
+                  {
+                    "value": "computer-graphics",
+                    "label": "計算機圖學"
+                  },
+                  {
+                    "value": "data-structures",
+                    "label": "資料結構"
+                  },
+                  {
+                    "value": "operating-systems",
+                    "label": "作業系統"
+                  },
+                  {
+                    "value": "data-mining",
+                    "label": "資料探勘"
+                  }
+                ]
+              }
+            ],
+            "result": null,
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "91962565-e91e-4b93-a15f-8f9d2bbefd1c",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 7.525,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.993
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.946
+                }
+              ],
+              "stop_reason": "needs_input",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 0
+            }
+          },
+          "completed": {
+            "status": "completed",
+            "session_id": null,
+            "intent": "course",
+            "message": "已依公開資料整理結果。",
+            "questions": [],
+            "result": {
+              "summary": [
+                "計算機圖學：3 學分，系上選修。",
+                "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。"
+              ],
+              "sources": [
+                {
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                  "version": "115-1",
+                  "locator": "課程基本資料／課程目標"
+                }
+              ],
+              "warnings": [
+                "課綱屬所標示學期；不能推定未來開課或個人先修資格。"
+              ]
+            },
+            "orchestration": {
+              "executor": "langgraph",
+              "run_id": "91962565-e91e-4b93-a15f-8f9d2bbefd1c",
+              "framework_version": "1.2.15",
+              "elapsed_ms": 13.051,
+              "nodes": [
+                {
+                  "name": "route",
+                  "status": "passed",
+                  "elapsed_ms": 0.993
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "paused",
+                  "elapsed_ms": 0.946
+                },
+                {
+                  "name": "collect_inputs",
+                  "status": "passed",
+                  "elapsed_ms": 0.681
+                },
+                {
+                  "name": "read_sources",
+                  "status": "passed",
+                  "elapsed_ms": 0.595
+                },
+                {
+                  "name": "build_result",
+                  "status": "completed",
+                  "elapsed_ms": 0.005
+                }
+              ],
+              "stop_reason": "completed",
+              "model_requests": 0,
+              "retries": 0,
+              "pause_count": 1,
+              "resume_count": 1
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "No real student records or Gemini calls.",
+    "Not a formal graduation audit or proof of future course availability.",
+    "Browser visual validation not performed."
+  ]
+}

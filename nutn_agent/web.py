@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from .generation import generate
 from .mcp import McpServer
 from .orchestration import execute
+from .planning_workflow import planning_workflow
 from .service import run_query
 from .student_records import sources_payload
 from .tool_use import ToolError, load_tool_host
@@ -319,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path not in ("/api/ask", "/api/tool-use", "/mcp"):
+        if path not in ("/api/ask", "/api/tool-use", "/api/planning-workflow", "/mcp"):
             self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
             return
         try:
@@ -335,6 +336,17 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 4096:
                 raise ValueError("請送出小於 4 KB 的 JSON 問題。")
             data = json.loads(self.rfile.read(size))
+            if path == "/api/planning-workflow":
+                try:
+                    parsed = urlsplit(f"http://{host}")
+                    valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
+                except ValueError:
+                    valid_host = False
+                if not valid_host or self.headers.get("Sec-Fetch-Site", "") not in {"", "none", "same-origin"}:
+                    self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
+                    return
+                self._json(HTTPStatus.OK, planning_workflow(data))
+                return
             if path == "/mcp":
                 response = McpServer(load_tool_host()).handle(data)
                 if response is None:

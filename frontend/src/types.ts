@@ -136,6 +136,42 @@ export interface Orchestration {
   retries: number;
 }
 
+export interface PlanningSupplement {
+  entry_year?: number;
+  course_id?: string;
+  completed_course_ids?: string[];
+  max_credits?: number;
+}
+
+export interface PlanningWorkflowResponse {
+  status: "needs_input" | "completed" | "unsupported" | "source_unavailable";
+  session_id: string | null;
+  intent: "course" | "rules" | "plan" | null;
+  message: string;
+  questions: {
+    field: keyof PlanningSupplement;
+    label: string;
+    kind: "year" | "course" | "courses" | "credits";
+    options?: { value: string; label: string }[];
+  }[];
+  result: {
+    courses?: {
+      course_id: string;
+      title: string;
+      credits: number;
+      reason: string;
+      source: { title: string; url: string; version: string; locator?: string };
+    }[];
+    total_credits?: number;
+    credit_limit?: number;
+    summary?: string[];
+    warnings: string[];
+    sources: { title: string; url: string; version: string; locator?: string }[];
+    rule_status?: string;
+  } | null;
+  orchestration: Orchestration & { pause_count: number; resume_count: number };
+}
+
 export interface AskResponse {
   status: string;
   orchestration: Orchestration;
