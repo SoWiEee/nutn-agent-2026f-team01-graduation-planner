@@ -3,12 +3,16 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute } from "vue-router";
 import { askQuestion } from "./api";
-import { summarizeUserGeneration } from "./answerPresentation";
+import { queryFeedbackState, summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import PlanningPreview from "./components/PlanningPreview.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
+import ExpandableTextarea from "./components/ExpandableTextarea.vue";
+import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
+import SourcesPanel from "./components/SourcesPanel.vue";
+import CourseFilter from "./components/CourseFilter.vue";
 import type { AskResponse, RetrievalCandidate, ToolTrace } from "./types";
 
 const catalog = useCatalogStore();
@@ -60,7 +64,6 @@ const pages = {
   sources: {
     title: "資料來源",
     description: "確認課程與規劃資訊從哪裡來，以及適用的範圍。",
-    development: "這裡將集中顯示官方課綱、畢業要求與開課紀錄的來源、版本及更新狀態。",
   },
 } as const;
 type Page = keyof typeof pages;
@@ -79,7 +82,7 @@ const currentPage = computed(() => route.path.slice(1) as Page);
 const menuOpen = ref(false);
 const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
-const courseFilter = ref("all");
+const courseFilter = ref<"all" | "required" | "elective">("all");
 const filteredCourses = computed(() =>
   courses.value.filter(
     (course) =>
@@ -93,6 +96,14 @@ const mode = ref("offline");
 const asking = ref(false);
 const askError = ref("");
 const answerData = ref<AskResponse | null>(null);
+const submittedQuestion = ref("");
+const submittedMode = ref("");
+const queryState = computed(() =>
+  asking.value ||
+  (question.value.trim() === submittedQuestion.value && mode.value === submittedMode.value)
+    ? queryFeedbackState(asking.value, askError.value, answerData.value)
+    : "",
+);
 const copyFeedback = ref("");
 const draftNotice = ref("");
 const courseNotice = ref("");
@@ -162,9 +173,6 @@ function parseAnswer(value: string): AnswerBlock[] {
 const pageInfo = computed(() => pages[currentPage.value]);
 const draftCourse = computed(() =>
   courses.value.find((course) => course.course_id === draft.courseId),
-);
-const developmentText = computed(() =>
-  "development" in pageInfo.value ? pageInfo.value.development : "",
 );
 const courseExamples = computed(() => {
   if (!selectedCourse.value) return [];
@@ -275,7 +283,7 @@ function syncTheme(nextTheme: "light" | "dark") {
   document.documentElement.dataset.theme = nextTheme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", nextTheme === "dark" ? "#191817" : "#f5f6f8");
+    ?.setAttribute("content", nextTheme === "dark" ? "#1b1e22" : "#f6f7f8");
   try {
     localStorage.setItem("nutn-color-theme", nextTheme);
   } catch {
@@ -309,6 +317,13 @@ function fillExample(value: string) {
   requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>("#question")?.focus());
 }
 
+function toggleGeminiMode() {
+  if (asking.value || !selectedCourse.value) return;
+  mode.value = mode.value === "gemini_enterprise" ? "offline" : "gemini_enterprise";
+  answerData.value = null;
+  askError.value = "";
+}
+
 function renderTrace(value: unknown) {
   return JSON.stringify(value, null, 2);
 }
@@ -318,7 +333,7 @@ function submitPlan() {
 }
 
 function retryQuestion() {
-  if (answerData.value?.status === "generation_failed") void submitQuestion();
+  if (askError.value || answerData.value?.status === "generation_failed") void submitQuestion();
   else {
     const input = document.querySelector<HTMLTextAreaElement>("#question");
     input?.focus();
@@ -347,6 +362,8 @@ function syncPlanTrace(event: Event) {
 async function submitQuestion() {
   if (!canAsk.value || !selectedCourse.value) return;
   asking.value = true;
+  submittedQuestion.value = question.value.trim();
+  submittedMode.value = mode.value;
   askError.value = "";
   answerData.value = null;
   copyFeedback.value = "";
@@ -529,16 +546,15 @@ onUnmounted(() => {
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons[page]" /></svg>
         <span>{{ pages[page].title }}</span>
-        <small v-if="page === 'graduation' || page === 'advisor'">預置版</small>
       </RouterLink>
     </nav>
-    <nav v-if="developerMode" class="navigation future-navigation" aria-label="輔助資訊">
+    <nav class="navigation future-navigation" aria-label="輔助資訊">
       <RouterLink
         to="/sources"
         :aria-current="currentPage === 'sources' ? 'page' : undefined"
         @click="closeNavigation()"
         ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons.sources" /></svg
-        ><span>資料來源</span><small>開發中</small></RouterLink
+        ><span>資料來源</span></RouterLink
       >
     </nav>
     <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
@@ -586,7 +602,8 @@ onUnmounted(() => {
           type="button"
           role="switch"
           :aria-checked="theme === 'dark'"
-          :aria-label="theme === 'dark' ? '淺色模式' : '深色模式'"
+          aria-label="深色模式"
+          :title="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
           @click="toggleTheme"
         >
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
@@ -614,7 +631,7 @@ onUnmounted(() => {
             <dd>
               {{ currentPage }} ·
               {{
-                currentPage === "courses" || currentPage === "plan"
+                currentPage === "courses" || currentPage === "plan" || currentPage === "sources"
                   ? "API 已串接"
                   : "UI 預置，未串接工具"
               }}
@@ -685,52 +702,59 @@ onUnmounted(() => {
         <fieldset class="course-picker">
           <legend>選擇一門課，開始了解</legend>
           <div class="course-toolbar">
-            <label for="course-filter">修課屬性</label>
-            <select id="course-filter" v-model="courseFilter">
-              <option value="all">全部課程</option>
-              <option value="required">必修課</option>
-              <option value="elective">選修課</option>
-            </select>
+            <CourseFilter v-model="courseFilter" :disabled="asking" />
             <span role="status">{{ filteredCourses.length }} 門課</span>
           </div>
           <div v-if="selectedCourse" class="course-next">
             <p>{{ courseNotice || `已選擇${selectedCourse.title}，可以開始詢問課程內容。` }}</p>
             <button class="secondary-button" type="button" @click="startAsking">
-              開始詢問{{ selectedCourse.title }}
+              前往提問
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" /></svg>
             </button>
           </div>
           <div class="course-list">
-            <div class="course-list-heading" aria-hidden="true">
-              <span>課程</span><span>修課屬性</span><span>課綱學期</span>
+            <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
+              <label class="course-choice"
+                ><input
+                  class="sr-only"
+                  type="radio"
+                  name="course"
+                  :value="course.course_id"
+                  :checked="selectedCourseId === course.course_id"
+                  :disabled="asking"
+                  aria-controls="course-workspace"
+                  @change="selectCourse(course.course_id)"
+                /><span class="course-title-line"
+                  ><strong>{{ course.title }}</strong
+                  ><span>{{ course.category }}</span></span
+                >
+                <span class="course-credits">{{ course.credits }} 學分</span>
+                <span class="course-term">課綱學期 {{ course.term.replace("-", "–") }}</span>
+                <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12l4 4L19 6" />
+                </svg>
+              </label>
+              <a
+                class="course-source"
+                :href="course.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="`${course.title}官方課綱（另開分頁）`"
+                title="官方課綱（另開分頁）"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m8 12.5 5-5a3 3 0 0 1 4.2 4.2l-7 7a5 5 0 0 1-7.1-7.1l8-8a7 7 0 0 1 9.9 9.9l-8 8"
+                  />
+                </svg>
+              </a>
             </div>
-            <label v-for="course in filteredCourses" :key="course.course_id" class="course-row"
-              ><input
-                class="sr-only"
-                type="radio"
-                name="course"
-                :value="course.course_id"
-                :checked="selectedCourseId === course.course_id"
-                :disabled="asking"
-                aria-controls="course-workspace"
-                @change="selectCourse(course.course_id)" /><span class="course-name"
-                ><strong>{{ course.title }}</strong
-                ><span class="course-en" lang="en">{{ course.title_en }}</span></span
-              ><span class="course-attributes"
-                ><span>{{ course.category }}</span
-                ><span class="course-credits">{{ course.credits }} 學分</span></span
-              ><span class="course-term">課綱學期 {{ course.term.replace("-", "–") }}</span
-              ><svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12l4 4L19 6" /></svg
-            ></label>
           </div>
           <p v-if="!loading && !error && !filteredCourses.length" class="selection-hint">
             目前沒有符合篩選的課程，請切換修課屬性。
           </p>
         </fieldset>
-        <p class="composer-note">
-          問題與選課只暫存在這個分頁，重新整理可恢復；答案不會暫存，關閉分頁後問題與選課也會清除。
-        </p>
+        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。
         </p>
@@ -738,6 +762,9 @@ onUnmounted(() => {
         <p v-else-if="error" class="selection-hint query-error" role="alert">
           {{ error }} 請確認本機服務正在執行。
         </p>
+        <button v-if="error" class="secondary-button" type="button" @click="catalog.load">
+          重新載入課程
+        </button>
         <div v-if="draftNotice" class="draft-notice">
           <p>{{ draftNotice }}</p>
           <button class="secondary-button" type="button" @click="clearCourseDraft">
@@ -750,96 +777,81 @@ onUnmounted(() => {
             <div class="qa-header">
               <div>
                 <h2 id="qa-heading" tabindex="-1">
-                  {{
-                    selectedCourse
-                      ? `詢問${selectedCourse.title}`
-                      : "對課程有什麼疑問，都可以在這裡問清楚。"
-                  }}
+                  {{ selectedCourse ? `詢問${selectedCourse.title}` : "想了解哪門課？" }}
                 </h2>
                 <p>
                   {{
                     selectedCourse
-                      ? "選一個問題帶入下方，或輸入你想了解的內容。"
+                      ? "選個問題，或直接寫下你想了解的內容。"
                       : "先選擇上方課程，再輸入問題。"
                   }}
                 </p>
               </div>
-              <a
-                v-if="selectedCourse"
-                class="source-button"
-                :href="selectedSourceUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-                >官方課綱<span class="sr-only">（另開分頁）</span></a
-              >
-            </div>
-            <div class="example-section">
-              <div id="examples">
-                <button
-                  v-for="example in courseExamples"
-                  :key="example"
-                  type="button"
-                  :aria-label="example"
-                  :title="example"
-                  :disabled="asking || !selectedCourse"
-                  @click="fillExample(example)"
-                >
-                  {{
-                    example.includes("課綱主題")
-                      ? "課綱主題"
-                      : example.includes("期末專題一定")
-                        ? "專題形式"
-                        : example.includes("期末")
-                          ? "期末成果"
-                          : example.includes("先備")
-                            ? "先備知識"
-                            : example.includes("評量") ||
-                                example.includes("評分") ||
-                                example.includes("如何評")
-                              ? "評量方式"
-                              : "課程內容"
-                  }}
-                </button>
-              </div>
             </div>
             <form id="ask-form" @submit.prevent="submitQuestion">
-              <div class="composer">
-                <label for="question">你的問題</label
-                ><textarea
+              <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
+                <label for="question">你的問題</label>
+                <ExpandableTextarea
                   id="question"
                   v-model="question"
-                  maxlength="500"
-                  rows="3"
+                  label="你的問題"
+                  :maxlength="500"
+                  :rows="3"
                   placeholder="例如：這門課會學到什麼？期末能做出什麼？"
                   aria-describedby="question-help query-status"
                   required
                   :disabled="asking || !selectedCourse"
                   @keydown="handleQuestionKeydown"
-                ></textarea>
+                />
+                <div class="composer-bottom">
+                  <div id="examples" class="example-section">
+                    <button
+                      v-for="example in courseExamples"
+                      :key="example"
+                      type="button"
+                      :aria-label="example"
+                      :title="example"
+                      :disabled="asking || !selectedCourse"
+                      @click="fillExample(example)"
+                    >
+                      {{
+                        example.includes("課綱主題")
+                          ? "課綱主題"
+                          : example.includes("期末專題一定")
+                            ? "專題形式"
+                            : example.includes("期末")
+                              ? "期末成果"
+                              : example.includes("先備")
+                                ? "先備知識"
+                                : example.includes("評量") ||
+                                    example.includes("評分") ||
+                                    example.includes("如何評")
+                                  ? "評量方式"
+                                  : "課程內容"
+                      }}
+                    </button>
+                  </div>
+                  <button
+                    id="submit"
+                    class="send-button"
+                    type="submit"
+                    :disabled="!canAsk"
+                    :aria-label="asking ? '正在查找' : '送出查詢'"
+                    :title="asking ? '正在查找' : '送出查詢'"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14m-5-5 5 5-5 5" />
+                    </svg>
+                  </button>
+                </div>
               </div>
               <div class="composer-tools">
-                <fieldset class="mode-toggle" :disabled="asking || !selectedCourse">
-                  <legend class="sr-only">回答方式</legend>
-                  <label
-                    ><input v-model="mode" class="sr-only" type="radio" value="offline" /><span
-                      >不使用 Gemini</span
-                    ></label
-                  ><label
-                    ><input
-                      v-model="mode"
-                      class="sr-only"
-                      type="radio"
-                      value="gemini_enterprise"
-                    /><span>使用 Gemini</span></label
-                  >
-                </fieldset>
-                <span class="character-count">{{ question.length }} / 500</span
-                ><button id="submit" type="submit" :disabled="!canAsk">
-                  {{ asking ? "正在查找…" : "送出查詢" }}
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12h14m-5-5l5 5-5 5" />
-                  </svg>
-                </button>
+                <GeminiModeSwitch
+                  :enabled="mode === 'gemini_enterprise'"
+                  :disabled="asking || !selectedCourse"
+                  @toggle="toggleGeminiMode"
+                />
+                <span class="character-count">{{ question.length }} / 500</span>
               </div>
               <span id="query-status" class="sr-only" role="status" aria-live="polite">{{
                 asking
@@ -852,13 +864,19 @@ onUnmounted(() => {
             <p id="mode-help" class="composer-note mode-help">
               {{
                 mode === "gemini_enterprise"
-                  ? "使用 Gemini：根據課綱證據整理回答，會使用已設定的 Google Cloud 專案額度。"
-                  : "不使用 Gemini：直接列出課綱證據摘要，不消耗模型額度。"
+                  ? "Gemini 依課綱證據生成回答，使用 Google Cloud 專案額度。"
+                  : "目前直接整理課綱證據，不使用模型額度。"
               }}
             </p>
-            <p id="question-help" class="composer-note">
-              Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
-            </p>
+            <details class="query-help">
+              <summary>提問與暫存說明</summary>
+              <p id="question-help" class="composer-note">
+                Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
+              </p>
+              <p class="composer-note">
+                問題與選課僅在這個分頁暫存，重新整理可恢復；答案不會暫存。關閉分頁後，問題與選課也會清除。
+              </p>
+            </details>
             <div class="conversation" aria-live="polite">
               <div v-if="asking" class="loading-state" aria-busy="true">
                 <p>正在查找課綱證據，整理有依據的回答…</p>
@@ -869,6 +887,20 @@ onUnmounted(() => {
               <div v-else-if="askError" class="empty">
                 <h3>查詢未完成</h3>
                 <p class="query-error">{{ askError }}</p>
+                <p>問題仍保留，可修改後送出，或重新查詢。</p>
+                <div class="recovery-options">
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    :disabled="!canAsk"
+                    @click="retryQuestion"
+                  >
+                    重新查詢
+                  </button>
+                </div>
+                <p v-if="mode === 'gemini_enterprise'" class="composer-note">
+                  重新查詢會再次嘗試 Gemini，可能使用額外額度。
+                </p>
               </div>
               <div v-else-if="!answerData" class="empty">
                 <h3>尚未查詢</h3>
@@ -980,9 +1012,15 @@ onUnmounted(() => {
                     <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
                   </template>
                   <button v-else class="secondary-button" type="button" @click="retryQuestion">
-                    {{ answerData.status === "generation_failed" ? "重試這個問題" : "修改問題" }}
+                    {{ answerData.status === "generation_failed" ? "重新查詢" : "修改問題" }}
                   </button>
                 </div>
+                <p
+                  v-if="answerData.status === 'generation_failed' && mode === 'gemini_enterprise'"
+                  class="composer-note"
+                >
+                  重新查詢會再次嘗試 Gemini，可能使用額外額度。
+                </p>
                 <p
                   v-if="answerData.tool_use"
                   class="tool-call-status"
@@ -1171,24 +1209,25 @@ onUnmounted(() => {
               :disabled="savingDraft"
             />
             <p id="plan-semester-help" class="composer-note">
-              格式為民國學年度－學期：116-1 表示 116 學年度第 1 學期，116-2 為第 2 學期。
+              例如 116-1：116 學年度第 1 學期。格式為 3 位數學年度－1 或 2。
             </p>
             <label for="plan-note">規劃備註（選填）</label>
-            <textarea
+            <ExpandableTextarea
               id="plan-note"
               v-model="planNote"
+              label="規劃備註"
               name="plan-note"
-              maxlength="1000"
-              rows="4"
+              :maxlength="1000"
+              :rows="4"
               placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
               :disabled="savingDraft"
-            ></textarea>
+            />
             <button type="submit" :disabled="!canSaveDraft">
               {{ savingDraft ? "正在保存…" : "保存草稿" }}
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
             </button>
             <p class="composer-note">
-              按「保存草稿」會把這份修課規劃保存到此服務所在的電腦。重新整理後，這個頁面不會重新載入已保存紀錄。
+              草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
             </p>
             <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
           </form>
@@ -1268,22 +1307,7 @@ onUnmounted(() => {
         </section>
       </section>
 
-      <section
-        v-else-if="currentPage === 'sources'"
-        class="development-page"
-        aria-labelledby="development-title"
-      >
-        <div class="development-box">
-          <span class="development-status">開發中</span>
-          <h2 id="development-title">{{ pageInfo.title }}正在開發中</h2>
-          <p>{{ developmentText }}</p>
-          <RouterLink to="/courses" class="primary-link"
-            >返回課程探索
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg
-          ></RouterLink>
-          <p class="development-footnote">目前可使用課程探索與修課計畫中的草稿保存。</p>
-        </div>
-      </section>
+      <SourcesPanel v-else-if="currentPage === 'sources'" />
       <footer class="page-footer">
         <span>NUTN 資工系課程理解與畢業規劃 Agent</span>
       </footer>

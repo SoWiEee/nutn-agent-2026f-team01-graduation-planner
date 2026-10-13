@@ -14,6 +14,54 @@ export interface MetaResponse {
   examples: string[];
 }
 
+export interface SourcesResponse {
+  public_sources: {
+    source_id: string;
+    title: string;
+    url: string;
+    term: string;
+    status: string;
+    scope: string;
+    verified_at: string | null;
+  }[];
+  graduation_rules: {
+    status: string;
+    cohort: number | string | null;
+    verified_at: string | null;
+    sources: { title: string; url: string; version: string }[];
+    missing: string[];
+  };
+  offering_history: {
+    status: string;
+    covered_terms?: string[];
+    verified_at?: string | null;
+    needed?: string[];
+  };
+  planned_term_offerings: {
+    status: string;
+    term?: string;
+    verified_at?: string | null;
+    needed?: string[];
+  };
+  course_mapping: {
+    course_id: string;
+    title: string;
+    offering_code: string;
+    term: string;
+    curriculum_code: string | null;
+    status: string;
+  }[];
+  private_record: {
+    status: "not_imported" | "imported" | "invalid";
+    imported_at: string | null;
+    record_count: number;
+    mapped_count: number;
+    unmatched_count: number;
+    source: "iSTU_user_export";
+    storage: "local_only";
+  };
+}
+
 export interface Citation {
   source_id?: string;
   title?: string;

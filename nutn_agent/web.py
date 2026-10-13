@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from .generation import generate
 from .mcp import McpServer
 from .service import run_query
+from .student_records import sources_payload
 from .tool_use import ToolError, load_tool_host
 
 
@@ -270,6 +271,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+        if path == "/api/sources":
+            host = self.headers.get("Host", "")
+            try:
+                parsed = urlsplit(f"http://{host}")
+                valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
+            except ValueError:
+                valid_host = False
+            origin = self.headers.get("Origin")
+            site = self.headers.get("Sec-Fetch-Site", "")
+            if not valid_host or (origin and origin != f"http://{host}") or site not in {"", "none", "same-origin"}:
+                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
+                return
+            self._json(HTTPStatus.OK, sources_payload())
+            return
         if path == "/api/meta":
             _, registry, fixtures = load_data()
             courses = [

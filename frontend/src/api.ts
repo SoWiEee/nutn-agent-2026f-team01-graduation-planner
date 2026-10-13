@@ -1,4 +1,4 @@
-import type { AskResponse, MetaResponse, ToolCallResponse } from "./types";
+import type { AskResponse, MetaResponse, SourcesResponse, ToolCallResponse } from "./types";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -34,6 +34,10 @@ async function request<T>(input: RequestInfo | URL, init?: RequestInit): Promise
 
 export function getMeta() {
   return request<MetaResponse>("/api/meta");
+}
+
+export function getSources() {
+  return request<SourcesResponse>("/api/sources");
 }
 
 export function askQuestion(question: string, mode: string, courseId: string) {

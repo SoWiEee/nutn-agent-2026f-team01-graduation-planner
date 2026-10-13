@@ -12,13 +12,8 @@
   main {
     padding: 28px 28px 0;
   }
-  .course-list-heading,
-  .course-row {
-    grid-template-columns: minmax(0, 1fr) 100px 160px 20px;
-    gap: 16px;
-  }
-  .character-count {
-    display: none;
+  .course-list {
+    gap: 12px;
   }
 }
 @media (max-width: 960px) {
@@ -42,6 +37,20 @@
   .topbar {
     min-height: 60px;
     display: flex;
+  }
+  .course-list {
+    grid-template-columns: 1fr;
+  }
+  .courses-page #ask-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .courses-page .composer-tools {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 12px;
+  }
+  .course-choice {
+    min-height: 0;
   }
   body.nav-open {
     overflow: hidden;
@@ -90,30 +99,15 @@
   .topbar-left {
     gap: 6px;
   }
-  .course-list-heading {
-    display: none;
-  }
-  .course-row {
-    grid-template-columns: minmax(0, 1fr) 24px;
-    gap: 4px 12px;
-    padding: 16px 12px;
-  }
-  .course-name > strong {
+  .course-title-line strong {
     font-size: 18px;
   }
-  .course-attributes {
-    grid-column: 1;
-    flex-direction: row;
-    gap: 12px;
+  .course-choice {
+    padding: 14px 52px 14px 16px;
   }
-  .course-term {
-    grid-column: 1;
-  }
-  .course-selection {
-    grid-column: 2;
-    grid-row: 1 / 4;
-    align-self: start;
-    margin-top: 4px;
+  .course-toolbar > span {
+    flex-basis: 100%;
+    margin-left: 0;
   }
   .topbar-left {
     min-width: 0;
@@ -149,9 +143,6 @@
     gap: 8px;
     padding: 12px 0 0;
   }
-  .mode-toggle span {
-    padding-inline: 8px;
-  }
   button[type="submit"] {
     padding-inline: 12px;
     gap: 6px;
@@ -162,19 +153,13 @@
   .composer-note {
     font-size: 14px;
   }
-  .example-section {
-    margin-top: 0;
-  }
-  .example-section {
-    margin-bottom: 12px;
-  }
   #examples {
     gap: 6px;
   }
   #examples button {
     padding-inline: 10px;
   }
-  #examples {
+  .composer-bottom #examples {
     flex-wrap: nowrap;
     overflow-x: auto;
     padding: 4px;
@@ -226,14 +211,11 @@
   .composer-tools {
     align-items: stretch;
   }
-  .mode-toggle {
-    width: 100%;
+  .composer-bottom button[type="submit"].send-button {
+    width: 44px;
+    margin-left: auto;
   }
-  .mode-toggle label {
-    flex: 1;
-    text-align: center;
-  }
-  button[type="submit"] {
+  .plan-form button[type="submit"] {
     width: 100%;
     margin-left: 0;
   }

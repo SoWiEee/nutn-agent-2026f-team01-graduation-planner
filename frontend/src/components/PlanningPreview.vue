@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { Course } from "../types";
+import ExpandableTextarea from "./ExpandableTextarea.vue";
 
 defineProps<{
   page: "overview" | "graduation" | "advisor";
@@ -47,32 +48,30 @@ function summarizeExploration() {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <section aria-labelledby="overview-guide-heading">
-        <h2 id="overview-guide-heading">從課程開始，逐步整理規劃</h2>
-        <p class="intro">
-          查詢已收錄課程，保存修課草稿。<br />畢業核對與方向探索目前提供準備介面。
-        </p>
-        <ol class="guide-list">
+        <h2 id="overview-guide-heading">從課程開始整理規劃</h2>
+        <p class="intro">查看已收錄課綱，再為單門課保存修課草稿。</p>
+        <h3 class="guide-heading">現在可使用</h3>
+        <ul class="guide-list">
           <li>
             <RouterLink to="/courses">探索課程</RouterLink>
-            <p>查看已收錄課綱並提問，回答附有來源。</p>
-            <span class="guide-state">可使用</span>
+            <p>查詢課綱並提問，回答附有來源。</p>
           </li>
           <li>
             <RouterLink to="/plan">整理修課計畫</RouterLink>
-            <p>為計算機圖學記下學期與備註，保存規劃草稿。</p>
-            <span class="guide-state">可使用</span>
+            <p>為單門課記下學期與備註，保存規劃草稿。</p>
           </li>
+        </ul>
+        <h3 class="guide-heading preparation-heading">先整理，尚未核對</h3>
+        <ul class="guide-list">
           <li>
             <RouterLink to="/graduation">準備畢業核對</RouterLink>
-            <p>記下入學年度與待確認事項，留待對照正式資料。</p>
-            <span class="guide-state">準備介面</span>
+            <p>記下入學年度與待確認事項，尚不能判定畢業資格。</p>
           </li>
           <li>
             <RouterLink to="/advisor">整理探索方向</RouterLink>
-            <p>整理興趣與目標，再到課程探索自行比較。</p>
-            <span class="guide-state">準備介面</span>
+            <p>整理興趣與目標，再自行比較課程。</p>
           </li>
-        </ol>
+        </ul>
       </section>
       <section class="overview-status" aria-labelledby="overview-status-heading">
         <h2 id="overview-status-heading">目前資料範圍</h2>
@@ -93,33 +92,31 @@ function summarizeExploration() {
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
         <h2 id="graduation-heading">畢業進度核對準備</h2>
-        <p class="intro">
-          尚缺適用入學年度的官方畢業規則與個人已修紀錄，目前無法計算學分或判定畢業資格。你可以先記下待確認資訊。
-        </p>
+        <p class="intro">目前無法計算學分或判定畢業資格；可以先整理待核對資料。</p>
         <dl class="metric-strip" aria-label="學分核對狀態">
           <div>
             <dt>總學分</dt>
-            <dd>待核對</dd>
+            <dd>無資料</dd>
           </div>
           <div>
             <dt>必修</dt>
-            <dd>待核對</dd>
+            <dd>無資料</dd>
           </div>
           <div>
             <dt>選修</dt>
-            <dd>待核對</dd>
+            <dd>無資料</dd>
           </div>
           <div>
             <dt>自由選修</dt>
-            <dd>待核對</dd>
+            <dd>無資料</dd>
           </div>
         </dl>
       </section>
 
       <section class="split-section" aria-labelledby="graduation-input-heading">
         <div>
-          <h3 id="graduation-input-heading">先記下待核對資料</h3>
-          <p>輸入只在目前頁面暫存；重新整理後會清除，不會送出。</p>
+          <h3 id="graduation-input-heading">準備待核對資料</h3>
+          <p class="form-note">僅在本頁暫存，重新整理後清除；不會送出。</p>
           <form class="preview-form" @submit.prevent="previewGraduation">
             <label for="entrance-year">入學年度（民國年，3 位數字）</label>
             <input
@@ -139,14 +136,15 @@ function summarizeExploration() {
               請輸入 3 位數字的民國入學年度。
             </p>
             <label for="graduation-notes">待確認事項（選填）</label>
-            <textarea
+            <ExpandableTextarea
               id="graduation-notes"
               v-model="graduationNotes"
-              maxlength="1000"
-              rows="4"
+              label="待確認事項"
+              :maxlength="1000"
+              :rows="4"
               aria-describedby="graduation-notes-hint"
               placeholder="寫下想向系辦或課綱確認的問題"
-            ></textarea>
+            />
             <p id="graduation-notes-hint" class="field-hint">
               {{ graduationNotes.length }} / 1000 字
             </p>
@@ -156,28 +154,33 @@ function summarizeExploration() {
           </form>
         </div>
         <div class="preview-result" aria-live="polite">
-          <h3>待核對摘要</h3>
+          <h3>本頁輸入摘要</h3>
           <div v-if="graduationPreview" class="preview-complete">
             <p><strong>入學年度：</strong>{{ graduationPreview.year }}</p>
             <p v-if="graduationPreview.notes">
               <strong>你的備註：</strong><span class="verbatim">{{ graduationPreview.notes }}</span>
             </p>
-            <p>這是輸入內容的預覽，尚未核對畢業資格。</p>
+            <p>這裡只重列你的輸入，未核對學分或畢業資格。</p>
           </div>
-          <p v-else>填寫入學年度後，可預覽待核對資訊。</p>
+          <p v-else>填寫入學年度後，按「預覽待核對摘要」查看。</p>
         </div>
       </section>
 
       <section class="readiness" aria-labelledby="readiness-heading">
         <h3 id="readiness-heading">完成核對還需要</h3>
         <ul>
-          <li><strong>官方畢業規則</strong><span>尚未匯入適用入學年度的規則與學分門檻。</span></li>
           <li>
-            <strong>個人已修紀錄</strong><span>尚未連接成績或修課紀錄；無登入與個人資料讀取。</span>
+            <strong>官方畢業規則</strong
+            ><span
+              >112 學年度僅有部分來源；其他年度及個案例外仍需確認。<RouterLink to="/sources"
+                >查看資料來源</RouterLink
+              ></span
+            >
           </li>
+          <li><strong>個人已修紀錄</strong><span>尚未匯入；無登入或個人資料讀取。</span></li>
           <li>
-            <strong>可追溯來源</strong
-            ><span>目前課綱資料僅支援已收錄課程的問答，不能作為畢業資格核定依據。</span>
+            <strong>畢業核對引擎</strong
+            ><span>尚未建立；已收錄課綱的問答不能作為畢業資格核定依據。</span>
           </li>
         </ul>
         <p class="scope-note">若要確認正式要求，請以適用年度的校系公告及個人正式紀錄為準。</p>
@@ -188,7 +191,7 @@ function summarizeExploration() {
       <section aria-labelledby="advisor-heading">
         <h2 id="advisor-heading">整理你的探索條件</h2>
         <p class="intro">
-          選擇主題、記下想法，再到課程探索查看課綱。此頁只整理你的輸入，不提供 AI 回答或方向推薦。
+          選擇主題並記下想法，再到課程探索自行比較；此頁不提供 AI 回答或方向推薦。
         </p>
         <form class="preview-form advisor-form" @submit.prevent="summarizeExploration">
           <fieldset>
@@ -207,15 +210,16 @@ function summarizeExploration() {
             </div>
           </fieldset>
           <label for="exploration-text">你的想法</label>
-          <textarea
+          <ExpandableTextarea
             id="exploration-text"
             v-model="explorationText"
-            maxlength="500"
-            rows="5"
+            label="你的想法"
+            :maxlength="500"
+            :rows="5"
             required
             aria-describedby="exploration-hint"
             placeholder="例如：想比較兩門課的內容與評量方式"
-          ></textarea>
+          />
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
@@ -233,10 +237,10 @@ function summarizeExploration() {
             <strong>你寫下的內容：</strong
             ><span class="verbatim">{{ explorationSummary.text }}</span>
           </p>
-          <p>帶著這些條件查看課程資料，自行比較是否符合目標。</p>
+          <p>這裡只重列你的輸入，未提供方向推薦。可帶著這些條件自行比較課程。</p>
           <RouterLink to="/courses">前往課程探索</RouterLink>
         </div>
-        <p v-else>選擇主題並寫下想法後，這裡會原樣整理你的輸入。</p>
+        <p v-else>整理後，這裡會顯示你選的主題與原文。</p>
       </section>
     </template>
   </div>
@@ -278,6 +282,10 @@ function summarizeExploration() {
   color: var(--muted);
   margin-bottom: 24px;
 }
+.planning-preview .form-note {
+  color: var(--muted);
+  margin-bottom: 16px;
+}
 .planning-preview a {
   color: var(--accent);
   text-underline-offset: 3px;
@@ -306,8 +314,9 @@ function summarizeExploration() {
 }
 .planning-preview .primary-button,
 .planning-preview .secondary-button {
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   padding: 10px 16px;
+  min-height: 44px;
 }
 .planning-preview .primary-button {
   margin-left: 0;
@@ -326,40 +335,28 @@ function summarizeExploration() {
   padding: 0;
   margin: 0;
   list-style: none;
-  counter-reset: guide;
   border-top: 1px solid var(--rule);
+}
+.planning-preview .guide-heading {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.planning-preview .preparation-heading {
+  margin-top: 24px;
 }
 .guide-list li {
   display: grid;
-  grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-  gap: 4px 16px;
-  padding: 20px 0;
+  gap: 4px;
+  padding: 14px 0;
   border-bottom: 1px solid var(--rule);
-  counter-increment: guide;
-}
-.guide-list li::before {
-  content: counter(guide) ".";
-  grid-row: 1 / 3;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .guide-list a {
-  grid-column: 2;
   font-weight: 700;
 }
 .guide-list p {
-  grid-column: 2;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
-}
-.guide-state {
-  grid-column: 3;
-  grid-row: 1 / 3;
-  align-self: center;
-  color: var(--muted);
-  font-size: 14px;
-  white-space: nowrap;
 }
 .overview-status {
   border-top: 1px solid var(--rule);
@@ -371,7 +368,8 @@ function summarizeExploration() {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
   background: var(--surface);
 }
 .metric-strip div {
@@ -405,11 +403,11 @@ function summarizeExploration() {
   font-weight: 700;
 }
 .preview-form input[type="text"],
-.preview-form textarea {
+.preview-form :deep(textarea) {
   box-sizing: border-box;
   width: 100%;
   border: 1px solid var(--rule);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   padding: 10px 12px;
@@ -417,13 +415,13 @@ function summarizeExploration() {
 }
 .preview-form input[type="text"] {
   max-width: 16rem;
+  min-height: 44px;
 }
-.preview-form textarea {
-  resize: vertical;
+.preview-form :deep(textarea) {
   min-height: 104px;
 }
 .preview-form input::placeholder,
-.preview-form textarea::placeholder {
+.preview-form :deep(textarea::placeholder) {
   color: var(--muted);
 }
 .preview-form .field-hint {
@@ -492,14 +490,30 @@ function summarizeExploration() {
 .topic-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 8px;
 }
 .topic-options label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   font-weight: 400;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.topic-options label:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.topic-options label:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .topic-options input {
   accent-color: var(--accent);
@@ -516,11 +530,12 @@ function summarizeExploration() {
 @media (min-width: 961px) {
   .preview-overview {
     max-width: 840px;
-    margin: 96px auto 0;
+    margin: 32px auto 0;
     padding: 32px;
     background: var(--surface);
     border: 1px solid var(--rule);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
+    corner-shape: superellipse(1.5);
   }
   .preview-overview h2 {
     text-align: center;
@@ -544,31 +559,34 @@ function summarizeExploration() {
   }
   .preview-graduation .split-section {
     max-width: 960px;
-    margin: 56px auto 0;
+    margin: 24px auto 0;
     padding: 28px;
     background: var(--surface);
     border: 1px solid var(--rule);
-    border-radius: 12px;
+    border-radius: var(--radius-md);
+    corner-shape: superellipse(1.5);
   }
   .preview-graduation .readiness {
     max-width: 960px;
     margin: 28px auto 0;
   }
   .preview-advisor {
-    margin-top: 72px;
+    margin-top: 24px;
   }
   .preview-advisor > section:first-child > h2 {
     padding: 14px 18px;
     background: var(--surface);
     border: 1px solid var(--rule);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
+    corner-shape: superellipse(1.5);
   }
   .preview-advisor .advisor-form {
     max-width: none;
     padding: 24px;
     background: var(--surface);
     border: 1px solid var(--rule);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
+    corner-shape: superellipse(1.5);
   }
 }
 
@@ -601,18 +619,13 @@ function summarizeExploration() {
   }
 }
 
-@media (max-width: 420px) {
-  .guide-list li {
-    grid-template-columns: 1.5rem minmax(0, 1fr);
-  }
-  .guide-state {
-    grid-column: 2;
-    grid-row: auto;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .preview-complete {
     animation: none;
+  }
+  .topic-options label,
+  .planning-preview button {
+    transition: none;
   }
 }
 </style>

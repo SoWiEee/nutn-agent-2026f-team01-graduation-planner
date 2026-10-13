@@ -1,5 +1,6 @@
 """User-facing Week 4 web answers and evidence gate."""
 
+import json
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -64,6 +65,34 @@ class WebAnswerTests(unittest.TestCase):
 
 
 class WebStaticRouteTests(unittest.TestCase):
+    def test_source_summary_rejects_cross_site_access(self):
+        from urllib.request import Request
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            for headers in (
+                {"Host": "evil.example"},
+                {"Origin": "https://evil.example"},
+                {"Sec-Fetch-Site": "cross-site"},
+            ):
+                with self.subTest(headers=headers), self.assertRaises(HTTPError) as caught:
+                    urlopen(Request(base + "/api/sources", headers=headers))
+                self.assertEqual(caught.exception.code, 403)
+                self.assertNotIn(b"private_record", caught.exception.read())
+            with urlopen(Request(base + "/api/sources", headers={"Origin": base})) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(response.headers["Cache-Control"], "no-store")
+                payload = json.loads(response.read())
+                self.assertIn("public_sources", payload)
+                self.assertNotIn("records", payload["private_record"])
+        finally:
+            server.shutdown()
+            worker.join()
+            server.server_close()
+
     def test_known_pages_serve_index_and_other_get_paths_do_not(self):
         with TemporaryDirectory() as temp_dir, patch("nutn_agent.web.FRONTEND_DIST", Path(temp_dir)):
             Path(temp_dir, "index.html").write_text("<html>planner</html>", encoding="utf-8")

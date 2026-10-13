@@ -28,7 +28,7 @@ const emit = defineEmits<{ toggle: [] }>();
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: 24px;
   background: var(--surface);
   color: var(--ink);
   font: 600 13px var(--font-body);

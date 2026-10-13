@@ -21,14 +21,14 @@
 }
 :root {
   color-scheme: light;
-  --paper: #f5f6f8;
+  --paper: #f6f7f8;
   --surface: #ffffff;
   --ink: #202329;
   --muted: #5c6470;
-  --rule: #dce0e5;
+  --rule: #e0e4e8;
   --accent: #343b46;
-  --accent-hover: #202329;
-  --accent-soft: #e9ecf0;
+  --accent-hover: #343b46;
+  --accent-soft: #eceff2;
   --action: #202329;
   --action-ink: #ffffff;
   --success: #425b3b;
@@ -41,24 +41,24 @@
   --font-title: "Geist", "LINE Seed TW", sans-serif;
   --font-body: "Geist", "LINE Seed TW", "Microsoft JhengHei", sans-serif;
   --font-data: "Geist", "LINE Seed TW", sans-serif;
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dur-fast: 180ms;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #191817;
-  --surface: #242220;
-  --ink: #ececee;
-  --muted: #b0b2b8;
-  --rule: #444447;
-  --accent: #d4d5da;
+  --paper: #1b1e22;
+  --surface: #25292e;
+  --ink: #f0f1f2;
+  --muted: #b0b7c0;
+  --rule: #3b4148;
+  --accent: #e0e4e8;
   --accent-hover: #ffffff;
-  --accent-soft: #323234;
-  --action: #e3e4e8;
-  --action-ink: #191817;
+  --accent-soft: #30363d;
+  --action: #f0f1f2;
+  --action-ink: #1b1e22;
   --success: #c0d3a7;
   --success-soft: #263d2a;
   --query-success: #94c8a2;

@@ -1,0 +1,8 @@
+{
+  "courses": [
+    {"course_id": "computer-graphics", "title": "計算機圖學", "offering_code": "159024", "term": "115-1", "curriculum_code": null, "status": "unverified"},
+    {"course_id": "data-structures", "title": "資料結構", "offering_code": "159007", "term": "115-1", "curriculum_code": null, "status": "unverified"},
+    {"course_id": "operating-systems", "title": "作業系統", "offering_code": "159011", "term": "115-1", "curriculum_code": null, "status": "unverified"},
+    {"course_id": "data-mining", "title": "資料探勘", "offering_code": "159029", "term": "115-1", "curriculum_code": null, "status": "unverified"}
+  ]
+}

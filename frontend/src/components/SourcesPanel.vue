@@ -1,0 +1,297 @@
+<script setup lang="ts">
+import { onMounted, ref } from "vue";
+import { getSources } from "../api";
+import type { SourcesResponse } from "../types";
+
+const sources = ref<SourcesResponse | null>(null);
+const loading = ref(true);
+const error = ref("");
+
+async function load() {
+  loading.value = true;
+  error.value = "";
+  try {
+    sources.value = await getSources();
+  } catch {
+    sources.value = null;
+    error.value = "目前無法讀取資料來源。請確認服務正在執行後重試。";
+  } finally {
+    loading.value = false;
+  }
+}
+
+function sourceUrl(value: string) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function statusLabel(status: string) {
+  return (
+    (
+      {
+        partial_verified: "部分已核對",
+        active_for_fixture: "已收錄課綱摘要",
+        verified: "已核對",
+        missing: "尚缺資料",
+        unverified: "尚未核對",
+        unmapped: "尚未對應",
+      } as Record<string, string>
+    )[status] || status
+  );
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <div class="sources-panel">
+    <p class="sources-intro">查看已收錄資料的來源、適用範圍與待核對缺口；本頁不會判定畢業資格。</p>
+    <p v-if="loading" role="status">正在載入資料來源…</p>
+    <div v-else-if="error" role="alert" class="sources-error">
+      <p>{{ error }}</p>
+      <button class="secondary-button" type="button" @click="load">重新載入</button>
+    </div>
+    <template v-else-if="sources">
+      <section aria-labelledby="sources-public-heading">
+        <h2 id="sources-public-heading">官方課綱來源</h2>
+        <p>課綱只描述所列學期的課程；不能推論其他學期開課或採認學分。</p>
+        <p v-if="!sources.public_sources.length">目前沒有已收錄的公開課綱來源。</p>
+        <ul v-else class="sources-list">
+          <li v-for="item in sources.public_sources" :key="item.source_id">
+            <div class="sources-row-title">
+              <a
+                v-if="sourceUrl(item.url)"
+                :href="sourceUrl(item.url)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {{ item.title }}<span class="sr-only">（另開分頁）</span>
+              </a>
+              <strong v-else>{{ item.title }}</strong>
+              <span>{{ statusLabel(item.status) }}</span>
+            </div>
+            <p>課綱學期 {{ item.term }} · {{ item.scope }}</p>
+            <p>核對日期：{{ item.verified_at || "尚未核對" }}</p>
+          </li>
+        </ul>
+      </section>
+
+      <section aria-labelledby="sources-rules-heading">
+        <h2 id="sources-rules-heading">畢業規則</h2>
+        <p>
+          {{
+            sources.graduation_rules.cohort == null
+              ? "適用入學年度未確認"
+              : `適用 ${sources.graduation_rules.cohort} 學年度入學`
+          }}
+          · {{ statusLabel(sources.graduation_rules.status) }} · 核對日期：{{
+            sources.graduation_rules.verified_at || "尚未核對"
+          }}
+        </p>
+        <ul class="sources-list">
+          <li v-for="rule in sources.graduation_rules.sources" :key="rule.url">
+            <a
+              v-if="sourceUrl(rule.url)"
+              :href="sourceUrl(rule.url)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ rule.title }}<span class="sr-only">（另開分頁）</span>
+            </a>
+            <strong v-else>{{ rule.title }}</strong>
+            <p>{{ rule.version }}</p>
+          </li>
+        </ul>
+        <div v-if="sources.graduation_rules.missing.length" class="sources-gaps">
+          <h3>仍需核對</h3>
+          <ul>
+            <li v-for="gap in sources.graduation_rules.missing" :key="gap">{{ gap }}</li>
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="sources-offering-heading">
+        <h2 id="sources-offering-heading">開課資料</h2>
+        <dl class="sources-status-list">
+          <div>
+            <dt>歷年開課紀錄</dt>
+            <dd>
+              {{ statusLabel(sources.offering_history.status) }} · 涵蓋學期：{{
+                sources.offering_history.covered_terms?.join("、") || "尚無"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>預定學期開課</dt>
+            <dd>
+              {{ sources.planned_term_offerings.term || "學期未定" }} ·
+              {{ statusLabel(sources.planned_term_offerings.status) }}
+            </dd>
+          </div>
+        </dl>
+        <p>預定開課不等於正式開課；缺少公告時不預測未來課表。</p>
+      </section>
+
+      <section aria-labelledby="sources-mapping-heading">
+        <h2 id="sources-mapping-heading">課程代碼對照</h2>
+        <p>開課代碼與課程表代碼屬於不同編碼系統。空白或尚未核對的對照不能用於學分採認。</p>
+        <p v-if="!sources.course_mapping.length">目前沒有課程代碼對照。</p>
+        <div v-else class="sources-table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">課程</th>
+                <th scope="col">課綱學期</th>
+                <th scope="col">開課代碼</th>
+                <th scope="col">課程表代碼</th>
+                <th scope="col">對照狀態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in sources.course_mapping" :key="`${item.course_id}-${item.term}`">
+                <th scope="row">{{ item.title }}</th>
+                <td>{{ item.term }}</td>
+                <td>{{ item.offering_code }}</td>
+                <td>{{ item.curriculum_code || "尚未確認" }}</td>
+                <td>{{ statusLabel(item.status) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="sources-private-heading">
+        <h2 id="sources-private-heading">個人修課紀錄</h2>
+        <p v-if="sources.private_record.status === 'not_imported'">
+          尚未匯入個人修課紀錄；目前無法核對個人學分。
+        </p>
+        <p v-else-if="sources.private_record.status === 'invalid'">
+          個人修課紀錄狀態無效，請重新確認資料來源；目前無法核對個人學分。
+        </p>
+        <p v-else>
+          後端摘要顯示已匯入 {{ sources.private_record.record_count }} 筆紀錄，其中
+          {{ sources.private_record.mapped_count }} 筆已對應、{{
+            sources.private_record.unmatched_count
+          }}
+          筆尚未對應；匯入時間
+          {{ sources.private_record.imported_at || "未提供" }}。這不代表已核定畢業資格。
+        </p>
+        <p>
+          資料來源：iSTU 使用者匯出檔 ·
+          儲存範圍：僅本機。本頁只顯示筆數摘要；目前不提供瀏覽器匯入或登入。
+        </p>
+      </section>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.sources-panel {
+  max-width: 1040px;
+}
+.sources-intro {
+  max-width: 72ch;
+  margin-bottom: 30px;
+}
+.sources-panel section {
+  padding: 26px 0;
+  border-top: 1px solid var(--rule);
+}
+.sources-panel h2 {
+  font-size: 20px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+.sources-panel h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.sources-panel section > p,
+.sources-list p,
+.sources-gaps,
+.sources-status-list dd {
+  color: var(--muted);
+  font-size: 14px;
+}
+.sources-list {
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.sources-list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.sources-list p {
+  margin-top: 4px;
+}
+.sources-row-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+}
+.sources-row-title > span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sources-gaps {
+  margin-top: 20px;
+}
+.sources-gaps ul {
+  padding-left: 22px;
+  margin: 0;
+}
+.sources-gaps li + li {
+  margin-top: 6px;
+}
+.sources-status-list {
+  margin: 16px 0;
+}
+.sources-status-list > div {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.sources-status-list dt {
+  font-weight: 700;
+}
+.sources-status-list dd {
+  margin: 2px 0 0;
+}
+.sources-table-scroll {
+  overflow-x: auto;
+  margin-top: 16px;
+}
+.sources-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.sources-panel th,
+.sources-panel td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  white-space: nowrap;
+}
+.sources-panel th:first-child,
+.sources-panel td:first-child {
+  padding-left: 0;
+}
+.sources-panel thead {
+  color: var(--muted);
+}
+.sources-error .secondary-button {
+  margin-top: 12px;
+}
+@media (max-width: 680px) {
+  .sources-panel section {
+    padding: 22px 0;
+  }
+}
+</style>

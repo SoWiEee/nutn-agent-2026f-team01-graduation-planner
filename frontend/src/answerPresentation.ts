@@ -1,5 +1,14 @@
 import type { AskResponse } from "./types";
 
+export function queryFeedbackState(asking: boolean, error: string, response: AskResponse | null) {
+  if (asking) return "running";
+  if (error) return "error";
+  if (!response) return "";
+  if (response.status === "answered" && response.answer) return "success";
+  if (["insufficient_evidence", "unsupported"].includes(response.status)) return "warning";
+  return "error";
+}
+
 export function summarizeUserGeneration(response: AskResponse | null): string {
   const generation = response?.generation;
   if (!generation) return "";
