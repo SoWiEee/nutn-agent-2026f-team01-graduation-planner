@@ -33,6 +33,8 @@ export interface SourcesResponse {
   };
   offering_history: {
     status: string;
+    official_source_url?: string;
+    relative_file_path?: string;
     covered_terms?: string[];
     verified_at?: string | null;
     needed?: string[];
@@ -49,7 +51,9 @@ export interface SourcesResponse {
     offering_code: string;
     term: string;
     curriculum_code: string | null;
+    curriculum_title?: string | null;
     status: string;
+    match_basis?: string;
   }[];
   private_record: {
     status: "not_imported" | "imported" | "invalid";
@@ -57,16 +61,142 @@ export interface SourcesResponse {
     record_count: number;
     mapped_count: number;
     unmatched_count: number;
+    pending_status_count: number;
+    reported_passed_count: number;
     source: "iSTU_user_export" | "iSTU_student_page";
     storage: "local_only";
   };
 }
 
+export interface StudentRecord {
+  term: string;
+  title: string;
+  credits: number;
+  record_status: "passed" | "failed" | "in_progress" | "unknown";
+  match_status: "matched" | "unmatched" | "ambiguous";
+  curriculum_match: {
+    code: string | null;
+    title: string;
+    category:
+      | "professional_required"
+      | "professional_elective"
+      | "college_core"
+      | "general_education_core";
+    requirement_id: string;
+    basis: "exact_title_and_credits" | "offering_code_term_title_and_credits";
+  } | null;
+  credit_mismatch_candidates: { code: string; title: string; credits: number }[];
+}
+
 export interface StudentRecordsResponse {
   status: "not_imported" | "imported" | "invalid";
+  source: "iSTU_user_export" | "iSTU_student_page" | null;
   captured_at: string | null;
-  records: { term: string; title: string; credits: number }[];
+  records: StudentRecord[];
+  summary: {
+    record_count: number;
+    mapped_count: number;
+    unmatched_count: number;
+    pending_status_count: number;
+    reported_passed_count: number;
+  };
+  progress: {
+    professional_required: { completed_credits: number; completed_courses: number; required_credits: number };
+    professional_elective: { completed_credits: number; completed_courses: number; required_credits: number };
+    college_core: { completed_credits: number; completed_courses: number; required_credits: number };
+    general_education_core: { completed_credits: number; completed_courses: number; required_credits: number };
+  };
+  requirement_checklist: {
+    code: string | null;
+    title: string;
+    credits: number;
+    category: "professional_required" | "professional_elective" | "college_core" | "general_education_core";
+    status: "reported_passed" | "reported_failed" | "in_progress" | "awaiting_confirmation" | "no_matching_record";
+  }[];
+  unresolved_requirements: {
+    category: string;
+    required_credits: number | null;
+    status: string;
+    reason: string;
+  }[];
   storage: "local_only";
+}
+
+export interface CourseComparisonResponse {
+  aspects: string[];
+  history_source: { title: string; url: string };
+  history_terms: string[];
+  history_basis: string;
+  courses: {
+    course_id: string;
+    title: string;
+    title_en: string;
+    offering_code: string;
+    credits: number;
+    category: string;
+    term: string;
+    rule_mapping: {
+      status: "verified" | "unresolved";
+      cohort: number;
+      curriculum_code?: string;
+      curriculum_title?: string;
+      requirement?: string;
+      citation?: { title: string; url: string; version: string; locator: string };
+    };
+    historical_offerings: { term: string; course_code: string; detail_url: string; same_code_as_current: boolean }[];
+    source: { source_id: string; title: string; url: string; version: string };
+    evidence: { chunk_id: string; source_id: string; locator: string; text: string; supported_aspects: string[] }[];
+    aspect_coverage: Record<string, boolean>;
+  }[];
+}
+
+export interface InterestMatchesResponse {
+  mode: "offline" | "gemini_enterprise";
+  method: string;
+  catalog_terms: string[];
+  matches: {
+    course_id: string;
+    title: string;
+    credits: number;
+    term: string;
+    category: string;
+    url: string;
+    evidence: { text: string; locator: string; supported_aspects: string[] }[];
+    explanation?: { reason: string; evidence_locator: string };
+  }[];
+  usage?: { input_tokens: number | null; output_tokens: number | null; total_tokens: number | null };
+  notice: string;
+}
+
+export interface SemesterPlanResponse {
+  status: "conditional_preview";
+  cohort: number;
+  start_term: string;
+  max_credits: number;
+  term_count: number;
+  history_terms: string[];
+  history_source: { title: string; url: string };
+  terms: {
+    term: string;
+    status: "conditional";
+    total_credits: number;
+    courses: PlannedCourseCandidate[];
+  }[];
+  pending_confirmation: { code: string | null; title: string; category: string; status: string }[];
+  unscheduled: (PlannedCourseCandidate & { reason: string })[];
+  unresolved_requirements: { category: string; required_credits: number | null; status: string; reason: string }[];
+  warnings: string[];
+}
+
+export interface PlannedCourseCandidate {
+  code: string | null;
+  title: string;
+  credits: number;
+  category: string;
+  basis: "exact_title_and_credits";
+  record_status: string;
+  eligible_semesters: string[];
+  offerings: { term: string; course_code: string; title: string; credits: number; detail_url: string }[];
 }
 
 export interface Citation {

@@ -15,6 +15,8 @@ import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import OrchestrationPanel from "./components/OrchestrationPanel.vue";
 import SourcesPanel from "./components/SourcesPanel.vue";
 import CourseFilter from "./components/CourseFilter.vue";
+import CourseComparison from "./components/CourseComparison.vue";
+import SemesterPlanner from "./components/SemesterPlanner.vue";
 import type {
   AskExecutor,
   AskResponse,
@@ -56,7 +58,7 @@ const pages = {
   },
   plan: {
     title: "修課計畫",
-    description: "整理預計修課的學期與備註，保存為規劃草稿。",
+    description: "依本機修課狀態與歷年開課資料建立條件式多學期候選規劃。",
   },
   graduation: {
     title: "畢業進度",
@@ -789,6 +791,7 @@ onUnmounted(() => {
             目前沒有符合篩選的課程，請切換修課屬性。
           </p>
         </fieldset>
+        <CourseComparison :courses="filteredCourses" />
         <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。
@@ -1191,11 +1194,12 @@ onUnmounted(() => {
       </section>
 
       <section v-else-if="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
+        <SemesterPlanner />
         <PlanningAssistant :developer-mode="developerMode" :courses="courses" />
         <section class="semester-overview" aria-label="學期計畫預覽">
           <div>
             <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>
-            <p>{{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} · 目前僅支援單門課規劃</p>
+            <p>{{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} · 單門課草稿獨立於上方多學期候選計畫</p>
           </div>
           <dl>
             <div>

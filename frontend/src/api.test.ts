@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { askQuestion, getStudentRecords, planningWorkflow } from "./api";
+import { askQuestion, buildSemesterPlan, compareCourses, findInterestMatches, getStudentRecords, planningWorkflow } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -14,6 +14,34 @@ test("student records are fetched from the private no-store endpoint", async () 
 
   expect(fetchMock.mock.calls[0][0]).toBe("/api/student-records");
   expect(fetchMock.mock.calls[0][1]).toEqual({ cache: "no-store" });
+});
+
+test("course comparison and local interest matching send only their inputs", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await compareCourses(["computer-graphics", "calculus-i"]);
+  await findInterestMatches("想學圖學和 OpenGL");
+
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/course-comparison");
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    course_ids: ["computer-graphics", "calculus-i"],
+  });
+  expect(fetchMock.mock.calls[1][0]).toBe("/api/interest-matches");
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+    query: "想學圖學和 OpenGL",
+    mode: "offline",
+  });
+});
+
+test("semester planner sends only term and credit preferences", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "conditional_preview" }) });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await buildSemesterPlan({ max_credits: 15, term_count: 6 });
+
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/semester-plan");
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ max_credits: 15, term_count: 6 });
 });
 
 test("askQuestion posts the selected executor and defaults to manual", async () => {

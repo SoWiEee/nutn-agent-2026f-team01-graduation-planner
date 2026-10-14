@@ -41,7 +41,7 @@ class PlanningDataTests(unittest.TestCase):
                 path.name,
             )
 
-    def test_official_rules_are_partial_and_offerings_remain_missing(self):
+    def test_official_rules_and_current_term_course_catalog_keep_scope_explicit(self):
         self.assertEqual(
             {"graduation_rules", "offering_history", "planned_term_offerings"},
             set(self.official),
@@ -66,13 +66,21 @@ class PlanningDataTests(unittest.TestCase):
             self.assertTrue(source["title"])
             self.assertTrue(source["version"])
         self.assertTrue(self.rules["unresolved"])
-        for key in ("offering_history", "planned_term_offerings"):
-            item = self.official[key]
-            self.assertEqual("missing", item["status"])
-            self.assertIsNone(item["official_source_url"])
-            self.assertIsNone(item["verified_at"])
-            self.assertTrue(item["needed"])
-        self.assertEqual([], self.official["offering_history"]["covered_terms"])
+        offering_history = self.official["offering_history"]
+        self.assertEqual("partial_verified", offering_history["status"])
+        self.assertEqual(
+            ["112-1", "112-2", "113-1", "113-2", "114-1", "114-2", "115-1"],
+            offering_history["covered_terms"],
+        )
+        history = load_json(ROOT / offering_history["relative_file_path"])
+        self.assertEqual(219, len(history["offerings"]))
+        self.assertTrue(offering_history["official_source_url"].startswith("https://ecourse.nutn.edu.tw/"))
+        self.assertTrue(offering_history["needed"])
+        planned = self.official["planned_term_offerings"]
+        self.assertEqual("missing", planned["status"])
+        self.assertIsNone(planned["official_source_url"])
+        self.assertIsNone(planned["verified_at"])
+        self.assertTrue(planned["needed"])
 
     def test_cohort_112_credit_requirements_are_consistent(self):
         requirements = self.rules["credit_requirements"]
@@ -88,6 +96,10 @@ class PlanningDataTests(unittest.TestCase):
         self.assertEqual(27, len({course["code"] for course in courses}))
         self.assertEqual(70, sum(course["credits"] for course in courses))
         self.assertEqual(requirements["professional_required"]["minimum_credits"], sum(course["credits"] for course in courses))
+        electives = self.rules["professional_elective_courses"]
+        self.assertEqual(35, len(electives))
+        self.assertEqual(35, len({course["code"] for course in electives}))
+        self.assertTrue(all(course["title_zh"] and course["title_en"] and course["credits"] == 3 for course in electives))
         self.assertIsNone(self.rules["field_programs"]["eligible_courses"])
         self.assertEqual("unresolved", self.rules["field_programs"]["eligible_courses_status"])
         self.assertEqual("113", self.student["cohort_entry_year"])

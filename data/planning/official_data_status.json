@@ -8,11 +8,12 @@
     "needed": ["系所後續修訂版本及抵免、替代等個案例外", "領域學程可採計課程清單", "英語檢定替代與免適用之個案核定", "通識個別課程採計與特殊身分審核"]
   },
   "offering_history": {
-    "status": "missing",
-    "covered_terms": [],
-    "official_source_url": null,
-    "verified_at": null,
-    "needed": ["各學期實際開課清單", "課程對應與資料涵蓋範圍"]
+    "status": "partial_verified",
+    "covered_terms": ["112-1", "112-2", "113-1", "113-2", "114-1", "114-2", "115-1"],
+    "official_source_url": "https://ecourse.nutn.edu.tw/public/tea_preview_list.aspx",
+    "relative_file_path": "data/planning/course_offerings_history.json",
+    "verified_at": "2026-10-14",
+    "needed": ["112學年度以前的實際開課清單", "歷年課程代碼變更與正式採計對照"]
   },
   "planned_term_offerings": {
     "status": "missing",

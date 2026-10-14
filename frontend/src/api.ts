@@ -1,9 +1,12 @@
 import type {
   AskExecutor,
   AskResponse,
+  CourseComparisonResponse,
+  InterestMatchesResponse,
   MetaResponse,
   PlanningSupplement,
   PlanningWorkflowResponse,
+  SemesterPlanResponse,
   SourcesResponse,
   StudentRecordsResponse,
   ToolCallResponse,
@@ -51,6 +54,30 @@ export function getSources() {
 
 export function getStudentRecords() {
   return request<StudentRecordsResponse>("/api/student-records", { cache: "no-store" });
+}
+
+export function compareCourses(courseIds: string[]) {
+  return request<CourseComparisonResponse>("/api/course-comparison", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ course_ids: courseIds }),
+  });
+}
+
+export function findInterestMatches(query: string, mode: "offline" | "gemini_enterprise" = "offline") {
+  return request<InterestMatchesResponse>("/api/interest-matches", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ query, mode }),
+  });
+}
+
+export function buildSemesterPlan(options: { max_credits: number; term_count: number; start_term?: string }) {
+  return request<SemesterPlanResponse>("/api/semester-plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(options),
+  });
 }
 
 export function askQuestion(

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { Course, StudentRecordsResponse } from "../types";
+import { findInterestMatches } from "../api";
+import type { Course, InterestMatchesResponse, StudentRecord, StudentRecordsResponse } from "../types";
+import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 
 const props = defineProps<{
@@ -35,6 +37,50 @@ const recordGroups = computed(() => {
     }));
 });
 
+function progressLabel(key: keyof NonNullable<StudentRecordsResponse["progress"]>) {
+  const data = props.studentRecords?.progress[key];
+  if (props.studentRecords?.status !== "imported" || !data) return "尚無資料";
+  if (props.studentRecords.source === "iSTU_student_page") return "待確認通過狀態";
+  return `${data.completed_credits} / ${data.required_credits} 學分`;
+}
+
+function matchLabel(record: StudentRecord) {
+  if (record.curriculum_match) {
+    const category = {
+      professional_required: "專業必修",
+      professional_elective: "專業選修",
+      college_core: "院核心",
+      general_education_core: "通識核心",
+    }[record.curriculum_match.category];
+    return `${record.curriculum_match.code ? `${record.curriculum_match.code} ` : ""}${record.curriculum_match.title} · ${category}`;
+  }
+  if (record.credit_mismatch_candidates.length) {
+    return `學分不符：${record.credit_mismatch_candidates
+      .map((candidate) => `${candidate.code} ${candidate.title}（規則 ${candidate.credits} 學分）`)
+      .join("、")}`;
+  }
+  return "112 專業課程表沒有精確對照";
+}
+
+function recordStatusLabel(status: StudentRecord["record_status"]) {
+  return {
+    passed: "使用者標示通過",
+    failed: "使用者標示未通過",
+    in_progress: "使用者標示修課中",
+    unknown: "來源未提供，待確認",
+  }[status];
+}
+
+function requirementStatusLabel(status: StudentRecordsResponse["requirement_checklist"][number]["status"]) {
+  return {
+    reported_passed: "使用者標示通過",
+    reported_failed: "使用者標示未通過",
+    in_progress: "使用者標示修課中",
+    awaiting_confirmation: "有紀錄但狀態待確認",
+    no_matching_record: "沒有匹配紀錄，需確認",
+  }[status];
+}
+
 function previewGraduation() {
   if (!validYear.value || graduationNotes.value.length > 1000) return;
   graduationPreview.value = { year: entranceYear.value, notes: graduationNotes.value };
@@ -49,14 +95,31 @@ type Topic = (typeof topics)[number]["value"];
 const topic = ref<Topic | "">("");
 const explorationText = ref("");
 const explorationSummary = ref<{ topic: string; text: string } | null>(null);
-const canSummarize = computed(() => Boolean(topic.value && explorationText.value.trim()));
+const explorationMatches = ref<InterestMatchesResponse | null>(null);
+const explorationLoading = ref(false);
+const explorationError = ref("");
+const geminiInterestEnabled = ref(false);
+const canSummarize = computed(() => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500);
 
-function summarizeExploration() {
-  if (!canSummarize.value || explorationText.value.length > 500) return;
+async function summarizeExploration() {
+  if (!canSummarize.value || explorationLoading.value) return;
   explorationSummary.value = {
     topic: topics.find((item) => item.value === topic.value)?.label || "",
     text: explorationText.value,
   };
+  explorationLoading.value = true;
+  explorationError.value = "";
+  explorationMatches.value = null;
+  try {
+    explorationMatches.value = await findInterestMatches(
+      explorationText.value.trim(),
+      geminiInterestEnabled.value ? "gemini_enterprise" : "offline",
+    );
+  } catch (error) {
+    explorationError.value = error instanceof Error ? error.message : "課程比對暫時無法載入。";
+  } finally {
+    explorationLoading.value = false;
+  }
 }
 </script>
 
@@ -108,25 +171,38 @@ function summarizeExploration() {
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
         <h2 id="graduation-heading">畢業進度核對準備</h2>
-        <p class="intro">目前無法計算學分或判定畢業資格；可以先整理待核對資料。</p>
+        <p class="intro">
+          以下依 112 學年度課程表，以精確課名與學分對照具名專業課程、院核心與通識核心。這是本機紀錄的整理結果，不是官方畢業資格認定。
+        </p>
         <dl class="metric-strip" aria-label="學分核對狀態">
           <div>
-            <dt>總學分</dt>
-            <dd>無資料</dd>
+            <dt>已對照 112 規則</dt>
+            <dd>{{ studentRecords?.summary.mapped_count ?? 0 }} / {{ studentRecords?.summary.record_count ?? 0 }} 筆</dd>
           </div>
           <div>
-            <dt>必修</dt>
-            <dd>無資料</dd>
+            <dt>未對照</dt>
+            <dd>{{ studentRecords?.summary.unmatched_count ?? 0 }} 筆</dd>
           </div>
           <div>
-            <dt>選修</dt>
-            <dd>無資料</dd>
+            <dt>專業必修（使用者標示通過）</dt>
+            <dd>{{ progressLabel("professional_required") }}</dd>
           </div>
           <div>
-            <dt>自由選修</dt>
-            <dd>無資料</dd>
+            <dt>專業選修（使用者標示通過）</dt>
+            <dd>{{ progressLabel("professional_elective") }}</dd>
+          </div>
+          <div>
+            <dt>院核心（使用者標示通過）</dt>
+            <dd>{{ progressLabel("college_core") }}</dd>
+          </div>
+          <div>
+            <dt>通識核心（使用者標示通過）</dt>
+            <dd>{{ progressLabel("general_education_core") }}</dd>
           </div>
         </dl>
+        <p class="form-note">
+          iSTU 清單沒有通過狀態，會顯示匹配結果但不計入通過學分；標準化匯入的通過狀態是使用者提供，仍須以正式紀錄核實。通識領域選修、自由選修、領域學程與非學分條件尚待分類或人工確認。
+        </p>
       </section>
 
       <section class="split-section" aria-labelledby="graduation-input-heading">
@@ -183,22 +259,25 @@ function summarizeExploration() {
       </section>
 
       <section aria-labelledby="student-records-heading">
-        <h3 id="student-records-heading">個人 iSTU 修課紀錄</h3>
+        <h3 id="student-records-heading">個人修課紀錄與課程規則對照</h3>
         <p class="form-note">
-          從 iSTU
-          學期清單擷取並保存在服務所在電腦。頁面未提供可核實的修課結果或課程代碼；以下學分只加總清單，不代表已通過或可採計的畢業學分。
+          修課明細只從本機讀取，不送入課程問答或 Gemini。對照涵蓋 112 學年度具名專業必修／選修、院核心與通識核心；同名但學分不同、非列名課程或來源不足者會保留待確認。
         </p>
         <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
         <p v-else-if="studentRecordsError" role="alert">{{ studentRecordsError }}</p>
         <p v-else-if="studentRecords?.status === 'invalid'" role="alert">
           本機修課紀錄無法驗證；目前不顯示內容。
         </p>
-        <p v-else-if="studentRecords?.status !== 'imported'">尚無已保存的 iSTU 修課紀錄。</p>
+        <p v-else-if="studentRecords?.status !== 'imported'">尚無已保存的修課紀錄。</p>
         <template v-else>
           <p role="status" aria-live="polite">
-            已保存 {{ studentRecords.records.length }} 筆；擷取時間：{{
+            已保存 {{ studentRecords.summary.record_count }} 筆（{{
+              studentRecords.source === "iSTU_student_page" ? "iSTU 課程清單，通過狀態未知" : "標準化匯入，狀態由使用者提供"
+            }}）；時間：{{
               studentRecords.captured_at || "未提供"
-            }}。個人明細留在本機，不送入課程問答或 Gemini。
+            }}。已精確對照 {{ studentRecords.summary.mapped_count }} 筆；{{
+              studentRecords.summary.pending_status_count
+            }} 筆缺少通過狀態。
           </p>
           <p v-if="!recordGroups.length">保存的修課清單目前沒有課程。</p>
           <div v-for="group in recordGroups" :key="group.term" class="student-record-group">
@@ -211,16 +290,37 @@ function summarizeExploration() {
                   <tr>
                     <th scope="col">課程</th>
                     <th scope="col">學分</th>
+                    <th scope="col">112 課程表對照</th>
+                    <th scope="col">修課狀態</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="(record, index) in group.records" :key="`${record.title}-${index}`">
                     <td>{{ record.title }}</td>
                     <td>{{ record.credits }}</td>
+                    <td>{{ matchLabel(record) }}</td>
+                    <td>{{ recordStatusLabel(record.record_status) }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
+          </div>
+          <details class="requirement-checklist">
+            <summary>檢視 112 規則具名課程狀態（未匹配不代表未修）</summary>
+            <ul>
+              <li v-for="item in studentRecords.requirement_checklist" :key="item.code || `${item.category}:${item.title}`">
+                <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
+                <span> · {{ item.credits }} 學分 · {{ requirementStatusLabel(item.status) }}</span>
+              </li>
+            </ul>
+          </details>
+          <div class="unresolved-requirements">
+            <h4>仍需分類或人工確認</h4>
+            <ul>
+              <li v-for="item in studentRecords.unresolved_requirements" :key="item.category">
+                {{ item.category }}<template v-if="item.required_credits !== null"> · {{ item.required_credits }} 學分</template>：{{ item.reason }}
+              </li>
+            </ul>
           </div>
         </template>
       </section>
@@ -240,7 +340,7 @@ function summarizeExploration() {
             <strong>個人已修紀錄</strong>
             <span v-if="studentRecordsLoading">正在讀取本機保存資料。</span>
             <span v-else-if="studentRecords?.status === 'imported'">
-              已保存 {{ studentRecords.records.length }} 筆；修課結果與畢業採計尚待核對。
+              {{ studentRecords.summary.mapped_count }} 筆可精確對照 112 專業規則；通過狀態與其他學分分類仍待核對。
             </span>
             <span v-else>本機尚無可顯示的修課紀錄。</span>
           </li>
@@ -257,7 +357,7 @@ function summarizeExploration() {
       <section aria-labelledby="advisor-heading">
         <h2 id="advisor-heading">整理你的探索條件</h2>
         <p class="intro">
-          選擇主題並記下想法，再到課程探索自行比較；此頁不提供 AI 回答或方向推薦。
+          以本機詞彙比對已收錄課綱，列出有文字證據的課程。可選擇用 Gemini 排序；不會附帶修課紀錄或成績，也不保存探索內容。
         </p>
         <form class="preview-form advisor-form" @submit.prevent="summarizeExploration">
           <fieldset>
@@ -289,24 +389,49 @@ function summarizeExploration() {
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
-          <button class="primary-button" type="submit" :disabled="!canSummarize">
-            整理探索條件
+          <div class="exploration-mode">
+            <GeminiModeSwitch
+              :enabled="geminiInterestEnabled"
+              :disabled="explorationLoading"
+              @toggle="geminiInterestEnabled = !geminiInterestEnabled"
+            />
+            <p id="mode-help" class="field-hint">
+              {{ geminiInterestEnabled
+                ? "按下搜尋時，會將你的輸入和候選公開課綱片段送至 Google Cloud Gemini Enterprise；不會附帶修課紀錄或成績。"
+                : "本機模式只用詞彙比對，不會把探索文字送出。" }}
+            </p>
+          </div>
+          <button class="primary-button" type="submit" :disabled="!canSummarize || explorationLoading">
+            {{ explorationLoading ? "正在比對課綱…" : geminiInterestEnabled ? "用 Gemini 排序課程" : "尋找相關課程" }}
           </button>
         </form>
       </section>
 
       <section class="advisor-result" aria-labelledby="advisor-result-heading" aria-live="polite">
-        <h3 id="advisor-result-heading">探索條件預覽</h3>
+        <h3 id="advisor-result-heading">課綱文字比對結果</h3>
+        <p v-if="explorationLoading" role="status">正在搜尋本機課綱索引…</p>
+        <p v-else-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
           <p><strong>主題：</strong>{{ explorationSummary.topic }}</p>
           <p>
             <strong>你寫下的內容：</strong
             ><span class="verbatim">{{ explorationSummary.text }}</span>
           </p>
-          <p>這裡只重列你的輸入，未提供方向推薦。可帶著這些條件自行比較課程。</p>
-          <RouterLink to="/courses">前往課程探索</RouterLink>
+          <p v-if="explorationMatches">{{ explorationMatches.notice }} 課綱學期：{{ explorationMatches.catalog_terms.join("、") || "無" }}。</p>
+          <p v-if="explorationMatches && !explorationMatches.matches.length">已收錄課綱沒有找到文字重疊；這不代表系上沒有相關課程。</p>
+          <article v-for="match in explorationMatches?.matches ?? []" :key="match.course_id" class="interest-match">
+            <h4>{{ match.title }} · {{ match.credits }} 學分 · {{ match.category }} · {{ match.term }}</h4>
+            <p v-if="match.explanation"><strong>Gemini 理由：</strong>{{ match.explanation.reason }} · {{ match.explanation.evidence_locator }}</p>
+            <a :href="match.url" target="_blank" rel="noopener noreferrer">官方課綱來源</a>
+            <ul>
+              <li v-for="(item, index) in match.evidence" :key="`${match.course_id}-${index}`">
+                {{ item.text }} <small>（{{ item.locator }}）</small>
+              </li>
+            </ul>
+          </article>
+          <RouterLink to="/courses">前往並排比較課程</RouterLink>
         </div>
-        <p v-else>整理後，這裡會顯示你選的主題與原文。</p>
+        <p v-else-if="!explorationLoading && !explorationError">選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。</p>
       </section>
     </template>
   </div>

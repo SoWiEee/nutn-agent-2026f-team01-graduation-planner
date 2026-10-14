@@ -13,7 +13,10 @@ from typing import Any
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
 DEFAULT_STORE_PATH = Path(__file__).resolve().parents[1] / ".local" / "plan_drafts.json"
-COURSE_IDS = ("computer-graphics", "data-structures", "operating-systems", "data-mining")
+COURSE_IDS = tuple(
+    source["course_id"]
+    for source in json.loads((Path(__file__).resolve().parents[1] / "data/source_registry.json").read_text(encoding="utf-8"))["sources"]
+)
 
 
 class ToolError(RuntimeError):

@@ -174,28 +174,9 @@ def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
         return result
 
 
-def student_records_payload(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
-    snapshot = read_istu_snapshot(storage=storage)
-    return {
-        "status": snapshot["status"],
-        "captured_at": snapshot["captured_at"],
-        "records": snapshot["records"],
-        "storage": "local_only",
-    }
-
-
-def private_summary(*, storage: Path = PRIVATE_FILE, mapping_path: Path | None = None) -> dict:
-    result = {"status": "not_imported", "imported_at": None, "record_count": 0,
-              "mapped_count": 0, "unmatched_count": 0, "source": SOURCE, "storage": "local_only"}
-    snapshot = read_istu_snapshot(storage=storage.with_name("istu_records.json"))
-    if snapshot["status"] == "imported":
-        count = len(snapshot["records"])
-        result.update(status="imported", imported_at=snapshot["captured_at"], record_count=count,
-                      mapped_count=0, unmatched_count=count, source=ISTU_SOURCE)
-        return result
+def _read_import_snapshot(storage: Path) -> dict:
+    result = {"status": "not_imported", "imported_at": None, "records": []}
     if not storage.exists() and not storage.is_symlink():
-        if snapshot["status"] == "invalid":
-            result["status"] = "invalid"
         return result
     result["status"] = "invalid"
     try:
@@ -206,17 +187,176 @@ def private_summary(*, storage: Path = PRIVATE_FILE, mapping_path: Path | None =
             return result
         if not _text(data["imported_at"], 40):
             return result
-        imported_at = datetime.fromisoformat(data["imported_at"])
-        if imported_at.tzinfo is None:
+        if datetime.fromisoformat(data["imported_at"]).tzinfo is None:
             return result
         rows = validate_records({"records": data["records"]})
-        mapping = json.loads((mapping_path or ROOT / "data/planning/course_code_map.json").read_text(encoding="utf-8"))
-        known = {(item["offering_code"], item["term"]) for item in mapping["courses"]}
-        matched = sum((row["course_code"], row["term"]) in known for row in rows)
-        result.update(status="imported", imported_at=data["imported_at"], record_count=len(rows),
-                      mapped_count=matched, unmatched_count=len(rows) - matched)
+        return {"status": "imported", "imported_at": data["imported_at"], "records": rows}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        pass
+        return result
+
+
+def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dict]:
+    rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))
+    mapping = json.loads((ROOT / "data/planning/course_code_map.json").read_text(encoding="utf-8"))
+    catalog = [
+        {**row, "requirement_type": "professional_required", "requirement_id": row["code"]}
+        for row in rules["required_professional_courses"]["courses"]
+    ] + [
+        {**row, "requirement_type": "professional_elective", "requirement_id": row["code"]}
+        for row in rules.get("professional_elective_courses", [])
+    ] + [
+        {"code": None, "title_zh": row["title"], "credits": row["credits"],
+         "requirement_type": "college_core", "requirement_id": f"college_core:{row['title']}"}
+        for row in rules["credit_requirements"]["college_core"]["courses"]
+    ] + [
+        {"code": None, "title_zh": row["title"], "credits": row["credits"],
+         "requirement_type": "general_education_core", "requirement_id": f"general_education_core:{row['title']}"}
+        for row in rules["credit_requirements"]["general_education"]["core_courses"]
+    ]
+    by_code = {row["code"]: row for row in catalog if row["code"]}
+    by_title_and_credits: dict[tuple[str, float], list[dict]] = {}
+    by_title: dict[str, list[dict]] = {}
+    for course in catalog:
+        by_title_and_credits.setdefault((course["title_zh"], course["credits"]), []).append(course)
+        by_title.setdefault(course["title_zh"], []).append(course)
+    offering_map = {
+        (item["offering_code"], item["term"]): item
+        for item in mapping["courses"]
+        if item["status"] == "exact_title_credit" and item["curriculum_code"] in by_code
+    }
+
+    mapped = []
+    seen_passed: set[str] = set()
+    requirement_states = {course["requirement_id"]: "no_matching_record" for course in catalog}
+    for row in rows:
+        status = row.get("status", "unknown") if has_status else "unknown"
+        matches = by_title_and_credits.get((row["title"], row["credits"]), [])
+        course = matches[0] if len(matches) == 1 else None
+        basis = "exact_title_and_credits"
+        if has_status:
+            offering = offering_map.get((row["course_code"], row["term"]))
+            offered_course = by_code.get(offering["curriculum_code"]) if offering else None
+            if offered_course and offered_course["title_zh"] == row["title"] and offered_course["credits"] == row["credits"]:
+                course = offered_course
+                basis = "offering_code_term_title_and_credits"
+        match_status = "matched" if course else ("ambiguous" if len(matches) > 1 else "unmatched")
+        if course:
+            requirement_id = course["requirement_id"]
+            state = {"passed": "reported_passed", "failed": "reported_failed",
+                     "in_progress": "in_progress", "unknown": "awaiting_confirmation"}[status]
+            priority = {"no_matching_record": 0, "awaiting_confirmation": 1,
+                        "reported_failed": 2, "in_progress": 3, "reported_passed": 4}
+            if priority[state] > priority[requirement_states[requirement_id]]:
+                requirement_states[requirement_id] = state
+            if status == "passed":
+                seen_passed.add(requirement_id)
+        mapped.append({
+            "term": row["term"],
+            "title": row["title"],
+            "credits": row["credits"],
+            "record_status": status,
+            "match_status": match_status,
+            "curriculum_match": ({
+                "code": course["code"],
+                "title": course["title_zh"],
+                "category": course["requirement_type"],
+                "requirement_id": course["requirement_id"],
+                "basis": basis,
+            } if course else None),
+            "credit_mismatch_candidates": ([
+                {"code": candidate["code"], "title": candidate["title_zh"], "credits": candidate["credits"]}
+                for candidate in by_title.get(row["title"], [])
+            ] if not course and by_title.get(row["title"]) else []),
+        })
+
+    def progress(requirement_type: str, required_credits: int) -> dict:
+        courses = [course for course in catalog if course["requirement_type"] == requirement_type
+                   and course["requirement_id"] in seen_passed]
+        return {
+            "completed_credits": sum(course["credits"] for course in courses),
+            "completed_courses": len(courses),
+            "required_credits": required_credits,
+        }
+
+    credit_rules = rules["credit_requirements"]
+    requirement_checklist = [
+        {
+            "code": course["code"],
+            "title": course["title_zh"],
+            "credits": course["credits"],
+            "category": course["requirement_type"],
+            "status": requirement_states[course["requirement_id"]],
+        }
+        for course in catalog
+    ]
+
+    summary = {
+        "record_count": len(rows),
+        "mapped_count": sum(row["curriculum_match"] is not None for row in mapped),
+        "unmatched_count": sum(row["curriculum_match"] is None for row in mapped),
+        "pending_status_count": sum(row["record_status"] == "unknown" for row in mapped),
+        "reported_passed_count": sum(
+            row["record_status"] == "passed" and row["curriculum_match"] is not None
+            for row in mapped
+        ),
+    }
+    progress_data = {
+        "professional_required": progress("professional_required", credit_rules["professional_required"]["minimum_credits"]),
+        "professional_elective": progress("professional_elective", credit_rules["professional_elective"]["minimum_credits"]),
+        "college_core": progress("college_core", credit_rules["college_core"]["minimum_credits"]),
+        "general_education_core": progress("general_education_core", credit_rules["general_education"]["core_required_credits"]),
+    }
+    unresolved_requirements = [
+        {"category": "general_education_electives", "required_credits": credit_rules["general_education"]["domain_elective_minimum_credits"],
+         "status": "needs_official_course_domain_mapping", "reason": "需核對各課程的通識領域與採計資格。"},
+        {"category": "free_electives", "required_credits": credit_rules["free_elective"]["minimum_credits"],
+         "status": "needs_official_course_mapping", "reason": "目前課程紀錄不足以判定自由選修採計。"},
+        {"category": "field_programs", "required_credits": None, "status": "unresolved",
+         "reason": "112 學程可採計課程清單尚未核定。"},
+        {"category": "noncredit_conditions", "required_credits": None, "status": "awaiting_confirmation",
+         "reason": "英語、通識護照、學術倫理及操行須依官方紀錄確認。"},
+    ]
+    return mapped, {
+        "summary": summary,
+        "progress": progress_data,
+        "requirement_checklist": requirement_checklist,
+        "unresolved_requirements": unresolved_requirements,
+    }
+
+
+def student_records_payload(
+    *, storage: Path = ISTU_PRIVATE_FILE, normalized_storage: Path | None = None,
+) -> dict:
+    normalized_storage = normalized_storage or storage.with_name("student_records.json")
+    imported = _read_import_snapshot(normalized_storage)
+    if imported["status"] == "imported":
+        records, details = _map_records(imported["records"], has_status=True)
+        return {
+            "status": "imported", "source": SOURCE, "captured_at": imported["imported_at"],
+            "records": records, **details, "storage": "local_only",
+        }
+    snapshot = read_istu_snapshot(storage=storage)
+    if imported["status"] == "invalid":
+        snapshot = {"status": "invalid", "captured_at": None, "records": []}
+    records, details = _map_records(snapshot["records"], has_status=False)
+    return {
+        "status": snapshot["status"], "source": ISTU_SOURCE if snapshot["status"] == "imported" else None,
+        "captured_at": snapshot["captured_at"], "records": records, **details, "storage": "local_only",
+    }
+
+
+def private_summary(*, storage: Path = PRIVATE_FILE) -> dict:
+    result = {"status": "not_imported", "imported_at": None, "record_count": 0,
+              "mapped_count": 0, "unmatched_count": 0, "pending_status_count": 0,
+              "reported_passed_count": 0, "source": SOURCE, "storage": "local_only"}
+    payload = student_records_payload(storage=storage.with_name("istu_records.json"), normalized_storage=storage)
+    result.update(status=payload["status"], imported_at=payload["captured_at"],
+                  record_count=payload["summary"]["record_count"],
+                  mapped_count=payload["summary"]["mapped_count"],
+                  unmatched_count=payload["summary"]["unmatched_count"],
+                  pending_status_count=payload["summary"]["pending_status_count"],
+                  reported_passed_count=payload["summary"]["reported_passed_count"],
+                  source=payload["source"] or SOURCE)
     return result
 
 
@@ -224,8 +364,7 @@ def sources_payload(*, storage: Path = PRIVATE_FILE) -> dict:
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     status = json.loads((ROOT / "data/planning/official_data_status.json").read_text(encoding="utf-8"))
     rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))
-    mapping_path = ROOT / "data/planning/course_code_map.json"
-    mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+    mapping = json.loads((ROOT / "data/planning/course_code_map.json").read_text(encoding="utf-8"))
     return {
         "public_sources": [
             {"source_id": row["source_id"], "title": row["title"], "url": row["original_url"],
@@ -242,5 +381,5 @@ def sources_payload(*, storage: Path = PRIVATE_FILE) -> dict:
         "offering_history": status["offering_history"],
         "planned_term_offerings": status["planned_term_offerings"],
         "course_mapping": mapping["courses"],
-        "private_record": private_summary(storage=storage, mapping_path=mapping_path),
+        "private_record": private_summary(storage=storage),
     }

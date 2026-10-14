@@ -1,5 +1,5 @@
 {
-  "index_version": "nutn-csie-cg-1151-v1",
+  "index_version": "nutn-csie-course-catalog-1151-v2",
   "chunks": [
     {
       "chunk_id": "cg-overview",
@@ -7,7 +7,11 @@
       "source_version": "115-1",
       "locator": "課程基本資料／課程目標",
       "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
-      "supported_aspects": ["course_approach", "course_identity", "prerequisites"],
+      "supported_aspects": [
+        "course_approach",
+        "course_identity",
+        "prerequisites"
+      ],
       "claims": {
         "course_approach": "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。",
         "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分選修課。",
@@ -20,7 +24,9 @@
       "source_version": "115-1",
       "locator": "課程目標／課程內容",
       "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
-      "supported_aspects": ["course_topics"],
+      "supported_aspects": [
+        "course_topics"
+      ],
       "claims": {
         "course_topics": "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。"
       }
@@ -31,7 +37,10 @@
       "source_version": "115-1",
       "locator": "每週課程進度，第 1–9 週",
       "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
-      "supported_aspects": ["weekly_sequence", "course_approach"],
+      "supported_aspects": [
+        "weekly_sequence",
+        "course_approach"
+      ],
       "claims": {
         "weekly_sequence": "前段週次由圖學與 OpenGL 基礎，進到互動、幾何轉換與觀看／投影等內容。"
       }
@@ -42,7 +51,10 @@
       "source_version": "115-1",
       "locator": "每週課程進度，第 10–17 週",
       "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
-      "supported_aspects": ["weekly_sequence", "course_topics"],
+      "supported_aspects": [
+        "weekly_sequence",
+        "course_topics"
+      ],
       "claims": {
         "rendering_topics": "後段週次包含光照與著色、材質／紋理、曲線與曲面等內容。"
       }
@@ -53,7 +65,10 @@
       "source_version": "115-1",
       "locator": "第 18 週進度／補充說明與評量方式",
       "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
-      "supported_aspects": ["final_outcome", "assessment"],
+      "supported_aspects": [
+        "final_outcome",
+        "assessment"
+      ],
       "claims": {
         "final_outcome": "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。",
         "assessment": "補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。"
@@ -65,7 +80,11 @@
       "source_version": "115-1",
       "locator": "課程目標／先修課程",
       "text": "資料結構為資訊工程學系 115 學年度第 1 學期的 3 學分必修課。課程透過抽象資料型態學習資料結構的表示方式，並落實到程式實作；先修課程為程式設計。",
-      "supported_aspects": ["course_approach", "course_identity", "prerequisites"],
+      "supported_aspects": [
+        "course_approach",
+        "course_identity",
+        "prerequisites"
+      ],
       "claims": {
         "course_approach": "課程兼顧資料表示、程式關聯與程式設計的理論與實務。",
         "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課。",
@@ -78,7 +97,10 @@
       "source_version": "115-1",
       "locator": "課程大綱／每週單元",
       "text": "課程單元包含陣列與結構、堆疊與佇列、鏈結串列、樹與圖，並安排程式作業。",
-      "supported_aspects": ["course_topics", "weekly_sequence"],
+      "supported_aspects": [
+        "course_topics",
+        "weekly_sequence"
+      ],
       "claims": {
         "course_topics": "課綱列出陣列、結構、堆疊、佇列、鏈結串列、樹與圖等主題。",
         "weekly_sequence": "課程由基礎資料結構逐步進入樹與圖。"
@@ -90,7 +112,9 @@
       "source_version": "115-1",
       "locator": "成績評量方式",
       "text": "官方課綱列出的評量包含小考、程式作業與點名紀錄 40%、期中考 30%、期末考 30%。",
-      "supported_aspects": ["assessment"],
+      "supported_aspects": [
+        "assessment"
+      ],
       "claims": {
         "assessment": "小考、程式作業與點名紀錄 40%，期中考 30%，期末考 30%。"
       }
@@ -101,7 +125,10 @@
       "source_version": "115-1",
       "locator": "課程目標",
       "text": "作業系統為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，目標是認識作業系統的基本元件、元件間的交互關係與運作原理。",
-      "supported_aspects": ["course_approach", "course_identity"],
+      "supported_aspects": [
+        "course_approach",
+        "course_identity"
+      ],
       "claims": {
         "course_approach": "課程著重理解作業系統基本元件及其互動原理。",
         "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課。"
@@ -113,7 +140,10 @@
       "source_version": "115-1",
       "locator": "課程內容",
       "text": "課程內容包含行程、執行緒、排程演算法、行程同步、死結、記憶體管理、檔案系統與軟硬體介面。",
-      "supported_aspects": ["course_topics", "weekly_sequence"],
+      "supported_aspects": [
+        "course_topics",
+        "weekly_sequence"
+      ],
       "claims": {
         "course_topics": "課綱列出行程、執行緒、排程、同步、死結、記憶體、檔案系統與軟硬體介面。"
       }
@@ -124,7 +154,11 @@
       "source_version": "115-1",
       "locator": "課程目標／課程簡介",
       "text": "資料探勘為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，透過真實企業案例與實作專案，培養運用資料探勘技術解決商業問題的能力。",
-      "supported_aspects": ["course_approach", "course_identity", "final_outcome"],
+      "supported_aspects": [
+        "course_approach",
+        "course_identity",
+        "final_outcome"
+      ],
       "claims": {
         "course_approach": "課程以商業問題解決為導向，強調從資料到洞察的完整流程。",
         "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課。",
@@ -137,10 +171,364 @@
       "source_version": "115-1",
       "locator": "課程目標／應用領域",
       "text": "課程應用包含客戶行為分析、市場區隔、風險評估與推薦系統；學習流程包含問題定義、資料收集與清理、探索性分析、模型建構、結果解釋與策略轉化。",
-      "supported_aspects": ["course_topics", "weekly_sequence"],
+      "supported_aspects": [
+        "course_topics",
+        "weekly_sequence"
+      ],
       "claims": {
         "course_topics": "課程涵蓋客戶行為分析、市場區隔、風險評估與推薦系統等應用。",
         "weekly_sequence": "課程流程由問題定義、資料處理與分析進入模型建構及結果解釋。"
+      }
+    },
+    {
+      "chunk_id": "calculus-i-identity",
+      "source_id": "nutn-csie-calculus-i-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "微積分(一)（Calculus I）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159002。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159002。"
+      }
+    },
+    {
+      "chunk_id": "introduction-to-computer-science-identity",
+      "source_id": "nutn-csie-introduction-to-computer-science-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "計算機概論（Introduction to Computer Science）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159003。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159003。"
+      }
+    },
+    {
+      "chunk_id": "introduction-to-computer-science-official-summary",
+      "source_id": "nutn-csie-introduction-to-computer-science-1151",
+      "source_version": "115-1",
+      "locator": "課程目標／課程內容",
+      "text": "課程目標包含理解電腦硬體、軟體與網際網路，並接觸電腦組裝、作業系統安裝、網頁製作與網站架設。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程目標包含理解電腦硬體、軟體與網際網路，並接觸電腦組裝、作業系統安裝、網頁製作與網站架設。"
+      }
+    },
+    {
+      "chunk_id": "computer-programming-i-identity",
+      "source_id": "nutn-csie-computer-programming-i-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "計算機程式設計(一)（Computer Programming Design I）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159004。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159004。"
+      }
+    },
+    {
+      "chunk_id": "computer-programming-practice-i-identity",
+      "source_id": "nutn-csie-computer-programming-practice-i-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "計算機程式設計實習(一)（Computer Programming Design Practices I）為資訊工程學系 115 學年度第 1 學期的 2 學分必修課，開課代碼 159005。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 2 學分必修課，課程代碼 159005。"
+      }
+    },
+    {
+      "chunk_id": "discrete-mathematics-identity",
+      "source_id": "nutn-csie-discrete-mathematics-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "離散數學（Discrete Mathematics）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159006。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159006。"
+      }
+    },
+    {
+      "chunk_id": "discrete-mathematics-official-summary",
+      "source_id": "nutn-csie-discrete-mathematics-1151",
+      "source_version": "115-1",
+      "locator": "課程大綱／每週單元",
+      "text": "課程涵蓋邏輯、集合與關係、組合數學、遞迴關係、圖論與布林代數。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程涵蓋邏輯、集合與關係、組合數學、遞迴關係、圖論與布林代數。"
+      }
+    },
+    {
+      "chunk_id": "logic-design-identity",
+      "source_id": "nutn-csie-logic-design-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "邏輯設計（Logic Design）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159008。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159008。"
+      }
+    },
+    {
+      "chunk_id": "logic-design-official-summary",
+      "source_id": "nutn-csie-logic-design-1151",
+      "source_version": "115-1",
+      "locator": "課程大綱／每週單元",
+      "text": "課程涵蓋數字系統、邏輯閘、布林代數、組合電路、正反器、計數器、暫存器與記憶體。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程涵蓋數字系統、邏輯閘、布林代數、組合電路、正反器、計數器、暫存器與記憶體。"
+      }
+    },
+    {
+      "chunk_id": "logic-design-lab-identity",
+      "source_id": "nutn-csie-logic-design-lab-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "邏輯設計實驗（Logic Design Lab）為資訊工程學系 115 學年度第 1 學期的 2 學分必修課，開課代碼 159009。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 2 學分必修課，課程代碼 159009。"
+      }
+    },
+    {
+      "chunk_id": "database-systems-identity",
+      "source_id": "nutn-csie-database-systems-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "資料庫系統（Database Systems）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159010。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159010。"
+      }
+    },
+    {
+      "chunk_id": "database-systems-official-summary",
+      "source_id": "nutn-csie-database-systems-1151",
+      "source_version": "115-1",
+      "locator": "課程大綱／課程內容",
+      "text": "課程涵蓋 ER 與關聯式模型、正規化、關聯代數、SQL、儲存與查詢、交易及 NoSQL。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程涵蓋 ER 與關聯式模型、正規化、關聯代數、SQL、儲存與查詢、交易及 NoSQL。"
+      }
+    },
+    {
+      "chunk_id": "algorithms-identity",
+      "source_id": "nutn-csie-algorithms-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "演算法（Algorithms）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159012。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159012。"
+      }
+    },
+    {
+      "chunk_id": "algorithms-official-summary",
+      "source_id": "nutn-csie-algorithms-1151",
+      "source_version": "115-1",
+      "locator": "課程大綱／每週單元",
+      "text": "課程涵蓋演算法分析、暴力法、分治、動態規劃、貪婪法、回溯與專題自學。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程涵蓋演算法分析、暴力法、分治、動態規劃、貪婪法、回溯與專題自學。"
+      }
+    },
+    {
+      "chunk_id": "computer-organization-identity",
+      "source_id": "nutn-csie-computer-organization-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "計算機組織（Computer Organization）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159013。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分必修課，課程代碼 159013。"
+      }
+    },
+    {
+      "chunk_id": "project-ii-identity",
+      "source_id": "nutn-csie-project-ii-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "畢業專題實作(二)（Project II）為資訊工程學系 115 學年度第 1 學期的 2 學分必修課，開課代碼 159015。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 2 學分必修課，課程代碼 159015。"
+      }
+    },
+    {
+      "chunk_id": "object-oriented-programming-identity",
+      "source_id": "nutn-csie-object-oriented-programming-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "物件導向程式設計（Object Oriented Programming）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159022。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159022。"
+      }
+    },
+    {
+      "chunk_id": "object-oriented-programming-official-summary",
+      "source_id": "nutn-csie-object-oriented-programming-1151",
+      "source_version": "115-1",
+      "locator": "課程目標／先修課程",
+      "text": "課程介紹 Java 語法、物件導向觀念與視窗程式設計；先修課程為計算機程式設計(1)與(2)。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程介紹 Java 語法、物件導向觀念與視窗程式設計；先修課程為計算機程式設計(1)與(2)。"
+      }
+    },
+    {
+      "chunk_id": "ordinary-differential-equations-identity",
+      "source_id": "nutn-csie-ordinary-differential-equations-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "常微分方程（Ordinary Differential Equations）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159023。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159023。"
+      }
+    },
+    {
+      "chunk_id": "signals-and-systems-identity",
+      "source_id": "nutn-csie-signals-and-systems-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "訊號與系統（Signals and Systems）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159025。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159025。"
+      }
+    },
+    {
+      "chunk_id": "blockchain-principles-identity",
+      "source_id": "nutn-csie-blockchain-principles-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "區塊鏈原理與應用（Blockchain Principles and Applications）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159026。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159026。"
+      }
+    },
+    {
+      "chunk_id": "blockchain-principles-official-summary",
+      "source_id": "nutn-csie-blockchain-principles-1151",
+      "source_version": "115-1",
+      "locator": "課程目標／先修課程",
+      "text": "課程以區塊鏈原理、分組討論、報告及智慧合約實作為主；先修課程為程式設計與資料結構。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程以區塊鏈原理、分組討論、報告及智慧合約實作為主；先修課程為程式設計與資料結構。"
+      }
+    },
+    {
+      "chunk_id": "wireless-communication-networks-identity",
+      "source_id": "nutn-csie-wireless-communication-networks-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "無線通訊網路（Wireless Communication Networks）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159027。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159027。"
+      }
+    },
+    {
+      "chunk_id": "deep-learning-identity",
+      "source_id": "nutn-csie-deep-learning-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "深度學習（Deep Learning）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159028。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159028。"
+      }
+    },
+    {
+      "chunk_id": "computational-thinking-ai-programming-identity",
+      "source_id": "nutn-csie-computational-thinking-ai-programming-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "運算思維與AI賦能程式設計A（Computational Thinking and AI-Enabled Programming A）為資訊工程學系 115 學年度第 1 學期的 2 學分跨域通識（修別待確認）課，開課代碼 159032。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 2 學分跨域通識（修別待確認）課，課程代碼 159032。"
+      }
+    },
+    {
+      "chunk_id": "agentic-ai-engineering-identity",
+      "source_id": "nutn-csie-agentic-ai-engineering-1151",
+      "source_version": "115-1",
+      "locator": "課程基本資料",
+      "text": "代理式人工智慧工程（Agentic AI Engineering）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159033。此資料只代表該學期課程資訊。",
+      "supported_aspects": [
+        "course_identity"
+      ],
+      "claims": {
+        "course_identity": "這是資工系 115 學年度第 1 學期的 3 學分系上選修課，課程代碼 159033。"
+      }
+    },
+    {
+      "chunk_id": "agentic-ai-engineering-official-summary",
+      "source_id": "nutn-csie-agentic-ai-engineering-1151",
+      "source_version": "115-1",
+      "locator": "課程目標／課程內容",
+      "text": "課程目標為設計、實作、評估與維護可靠代理式人工智慧系統，涵蓋檢索增強、工具呼叫、規劃、狀態、記憶、評估與安全。",
+      "supported_aspects": [
+        "course_topics"
+      ],
+      "claims": {
+        "course_topics": "課程目標為設計、實作、評估與維護可靠代理式人工智慧系統，涵蓋檢索增強、工具呼叫、規劃、狀態、記憶、評估與安全。"
       }
     }
   ]

@@ -1,8 +1,234 @@
 {
   "courses": [
-    {"course_id": "computer-graphics", "title": "計算機圖學", "offering_code": "159024", "term": "115-1", "curriculum_code": null, "status": "unverified"},
-    {"course_id": "data-structures", "title": "資料結構", "offering_code": "159007", "term": "115-1", "curriculum_code": null, "status": "unverified"},
-    {"course_id": "operating-systems", "title": "作業系統", "offering_code": "159011", "term": "115-1", "curriculum_code": null, "status": "unverified"},
-    {"course_id": "data-mining", "title": "資料探勘", "offering_code": "159029", "term": "115-1", "curriculum_code": null, "status": "unverified"}
+    {
+      "course_id": "computer-graphics",
+      "title": "計算機圖學",
+      "offering_code": "159024",
+      "term": "115-1",
+      "curriculum_code": "NN1040",
+      "curriculum_title": "計算機圖學",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "data-structures",
+      "title": "資料結構",
+      "offering_code": "159007",
+      "term": "115-1",
+      "curriculum_code": "NN1018",
+      "curriculum_title": "資料結構",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "operating-systems",
+      "title": "作業系統",
+      "offering_code": "159011",
+      "term": "115-1",
+      "curriculum_code": "NN1031",
+      "curriculum_title": "作業系統",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "data-mining",
+      "title": "資料探勘",
+      "offering_code": "159029",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "calculus-i",
+      "title": "微積分(一)",
+      "offering_code": "159002",
+      "term": "115-1",
+      "curriculum_code": "NN1001",
+      "curriculum_title": "微積分(一)",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "introduction-to-computer-science",
+      "title": "計算機概論",
+      "offering_code": "159003",
+      "term": "115-1",
+      "curriculum_code": "NN1014",
+      "curriculum_title": "計算機概論",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "computer-programming-i",
+      "title": "計算機程式設計(一)",
+      "offering_code": "159004",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "computer-programming-practice-i",
+      "title": "計算機程式設計實習(一)",
+      "offering_code": "159005",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "discrete-mathematics",
+      "title": "離散數學",
+      "offering_code": "159006",
+      "term": "115-1",
+      "curriculum_code": "NN1013",
+      "curriculum_title": "離散數學",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "logic-design",
+      "title": "邏輯設計",
+      "offering_code": "159008",
+      "term": "115-1",
+      "curriculum_code": "NN1199",
+      "curriculum_title": "邏輯設計",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "logic-design-lab",
+      "title": "邏輯設計實驗",
+      "offering_code": "159009",
+      "term": "115-1",
+      "curriculum_code": "NN1200",
+      "curriculum_title": "邏輯設計實驗",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "database-systems",
+      "title": "資料庫系統",
+      "offering_code": "159010",
+      "term": "115-1",
+      "curriculum_code": "NN1030",
+      "curriculum_title": "資料庫系統",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "algorithms",
+      "title": "演算法",
+      "offering_code": "159012",
+      "term": "115-1",
+      "curriculum_code": "NN1032",
+      "curriculum_title": "演算法",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "computer-organization",
+      "title": "計算機組織",
+      "offering_code": "159013",
+      "term": "115-1",
+      "curriculum_code": "NN1033",
+      "curriculum_title": "計算機組織",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "project-ii",
+      "title": "畢業專題實作(二)",
+      "offering_code": "159015",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "object-oriented-programming",
+      "title": "物件導向程式設計",
+      "offering_code": "159022",
+      "term": "115-1",
+      "curriculum_code": "NN1109",
+      "curriculum_title": "物件導向程式設計",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "ordinary-differential-equations",
+      "title": "常微分方程",
+      "offering_code": "159023",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "signals-and-systems",
+      "title": "訊號與系統",
+      "offering_code": "159025",
+      "term": "115-1",
+      "curriculum_code": "NN1072",
+      "curriculum_title": "訊號與系統",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "blockchain-principles",
+      "title": "區塊鏈原理與應用",
+      "offering_code": "159026",
+      "term": "115-1",
+      "curriculum_code": "NN1198",
+      "curriculum_title": "區塊鏈原理與應用",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "wireless-communication-networks",
+      "title": "無線通訊網路",
+      "offering_code": "159027",
+      "term": "115-1",
+      "curriculum_code": "NN1068",
+      "curriculum_title": "無線通訊網路",
+      "status": "exact_title_credit",
+      "match_basis": "exact_title_and_credits_against_112_curriculum"
+    },
+    {
+      "course_id": "deep-learning",
+      "title": "深度學習",
+      "offering_code": "159028",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "computational-thinking-ai-programming",
+      "title": "運算思維與AI賦能程式設計A",
+      "offering_code": "159032",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    },
+    {
+      "course_id": "agentic-ai-engineering",
+      "title": "代理式人工智慧工程",
+      "offering_code": "159033",
+      "term": "115-1",
+      "curriculum_code": null,
+      "curriculum_title": null,
+      "status": "unverified",
+      "match_basis": "no_unique_112_title_credit_match"
+    }
   ]
 }

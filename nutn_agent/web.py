@@ -9,10 +9,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .generation import generate
+from .generation import GenerationError, generate
 from .mcp import McpServer
 from .orchestration import execute
+from .course_comparison import compare_courses
+from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
+from .semester_planner import build_semester_plan
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from .tool_use import ToolError, load_tool_host
@@ -337,7 +340,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
-        if path not in ("/api/ask", "/api/tool-use", "/api/planning-workflow", "/mcp"):
+        if path not in ("/api/ask", "/api/tool-use", "/api/planning-workflow",
+                        "/api/course-comparison", "/api/interest-matches", "/api/semester-plan", "/mcp"):
             self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
             return
         try:
@@ -363,6 +367,28 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
                     return
                 self._json(HTTPStatus.OK, planning_workflow(data))
+                return
+            if path in ("/api/course-comparison", "/api/interest-matches", "/api/semester-plan"):
+                if not self._local_same_origin_request():
+                    self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
+                    return
+                if path == "/api/course-comparison":
+                    if not isinstance(data, dict) or set(data) != {"course_ids"}:
+                        raise ValueError("請選擇 2–4 門課進行比較。")
+                    self._json(HTTPStatus.OK, compare_courses(data["course_ids"]))
+                elif path == "/api/interest-matches":
+                    if not isinstance(data, dict) or not {"query"} <= set(data) or set(data) - {"query", "mode"}:
+                        raise ValueError("請提供探索內容。")
+                    self._json(HTTPStatus.OK, interest_matches(data["query"], data.get("mode", "offline")))
+                elif path == "/api/semester-plan":
+                    if not isinstance(data, dict) or set(data) - {"max_credits", "term_count", "start_term"}:
+                        raise ValueError("規劃參數包含不支援的欄位。")
+                    self._json(HTTPStatus.OK, build_semester_plan(
+                        student_records_payload(),
+                        max_credits=data.get("max_credits", 15),
+                        term_count=data.get("term_count", 6),
+                        start_term=data.get("start_term"),
+                    ))
                 return
             if path == "/mcp":
                 response = McpServer(load_tool_host()).handle(data)
@@ -399,6 +425,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK, result)
         except (ValueError, json.JSONDecodeError) as exc:
             self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+        except GenerationError as exc:
+            self._json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
         except Exception:
             self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "服務暫時無法處理問題，請稍後再試。"})
 

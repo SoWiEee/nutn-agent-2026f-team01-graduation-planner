@@ -1,0 +1,1557 @@
+{
+  "source": {
+    "title": "NUTN eCourse public course list",
+    "url": "https://ecourse.nutn.edu.tw/public/tea_preview_list.aspx"
+  },
+  "retrieved_at": "2026-10-14",
+  "covered_terms": [
+    "112-1",
+    "112-2",
+    "113-1",
+    "113-2",
+    "114-1",
+    "114-2",
+    "115-1"
+  ],
+  "status": "partial_verified",
+  "limitations": [
+    "Records contain public undergraduate course offerings only; instructor, schedule, and student data are excluded.",
+    "Offering history describes listed past terms and does not guarantee future offerings or cohort credit recognition.",
+    "Different course codes with similar titles remain separate until an official equivalency is confirmed."
+  ],
+  "offerings": [
+    {
+      "term": "112-1",
+      "course_code": "159029",
+      "title": "體育(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159029&course_dep_code=0600"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159030",
+      "title": "中文閱讀與書寫(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159030&course_dep_code=0600"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159017",
+      "title": "計算機組織",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159017&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159021",
+      "title": "計算機圖學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159021&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159035",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159035&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159026",
+      "title": "智慧型機器人",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159026&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159010",
+      "title": "資料結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159010&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159015",
+      "title": "作業系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159015&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159031",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159031&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159008",
+      "title": "計算機概論",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159008&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159020",
+      "title": "人工智慧",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159020&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159032",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159032&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159004",
+      "title": "機器學習",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159004&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159006",
+      "title": "程式設計(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159006&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159007",
+      "title": "程式設計實習(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159007&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159018",
+      "title": "物件導向程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159018&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159036",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159036&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159012",
+      "title": "數位電路設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159012&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159013",
+      "title": "數位電路實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159013&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159027",
+      "title": "電子自動化設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159027&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159028",
+      "title": "運算思維與程式設計",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159028&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159016",
+      "title": "演算法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159016&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159025",
+      "title": "物聯網",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159025&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159005",
+      "title": "微積分(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159005&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159011",
+      "title": "工程數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159011&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159022",
+      "title": "訊號與系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159022&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159034",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159034&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159023",
+      "title": "安全程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159023&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159009",
+      "title": "線性代數",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159009&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159019",
+      "title": "數值方法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159019&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159033",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159033&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159014",
+      "title": "資料庫系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159014&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159024",
+      "title": "高等資料結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159024&course_dep_code=5900"
+    },
+    {
+      "term": "112-1",
+      "course_code": "159003",
+      "title": "資料探勘",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=1&cour_no=159003&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159030",
+      "title": "中文閱讀與書寫(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159030&course_dep_code=0600"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159029",
+      "title": "體育(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159029&course_dep_code=0600"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159045",
+      "title": "系統程式",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159045&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159050",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159050&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159057",
+      "title": "微算機原理與實作",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159057&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159059",
+      "title": "軟式計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159059&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159065",
+      "title": "科技法律",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159065&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159055",
+      "title": "軟體工程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159055&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159047",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159047&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159061",
+      "title": "電腦對局",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159061&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159037",
+      "title": "程式設計(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159037&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159038",
+      "title": "程式設計實習(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159038&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159051",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159051&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159040",
+      "title": "普通物理學實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159040&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159043",
+      "title": "數位系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159043&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159044",
+      "title": "數位系統實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159044&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159063",
+      "title": "計算機結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159063&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159035",
+      "title": "普通物理學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159035&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159042",
+      "title": "計算機網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159042&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159052",
+      "title": "產業專題講座",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159052&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159060",
+      "title": "平行計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159060&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159036",
+      "title": "微積分(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159036&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159041",
+      "title": "機率與統計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159041&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159049",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159049&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159062",
+      "title": "數位訊號處理",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159062&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159058",
+      "title": "資訊安全",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159058&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159053",
+      "title": "資訊倫理與法律",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159053&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159054",
+      "title": "網路程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159054&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159048",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159048&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159039",
+      "title": "離散數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159039&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159056",
+      "title": "組合數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159056&course_dep_code=5900"
+    },
+    {
+      "term": "112-2",
+      "course_code": "159046",
+      "title": "畢業專題實作(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=112&term=2&cour_no=159046&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159033",
+      "title": "體育(一)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159033&course_dep_code=0600"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159034",
+      "title": "中文閱讀與書寫(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159034&course_dep_code=0600"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159016",
+      "title": "計算機組織",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159016&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159024",
+      "title": "計算機圖學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159024&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159019",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159019&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159021",
+      "title": "產業專題講座",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159021&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159029",
+      "title": "智慧型機器人",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159029&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159009",
+      "title": "資料結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159009&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159014",
+      "title": "作業系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159014&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159017",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159017&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159005",
+      "title": "計算機概論",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159005&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159023",
+      "title": "人工智慧",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159023&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159018",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159018&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159030",
+      "title": "機器學習",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159030&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159006",
+      "title": "計算機程式設計(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159006&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159007",
+      "title": "計算機程式設計實習(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159007&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159022",
+      "title": "物件導向程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159022&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159020",
+      "title": "畢業專題實作(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159020&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159011",
+      "title": "數位電路設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159011&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159012",
+      "title": "數位電路實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159012&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159026",
+      "title": "多媒體系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159026&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159031",
+      "title": "電子自動化設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159031&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159032",
+      "title": "運算思維與程式設計",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159032&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159015",
+      "title": "演算法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159015&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159028",
+      "title": "無線通訊網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159028&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159004",
+      "title": "微積分(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159004&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159008",
+      "title": "線性代數",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159008&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159010",
+      "title": "工程數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159010&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159025",
+      "title": "訊號與系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159025&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159027",
+      "title": "安全程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159027&course_dep_code=5900"
+    },
+    {
+      "term": "113-1",
+      "course_code": "159013",
+      "title": "資料庫系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=1&cour_no=159013&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159033",
+      "title": "體育(二)",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159033&course_dep_code=0600"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159034",
+      "title": "中文閱讀與書寫(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159034&course_dep_code=0600"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159048",
+      "title": "系統程式",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159048&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159053",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159053&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159060",
+      "title": "嵌入式系統設計與實作",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159060&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159070",
+      "title": "業界實習(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159070&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159064",
+      "title": "深度學習",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159064&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159057",
+      "title": "區塊鏈原理與應用",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159057&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159050",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159050&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159058",
+      "title": "軟體工程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159058&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159051",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159051&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159065",
+      "title": "軟體專案規劃",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159065&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159042",
+      "title": "計算機程式設計(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159042&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159043",
+      "title": "計算機程式設計實習(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159043&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159055",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159055&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159041",
+      "title": "普通物理學實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159041&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159046",
+      "title": "數位系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159046&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159047",
+      "title": "數位系統實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159047&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159069",
+      "title": "數值方法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159069&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159054",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159054&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159039",
+      "title": "普通物理學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159039&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159045",
+      "title": "計算機網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159045&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159049",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159049&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159062",
+      "title": "物聯網",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159062&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159040",
+      "title": "微積分(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159040&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159044",
+      "title": "機率與統計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159044&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159052",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159052&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159061",
+      "title": "生物資訊學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159061&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159056",
+      "title": "資訊倫理與法律",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159056&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159066",
+      "title": "離散數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159066&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159067",
+      "title": "影像處理",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159067&course_dep_code=5900"
+    },
+    {
+      "term": "113-2",
+      "course_code": "159068",
+      "title": "雲端計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=113&term=2&cour_no=159068&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159034",
+      "title": "運算思維與AI賦能程式設計A",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159034&course_dep_code=0600"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159012",
+      "title": "計算機組織",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159012&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159026",
+      "title": "計算機圖學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159026&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159017",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159017&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159035",
+      "title": "業界實習(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159035&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159028",
+      "title": "軟式計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159028&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159007",
+      "title": "邏輯設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159007&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159008",
+      "title": "邏輯設計實驗",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159008&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159032",
+      "title": "量子計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159032&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159005",
+      "title": "線性代數",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159005&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159006",
+      "title": "資料結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159006&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159014",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159014&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159002",
+      "title": "計算機概論",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159002&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159025",
+      "title": "人工智慧",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159025&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159015",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159015&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159030",
+      "title": "機器學習",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159030&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159003",
+      "title": "計算機程式設計(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159003&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159004",
+      "title": "計算機程式設計實習(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159004&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159023",
+      "title": "物件導向程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159023&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159018",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159018&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159011",
+      "title": "演算法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159011&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159013",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159013&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159029",
+      "title": "無線通訊網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159029&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159001",
+      "title": "微積分(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159001&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159024",
+      "title": "常微分方程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159024&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159027",
+      "title": "訊號與系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159027&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159016",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159016&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159020",
+      "title": "產業專題講座",
+      "credits": 1,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159020&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159009",
+      "title": "資料庫系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159009&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159010",
+      "title": "作業系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159010&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159019",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159019&course_dep_code=5900"
+    },
+    {
+      "term": "114-1",
+      "course_code": "159031",
+      "title": "資料探勘",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=1&cour_no=159031&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159015",
+      "title": "系統程式",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159015&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159021",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159021&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159026",
+      "title": "微算機原理與實作",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159026&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159028",
+      "title": "業界實習(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159028&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159032",
+      "title": "智慧型機器人",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159032&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159009",
+      "title": "普通物理學實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159009&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159013",
+      "title": "數位系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159013&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159014",
+      "title": "數位系統實驗",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159014&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159003",
+      "title": "高等演算法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159003&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159008",
+      "title": "線性代數",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159008&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159018",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159018&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159024",
+      "title": "軟體工程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159024&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159019",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159019&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159031",
+      "title": "電腦對局",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159031&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159010",
+      "title": "計算機程式設計(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159010&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159011",
+      "title": "計算機程式設計實習(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159011&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159022",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159022&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159033",
+      "title": "多媒體系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159033&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159006",
+      "title": "普通物理學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159006&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159012",
+      "title": "計算機網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159012&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159017",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159017&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159030",
+      "title": "平行計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159030&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159027",
+      "title": "資訊安全",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159027&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159007",
+      "title": "微積分(二)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159007&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159016",
+      "title": "機率",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159016&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159020",
+      "title": "畢業專題實作(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159020&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159004",
+      "title": "數位訊號處理",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159004&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159023",
+      "title": "資訊倫理與法律",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159023&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159025",
+      "title": "影像處理",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159025&course_dep_code=5900"
+    },
+    {
+      "term": "114-2",
+      "course_code": "159029",
+      "title": "雲端計算",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=114&term=2&cour_no=159029&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159032",
+      "title": "運算思維與AI賦能程式設計A",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159032&course_dep_code=0600"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159013",
+      "title": "計算機組織",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159013&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159024",
+      "title": "計算機圖學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159024&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159016",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159016&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159028",
+      "title": "深度學習",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159028&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159033",
+      "title": "代理式人工智慧工程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159033&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159003",
+      "title": "計算機概論",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159003&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159007",
+      "title": "資料結構",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159007&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159026",
+      "title": "區塊鏈原理與應用",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159026&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159015",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159015&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159004",
+      "title": "計算機程式設計(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159004&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159005",
+      "title": "計算機程式設計實習(一)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159005&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159022",
+      "title": "物件導向程式設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159022&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159018",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159018&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159008",
+      "title": "邏輯設計",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159008&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159009",
+      "title": "邏輯設計實驗",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159009&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159010",
+      "title": "資料庫系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159010&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159017",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159017&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159012",
+      "title": "演算法",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159012&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159014",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159014&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159027",
+      "title": "無線通訊網路",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159027&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159002",
+      "title": "微積分(一)",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159002&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159023",
+      "title": "常微分方程",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159023&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159025",
+      "title": "訊號與系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159025&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159006",
+      "title": "離散數學",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159006&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159011",
+      "title": "作業系統",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159011&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159019",
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159019&course_dep_code=5900"
+    },
+    {
+      "term": "115-1",
+      "course_code": "159029",
+      "title": "資料探勘",
+      "credits": 3,
+      "detail_url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?syear=115&term=1&cour_no=159029&course_dep_code=5900"
+    }
+  ]
+}

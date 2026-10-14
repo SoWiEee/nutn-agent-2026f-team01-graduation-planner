@@ -254,7 +254,7 @@ async function focusNextQuestion() {
         <div v-if="response.result.courses?.length" class="table-wrap">
           <table>
             <caption>
-              候選課程（目前收錄的四門課）
+              候選課程（目前收錄的 {{ courses.length }} 門課）
             </caption>
             <thead>
               <tr>
@@ -306,7 +306,7 @@ async function focusNextQuestion() {
         </div>
       </template>
       <p class="scope-note">
-        規則僅有 112 入學年度部分核對；候選課程限目前收錄的四門課，不代表正式畢業資格或未來開課。
+        規則依 112 入學年度資料部分核對；候選課程限目前收錄的 115-1 課綱，不代表正式畢業資格或其他學期開課。
       </p>
     </div>
 

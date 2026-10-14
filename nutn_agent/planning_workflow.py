@@ -56,11 +56,11 @@ def _validate_supplements(value: object) -> dict:
             raise ValueError("course_id 請選擇已索引的課程。")
         if key == "completed_course_ids" and (
             not isinstance(item, list)
-            or len(item) > 4
+            or len(item) > len(COURSE_IDS)
             or any(not isinstance(course, str) or course not in COURSE_IDS for course in item)
             or len(item) != len(set(item))
         ):
-            raise ValueError("completed_course_ids 請填不重複的已索引課程，最多四門；可用空清單表示本次不排除任何課程。")
+            raise ValueError("completed_course_ids 請填不重複的已索引課程；可用空清單表示本次不排除任何課程。")
     return {key: item.copy() if isinstance(item, list) else item for key, item in value.items()}
 
 
