@@ -81,6 +81,15 @@ function requirementStatusLabel(status: StudentRecordsResponse["requirement_chec
   }[status];
 }
 
+function unresolvedCategoryLabel(category: string) {
+  return ({
+    general_education_electives: "通識領域選修",
+    free_electives: "自由選修",
+    field_programs: "領域學程",
+    noncredit_conditions: "非學分條件",
+  } as Record<string, string>)[category] || category;
+}
+
 function previewGraduation() {
   if (!validYear.value || graduationNotes.value.length > 1000) return;
   graduationPreview.value = { year: entranceYear.value, notes: graduationNotes.value };
@@ -89,7 +98,7 @@ function previewGraduation() {
 const topics = [
   { value: "interest", label: "興趣" },
   { value: "skills", label: "想培養的能力" },
-  { value: "coursecomparison", label: "課程比較" },
+  { value: "coursecomparison", label: "課程內容" },
 ] as const;
 type Topic = (typeof topics)[number]["value"];
 const topic = ref<Topic | "">("");
@@ -318,7 +327,7 @@ async function summarizeExploration() {
             <h4>仍需分類或人工確認</h4>
             <ul>
               <li v-for="item in studentRecords.unresolved_requirements" :key="item.category">
-                {{ item.category }}<template v-if="item.required_credits !== null"> · {{ item.required_credits }} 學分</template>：{{ item.reason }}
+                {{ unresolvedCategoryLabel(item.category) }}<template v-if="item.required_credits !== null"> · {{ item.required_credits }} 學分</template>：{{ item.reason }}
               </li>
             </ul>
           </div>
@@ -407,29 +416,33 @@ async function summarizeExploration() {
         </form>
       </section>
 
-      <section class="advisor-result" aria-labelledby="advisor-result-heading" aria-live="polite">
-        <h3 id="advisor-result-heading">課綱文字比對結果</h3>
+      <section class="advisor-result" aria-labelledby="advisor-result-heading" :aria-busy="explorationLoading">
+        <h3 id="advisor-result-heading">課綱文字比對結果<template v-if="explorationMatches"> · {{ explorationMatches.matches.length }} 門</template></h3>
+        <p v-if="explorationMatches" class="sr-only" role="status">找到 {{ explorationMatches.matches.length }} 門有課綱文字證據的課程。</p>
         <p v-if="explorationLoading" role="status">正在搜尋本機課綱索引…</p>
         <p v-else-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
-          <p><strong>主題：</strong>{{ explorationSummary.topic }}</p>
-          <p>
-            <strong>你寫下的內容：</strong
-            ><span class="verbatim">{{ explorationSummary.text }}</span>
-          </p>
+          <details class="exploration-input-summary">
+            <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
+            <p class="verbatim">{{ explorationSummary.text }}</p>
+          </details>
           <p v-if="explorationMatches">{{ explorationMatches.notice }} 課綱學期：{{ explorationMatches.catalog_terms.join("、") || "無" }}。</p>
           <p v-if="explorationMatches && !explorationMatches.matches.length">已收錄課綱沒有找到文字重疊；這不代表系上沒有相關課程。</p>
           <article v-for="match in explorationMatches?.matches ?? []" :key="match.course_id" class="interest-match">
-            <h4>{{ match.title }} · {{ match.credits }} 學分 · {{ match.category }} · {{ match.term }}</h4>
-            <p v-if="match.explanation"><strong>Gemini 理由：</strong>{{ match.explanation.reason }} · {{ match.explanation.evidence_locator }}</p>
+            <h4>{{ match.title }}</h4>
+            <p class="interest-meta">{{ match.credits }} 學分 · {{ match.category }} · 課綱學期 {{ match.term }}</p>
+            <p v-if="match.explanation"><strong>Gemini 排序理由：</strong>{{ match.explanation.reason }} · {{ match.explanation.evidence_locator }}</p>
             <a :href="match.url" target="_blank" rel="noopener noreferrer">官方課綱來源</a>
-            <ul>
-              <li v-for="(item, index) in match.evidence" :key="`${match.course_id}-${index}`">
-                {{ item.text }} <small>（{{ item.locator }}）</small>
-              </li>
-            </ul>
+            <details class="interest-evidence">
+              <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
+              <ul>
+                <li v-for="(item, index) in match.evidence" :key="`${match.course_id}-${index}`">
+                  {{ item.text }} <small>（{{ item.locator }}）</small>
+                </li>
+              </ul>
+            </details>
           </article>
-          <RouterLink to="/courses">前往並排比較課程</RouterLink>
+          <RouterLink v-if="explorationMatches" to="/courses">前往並排比較課程</RouterLink>
         </div>
         <p v-else-if="!explorationLoading && !explorationError">選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。</p>
       </section>
@@ -740,8 +753,72 @@ async function summarizeExploration() {
 }
 .advisor-result a {
   display: inline-block;
-  margin-top: 18px;
+  margin-top: 8px;
   font-weight: 700;
+}
+.advisor-result > h3 {
+  margin-bottom: 16px;
+}
+.exploration-input-summary,
+.interest-evidence {
+  color: var(--muted);
+  font-size: 14px;
+}
+.exploration-input-summary summary,
+.interest-evidence summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 11px 0;
+  cursor: pointer;
+}
+.exploration-input-summary summary:focus-visible,
+.interest-evidence summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.exploration-input-summary .verbatim {
+  max-width: 72ch;
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.interest-match {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.interest-match:first-of-type {
+  margin-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.interest-match h4 {
+  margin: 0 0 4px;
+  font: 700 18px/1.4 var(--font-title);
+}
+.interest-match .interest-meta {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.interest-match p:has(strong) {
+  margin-top: 12px;
+  font-size: 14px;
+}
+.interest-evidence {
+  margin-top: 8px;
+}
+.interest-evidence ul {
+  max-width: 72ch;
+  margin: 0;
+  padding: 0 0 0 18px;
+  line-height: 1.7;
+}
+.interest-evidence li + li {
+  margin-top: 10px;
+}
+.interest-evidence small {
+  color: var(--muted);
 }
 @media (min-width: 961px) {
   .preview-overview {
@@ -790,11 +867,7 @@ async function summarizeExploration() {
     margin-top: 24px;
   }
   .preview-advisor > section:first-child > h2 {
-    padding: 14px 18px;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-sm);
-    corner-shape: superellipse(1.5);
+    margin-bottom: 8px;
   }
   .preview-advisor .advisor-form {
     max-width: none;

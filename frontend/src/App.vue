@@ -791,7 +791,7 @@ onUnmounted(() => {
             目前沒有符合篩選的課程，請切換修課屬性。
           </p>
         </fieldset>
-        <CourseComparison :courses="filteredCourses" />
+        <CourseComparison :courses="courses" />
         <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。

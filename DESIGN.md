@@ -68,6 +68,14 @@ components:
 
 # Design System: NUTN 資工系課程理解與畢業規劃 Agent
 
+## 2026-10-14：規劃與比較介面精修
+
+沿用灰白／炭黑工作區與 Geist／LINE Seed TW。課程比較的選擇清單預設收合，顯示已選數量；展開區使用原生按鈕、aria-expanded 與 inert，避免關閉時仍可聚焦。尺寸轉場參考 [Transitions.dev Card resize](https://transitions.dev/detail.html?t=card-resize) 的連續展開概念，以 240ms grid row 轉場實作；減少動態時直接切換狀態。
+
+多學期候選以學期順序、課程名稱、學分與來源建立層次，待確認／未排入項目可展開；方向探索先顯示課名與理由，再由使用者展開證據。以留白、細分隔線與字級區分內容，移除方向探索重複的標題外框。手機比較表提供橫向捲動提示，分類使用中文標籤；搜尋完成另有簡短狀態提示。
+
+本輪桌面／手機及明暗主題已實際檢查。公開 demo 的個人進度與規劃結果使用合成回應，來源與操作驗證記錄於 assets/README.md。
+
 ## Overview
 
 **Creative North Star: "可操作的修課筆記"**
