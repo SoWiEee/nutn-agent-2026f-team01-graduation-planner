@@ -26,7 +26,9 @@ function toggle(courseId: string, checked: boolean) {
   result.value = null;
   error.value = "";
   selected.value = checked
-    ? selected.value.length < 4 ? [...selected.value, courseId] : selected.value
+    ? selected.value.length < 4
+      ? [...selected.value, courseId]
+      : selected.value
     : selected.value.filter((item) => item !== courseId);
 }
 
@@ -49,7 +51,11 @@ function evidenceFor(course: CourseComparisonResponse["courses"][number], aspect
 }
 
 function requirementLabel(requirement?: string) {
-  return requirement === "professional_required" ? "專業必修" : requirement === "professional_elective" ? "專業選修" : requirement;
+  return requirement === "professional_required"
+    ? "專業必修"
+    : requirement === "professional_elective"
+      ? "專業選修"
+      : requirement;
 }
 </script>
 
@@ -68,7 +74,12 @@ function requirementLabel(requirement?: string) {
       <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
-    <div id="comparison-picker" class="comparison-picker" :class="{ 'is-open': optionsOpen }" :inert="!optionsOpen">
+    <div
+      id="comparison-picker"
+      class="comparison-picker"
+      :class="{ 'is-open': optionsOpen }"
+      :inert="!optionsOpen"
+    >
       <div class="comparison-picker-inner">
         <p class="comparison-hint">至少選 2 門，最多選 4 門。本次選取僅在此頁有效。</p>
         <div class="comparison-options">
@@ -85,7 +96,12 @@ function requirementLabel(requirement?: string) {
         </div>
       </div>
     </div>
-    <button class="primary-button comparison-submit" type="button" :disabled="!canCompare || loading" @click="runComparison">
+    <button
+      class="primary-button comparison-submit"
+      type="button"
+      :disabled="!canCompare || loading"
+      @click="runComparison"
+    >
       {{ loading ? "正在整理比較資料…" : `比較所選課程（${selected.length}/4）` }}
     </button>
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
@@ -93,11 +109,19 @@ function requirementLabel(requirement?: string) {
     <div v-if="result" class="comparison-table-scroll">
       <p class="comparison-scroll-hint">表格可左右捲動，查看各門課程。</p>
       <table :style="{ minWidth: `${112 + result.courses.length * 220}px` }">
-        <caption>公開課綱內容與 112 學年度課程表對照 · {{ result.courses.length }} 門課</caption>
+        <caption>
+          公開課綱內容與 112 學年度課程表對照 ·
+          {{
+            result.courses.length
+          }}
+          門課
+        </caption>
         <thead>
           <tr>
             <th scope="col">比較項目</th>
-            <th v-for="course in result.courses" :key="course.course_id" scope="col">{{ course.title }}</th>
+            <th v-for="course in result.courses" :key="course.course_id" scope="col">
+              {{ course.title }}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -105,15 +129,27 @@ function requirementLabel(requirement?: string) {
             <th scope="row">學分、屬性與資料學期</th>
             <td v-for="course in result.courses" :key="course.course_id">
               {{ course.credits }} 學分 · {{ course.category }} · {{ course.term }}
-              <p><a :href="course.source.url" target="_blank" rel="noopener noreferrer">官方課綱</a></p>
+              <p>
+                <a :href="course.source.url" target="_blank" rel="noopener noreferrer">官方課綱</a>
+              </p>
             </td>
           </tr>
           <tr>
             <th scope="row">112 規則對照</th>
             <td v-for="course in result.courses" :key="course.course_id">
               <template v-if="course.rule_mapping.status === 'verified'">
-                {{ course.rule_mapping.curriculum_code }} {{ course.rule_mapping.curriculum_title }} · {{ requirementLabel(course.rule_mapping.requirement) }}
-                <p><a :href="course.rule_mapping.citation?.url" target="_blank" rel="noopener noreferrer">{{ course.rule_mapping.citation?.title }} · {{ course.rule_mapping.citation?.locator }}</a></p>
+                {{ course.rule_mapping.curriculum_code }}
+                {{ course.rule_mapping.curriculum_title }} ·
+                {{ requirementLabel(course.rule_mapping.requirement) }}
+                <p>
+                  <a
+                    :href="course.rule_mapping.citation?.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ course.rule_mapping.citation?.title }} ·
+                    {{ course.rule_mapping.citation?.locator }}</a
+                  >
+                </p>
               </template>
               <span v-else>尚無可驗證的 112 課程對照</span>
             </td>
@@ -122,11 +158,16 @@ function requirementLabel(requirement?: string) {
             <th scope="row">歷年開課紀錄</th>
             <td v-for="course in result.courses" :key="course.course_id">
               <ul v-if="course.historical_offerings.length">
-                <li v-for="offering in course.historical_offerings" :key="`${offering.term}-${offering.course_code}`">
+                <li
+                  v-for="offering in course.historical_offerings"
+                  :key="`${offering.term}-${offering.course_code}`"
+                >
                   <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer">
                     {{ offering.term }} · {{ offering.course_code }}
                   </a>
-                  <span>{{ offering.same_code_as_current ? "同代碼" : "名稱/學分相同，代碼不同" }}</span>
+                  <span>{{
+                    offering.same_code_as_current ? "同代碼" : "名稱/學分相同，代碼不同"
+                  }}</span>
                 </li>
               </ul>
               <span v-else>涵蓋學期內沒有精確課名與學分紀錄</span>
@@ -138,7 +179,11 @@ function requirementLabel(requirement?: string) {
               <template v-if="evidenceFor(course, aspect)">
                 <p>{{ evidenceFor(course, aspect)?.text }}</p>
                 <small>{{ evidenceFor(course, aspect)?.locator }}</small>
-                <p><a :href="course.source.url" target="_blank" rel="noopener noreferrer">查看官方來源</a></p>
+                <p>
+                  <a :href="course.source.url" target="_blank" rel="noopener noreferrer"
+                    >查看官方來源</a
+                  >
+                </p>
               </template>
               <span v-else>目前收錄資料未涵蓋此面向</span>
             </td>
@@ -146,7 +191,14 @@ function requirementLabel(requirement?: string) {
         </tbody>
       </table>
       <p class="comparison-hint">
-        歷年來源：<a :href="result.history_source.url" target="_blank" rel="noopener noreferrer">{{ result.history_source.title }}</a>，涵蓋 {{ result.history_terms.join("、") }}。{{ result.history_basis === "exact title and credit; course codes remain distinct" ? "依精確課名與學分比對，課程代碼分開保留" : result.history_basis }}；歷史開課不代表未來確定開課或等同 112 規則採計。
+        歷年來源：<a :href="result.history_source.url" target="_blank" rel="noopener noreferrer">{{
+          result.history_source.title
+        }}</a
+        >，涵蓋 {{ result.history_terms.join("、") }}。{{
+          result.history_basis === "exact title and credit; course codes remain distinct"
+            ? "依精確課名與學分比對，課程代碼分開保留"
+            : result.history_basis
+        }}；歷史開課不代表未來確定開課或等同 112 規則採計。
       </p>
     </div>
   </section>

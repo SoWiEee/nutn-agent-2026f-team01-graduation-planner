@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { findInterestMatches } from "../api";
-import type { Course, InterestMatchesResponse, StudentRecord, StudentRecordsResponse } from "../types";
+import type {
+  Course,
+  InterestMatchesResponse,
+  StudentRecord,
+  StudentRecordsResponse,
+} from "../types";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 
@@ -71,7 +76,9 @@ function recordStatusLabel(status: StudentRecord["record_status"]) {
   }[status];
 }
 
-function requirementStatusLabel(status: StudentRecordsResponse["requirement_checklist"][number]["status"]) {
+function requirementStatusLabel(
+  status: StudentRecordsResponse["requirement_checklist"][number]["status"],
+) {
   return {
     reported_passed: "使用者標示通過",
     reported_failed: "使用者標示未通過",
@@ -82,12 +89,16 @@ function requirementStatusLabel(status: StudentRecordsResponse["requirement_chec
 }
 
 function unresolvedCategoryLabel(category: string) {
-  return ({
-    general_education_electives: "通識領域選修",
-    free_electives: "自由選修",
-    field_programs: "領域學程",
-    noncredit_conditions: "非學分條件",
-  } as Record<string, string>)[category] || category;
+  return (
+    (
+      {
+        general_education_electives: "通識領域選修",
+        free_electives: "自由選修",
+        field_programs: "領域學程",
+        noncredit_conditions: "非學分條件",
+      } as Record<string, string>
+    )[category] || category
+  );
 }
 
 function previewGraduation() {
@@ -108,7 +119,9 @@ const explorationMatches = ref<InterestMatchesResponse | null>(null);
 const explorationLoading = ref(false);
 const explorationError = ref("");
 const geminiInterestEnabled = ref(false);
-const canSummarize = computed(() => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500);
+const canSummarize = computed(
+  () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
+);
 
 async function summarizeExploration() {
   if (!canSummarize.value || explorationLoading.value) return;
@@ -181,12 +194,16 @@ async function summarizeExploration() {
       <section aria-labelledby="graduation-heading">
         <h2 id="graduation-heading">畢業進度核對準備</h2>
         <p class="intro">
-          以下依 112 學年度課程表，以精確課名與學分對照具名專業課程、院核心與通識核心。這是本機紀錄的整理結果，不是官方畢業資格認定。
+          以下依 112
+          學年度課程表，以精確課名與學分對照具名專業課程、院核心與通識核心。這是本機紀錄的整理結果，不是官方畢業資格認定。
         </p>
         <dl class="metric-strip" aria-label="學分核對狀態">
           <div>
             <dt>已對照 112 規則</dt>
-            <dd>{{ studentRecords?.summary.mapped_count ?? 0 }} / {{ studentRecords?.summary.record_count ?? 0 }} 筆</dd>
+            <dd>
+              {{ studentRecords?.summary.mapped_count ?? 0 }} /
+              {{ studentRecords?.summary.record_count ?? 0 }} 筆
+            </dd>
           </div>
           <div>
             <dt>未對照</dt>
@@ -210,7 +227,8 @@ async function summarizeExploration() {
           </div>
         </dl>
         <p class="form-note">
-          iSTU 清單沒有通過狀態，會顯示匹配結果但不計入通過學分；標準化匯入的通過狀態是使用者提供，仍須以正式紀錄核實。通識領域選修、自由選修、領域學程與非學分條件尚待分類或人工確認。
+          iSTU
+          清單沒有通過狀態，會顯示匹配結果但不計入通過學分；標準化匯入的通過狀態是使用者提供，仍須以正式紀錄核實。通識領域選修、自由選修、領域學程與非學分條件尚待分類或人工確認。
         </p>
       </section>
 
@@ -270,7 +288,8 @@ async function summarizeExploration() {
       <section aria-labelledby="student-records-heading">
         <h3 id="student-records-heading">個人修課紀錄與課程規則對照</h3>
         <p class="form-note">
-          修課明細只從本機讀取，不送入課程問答或 Gemini。對照涵蓋 112 學年度具名專業必修／選修、院核心與通識核心；同名但學分不同、非列名課程或來源不足者會保留待確認。
+          修課明細只從本機讀取，不送入課程問答或 Gemini。對照涵蓋 112
+          學年度具名專業必修／選修、院核心與通識核心；同名但學分不同、非列名課程或來源不足者會保留待確認。
         </p>
         <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
         <p v-else-if="studentRecordsError" role="alert">{{ studentRecordsError }}</p>
@@ -281,12 +300,14 @@ async function summarizeExploration() {
         <template v-else>
           <p role="status" aria-live="polite">
             已保存 {{ studentRecords.summary.record_count }} 筆（{{
-              studentRecords.source === "iSTU_student_page" ? "iSTU 課程清單，通過狀態未知" : "標準化匯入，狀態由使用者提供"
-            }}）；時間：{{
-              studentRecords.captured_at || "未提供"
-            }}。已精確對照 {{ studentRecords.summary.mapped_count }} 筆；{{
+              studentRecords.source === "iSTU_student_page"
+                ? "iSTU 課程清單，通過狀態未知"
+                : "標準化匯入，狀態由使用者提供"
+            }}）；時間：{{ studentRecords.captured_at || "未提供" }}。已精確對照
+            {{ studentRecords.summary.mapped_count }} 筆；{{
               studentRecords.summary.pending_status_count
-            }} 筆缺少通過狀態。
+            }}
+            筆缺少通過狀態。
           </p>
           <p v-if="!recordGroups.length">保存的修課清單目前沒有課程。</p>
           <div v-for="group in recordGroups" :key="group.term" class="student-record-group">
@@ -317,7 +338,10 @@ async function summarizeExploration() {
           <details class="requirement-checklist">
             <summary>檢視 112 規則具名課程狀態（未匹配不代表未修）</summary>
             <ul>
-              <li v-for="item in studentRecords.requirement_checklist" :key="item.code || `${item.category}:${item.title}`">
+              <li
+                v-for="item in studentRecords.requirement_checklist"
+                :key="item.code || `${item.category}:${item.title}`"
+              >
                 <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
                 <span> · {{ item.credits }} 學分 · {{ requirementStatusLabel(item.status) }}</span>
               </li>
@@ -327,7 +351,10 @@ async function summarizeExploration() {
             <h4>仍需分類或人工確認</h4>
             <ul>
               <li v-for="item in studentRecords.unresolved_requirements" :key="item.category">
-                {{ unresolvedCategoryLabel(item.category) }}<template v-if="item.required_credits !== null"> · {{ item.required_credits }} 學分</template>：{{ item.reason }}
+                {{ unresolvedCategoryLabel(item.category)
+                }}<template v-if="item.required_credits !== null">
+                  · {{ item.required_credits }} 學分</template
+                >：{{ item.reason }}
               </li>
             </ul>
           </div>
@@ -349,7 +376,8 @@ async function summarizeExploration() {
             <strong>個人已修紀錄</strong>
             <span v-if="studentRecordsLoading">正在讀取本機保存資料。</span>
             <span v-else-if="studentRecords?.status === 'imported'">
-              {{ studentRecords.summary.mapped_count }} 筆可精確對照 112 專業規則；通過狀態與其他學分分類仍待核對。
+              {{ studentRecords.summary.mapped_count }} 筆可精確對照 112
+              專業規則；通過狀態與其他學分分類仍待核對。
             </span>
             <span v-else>本機尚無可顯示的修課紀錄。</span>
           </li>
@@ -366,7 +394,8 @@ async function summarizeExploration() {
       <section aria-labelledby="advisor-heading">
         <h2 id="advisor-heading">整理你的探索條件</h2>
         <p class="intro">
-          以本機詞彙比對已收錄課綱，列出有文字證據的課程。可選擇用 Gemini 排序；不會附帶修課紀錄或成績，也不保存探索內容。
+          以本機詞彙比對已收錄課綱，列出有文字證據的課程。可選擇用 Gemini
+          排序；不會附帶修課紀錄或成績，也不保存探索內容。
         </p>
         <form class="preview-form advisor-form" @submit.prevent="summarizeExploration">
           <fieldset>
@@ -405,20 +434,42 @@ async function summarizeExploration() {
               @toggle="geminiInterestEnabled = !geminiInterestEnabled"
             />
             <p id="mode-help" class="field-hint">
-              {{ geminiInterestEnabled
-                ? "按下搜尋時，會將你的輸入和候選公開課綱片段送至 Google Cloud Gemini Enterprise；不會附帶修課紀錄或成績。"
-                : "本機模式只用詞彙比對，不會把探索文字送出。" }}
+              {{
+                geminiInterestEnabled
+                  ? "按下搜尋時，會將你的輸入和候選公開課綱片段送至 Google Cloud Gemini Enterprise；不會附帶修課紀錄或成績。"
+                  : "本機模式只用詞彙比對，不會把探索文字送出。"
+              }}
             </p>
           </div>
-          <button class="primary-button" type="submit" :disabled="!canSummarize || explorationLoading">
-            {{ explorationLoading ? "正在比對課綱…" : geminiInterestEnabled ? "用 Gemini 排序課程" : "尋找相關課程" }}
+          <button
+            class="primary-button"
+            type="submit"
+            :disabled="!canSummarize || explorationLoading"
+          >
+            {{
+              explorationLoading
+                ? "正在比對課綱…"
+                : geminiInterestEnabled
+                  ? "用 Gemini 排序課程"
+                  : "尋找相關課程"
+            }}
           </button>
         </form>
       </section>
 
-      <section class="advisor-result" aria-labelledby="advisor-result-heading" :aria-busy="explorationLoading">
-        <h3 id="advisor-result-heading">課綱文字比對結果<template v-if="explorationMatches"> · {{ explorationMatches.matches.length }} 門</template></h3>
-        <p v-if="explorationMatches" class="sr-only" role="status">找到 {{ explorationMatches.matches.length }} 門有課綱文字證據的課程。</p>
+      <section
+        class="advisor-result"
+        aria-labelledby="advisor-result-heading"
+        :aria-busy="explorationLoading"
+      >
+        <h3 id="advisor-result-heading">
+          課綱文字比對結果<template v-if="explorationMatches">
+            · {{ explorationMatches.matches.length }} 門</template
+          >
+        </h3>
+        <p v-if="explorationMatches" class="sr-only" role="status">
+          找到 {{ explorationMatches.matches.length }} 門有課綱文字證據的課程。
+        </p>
         <p v-if="explorationLoading" role="status">正在搜尋本機課綱索引…</p>
         <p v-else-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
@@ -426,12 +477,27 @@ async function summarizeExploration() {
             <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
             <p class="verbatim">{{ explorationSummary.text }}</p>
           </details>
-          <p v-if="explorationMatches">{{ explorationMatches.notice }} 課綱學期：{{ explorationMatches.catalog_terms.join("、") || "無" }}。</p>
-          <p v-if="explorationMatches && !explorationMatches.matches.length">已收錄課綱沒有找到文字重疊；這不代表系上沒有相關課程。</p>
-          <article v-for="match in explorationMatches?.matches ?? []" :key="match.course_id" class="interest-match">
+          <p v-if="explorationMatches">
+            {{ explorationMatches.notice }} 課綱學期：{{
+              explorationMatches.catalog_terms.join("、") || "無"
+            }}。
+          </p>
+          <p v-if="explorationMatches && !explorationMatches.matches.length">
+            已收錄課綱沒有找到文字重疊；這不代表系上沒有相關課程。
+          </p>
+          <article
+            v-for="match in explorationMatches?.matches ?? []"
+            :key="match.course_id"
+            class="interest-match"
+          >
             <h4>{{ match.title }}</h4>
-            <p class="interest-meta">{{ match.credits }} 學分 · {{ match.category }} · 課綱學期 {{ match.term }}</p>
-            <p v-if="match.explanation"><strong>Gemini 排序理由：</strong>{{ match.explanation.reason }} · {{ match.explanation.evidence_locator }}</p>
+            <p class="interest-meta">
+              {{ match.credits }} 學分 · {{ match.category }} · 課綱學期 {{ match.term }}
+            </p>
+            <p v-if="match.explanation">
+              <strong>Gemini 排序理由：</strong>{{ match.explanation.reason }} ·
+              {{ match.explanation.evidence_locator }}
+            </p>
             <a :href="match.url" target="_blank" rel="noopener noreferrer">官方課綱來源</a>
             <details class="interest-evidence">
               <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
@@ -444,7 +510,9 @@ async function summarizeExploration() {
           </article>
           <RouterLink v-if="explorationMatches" to="/courses">前往並排比較課程</RouterLink>
         </div>
-        <p v-else-if="!explorationLoading && !explorationError">選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。</p>
+        <p v-else-if="!explorationLoading && !explorationError">
+          選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。
+        </p>
       </section>
     </template>
   </div>

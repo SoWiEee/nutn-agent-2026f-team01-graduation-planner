@@ -46,6 +46,11 @@ class SemesterPlannerTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 build_semester_plan(self.records, history=self.history, **kwargs)
 
+    def test_unscheduled_reason_uses_selected_term_count(self):
+        result = build_semester_plan(self.records, term_count=1, history=self.history)
+        calculus = next(item for item in result["unscheduled"] if item["code"] == "NN1001")
+        self.assertEqual(calculus["reason"], "1 學期範圍或每學期學分上限不足。")
+
 
 if __name__ == "__main__":
     unittest.main()

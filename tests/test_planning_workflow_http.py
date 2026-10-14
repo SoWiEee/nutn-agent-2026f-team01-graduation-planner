@@ -1,48 +1,37 @@
-import json
 import unittest
-from http.server import ThreadingHTTPServer
-from threading import Thread
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from fastapi.testclient import TestClient
 
-from nutn_agent.web import Handler
+from nutn_agent.web import app
 
 
 class PlanningHttpTests(unittest.TestCase):
     def setUp(self):
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.worker = Thread(target=self.server.serve_forever)
-        self.worker.start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
 
     def tearDown(self):
-        self.server.shutdown()
-        self.worker.join()
-        self.server.server_close()
+        self.client.close()
 
     def post(self, body, headers=None):
-        request = Request(self.base + "/api/planning-workflow", data=json.dumps(body).encode(),
-                          headers={"Content-Type": "application/json", "Origin": self.base, **(headers or {})})
-        with urlopen(request) as response:
-            return json.loads(response.read())
+        return self.client.post("/api/planning-workflow", json=body, headers={
+            "Origin": str(self.client.base_url).rstrip("/"), **(headers or {})
+        })
 
     def test_pause_resume_through_same_http_entrypoint(self):
         for executor in ("manual", "langgraph"):
-            paused = self.post({"question": "幫我規劃候選課程", "executor": executor})
+            paused = self.post({"question": "幫我規劃候選課程", "executor": executor}).json()
             self.assertEqual(paused["status"], "needs_input")
             complete = self.post({"session_id": paused["session_id"], "supplements": {
                 "entry_year": 112, "completed_course_ids": [], "max_credits": 6,
-            }})
+            }}).json()
             self.assertEqual(complete["status"], "completed")
             self.assertLessEqual(complete["result"]["total_credits"], 6)
             self.assertEqual(complete["orchestration"]["model_requests"], 0)
             self.assertEqual(complete["orchestration"]["executor"], executor)
 
     def test_invalid_and_cross_site_requests_do_not_start_workflow(self):
-        with self.assertRaises(HTTPError) as caught:
-            self.post({"question": "規劃課程", "executor": "invalid"})
-        self.assertEqual(caught.exception.code, 400)
+        response = self.post({"question": "規劃課程", "executor": "invalid"})
+        self.assertEqual(response.status_code, 400)
         for headers in ({"Origin": "https://evil.example"}, {"Sec-Fetch-Site": "cross-site"}, {"Host": "evil.example"}):
-            with self.subTest(headers=headers), self.assertRaises(HTTPError) as caught:
-                self.post({"question": "規劃課程"}, headers)
-            self.assertEqual(caught.exception.code, 403)
+            with self.subTest(headers=headers):
+                response = self.post({"question": "規劃課程"}, headers)
+                self.assertEqual(response.status_code, 403)

@@ -1199,7 +1199,10 @@ onUnmounted(() => {
         <section class="semester-overview" aria-label="學期計畫預覽">
           <div>
             <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>
-            <p>{{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} · 單門課草稿獨立於上方多學期候選計畫</p>
+            <p>
+              {{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} ·
+              單門課草稿獨立於上方多學期候選計畫
+            </p>
           </div>
           <dl>
             <div>

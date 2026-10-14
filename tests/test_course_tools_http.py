@@ -1,52 +1,39 @@
-import json
 import unittest
 from unittest.mock import patch
-from http.server import ThreadingHTTPServer
-from threading import Thread
-from urllib.error import HTTPError
-from urllib.request import Request, urlopen
+from fastapi.testclient import TestClient
 
-from nutn_agent.web import Handler
+from nutn_agent.web import app
 
 
 class CourseToolsHttpTests(unittest.TestCase):
     def setUp(self):
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.worker = Thread(target=self.server.serve_forever)
-        self.worker.start()
-        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
 
     def tearDown(self):
-        self.server.shutdown()
-        self.worker.join()
-        self.server.server_close()
+        self.client.close()
 
     def post(self, path, body, headers=None):
-        request = Request(self.base + path, data=json.dumps(body).encode(), headers={
-            "Content-Type": "application/json", "Origin": self.base,
-            "Sec-Fetch-Site": "same-origin", **(headers or {}),
+        return self.client.post(path, json=body, headers={
+            "Origin": str(self.client.base_url).rstrip("/"), "Sec-Fetch-Site": "same-origin",
+            **(headers or {}),
         })
-        with urlopen(request) as response:
-            return json.loads(response.read())
 
     def test_comparison_and_interest_endpoints_return_local_public_evidence(self):
         comparison = self.post("/api/course-comparison", {
             "course_ids": ["computer-graphics", "calculus-i"],
-        })
+        }).json()
         self.assertEqual(len(comparison["courses"]), 2)
         self.assertEqual(comparison["courses"][0]["rule_mapping"]["status"], "verified")
         self.assertTrue(comparison["courses"][0]["evidence"])
 
-        matches = self.post("/api/interest-matches", {"query": "OpenGL 幾何轉換"})
+        matches = self.post("/api/interest-matches", {"query": "OpenGL 幾何轉換"}).json()
         self.assertEqual(matches["matches"][0]["course_id"], "computer-graphics")
 
     def test_invalid_inputs_and_cross_site_requests_are_rejected(self):
-        with self.assertRaises(HTTPError) as caught:
-            self.post("/api/course-comparison", {"course_ids": ["computer-graphics"]})
-        self.assertEqual(caught.exception.code, 400)
-        with self.assertRaises(HTTPError) as caught:
-            self.post("/api/interest-matches", {"query": "OpenGL"}, {"Origin": "https://evil.example"})
-        self.assertEqual(caught.exception.code, 403)
+        response = self.post("/api/course-comparison", {"course_ids": ["computer-graphics"]})
+        self.assertEqual(response.status_code, 400)
+        response = self.post("/api/interest-matches", {"query": "OpenGL"}, {"Origin": "https://evil.example"})
+        self.assertEqual(response.status_code, 403)
 
     def test_semester_plan_reads_only_stubbed_local_status_and_returns_conditional_terms(self):
         sample = {
@@ -59,7 +46,7 @@ class CourseToolsHttpTests(unittest.TestCase):
             "unresolved_requirements": [],
         }
         with patch("nutn_agent.web.student_records_payload", return_value=sample):
-            result = self.post("/api/semester-plan", {"max_credits": 15, "term_count": 2})
+            result = self.post("/api/semester-plan", {"max_credits": 15, "term_count": 2}).json()
         self.assertEqual(result["status"], "conditional_preview")
         self.assertEqual(result["start_term"], "115-2")
         self.assertEqual(len(result["terms"]), 2)

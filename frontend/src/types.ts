@@ -101,17 +101,42 @@ export interface StudentRecordsResponse {
     reported_passed_count: number;
   };
   progress: {
-    professional_required: { completed_credits: number; completed_courses: number; required_credits: number };
-    professional_elective: { completed_credits: number; completed_courses: number; required_credits: number };
-    college_core: { completed_credits: number; completed_courses: number; required_credits: number };
-    general_education_core: { completed_credits: number; completed_courses: number; required_credits: number };
+    professional_required: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+    };
+    professional_elective: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+    };
+    college_core: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+    };
+    general_education_core: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+    };
   };
   requirement_checklist: {
     code: string | null;
     title: string;
     credits: number;
-    category: "professional_required" | "professional_elective" | "college_core" | "general_education_core";
-    status: "reported_passed" | "reported_failed" | "in_progress" | "awaiting_confirmation" | "no_matching_record";
+    category:
+      | "professional_required"
+      | "professional_elective"
+      | "college_core"
+      | "general_education_core";
+    status:
+      | "reported_passed"
+      | "reported_failed"
+      | "in_progress"
+      | "awaiting_confirmation"
+      | "no_matching_record";
   }[];
   unresolved_requirements: {
     category: string;
@@ -143,9 +168,20 @@ export interface CourseComparisonResponse {
       requirement?: string;
       citation?: { title: string; url: string; version: string; locator: string };
     };
-    historical_offerings: { term: string; course_code: string; detail_url: string; same_code_as_current: boolean }[];
+    historical_offerings: {
+      term: string;
+      course_code: string;
+      detail_url: string;
+      same_code_as_current: boolean;
+    }[];
     source: { source_id: string; title: string; url: string; version: string };
-    evidence: { chunk_id: string; source_id: string; locator: string; text: string; supported_aspects: string[] }[];
+    evidence: {
+      chunk_id: string;
+      source_id: string;
+      locator: string;
+      text: string;
+      supported_aspects: string[];
+    }[];
     aspect_coverage: Record<string, boolean>;
   }[];
 }
@@ -164,7 +200,11 @@ export interface InterestMatchesResponse {
     evidence: { text: string; locator: string; supported_aspects: string[] }[];
     explanation?: { reason: string; evidence_locator: string };
   }[];
-  usage?: { input_tokens: number | null; output_tokens: number | null; total_tokens: number | null };
+  usage?: {
+    input_tokens: number | null;
+    output_tokens: number | null;
+    total_tokens: number | null;
+  };
   notice: string;
 }
 
@@ -184,7 +224,12 @@ export interface SemesterPlanResponse {
   }[];
   pending_confirmation: { code: string | null; title: string; category: string; status: string }[];
   unscheduled: (PlannedCourseCandidate & { reason: string })[];
-  unresolved_requirements: { category: string; required_credits: number | null; status: string; reason: string }[];
+  unresolved_requirements: {
+    category: string;
+    required_credits: number | null;
+    status: string;
+    reason: string;
+  }[];
   warnings: string[];
 }
 
@@ -196,7 +241,13 @@ export interface PlannedCourseCandidate {
   basis: "exact_title_and_credits";
   record_status: string;
   eligible_semesters: string[];
-  offerings: { term: string; course_code: string; title: string; credits: number; detail_url: string }[];
+  offerings: {
+    term: string;
+    course_code: string;
+    title: string;
+    credits: number;
+    detail_url: string;
+  }[];
 }
 
 export interface Citation {

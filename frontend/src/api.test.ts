@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { askQuestion, buildSemesterPlan, compareCourses, findInterestMatches, getStudentRecords, planningWorkflow } from "./api";
+import {
+  askQuestion,
+  buildSemesterPlan,
+  compareCourses,
+  findInterestMatches,
+  getStudentRecords,
+  planningWorkflow,
+} from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -35,7 +42,9 @@ test("course comparison and local interest matching send only their inputs", asy
 });
 
 test("semester planner sends only term and credit preferences", async () => {
-  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: "conditional_preview" }) });
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValue({ ok: true, json: async () => ({ status: "conditional_preview" }) });
   vi.stubGlobal("fetch", fetchMock);
 
   await buildSemesterPlan({ max_credits: 15, term_count: 6 });

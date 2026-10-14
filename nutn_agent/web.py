@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import mimetypes
-from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import uvicorn
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from .generation import GenerationError, generate
 from .mcp import McpServer
@@ -234,201 +237,262 @@ def _retrieval_details(state: dict, result: dict) -> dict:
 
 
 
-class Handler(BaseHTTPRequestHandler):
-    def _send(self, status: HTTPStatus, body: bytes, content_type: str, *, cache_control: str = "no-store") -> None:
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", cache_control)
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'")
-        self.end_headers()
-        self.wfile.write(body)
+app = FastAPI(title="NUTN 課程理解與畢業規劃 Agent", docs_url=None, redoc_url=None, openapi_url=None)
 
-    def _json(self, status: HTTPStatus, payload: dict) -> None:
-        self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
-    def _local_same_origin_request(self) -> bool:
-        host = self.headers.get("Host", "")
-        try:
-            parsed = urlsplit(f"http://{host}")
-            valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
-        except ValueError:
-            valid_host = False
-        origin = self.headers.get("Origin")
-        site = self.headers.get("Sec-Fetch-Site", "")
-        return valid_host and site in {"none", "same-origin"} and (not origin or origin == f"http://{host}")
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "no-store")
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        "connect-src 'self'; base-uri 'none'; form-action 'self'"
+    )
+    return response
 
-    def _serve_frontend(self, path: str) -> None:
-        if not FRONTEND_DIST.is_dir():
-            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
-            return
-        relative = "index.html" if path in SPA_ROUTES else path.lstrip("/")
-        root = FRONTEND_DIST.resolve()
-        candidate = (root / relative).resolve()
-        try:
-            candidate.relative_to(root)
-        except ValueError:
-            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
-            return
-        if not candidate.is_file():
-            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到頁面。"})
-            return
-        mime, _ = mimetypes.guess_type(candidate.name)
-        mime = mime or "application/octet-stream"
-        is_binary = not mime.startswith("text/") and mime not in {"application/javascript", "application/json", "image/svg+xml"}
-        content_type = mime if is_binary else f"{mime}; charset=utf-8"
-        cache_control = "public, max-age=31536000, immutable" if "/assets/" in path else "no-store"
-        self._send(HTTPStatus.OK, candidate.read_bytes(), content_type, cache_control=cache_control)
 
-    def do_GET(self) -> None:
-        path = urlsplit(self.path).path
-        if path == "/api/student-records":
-            if not self._local_same_origin_request():
-                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
-                return
-            self._json(HTTPStatus.OK, student_records_payload())
-            return
-        if path == "/api/sources":
-            host = self.headers.get("Host", "")
-            try:
-                parsed = urlsplit(f"http://{host}")
-                valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
-            except ValueError:
-                valid_host = False
-            origin = self.headers.get("Origin")
-            site = self.headers.get("Sec-Fetch-Site", "")
-            if not valid_host or (origin and origin != f"http://{host}") or site not in {"", "none", "same-origin"}:
-                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
-                return
-            self._json(HTTPStatus.OK, sources_payload())
-            return
-        if path == "/api/meta":
-            _, registry, fixtures = load_data()
-            courses = [
-                {
-                    "course_id": source["course_id"],
-                    "title": source["course_title"],
-                    "title_en": source.get("course_title_en", ""),
-                    "course_code": source.get("course_code", ""),
-                    "credits": source["credits"],
-                    "category": source["category"],
-                    "term": source["term"],
-                    "url": source["original_url"],
-                }
-                for source in registry["sources"]
-            ]
-            self._json(HTTPStatus.OK, {
-                "source": registry["sources"][0],
-                "courses": courses,
-                "examples": [case["query"] for case in fixtures["queries"]],
-                "tool_use": {
-                    "mcp_read_only": [tool["name"] for tool in load_tool_host().list_tools() if tool["x-read-only"]],
-                    "host_writes": [tool["name"] for tool in load_tool_host().list_tools() if not tool["x-read-only"]],
-                },
-            })
-            return
-        if path == "/api/tools":
-            response = McpServer(load_tool_host()).handle({"jsonrpc": "2.0", "id": "tools-list", "method": "tools/list"})
-            self._json(HTTPStatus.OK, response or {})
-            return
-        if path == "/api" or path.startswith("/api/") or path == "/mcp" or path.startswith("/mcp/"):
-            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
-            return
-        self._serve_frontend(path)
+@app.exception_handler(HTTPException)
+async def http_error_response(request: Request, exc: HTTPException):
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
 
-    def do_POST(self) -> None:
-        path = urlsplit(self.path).path
-        if path not in ("/api/ask", "/api/tool-use", "/api/planning-workflow",
-                        "/api/course-comparison", "/api/interest-matches", "/api/semester-plan", "/mcp"):
-            self._json(HTTPStatus.NOT_FOUND, {"error": "找不到 API。"})
-            return
-        try:
-            origin = self.headers.get("Origin")
-            host = self.headers.get("Host", "")
-            if origin and origin not in (f"http://{host}", f"https://{host}"):
-                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受同源頁面的請求。"})
-                return
-            if self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower() != "application/json":
-                self._json(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"error": "請使用 application/json。"})
-                return
-            size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 4096:
-                raise ValueError("請送出小於 4 KB 的 JSON 問題。")
-            data = json.loads(self.rfile.read(size))
-            if path == "/api/planning-workflow":
-                try:
-                    parsed = urlsplit(f"http://{host}")
-                    valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
-                except ValueError:
-                    valid_host = False
-                if not valid_host or self.headers.get("Sec-Fetch-Site", "") not in {"", "none", "same-origin"}:
-                    self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
-                    return
-                self._json(HTTPStatus.OK, planning_workflow(data))
-                return
-            if path in ("/api/course-comparison", "/api/interest-matches", "/api/semester-plan"):
-                if not self._local_same_origin_request():
-                    self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
-                    return
-                if path == "/api/course-comparison":
-                    if not isinstance(data, dict) or set(data) != {"course_ids"}:
-                        raise ValueError("請選擇 2–4 門課進行比較。")
-                    self._json(HTTPStatus.OK, compare_courses(data["course_ids"]))
-                elif path == "/api/interest-matches":
-                    if not isinstance(data, dict) or not {"query"} <= set(data) or set(data) - {"query", "mode"}:
-                        raise ValueError("請提供探索內容。")
-                    self._json(HTTPStatus.OK, interest_matches(data["query"], data.get("mode", "offline")))
-                elif path == "/api/semester-plan":
-                    if not isinstance(data, dict) or set(data) - {"max_credits", "term_count", "start_term"}:
-                        raise ValueError("規劃參數包含不支援的欄位。")
-                    self._json(HTTPStatus.OK, build_semester_plan(
-                        student_records_payload(),
-                        max_credits=data.get("max_credits", 15),
-                        term_count=data.get("term_count", 6),
-                        start_term=data.get("start_term"),
-                    ))
-                return
-            if path == "/mcp":
-                response = McpServer(load_tool_host()).handle(data)
-                if response is None:
-                    self._send(HTTPStatus.NO_CONTENT, b"", "application/json")
-                else:
-                    self._json(HTTPStatus.OK, response)
-                return
-            if path == "/api/tool-use":
-                if not isinstance(data, dict) or not isinstance(data.get("tool"), str):
-                    raise ValueError("tool 必須是文字。")
-                result = tool_use_result(
-                    data["tool"],
-                    data.get("arguments", {}),
-                    confirmed=data.get("confirmed") is True,
-                )
-                error = result.get("error")
-                if error:
-                    status = HTTPStatus.CONFLICT if error["code"] in {
-                        "CONFIRMATION_REQUIRED", "IDEMPOTENCY_KEY_REUSED"
-                    } else HTTPStatus.BAD_REQUEST
-                    self._json(status, result)
-                else:
-                    self._json(HTTPStatus.OK, result)
-                return
-            if not isinstance(data, dict) or not isinstance(data.get("question"), str):
-                raise ValueError("question 必須是文字。")
-            result = answer_question(
-                data["question"],
-                data.get("mode", "offline"),
-                data.get("course_id", "computer-graphics"),
-                data.get("executor", "manual"),
-            )
-            self._json(HTTPStatus.OK, result)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
-        except GenerationError as exc:
-            self._json(HTTPStatus.BAD_GATEWAY, {"error": str(exc)})
-        except Exception:
-            self._json(HTTPStatus.INTERNAL_SERVER_ERROR, {"error": "服務暫時無法處理問題，請稍後再試。"})
+
+@app.exception_handler(ValueError)
+async def invalid_input_response(request: Request, exc: ValueError):
+    return JSONResponse(status_code=400, content={"error": str(exc)})
+
+
+@app.exception_handler(GenerationError)
+async def generation_error_response(request: Request, exc: GenerationError):
+    return JSONResponse(status_code=502, content={"error": str(exc)})
+
+
+@app.exception_handler(Exception)
+async def unexpected_error_response(request: Request, exc: Exception):
+    return JSONResponse(status_code=500, content={"error": "服務暫時無法處理問題，請稍後再試。"})
+
+
+def _valid_local_host(host: str) -> bool:
+    try:
+        parsed = urlsplit(f"http://{host}")
+        return (
+            parsed.hostname in {"127.0.0.1", "localhost", "::1"}
+            and parsed.port is not None
+            and not parsed.username and not parsed.password
+            and not parsed.path and not parsed.query and not parsed.fragment
+        )
+    except ValueError:
+        return False
+
+
+def _local_same_origin_request(request: Request, *, allow_empty_site: bool = False) -> bool:
+    host = request.headers.get("host", "")
+    origin = request.headers.get("origin")
+    site = request.headers.get("sec-fetch-site", "")
+    allowed_sites = {"none", "same-origin"} | ({""} if allow_empty_site else set())
+    return (
+        _valid_local_host(host)
+        and site in allowed_sites
+        and (not origin or origin == f"http://{host}")
+    )
+
+
+def _validate_post_origin(request: Request) -> str:
+    host = request.headers.get("host", "")
+    origin = request.headers.get("origin")
+    if origin and origin not in (f"http://{host}", f"https://{host}"):
+        raise HTTPException(status_code=403, detail="只接受同源頁面的請求。")
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(status_code=415, detail="請使用 application/json。")
+    return host
+
+
+async def _read_json(request: Request):
+    try:
+        content_length = int(request.headers.get("content-length", "0"))
+    except ValueError as exc:
+        raise ValueError("請送出小於 4 KB 的 JSON 問題。") from exc
+    if not 0 < content_length <= 4096:
+        raise ValueError("請送出小於 4 KB 的 JSON 問題。")
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > 4096:
+            raise ValueError("請送出小於 4 KB 的 JSON 問題。")
+    return json.loads(body.decode("utf-8"))
+
+
+def _json(status: int, payload: dict) -> JSONResponse:
+    return JSONResponse(status_code=status, content=payload)
+
+
+def _serve_frontend(path: str) -> Response:
+    if not FRONTEND_DIST.is_dir():
+        return _json(503, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
+    relative = "index.html" if path in SPA_ROUTES else path.lstrip("/")
+    root = FRONTEND_DIST.resolve()
+    candidate = (root / relative).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        return _json(404, {"error": "找不到頁面。"})
+    if not candidate.is_file():
+        return _json(404, {"error": "找不到頁面。"})
+    media_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
+    cache_control = "public, max-age=31536000, immutable" if "/assets/" in path else "no-store"
+    return FileResponse(candidate, media_type=media_type, headers={"Cache-Control": cache_control})
+
+
+@app.get("/api/student-records")
+async def get_student_records(request: Request):
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    return await run_in_threadpool(student_records_payload)
+
+
+@app.get("/api/sources")
+async def get_sources(request: Request):
+    if not _local_same_origin_request(request, allow_empty_site=True):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    return await run_in_threadpool(sources_payload)
+
+
+@app.get("/api/meta")
+async def get_meta():
+    _, registry, fixtures = await run_in_threadpool(load_data)
+    courses = [
+        {
+            "course_id": source["course_id"],
+            "title": source["course_title"],
+            "title_en": source.get("course_title_en", ""),
+            "course_code": source.get("course_code", ""),
+            "credits": source["credits"],
+            "category": source["category"],
+            "term": source["term"],
+            "url": source["original_url"],
+        }
+        for source in registry["sources"]
+    ]
+    tool_descriptions = await run_in_threadpool(lambda: load_tool_host().list_tools())
+    return {
+        "source": registry["sources"][0],
+        "courses": courses,
+        "examples": [case["query"] for case in fixtures["queries"]],
+        "tool_use": {
+            "mcp_read_only": [tool["name"] for tool in tool_descriptions if tool["x-read-only"]],
+            "host_writes": [tool["name"] for tool in tool_descriptions if not tool["x-read-only"]],
+        },
+    }
+
+
+@app.get("/api/tools")
+async def get_tools():
+    response = await run_in_threadpool(
+        lambda: McpServer(load_tool_host()).handle({"jsonrpc": "2.0", "id": "tools-list", "method": "tools/list"})
+    )
+    return response or {}
+
+
+@app.post("/api/planning-workflow")
+async def post_planning_workflow(request: Request):
+    host = _validate_post_origin(request)
+    if (
+        not _valid_local_host(host)
+        or request.headers.get("sec-fetch-site", "") not in {"", "none", "same-origin"}
+    ):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    return await run_in_threadpool(planning_workflow, data)
+
+
+@app.post("/api/course-comparison")
+async def post_course_comparison(request: Request):
+    _validate_post_origin(request)
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    if not isinstance(data, dict) or set(data) != {"course_ids"}:
+        raise ValueError("請選擇 2–4 門課進行比較。")
+    return await run_in_threadpool(compare_courses, data["course_ids"])
+
+
+@app.post("/api/interest-matches")
+async def post_interest_matches(request: Request):
+    _validate_post_origin(request)
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    if not isinstance(data, dict) or not {"query"} <= set(data) or set(data) - {"query", "mode"}:
+        raise ValueError("請提供探索內容。")
+    return await run_in_threadpool(interest_matches, data["query"], data.get("mode", "offline"))
+
+
+@app.post("/api/semester-plan")
+async def post_semester_plan(request: Request):
+    _validate_post_origin(request)
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    if not isinstance(data, dict) or set(data) - {"max_credits", "term_count", "start_term"}:
+        raise ValueError("規劃參數包含不支援的欄位。")
+    records = await run_in_threadpool(student_records_payload)
+    return await run_in_threadpool(
+        build_semester_plan,
+        records,
+        max_credits=data.get("max_credits", 15),
+        term_count=data.get("term_count", 6),
+        start_term=data.get("start_term"),
+    )
+
+
+@app.post("/mcp")
+async def post_mcp(request: Request):
+    _validate_post_origin(request)
+    data = await _read_json(request)
+    response = await run_in_threadpool(lambda: McpServer(load_tool_host()).handle(data))
+    return Response(status_code=204) if response is None else _json(200, response)
+
+
+@app.post("/api/tool-use")
+async def post_tool_use(request: Request):
+    _validate_post_origin(request)
+    data = await _read_json(request)
+    if not isinstance(data, dict) or not isinstance(data.get("tool"), str):
+        raise ValueError("tool 必須是文字。")
+    result = await run_in_threadpool(
+        lambda: tool_use_result(data["tool"], data.get("arguments", {}), confirmed=data.get("confirmed") is True)
+    )
+    error = result.get("error")
+    if error:
+        status = 409 if error["code"] in {"CONFIRMATION_REQUIRED", "IDEMPOTENCY_KEY_REUSED"} else 400
+        return _json(status, result)
+    return result
+
+
+@app.post("/api/ask")
+async def post_ask(request: Request):
+    _validate_post_origin(request)
+    data = await _read_json(request)
+    if not isinstance(data, dict) or not isinstance(data.get("question"), str):
+        raise ValueError("question 必須是文字。")
+    return await run_in_threadpool(
+        answer_question,
+        data["question"],
+        data.get("mode", "offline"),
+        data.get("course_id", "computer-graphics"),
+        data.get("executor", "manual"),
+    )
+
+
+@app.api_route("/{path:path}", methods=["GET", "POST"])
+async def fallback(request: Request, path: str):
+    full_path = f"/{path}"
+    if request.method == "POST":
+        return _json(404, {"error": "找不到 API。"})
+    if full_path == "/api" or full_path.startswith("/api/") or full_path == "/mcp" or full_path.startswith("/mcp/"):
+        return _json(404, {"error": "找不到 API。"})
+    return _serve_frontend(request.url.path)
 
 
 def main() -> None:
@@ -440,12 +504,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         parser.error("此展示服務只允許本機位址；請勿直接公開部署。")
-    server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Open http://{args.host}:{args.port}", flush=True)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        server.server_close()
+    uvicorn.run(app, host=args.host, port=args.port)
 
 
 if __name__ == "__main__":

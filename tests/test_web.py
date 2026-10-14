@@ -1,16 +1,12 @@
 """User-facing Week 4 web answers and evidence gate."""
 
-import json
 import unittest
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Thread
 from unittest.mock import patch
-from urllib.error import HTTPError
-from urllib.request import urlopen
+from fastapi.testclient import TestClient
 
-from nutn_agent.web import Handler, answer_question, classify_question, load_data
+from nutn_agent.web import app, answer_question, classify_question, load_data
 
 
 class WebAnswerTests(unittest.TestCase):
@@ -65,92 +61,85 @@ class WebAnswerTests(unittest.TestCase):
 
 
 class WebStaticRouteTests(unittest.TestCase):
-    def test_source_summary_rejects_cross_site_access(self):
-        from urllib.request import Request
+    def setUp(self):
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        worker = Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            base = f"http://127.0.0.1:{server.server_address[1]}"
-            for headers in (
-                {"Host": "evil.example"},
-                {"Origin": "https://evil.example"},
-                {"Sec-Fetch-Site": "cross-site"},
-            ):
-                with self.subTest(headers=headers), self.assertRaises(HTTPError) as caught:
-                    urlopen(Request(base + "/api/sources", headers=headers))
-                self.assertEqual(caught.exception.code, 403)
-                self.assertNotIn(b"private_record", caught.exception.read())
-            with urlopen(Request(base + "/api/sources", headers={"Origin": base})) as response:
-                self.assertEqual(response.status, 200)
-                self.assertEqual(response.headers["Cache-Control"], "no-store")
-                payload = json.loads(response.read())
-                self.assertIn("public_sources", payload)
-                self.assertNotIn("records", payload["private_record"])
-        finally:
-            server.shutdown()
-            worker.join()
-            server.server_close()
+    def tearDown(self):
+        self.client.close()
+
+    def test_fastapi_keeps_security_headers_and_json_body_limits(self):
+        base = str(self.client.base_url).rstrip("/")
+        response = self.client.get("/api/sources", headers={"Origin": base})
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        self.assertIn("default-src 'self'", response.headers["Content-Security-Policy"])
+
+        response = self.client.post("/api/ask", content=b"{}", headers={"Origin": base})
+        self.assertEqual(response.status_code, 415)
+        response = self.client.post("/api/ask", content=b" " * 4097, headers={
+            "Origin": base,
+            "Content-Type": "application/json",
+        })
+        self.assertEqual(response.status_code, 400)
+
+    def test_source_summary_rejects_cross_site_access(self):
+        base = str(self.client.base_url).rstrip("/")
+        for headers in (
+            {"Host": "evil.example"},
+            {"Origin": "https://evil.example"},
+            {"Sec-Fetch-Site": "cross-site"},
+        ):
+            with self.subTest(headers=headers):
+                response = self.client.get("/api/sources", headers=headers)
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn("private_record", response.content.decode())
+        response = self.client.get("/api/sources", headers={"Origin": base})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        payload = response.json()
+        self.assertIn("public_sources", payload)
+        self.assertNotIn("records", payload["private_record"])
 
     def test_student_records_route_is_same_origin_only_and_never_cached(self):
-        from urllib.request import Request
-
         private_payload = {
             "status": "imported",
             "captured_at": "2026-10-14T00:00:00+00:00",
             "records": [{"term": "115-1", "title": "Private test course", "credits": 3}],
             "storage": "local_only",
         }
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        worker = Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            base = f"http://127.0.0.1:{server.server_address[1]}"
-            with patch("nutn_agent.web.student_records_payload", return_value=private_payload):
-                for headers in (
-                    {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
-                    {"Origin": base, "Sec-Fetch-Site": "cross-site"},
-                    {"Origin": "https://evil.example", "Sec-Fetch-Site": "same-origin"},
-                ):
-                    with self.subTest(headers=headers), self.assertRaises(HTTPError) as caught:
-                        urlopen(Request(base + "/api/student-records", headers=headers))
-                    self.assertEqual(caught.exception.code, 403)
-                    self.assertNotIn(b"Private test course", caught.exception.read())
-                with urlopen(Request(base + "/api/student-records", headers={
-                    "Origin": base,
-                    "Sec-Fetch-Site": "same-origin",
-                })) as response:
-                    self.assertEqual(response.status, 200)
-                    self.assertEqual(response.headers["Cache-Control"], "no-store")
-                    self.assertEqual(json.loads(response.read()), private_payload)
-        finally:
-            server.shutdown()
-            worker.join()
-            server.server_close()
+        base = str(self.client.base_url).rstrip("/")
+        with patch("nutn_agent.web.student_records_payload", return_value=private_payload):
+            for headers in (
+                {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
+                {"Origin": base, "Sec-Fetch-Site": "cross-site"},
+                {"Origin": "https://evil.example", "Sec-Fetch-Site": "same-origin"},
+            ):
+                with self.subTest(headers=headers):
+                    response = self.client.get("/api/student-records", headers=headers)
+                    self.assertEqual(response.status_code, 403)
+                    self.assertNotIn(b"Private test course", response.content)
+            response = self.client.get("/api/student-records", headers={
+                "Origin": base,
+                "Sec-Fetch-Site": "same-origin",
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.headers["Cache-Control"], "no-store")
+            self.assertEqual(response.json(), private_payload)
 
     def test_known_pages_serve_index_and_other_get_paths_do_not(self):
         with TemporaryDirectory() as temp_dir, patch("nutn_agent.web.FRONTEND_DIST", Path(temp_dir)):
             Path(temp_dir, "index.html").write_text("<html>planner</html>", encoding="utf-8")
-            server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-            worker = Thread(target=server.serve_forever)
-            worker.start()
-            try:
-                base = f"http://127.0.0.1:{server.server_address[1]}"
-                for path in ("/", "/overview", "/graduation", "/plan", "/courses", "/advisor", "/sources"):
-                    with self.subTest(path=path), urlopen(base + path) as response:
-                        self.assertEqual(response.status, 200)
-                        self.assertIn("text/html", response.headers["Content-Type"])
-                        self.assertEqual(response.read(), b"<html>planner</html>")
-                for path in ("/assets/missing.js", "/unknown", "/api/unknown", "/mcp"):
-                    with self.subTest(path=path), self.assertRaises(HTTPError) as caught:
-                        urlopen(base + path)
-                    self.assertEqual(caught.exception.code, 404)
-                    self.assertNotIn("text/html", caught.exception.headers["Content-Type"])
-            finally:
-                server.shutdown()
-                worker.join()
-                server.server_close()
+            for path in ("/", "/overview", "/graduation", "/plan", "/courses", "/advisor", "/sources"):
+                with self.subTest(path=path):
+                    response = self.client.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn("text/html", response.headers["Content-Type"])
+                    self.assertEqual(response.content, b"<html>planner</html>")
+            for path in ("/assets/missing.js", "/unknown", "/api/unknown", "/mcp"):
+                with self.subTest(path=path):
+                    response = self.client.get(path)
+                    self.assertEqual(response.status_code, 404)
+                    self.assertNotIn("text/html", response.headers["Content-Type"])
 
 
 if __name__ == "__main__":

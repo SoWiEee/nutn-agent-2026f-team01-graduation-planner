@@ -64,7 +64,10 @@ export function compareCourses(courseIds: string[]) {
   });
 }
 
-export function findInterestMatches(query: string, mode: "offline" | "gemini_enterprise" = "offline") {
+export function findInterestMatches(
+  query: string,
+  mode: "offline" | "gemini_enterprise" = "offline",
+) {
   return request<InterestMatchesResponse>("/api/interest-matches", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -72,7 +75,11 @@ export function findInterestMatches(query: string, mode: "offline" | "gemini_ent
   });
 }
 
-export function buildSemesterPlan(options: { max_credits: number; term_count: number; start_term?: string }) {
+export function buildSemesterPlan(options: {
+  max_credits: number;
+  term_count: number;
+  start_term?: string;
+}) {
   return request<SemesterPlanResponse>("/api/semester-plan", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

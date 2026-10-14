@@ -25,35 +25,20 @@ def comparable(response):
 
 class OrchestrationTests(unittest.TestCase):
     def test_http_entrypoint_and_invalid_executor(self):
-        import json
-        from http.server import ThreadingHTTPServer
-        from threading import Thread
-        from urllib.error import HTTPError
-        from urllib.request import Request, urlopen
-        from nutn_agent.web import Handler
+        from fastapi.testclient import TestClient
+        from nutn_agent.web import app
 
-        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        worker = Thread(target=server.serve_forever)
-        worker.start()
-        try:
-            base = f"http://127.0.0.1:{server.server_address[1]}"
+        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
             for executor in ("manual", "langgraph", "invalid"):
-                body = json.dumps({"question": CASES[0][0], "executor": executor}).encode()
-                request = Request(base + "/api/ask", data=body,
-                                  headers={"Content-Type": "application/json", "Origin": base})
+                response = client.post("/api/ask", json={"question": CASES[0][0], "executor": executor},
+                                       headers={"Origin": "http://127.0.0.1:8765"})
                 if executor == "invalid":
-                    with self.assertRaises(HTTPError) as caught:
-                        urlopen(request)
-                    self.assertEqual(caught.exception.code, 400)
+                    self.assertEqual(response.status_code, 400)
                 else:
-                    with urlopen(request) as response:
-                        payload = json.loads(response.read())
+                    payload = response.json()
+                    self.assertEqual(response.status_code, 200)
                     self.assertEqual(payload["status"], "answered")
                     self.assertEqual(payload["orchestration"]["executor"], executor)
-        finally:
-            server.shutdown()
-            worker.join()
-            server.server_close()
 
     def test_five_cases_have_equal_contract_and_stop_path(self):
         for question, course, status in CASES:

@@ -14,7 +14,10 @@ async function createPlan() {
   error.value = "";
   plan.value = null;
   try {
-    plan.value = await buildSemesterPlan({ max_credits: maxCredits.value, term_count: termCount.value });
+    plan.value = await buildSemesterPlan({
+      max_credits: maxCredits.value,
+      term_count: termCount.value,
+    });
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "候選計畫暫時無法建立。";
   } finally {
@@ -23,16 +26,20 @@ async function createPlan() {
 }
 
 function categoryLabel(category: string) {
-  return ({
-    professional_required: "專業必修",
-    professional_elective: "專業選修",
-    college_core: "院核心",
-    general_education_core: "通識核心",
-    general_education_electives: "通識領域選修",
-    free_electives: "自由選修",
-    field_programs: "領域學程",
-    noncredit_conditions: "非學分條件",
-  } as Record<string, string>)[category] || category;
+  return (
+    (
+      {
+        professional_required: "專業必修",
+        professional_elective: "專業選修",
+        college_core: "院核心",
+        general_education_core: "通識核心",
+        general_education_electives: "通識領域選修",
+        free_electives: "自由選修",
+        field_programs: "領域學程",
+        noncredit_conditions: "非學分條件",
+      } as Record<string, string>
+    )[category] || category
+  );
 }
 
 function recordStatusLabel(status: string) {
@@ -47,11 +54,25 @@ function recordStatusLabel(status: string) {
     <form class="planner-options" @submit.prevent="createPlan">
       <label>
         每學期學分上限
-        <input v-model.number="maxCredits" type="number" min="3" max="24" :disabled="loading" required />
+        <input
+          v-model.number="maxCredits"
+          type="number"
+          min="3"
+          max="24"
+          :disabled="loading"
+          required
+        />
       </label>
       <label>
         規劃學期數
-        <input v-model.number="termCount" type="number" min="1" max="8" :disabled="loading" required />
+        <input
+          v-model.number="termCount"
+          type="number"
+          min="1"
+          max="8"
+          :disabled="loading"
+          required
+        />
       </label>
       <button class="primary-button" type="submit" :disabled="loading">
         {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
@@ -63,22 +84,36 @@ function recordStatusLabel(status: string) {
     <div v-if="plan" class="planner-result">
       <h3>候選學期</h3>
       <p class="planner-context" role="status">
-        {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 · 每學期最多 {{ plan.max_credits }} 學分
+        {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 ·
+        每學期最多 {{ plan.max_credits }} 學分
       </p>
       <ul class="planner-warnings">
         <li v-for="warning in plan.warnings" :key="warning">{{ warning }}</li>
       </ul>
       <div class="planned-terms">
         <article v-for="semester in plan.terms" :key="semester.term" class="planned-term">
-          <h4>{{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span></h4>
+          <h4>
+            {{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span>
+          </h4>
           <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
           <ul v-else>
-            <li v-for="course in semester.courses" :key="course.code || `${course.category}:${course.title}`">
+            <li
+              v-for="course in semester.courses"
+              :key="course.code || `${course.category}:${course.title}`"
+            >
               <strong>{{ course.code ? `${course.code} ` : "" }}{{ course.title }}</strong>
-              <span class="course-meta">{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} · {{ recordStatusLabel(course.record_status) }}</span>
+              <span class="course-meta"
+                >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
+                {{ recordStatusLabel(course.record_status) }}</span
+              >
               <ul class="offering-evidence">
-                <li v-for="offering in course.offerings" :key="`${offering.term}-${offering.course_code}`">
-                  <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer">{{ offering.term }} · 歷史代碼 {{ offering.course_code }}</a>
+                <li
+                  v-for="offering in course.offerings"
+                  :key="`${offering.term}-${offering.course_code}`"
+                >
+                  <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
+                    >{{ offering.term }} · 歷史代碼 {{ offering.course_code }}</a
+                  >
                 </li>
               </ul>
             </li>
@@ -88,16 +123,24 @@ function recordStatusLabel(status: string) {
       <details v-if="plan.pending_confirmation.length" class="planner-gaps">
         <summary>先確認修課狀態 · {{ plan.pending_confirmation.length }} 門</summary>
         <ul>
-          <li v-for="course in plan.pending_confirmation" :key="course.code || `${course.category}:${course.title}`">
-            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} · {{ categoryLabel(course.category) }}
+          <li
+            v-for="course in plan.pending_confirmation"
+            :key="course.code || `${course.category}:${course.title}`"
+          >
+            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} ·
+            {{ categoryLabel(course.category) }}
           </li>
         </ul>
       </details>
       <details v-if="plan.unscheduled.length" class="planner-gaps">
         <summary>未排入學期的候選課程 · {{ plan.unscheduled.length }} 門</summary>
         <ul>
-          <li v-for="course in plan.unscheduled" :key="course.code || `${course.category}:${course.title}`">
-            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} · {{ course.credits }} 學分：{{ course.reason }}
+          <li
+            v-for="course in plan.unscheduled"
+            :key="course.code || `${course.category}:${course.title}`"
+          >
+            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} ·
+            {{ course.credits }} 學分：{{ course.reason }}
           </li>
         </ul>
       </details>
@@ -105,11 +148,21 @@ function recordStatusLabel(status: string) {
         <summary>尚未納入逐門排課的畢業要求 · {{ plan.unresolved_requirements.length }} 項</summary>
         <ul>
           <li v-for="item in plan.unresolved_requirements" :key="item.category">
-            {{ categoryLabel(item.category) }}<template v-if="item.required_credits !== null"> · {{ item.required_credits }} 學分</template>：{{ item.reason }}
+            {{ categoryLabel(item.category)
+            }}<template v-if="item.required_credits !== null">
+              · {{ item.required_credits }} 學分</template
+            >：{{ item.reason }}
           </li>
         </ul>
       </details>
-      <p class="planner-source">歷史開課資料：<a :href="plan.history_source.url" target="_blank" rel="noopener noreferrer">{{ plan.history_source.title }}</a>（{{ plan.history_terms.join("、") }}）。</p>
+      <p class="planner-source">
+        歷史開課資料：<a
+          :href="plan.history_source.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ plan.history_source.title }}</a
+        >（{{ plan.history_terms.join("、") }}）。
+      </p>
     </div>
   </section>
 </template>
@@ -287,7 +340,9 @@ function recordStatusLabel(status: string) {
   font-size: 13px;
 }
 @keyframes plan-reveal {
-  from { opacity: 0.5; }
+  from {
+    opacity: 0.5;
+  }
 }
 @media (max-width: 700px) {
   .planned-terms {

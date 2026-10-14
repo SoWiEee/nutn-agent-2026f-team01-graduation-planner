@@ -113,7 +113,15 @@ test("graduation maps local iSTU rows without treating identity as a passed cour
       college_core: { completed_credits: 0, completed_courses: 0, required_credits: 4 },
       general_education_core: { completed_credits: 0, completed_courses: 0, required_credits: 10 },
     },
-    requirement_checklist: [{ code: "NN1018", title: "資料結構", credits: 3, category: "professional_required", status: "awaiting_confirmation" }],
+    requirement_checklist: [
+      {
+        code: "NN1018",
+        title: "資料結構",
+        credits: 3,
+        category: "professional_required",
+        status: "awaiting_confirmation",
+      },
+    ],
     unresolved_requirements: [],
     storage: "local_only",
   });

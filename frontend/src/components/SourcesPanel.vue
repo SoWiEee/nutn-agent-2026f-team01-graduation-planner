@@ -135,8 +135,16 @@ onMounted(load);
           </div>
         </dl>
         <p>
-          <a v-if="sources.offering_history.official_source_url && sourceUrl(sources.offering_history.official_source_url)"
-            :href="sourceUrl(sources.offering_history.official_source_url)" target="_blank" rel="noopener noreferrer">公開開課清單來源</a>
+          <a
+            v-if="
+              sources.offering_history.official_source_url &&
+              sourceUrl(sources.offering_history.official_source_url)
+            "
+            :href="sourceUrl(sources.offering_history.official_source_url)"
+            target="_blank"
+            rel="noopener noreferrer"
+            >公開開課清單來源</a
+          >
           · 預定開課不等於正式開課；缺少公告時不預測未來課表。
         </p>
       </section>
@@ -161,7 +169,13 @@ onMounted(load);
                 <th scope="row">{{ item.title }}</th>
                 <td>{{ item.term }}</td>
                 <td>{{ item.offering_code }}</td>
-                <td>{{ item.curriculum_code ? `${item.curriculum_code} ${item.curriculum_title || ""}` : "尚未確認" }}</td>
+                <td>
+                  {{
+                    item.curriculum_code
+                      ? `${item.curriculum_code} ${item.curriculum_title || ""}`
+                      : "尚未確認"
+                  }}
+                </td>
                 <td>{{ statusLabel(item.status) }}</td>
               </tr>
             </tbody>
@@ -181,7 +195,8 @@ onMounted(load);
           本機摘要顯示已匯入 {{ sources.private_record.record_count }} 筆，其中
           {{ sources.private_record.mapped_count }} 筆課名與學分精確對照、{{
             sources.private_record.unmatched_count
-          }} 筆尚未對照，{{ sources.private_record.pending_status_count }} 筆沒有通過狀態；
+          }}
+          筆尚未對照，{{ sources.private_record.pending_status_count }} 筆沒有通過狀態；
           {{ sources.private_record.reported_passed_count }} 筆由使用者標示通過。時間
           {{ sources.private_record.imported_at || "未提供" }}。這不代表官方學分採認或畢業資格。
         </p>

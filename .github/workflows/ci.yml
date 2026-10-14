@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Python and FastAPI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install locked Python dependencies
+        run: uv sync --locked --all-groups
+
+      - name: Run backend tests
+        run: uv run --locked python -m unittest discover -s tests -v
+
+  frontend:
+    name: Vue and Vite+
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          working-directory: frontend
+          node-version: "24"
+          cache: true
+
+      - name: Install locked frontend dependencies
+        working-directory: frontend
+        run: vp install --frozen-lockfile
+
+      - name: Check frontend
+        working-directory: frontend
+        run: vp check
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: vp test --run
+
+      - name: Type-check frontend
+        working-directory: frontend
+        run: vp exec vue-tsc -b
+
+      - name: Build frontend
+        working-directory: frontend
+        run: vp build

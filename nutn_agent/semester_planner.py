@@ -99,7 +99,7 @@ def build_semester_plan(
     unresolved = student_records.get("unresolved_requirements", [])
     unscheduled = []
     for course in remaining:
-        reason = "未在可用學期找到精確課名與學分的歷史開課紀錄。" if not course["offerings"] else "六學期範圍或每學期學分上限不足。"
+        reason = "未在可用學期找到精確課名與學分的歷史開課紀錄。" if not course["offerings"] else f"{term_count} 學期範圍或每學期學分上限不足。"
         unscheduled.append({**course, "reason": reason})
 
     warnings = [
