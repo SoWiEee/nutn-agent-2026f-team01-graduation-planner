@@ -27,8 +27,8 @@ Host 是授權與驗證邊界。模型只能提出 tool call；它不能自行�
 寫入工具不透過這個預設 MCP allowlist 暴露；它要經過 Host 的 `/api/tool-use`，並且送出 `confirmed: true`。這保留了 MCP 與 Host 授權的界線。
 
 ```powershell
-# 啟動服務
-python -m nutn_agent.web
+# 啟動 FastAPI／Uvicorn 服務
+uv run python -m nutn_agent.web
 
 # MCP tools/list
 Invoke-RestMethod http://127.0.0.1:8765/api/tools
@@ -63,7 +63,7 @@ Invoke-RestMethod http://127.0.0.1:8765/api/tool-use -Method Post -ContentType '
 
 ## UI Tool-Use 證據
 
-啟動 `python -m nutn_agent.web` 後開啟 `http://127.0.0.1:8765`，RAG 問答與修課計畫頁會在正常操作流程中重現一讀一寫：
+啟動 `uv run python -m nutn_agent.web` 後開啟 `http://127.0.0.1:8765`。FastAPI／Uvicorn 提供 HTTP 入口，RAG 問答與修課計畫頁會在正常操作流程中重現一讀一寫：
 
 1. 在課程探索勾選課程、送出一個 RAG 問題；系統會先自動執行 `read_course_data`，回答下方的 Tool-Use 區塊可展開查看模型提案、Host 驗證、實際結果、`functionResponse` 與停止／重試欄位。
 2. 進入修課計畫頁，填寫學期；規劃備註可留空，直接按「保存草稿」即代表使用者確認並執行 `save_plan_draft`，展開 write trace 可查看同一組證據鏈與 `draft_id`。

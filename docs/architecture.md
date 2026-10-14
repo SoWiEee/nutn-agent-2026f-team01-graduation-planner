@@ -1,13 +1,28 @@
 # NUTN Planner 系統架構
 
-## 給評閱者：先看兩張概念圖
+## 給評閱者：先看目前系統，再看模組概念
 
-本專題讓學生先理解課程，再保存修課規劃草稿。以下兩張圖以使用者操作與系統分工為主；程式名稱、API 路徑與資料格式放在後面的技術說明。
+本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看系統總覽，再看 RAG 與工具的局部分工；它們不是三張不同的完整系統圖。
 
+- [系統總覽圖（Vue + FastAPI）](diagrams/system-overview.html)
 - [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
 - [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)
 
 HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內容，無法直接呈現互動圖。
+
+### 圖檔的版本與適用範圍
+
+2026-10-15 核對五份 HTML；「概念仍適用」與「涵蓋目前全系統」是不同判定。保留概念圖的原始來源版本，不只換成新 commit 而沿用舊行號。
+
+| 圖檔 | 正確定位 | 本輪處理與來源 |
+| --- | --- | --- |
+| [系統總覽圖](diagrams/system-overview.html) | 全系統概念分工 | FastAPI／Uvicorn HTTP 入口與目前模組、資料邊界；來源固定於 `5ce5566`。 |
+| [RAG 概念圖](diagrams/rag-concept.html) | 課程 RAG 的局部流程 | 核心語意仍符合目前程式，保留 `812a2e9` 來源與已驗證的 HTML；不是課程比較或規劃總覽。 |
+| [Tool Call／MCP 概念圖](diagrams/tool-call-concept.html) | 工具與確認邊界 | 核心語意仍適用，保留 `812a2e9` 來源；一般 Host 讀取與獨立模型提案不混為一條路徑。 |
+| [Week 5 技術切片](week5-tool-use-architecture.html) | 工具驗證的教學視角 | FastAPI／Uvicorn、Host、Function Calling 與 MCP 的工具責任；來源固定於 `5ce5566`。 |
+| [前後端分離圖](frontend-backend-separation-architecture.html) | Vue 與 FastAPI 的切片 | 展示 HTTP adapter、RAG、Tool Host、MCP 與本機資料；來源固定於 `5ce5566`。 |
+
+總覽、Week 5 與前後端分離圖均依 `5ce5566` 的已提交程式重新產生，附候選規格、finalize／browser-check 與淺深色 visual-check 證據。RAG 與 Tool Call 概念圖保留各自原始來源版本，另附本次 `audit-check-20261014.json`；原有瀏覽器證據仍綁定相同 HTML 位元組。正文為繁體中文，Archify Viewer 控制文字維持英文。
 
 ### RAG 負責「回答有沒有根據」
 
@@ -41,92 +56,57 @@ Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGra
 
 ## 1. 先看目前系統
 
-目前產品是一個本機優先的課程理解與修課規劃 Agent：前端讓學生選課、提問與保存規劃草稿；Python 後端保留 RAG、Tool Host、MCP 與 Gemini 整合；課程資料以固定的官方課綱摘要 fixture 驗證。現在的 HTTP adapter 是 Python 標準庫 `http.server`（`nutn_agent.web`），FastAPI 是後續可獨立驗證的遷移階段，不是目前執行中的元件。
+核對日期：2026-10-15；FastAPI 與 GitHub Actions CI 的程式基準為 `5ce5566520c8d58b591ea4a6acc7f67fc062ccc6`。這是本機優先的產品，不是已部署的多人校務服務。
+
+目前前端使用 Vue 3／TypeScript／Pinia／Vue Router，透過 pnpm 與 Vite+ 開發、測試及建置；後端使用 FastAPI，並由 Uvicorn 啟動。FastAPI route layer 保留同源檢查、JSON body 上限、前端靜態檔與 SPA 路由；RAG、Tool Host、MCP 及規劃邏輯仍由 `nutn_agent` 內的 Python 模組處理。正式入口提供 `frontend/dist`，開發時由 Vite+ proxy 連接 API。GitHub Actions 對鎖定的 Python／前端依賴執行測試、lint／format、型別檢查與 build。此服務仍只綁定本機位址，尚未提供多人登入或遠端部署能力。
+
+公開資料包含 23 門 115-1 課程資訊、112-1 至 115-1 的 219 筆歷史開課列及 112 入學部分核對規則。課程識別資料不等於每門都有完整課綱；課程代碼的精確課名／學分對照也不等同正式採認。
+
+### 從使用者操作看分工
 
 ```mermaid
 flowchart TB
-    User[學生／教授／評閱者]
-
-    subgraph Frontend[Vue 前端]
-        UI[課程探索與修課計畫 UI]
-        State[Pinia：課程目錄／草稿狀態]
-        Fetch[Typed fetch API client]
-        UI --> State
-        UI --> Fetch
-    end
-
-    subgraph Host[HTTP Host：nutn_agent.web]
-        Meta[GET /api/meta]
-        Ask[POST /api/ask]
-        ToolAPI[POST /api/tool-use]
-        MCP[POST /mcp／GET /api/tools]
-        Static[frontend/dist 靜態入口]
-    end
-
-    subgraph Core[Python 核心]
-        Answer[answer_question]
-        Executor{orchestration.execute：選擇編排}
-        Manual[Manual：逐步執行與提前停止]
-        LangGraph[LangGraph StateGraph：節點與條件路徑]
-        Prepare[prepare：判斷問題]
-        ReadCourse[read_course：受控讀取]
-        Service[retrieve：run_query]
-        Retrieval[BM25 + TF-IDF + RRF]
-        Gate[evidence_gate：不足就停止]
-        Generate[generate：offline／Gemini]
-        Validate[共用事實覆蓋／引用／數字檢查]
-        ToolHost[ToolHost：schema／語意／確認／idempotency]
-        Function[agent.py：manual Function Calling loop]
-        McpServer[mcp.py：JSON-RPC MCP surface]
-    end
-
-    subgraph Data[資料與狀態]
-        Corpus[data/corpus.json]
-        Registry[data/source_registry.json]
-        Eval[eval/fixed_queries.json]
-        Drafts[.local/plan_drafts.json]
-    end
-
-    User --> UI
-    Fetch -->|HTTP| Host
-    Static --> UI
-    Meta --> State
-    Ask --> Answer
-    ToolAPI --> ToolHost
-    MCP --> McpServer --> ToolHost
-    Function --> ToolHost
-    Answer --> Executor
-    Executor --> Manual --> Prepare
-    Executor --> LangGraph --> Prepare
-    Prepare --> ReadCourse --> Service --> Gate --> Generate --> Validate
-    ReadCourse --> ToolHost
-    Service --> Retrieval
-    Retrieval --> Corpus
-    Service --> Registry
-    Answer --> Registry
-    ToolHost --> Corpus
-    ToolHost --> Registry
-    ToolHost --> Drafts
-    Eval -.固定測試問題.-> Service
+    User[學生／評閱者] --> UI[Vue 使用者介面／Dev 診斷]
+    UI --> Host[本機同源 HTTP Host]
+    Host --> Course[課程問答／比較／方向探索]
+    Host --> Progress[本機修課紀錄與部分要求對照]
+    Host --> Planning[候選規劃與可中斷流程]
+    Host --> Tools[受控工具／MCP 唯讀入口]
+    Course --> Public[公開課綱／112 規則／歷史開課]
+    Progress --> Public
+    Planning --> Public
+    Progress -->|只在本機讀取| Private[私有修課檔案]
+    Progress -->|本機提供狀態| Planning
+    Course -->|明確啟用：問題或探索文字＋公開證據| Gemini[可選 Gemini]
+    Tools -->|唯讀課綱| Public
+    Tools -->|確認後才寫入／相同請求不重複| Draft[單門課草稿檔案]
+    Planning --> Session[短期記憶體狀態／LangGraph checkpoint]
 ```
 
-### 元件怎麼分工
+圖中「課程」與「規劃」是合作模組的概念分組，不表示它們是另外部署的服務。私人修課檔案與 checkpoint 沒有連向 Gemini；Dev 顯示切換也不是帳戶授權。
 
-| 元件 | 做什麼 | 不做什麼 |
+### 目前已接上的入口
+
+| 使用者操作 | 入口與核心分工 | 明確限制 |
 | --- | --- | --- |
-| Vue／Pinia | 顯示課程、送出問題、呈現引用與 Tool-Use trace、送出草稿保存；Dev 可選下一次提問的執行器並查看編排紀錄 | 不保存 Gemini 金鑰；不自行判定工具成功；不送出正式選課 |
-| `nutn_agent.web` | 提供 API、靜態前端入口，組合 RAG 與工具結果 | 不把模型文字當成寫入證據 |
-| `nutn_agent.orchestration` | 以 Manual 或 LangGraph `StateGraph` 執行同一組節點，記錄順序、耗時與停止原因 | 不變更檢查或工具權限；不自動雙跑或重試模型請求 |
-| `nutn_agent.service`／`retrieval` | 從允許的課程片段中檢索、融合排序、檢查證據覆蓋 | 不補寫課綱沒有記載的事實 |
-| `nutn_agent.tool_use.ToolHost` | 驗證工具輸入、來源狀態、使用者確認、寫入防重複 | 不登入校務系統；不判定正式畢業資格 |
-| `nutn_agent.agent` | 執行手動 Function Calling loop，保存 proposal、result、`functionResponse` 與摘要 | 不開啟 SDK 自動執行工具 |
-| `nutn_agent.mcp` | 提供最小 JSON-RPC `initialize`、`tools/list`、`tools/call` | 不取代 Host 的授權與確認邏輯 |
-| `data/` | 提供固定課綱證據、官方來源 metadata 與測試問題 | 不能證明即時開課、個人修課狀態或正式畢業資格 |
+| 課程問答 | `/api/ask` → `web.answer_question` → 共用節點，選 Manual 或 LangGraph → ToolHost 讀課綱 → RAG → 證據 gate → 可選 Gemini／離線摘要 | 不支援或缺證據即停止；只傳本輪課綱證據，不查私人紀錄。 |
+| 比較課程 | `/api/course-comparison` → `course_comparison.compare_courses` | 比較 2–4 門已收錄課程、規則映射、歷史列及證據涵蓋；缺內容就標缺口。 |
+| 方向探索 | `/api/interest-matches` → `course_recommendation.interest_matches` | 預設詞彙匹配；明確開啟 Gemini 才傳探索文字及最多五個公開候選供排序，不傳修課紀錄。不等同適性測驗。 |
+| 畢業進度與來源 | `/api/student-records` → `student_records`；`/api/sources` 僅提供來源與筆數摘要 | 精確課名／學分作初步映射；僅標準化匯入的自填 `passed` 列入自述小計。iSTU 最小快照沒有通過狀態，不增加通過學分。 |
+| 多學期候選 | `/api/semester-plan` → Host 讀取本機狀態 → `semester_planner.build_semester_plan` | 依規則與歷史學期安排條件式候選；不驗證未來正式開課、先修、衝堂，不保存整份計畫。 |
+| 補資料後繼續 | `/api/planning-workflow` → `plan` → `collect_inputs` → `execute` → `verify` | Manual 手寫狀態；LangGraph 使用 `InMemorySaver`／interrupt／resume。驗證失敗不回傳結果，重啟服務後無法恢復。 |
+| 保存單門課草稿 | `/api/tool-use` → ToolHost `save_plan_draft` | 使用者按保存確認本次寫入；`request_id` 防重複。不是上方多學期候選的 CRUD，也不是選課。 |
+| 外部唯讀工具呼叫 | `/mcp`、`/api/tools` → `McpServer` → ToolHost | 只公開允許的唯讀工具，不取代 Host 的輸入、來源及權限檢查。 |
 
-### 目前可操作的兩條主流程
+課程問答與規劃的兩套流程不能混為一談：`/api/ask` 的 Gemini 用於整理公開課綱；`/api/planning-workflow` 的需求辨識與候選結果是確定性控制模式，不呼叫模型。獨立的 Gemini Function Calling 驗證則由證據 runner 執行，不是 `/api/ask` 自動轉交 `run_gemini_flow()`。
 
-1. **課程問答**：選課 → 送出問題 → 選定編排執行器 → `prepare` 判斷問題 → `read_course` 透過 Host 呼叫 `read_course_data` → `retrieve` 檢索 → `evidence_gate` 檢查 → `generate` 生成與驗證 → UI 顯示答案、引用與 read trace。Manual 與 LangGraph 共用這五個節點；問題不支援、工具失敗或證據不足時都提前停止，模型失敗不自動重試。
-2. **保存規劃草稿**：進入修課計畫 → 填寫學期與可選備註 → 按下「保存草稿」即代表本次確認 → Host 執行 `save_plan_draft` → 回傳 `draft_id`、寫入狀態與 write trace。這不等於選課。
+### 資料、儲存及尚未實作
+
+- 公開課程、112 規則、課程對照及歷史開課：`data/`；官方來源與缺口分開保留。
+- 私人修課快照／標準化匯入：Git 忽略的 `.local/private/`；只有本機同源讀取，不送模型或公開 trace。
+- 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與多學期候選、個人記憶及校務系統不同。
+- 工作階段：記憶體內短期有效；LangGraph checkpoint 不代表耐久儲存或 Week 7 Memory CRUD 已完成。
+- 整份計畫 CRUD、記憶政策、自助資料管理及完整評估留到後續週次；登入／多人隔離仍未接上。詳見 [資料準備](data-readiness.md) 與 [保留待辦](next-weeks-backlog.md)。
 
 ## 2. Week 3／4：從可重現 baseline 到 RAG
 
@@ -253,7 +233,17 @@ flowchart LR
 - [Week 5 tests](../tests/test_week5_tool_use.py)：寫入確認、重送、MCP allowlist、工具流程與可重現失敗案例。
 - [Week 5 動態架構圖](week5-tool-use-architecture.html)：可互動查看 Tool Use、Host、MCP 與資料狀態的關係。
 
-## 4. Week 6：編排比較與採用決策
+## 4. Week 6：控制模式、編排比較與採用決策
+
+課程最新安排為 Agent Design Patterns & Scaffolds。先以相同合成資料比較 Direct RAG、ReAct 與 Plan → Execute → Verify 的軌跡，再在補資料規劃流程採用 Plan → Execute → Verify。這與「手寫或 LangGraph 排程同一流程」是不同問題，不能把 LangGraph 當成第四種控制模式。
+
+| 要確認的事情 | 目前實作與證據 | 不代表 |
+| --- | --- | --- |
+| 三種控制模式如何處理缺證據 | [三模式軌跡](../artifacts/week06-pattern-trajectories.json) 及 [比較腳本](../scripts/run_week6_pattern_trajectories.py) | 合成資料 scaffold，不是三個真實模型 Agent 的品質 benchmark。 |
+| 選定模式是否真的有驗證關卡 | `planning_workflow` 的 `plan`／`collect_inputs`／`execute`／`verify`；錯誤結果回覆 `verification_failed` | 不執行正式畢業審查、選課或長期記憶寫入。 |
+| 相同流程能否換編排實作 | 課程 QA 與規劃皆可選 Manual／LangGraph，共用資料與檢查 | 單次速度或已用框架，不證明更便宜、更好或多 Agent。 |
+
+### 課程 QA 的編排比較
 
 `/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 Manual。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
 
@@ -261,13 +251,13 @@ flowchart LR
 
 目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](week06-frameworks-orchestration.md)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
 
-## 5. 啟動與驗證
-
 ### 可中斷的規劃流程
 
 `POST /api/planning-workflow` 是修課計畫的補資料入口，與原有 `/api/ask` 課程 RAG 問答分開。需求分流為課綱、入學年度規則與候選規劃；缺欄位時回覆 `needs_input`，前端顯示補充表單，使用者送出後才繼續。流程採 Plan → Execute → Verify；Manual 與 LangGraph 共用來源、候選邏輯及結果檢查。LangGraph 使用條件路徑、記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)`。不執行保存或選課，也不傳個人資料給 Gemini。流程只在本機記憶體中短暫保留，不是多使用者授權或重啟後續接；詳見 [規劃流程與驗證](planning-workflow.md)。
 
 Dev 中 `collect_inputs` 的 `paused`／`passed` 分別代表等待補充與恢復，不是重複寫入；`verify` 未通過時會阻止結果回傳。累積耗時包含節點之外的框架成本；單次執行不能判定框架優劣。人工截圖、同條件測試與計時限制分別說明於 [紀錄判讀與人工操作證據](planning-workflow.md#如何判讀暫停與恢復)。
+
+## 5. 啟動與驗證
 
 ### 開發模式
 
@@ -281,7 +271,7 @@ vp install
 vp dev --host 127.0.0.1
 ```
 
-開啟 `http://127.0.0.1:5173/courses`。Vue Router 使用 history 路由；Vite+ 會將 `/api` 與 `/mcp` 代理到 `127.0.0.1:8765`。正式 HTTP Host 對已知前端路由提供 SPA 入口，支援直接開啟與重新整理；不存在的靜態檔案與 API 不會回傳 SPA HTML。舊的 hash 分頁網址已捨棄，頁內可存取性與工具紀錄錨點仍保留。
+開啟 `http://127.0.0.1:5173/courses`。Vue Router 使用 history 路由；Vite+ 會將 `/api` 與 `/mcp` 代理到由 Uvicorn 啟動的 FastAPI `127.0.0.1:8765`。正式 HTTP Host 對已知前端路由提供 SPA 入口，支援直接開啟與重新整理；不存在的靜態檔案與 API 不會回傳 SPA HTML。舊的 hash 分頁網址已捨棄，頁內可存取性與工具紀錄錨點仍保留。
 
 ### Production-like 靜態入口
 
@@ -292,7 +282,7 @@ cd ..
 uv run python -m nutn_agent.web
 ```
 
-開啟 `http://127.0.0.1:8765`。後端會從 `frontend/dist` 提供 Vue build；沒有 build 時會明確回傳前端尚未建置，而不會退回舊版頁面。
+開啟 `http://127.0.0.1:8765`。FastAPI 會從 `frontend/dist` 提供 Vue build；沒有 build 時會明確回傳前端尚未建置，而不會退回舊版頁面。
 
 ### 系統目前不宣稱的事情
 

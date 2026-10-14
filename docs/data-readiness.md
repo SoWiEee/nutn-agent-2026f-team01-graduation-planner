@@ -34,23 +34,25 @@
 
 五項已有可操作切片，尚未組成完整畢業審核或可信的全學程排課。學分和條件判斷採確定性程式；課程問答與方向探索的 Gemini 都是可選功能，私人修課資料不會傳出本機。Agent 的必要性仍需用學生任務測試，與一般篩選介面比較後才能下結論。
 
-## Week 5–15：由資料到可驗收功能的路線
+## Week 6–14：由資料到可驗收功能的路線
 
-以下週次表仍是尚待完成的課程工作，不把上方已實作的情境 1–5 重複當成待開發承諾。每週可沿用同一組資料及固定案例，只有取得新證據才更新官方狀態。
+以下依使用者於 2026-10-14 提供的最新課程安排。Week 6 收尾維持既有控制流程與正確性檢查；計畫管理、偏好／進度記憶、自助紀錄管理及完整評估保留到對應週次，這輪不提前實作。需求與驗收條件見 [後續週次待辦](next-weeks-backlog.md)。
 
-| 週次 | 主題對應與最小驗收切片 | 目前可沿用／仍待完成 |
+既有框架比較及 Architecture／Framework Decision Record 已完成，見 [Week 6 文件](week06-frameworks-orchestration.md)。文件名稱與舊 PDF 週次不一致，不代表框架比較仍未實作；耐久記憶與完整 benchmark 也不能因為已有暫停／恢復或單元測試就標為完成。
+
+| 週次／日期 | 主題與課堂產出 | 目前狀態／保留工作 |
 | --- | --- | --- |
-| 5 | 保留現有低階 Function Calling／MCP trace 作基線；比較框架與直接實作的權限、可測性、維護成本，寫 ADR 決定是否採用框架 | 現有唯讀與草稿工具可用；框架比較與 ADR 未做 |
-| 6 | 以課程比較、缺資料追問及拒答情境，比較直接回答與明確路由／規劃模式 | Manual／LangGraph 的課程問答與可中斷規劃流程已實作；固定案例與證據見 Week 6 文件。尚無耐久 checkpoint 或正式學生進度判定 |
-| 7 | 定義進度與偏好記憶的建立、讀取、修改、刪除及同意流程 | 合成樣本已備；持久化 CRUD 未做 |
-| 8 | 用同一組案例 A/B 比較單 Agent 與多 Agent，觀察證據正確性、延遲及成本 | 案例已備；多 Agent 未做 |
-| 9 | 量測檢索、工具與生成的延遲／成本，再針對瓶頸最佳化 | 既有 trace 可作起點；量測與最佳化未做 |
-| 10 | 挑選去識別的成功、拒答及失敗 trace，寫資料卡交代來源、範圍與限制 | 固定案例與來源卡已備；精選 trace／資料卡未做 |
-| 11 | 以固定資料集執行課程比較、缺規則、重複已修、缺開課證據等評估 | 預期結果已備；執行器與實測結果未做 |
-| 12 | 混合使用程式檢查與人工／LLM 評分，分開記錄引用、拒答及說明品質 | deterministic expectation 與 future LLM rubric 已分欄；評分未做 |
-| 13 | 測試來源文字中的不可信指令、寫入確認與重送；檢查授權邊界 | 安全情境已備；後續 Agent 防護評估未做 |
-| 14 | 依相同案例進行 release candidate 審查，列出未解缺口及驗收證據 | 資料缺口清單已備；RC 審查未做 |
-| 15 | 若加入提醒，先驗證學生同意、通知內容、停止提醒與刪除個資 | 無提醒功能；隱私規則須先定義並實作 |
+| 6／10/14 | Agent Design Patterns & Scaffolds：三種 Pattern 的 Trajectory 比較；實作並論證一種控制模式 | 已有 Direct RAG、ReAct、Plan → Execute → Verify 的合成軌跡及選定模式；Manual／LangGraph 可暫停、恢復並驗證結果。這是控制流程證據，不是 LLM 品質 benchmark。 |
+| 7／10/21 | Agent Memory Architectures：Preference／State／Memory CRUD；Memory Policy 或不採用理由 | 保留整份多學期計畫管理、偏好／進度記憶、自助紀錄管理、可撤回同意、匯出／刪除及政策實作。既有本機檔案和短期 checkpoint 不等同完成此作業。 |
+| 8／10/28 | Multi-Agent Systems：Single Agent vs. Three Agents A/B；Midpoint Demo 與架構比較 | 保留三 Agent 實作與同條件 A/B，未以現有單流程冒稱多 Agent。 |
+| 9／11/04 | Optimization：固定條件的品質／成本／延遲實驗；一項 Optimization Experiment | 保留冷／暖執行、token、成本及品質的受控量測與一項最佳化，現有單次耗時只作診斷。 |
+| 10／11/11 | Data for Agentic Systems：Curated Trace Dataset、Error Taxonomy、Project Data Card | 保留去識別資料集、錯誤分類、來源與限制的資料卡；不直接把私人紀錄或 demo 當共享訓練資料。 |
+| 11／11/18 | Evaluation Fundamentals：Eagle Rising Benchmark；Evaluation Design Review | 保留正式評估設計、固定案例執行器及普通搜尋／篩選基線。現有七案例仍為 `not_run`，不將單元測試當 benchmark。 |
+| 12／11/25 | LLM-as-Judge & Eval Infrastructure：Code Grader／LLM Judge 校準；混合 Graders 與 Eval Report Draft | 保留 grader、人工校準與報告，不提前呼叫 Judge 或預設 Agent 比基線更好。 |
+| 13／12/02 | Agent Safety & Guardrails：Red Team、Approval、Audit Log；Threat Model／Safety Review | 保留系統性安全評估；任何較早新增的寫入仍需當下有輸入驗證、確認與隱私保護，不能延後補。 |
+| 14／12/09 | Coding & Software Agents：Issue → Plan → Code → Test → Diff → PR → Review；Architecture／Code／Evaluation Review 與 RC | 保留完整變更與審查證據鏈及 release candidate，不把平日 commit／push 視為已完成 RC 作業。 |
+
+提醒／通知仍未實作；若後續課程納入，需先定義同意、停止與刪除規則。此項不擅自填入本次未提供的課程日期。
 
 ## 隱私與記憶建議（尚未實作）
 

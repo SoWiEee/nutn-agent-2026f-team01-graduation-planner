@@ -1,0 +1,420 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Week 5 教學切片：工具提案、Host 與 MCP",
+    "locale": "en",
+    "output": "docs/week5-tool-use-architecture.html",
+    "animation": "none",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
+      "revision": "5ce5566520c8d58b591ea4a6acc7f67fc062ccc6",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "components": [
+    {
+      "id": "student-browser",
+      "type": "external",
+      "label": "學生／瀏覽器",
+      "sublabel": "課程問答與單課草稿確認",
+      "icon": "person",
+      "pos": [
+        30,
+        320
+      ],
+      "size": [
+        165,
+        72
+      ],
+      "sources": [
+        {
+          "path": "frontend/src/router.ts",
+          "line": 1,
+          "end_line": 13
+        }
+      ]
+    },
+    {
+      "id": "web-host",
+      "type": "backend",
+      "label": "本機 Web 入口",
+      "sublabel": "nutn_agent.web · HTTP API",
+      "tag": "FastAPI · Uvicorn",
+      "icon": "backend",
+      "sources": [
+        {
+          "path": "nutn_agent/web.py",
+          "line": 389,
+          "end_line": 395
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 449,
+          "end_line": 471
+        }
+      ],
+      "pos": [
+        280,
+        320
+      ],
+      "size": [
+        190,
+        78
+      ]
+    },
+    {
+      "id": "mcp-surface",
+      "type": "backend",
+      "label": "MCP 唯讀入口",
+      "sublabel": "探索工具／唯讀工具呼叫",
+      "tag": "允許清單",
+      "icon": "external",
+      "sources": [
+        {
+          "path": "nutn_agent/mcp.py",
+          "line": 29,
+          "end_line": 54
+        }
+      ],
+      "pos": [
+        875,
+        130
+      ],
+      "size": [
+        190,
+        78
+      ]
+    },
+    {
+      "id": "function-agent",
+      "type": "backend",
+      "label": "手動 Function Calling",
+      "sublabel": "模型提案・Host 執行・回傳摘要",
+      "tag": "停用 SDK 自動執行",
+      "icon": "backend",
+      "sources": [
+        {
+          "path": "nutn_agent/agent.py",
+          "line": 106,
+          "end_line": 185
+        }
+      ],
+      "pos": [
+        570,
+        320
+      ],
+      "size": [
+        205,
+        82
+      ]
+    },
+    {
+      "id": "gemini-provider",
+      "type": "cloud",
+      "label": "可選 Gemini",
+      "sublabel": "Google Gen AI SDK",
+      "tag": "獨立證據流程的 live 模式",
+      "icon": "cloud",
+      "pos": [
+        570,
+        130
+      ],
+      "size": [
+        205,
+        78
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/agent.py",
+          "line": 81,
+          "end_line": 94
+        },
+        {
+          "path": "nutn_agent/agent.py",
+          "line": 135,
+          "end_line": 185
+        }
+      ]
+    },
+    {
+      "id": "tool-host",
+      "type": "security",
+      "label": "Tool Host",
+      "sublabel": "輸入檢查・確認・防重",
+      "tag": "工具執行關卡",
+      "icon": "security",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 183,
+          "end_line": 299
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 327,
+          "end_line": 345
+        }
+      ],
+      "pos": [
+        875,
+        320
+      ],
+      "size": [
+        210,
+        82
+      ]
+    },
+    {
+      "id": "course-index",
+      "type": "database",
+      "label": "課綱資料",
+      "sublabel": "data/corpus.json",
+      "tag": "固定學期證據",
+      "icon": "database",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 198,
+          "end_line": 244
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 348,
+          "end_line": 352
+        }
+      ],
+      "pos": [
+        1150,
+        140
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "source-registry",
+      "type": "database",
+      "label": "來源索引",
+      "sublabel": "來源狀態・版本・網址",
+      "icon": "database",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 207,
+          "end_line": 243
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 348,
+          "end_line": 352
+        }
+      ],
+      "pos": [
+        1220,
+        320
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "draft-store",
+      "type": "database",
+      "label": "本機單課草稿",
+      "sublabel": ".local/plan_drafts.json",
+      "tag": "確認後原子寫入",
+      "icon": "database",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 246,
+          "end_line": 310
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 327,
+          "end_line": 345
+        }
+      ],
+      "pos": [
+        1150,
+        500
+      ],
+      "size": [
+        190,
+        76
+      ]
+    },
+    {
+      "id": "evidence-runner",
+      "type": "backend",
+      "label": "獨立證據 runner",
+      "sublabel": "Week 5 測試入口",
+      "tag": "--live 才呼叫模型",
+      "sources": [
+        {
+          "path": "scripts/run_week5_tool_use_evidence.py",
+          "line": 105,
+          "end_line": 127
+        }
+      ],
+      "pos": [
+        570,
+        520
+      ],
+      "size": [
+        205,
+        82
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "本機執行與資料",
+      "wraps": [
+        "web-host",
+        "mcp-surface",
+        "function-agent",
+        "tool-host",
+        "course-index",
+        "source-registry",
+        "draft-store",
+        "evidence-runner"
+      ],
+      "pad": 28
+    },
+    {
+      "kind": "security-group",
+      "label": "Host 控制工具執行",
+      "wraps": [
+        "mcp-surface",
+        "function-agent",
+        "tool-host"
+      ],
+      "pad": 18
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-to-web",
+      "from": "student-browser",
+      "to": "web-host",
+      "label": "HTTP 操作",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-to-mcp",
+      "from": "web-host",
+      "to": "mcp-surface",
+      "label": "POST /mcp",
+      "variant": "dashed"
+    },
+    {
+      "id": "mcp-to-host",
+      "from": "mcp-surface",
+      "to": "tool-host",
+      "label": "唯讀呼叫",
+      "variant": "security"
+    },
+    {
+      "id": "web-to-agent",
+      "from": "evidence-runner",
+      "to": "function-agent",
+      "label": "明確選用 live",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-to-gemini",
+      "from": "function-agent",
+      "to": "gemini-provider",
+      "label": "工具宣告",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gemini-to-agent",
+      "from": "gemini-provider",
+      "to": "function-agent",
+      "label": "提案／文字",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent-to-host",
+      "from": "function-agent",
+      "to": "tool-host",
+      "label": "模型提案",
+      "variant": "security"
+    },
+    {
+      "id": "host-to-agent",
+      "from": "tool-host",
+      "to": "function-agent",
+      "label": "實際工具結果",
+      "variant": "dashed"
+    },
+    {
+      "id": "host-to-course",
+      "from": "tool-host",
+      "to": "course-index",
+      "label": "讀取課綱"
+    },
+    {
+      "id": "host-to-registry",
+      "from": "tool-host",
+      "to": "source-registry",
+      "label": "核對來源"
+    },
+    {
+      "id": "host-to-drafts",
+      "from": "tool-host",
+      "to": "draft-store",
+      "label": "確認後寫入",
+      "variant": "security"
+    },
+    {
+      "id": "drafts-to-host",
+      "from": "draft-store",
+      "to": "tool-host",
+      "label": "查詢請求狀態",
+      "variant": "dashed"
+    },
+    {
+      "id": "agent-to-web",
+      "from": "function-agent",
+      "to": "evidence-runner",
+      "label": "結果與摘要",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "教學切片的兩個入口",
+      "items": [
+        "瀏覽器經 HTTP／MCP 進入工具介面；獨立證據 runner 才啟動這裡的模型提案循環。",
+        "一般 /api/ask 先由系統讀取課綱再生成，並不呼叫此 Function Calling agent。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "確認與執行結果",
+      "items": [
+        "模型只能提案；Host 檢查通過且本次寫入已確認，才保存單門課草稿。",
+        "相同 request_id 不重複保存；結果不明時先查保存狀態。保存不等於正式選課。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "歷史主題，來源重新核對",
+      "items": [
+        "保留 Week 5 的 Tool Use／MCP 教學範圍，來源核對於 2026-10-14；不宣稱涵蓋整個現行系統。",
+        "Fixture 不呼叫雲端；--live 明確啟用 Gemini。模型回覆文字不是工具成功的證明。"
+      ]
+    }
+  ]
+}

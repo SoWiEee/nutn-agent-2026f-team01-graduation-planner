@@ -14,6 +14,7 @@ client_secret_*.json
 .local/
 
 # Archify repair and visual-check scratch artifacts
+.archify
 .archify/*/candidate.pre-repair.json
 .archify/*/review-*/
 __pycache__/

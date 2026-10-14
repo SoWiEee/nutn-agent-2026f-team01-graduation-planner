@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "前後端分離架構：Vue + FastAPI",
+    "locale": "en",
+    "output": "docs/frontend-backend-separation-architecture.html",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "repository": {
+      "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
+      "revision": "5ce5566520c8d58b591ea4a6acc7f67fc062ccc6",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "components": [
+    {
+      "id": "student",
+      "type": "external",
+      "label": "學生",
+      "sublabel": "瀏覽器／行動裝置",
+      "pos": [
+        40,
+        280
+      ],
+      "size": [
+        150,
+        72
+      ],
+      "icon": "person",
+      "sources": [
+        {
+          "path": "frontend/src/router.ts",
+          "line": 1,
+          "end_line": 13
+        }
+      ]
+    },
+    {
+      "id": "vue",
+      "type": "frontend",
+      "label": "Vue 前端（現行）",
+      "sublabel": "Vue 3 · TypeScript · Pinia",
+      "tag": "pnpm · Vite+",
+      "pos": [
+        280,
+        280
+      ],
+      "size": [
+        190,
+        78
+      ],
+      "icon": "frontend",
+      "sources": [
+        {
+          "path": "frontend/src/main.ts",
+          "line": 1,
+          "end_line": 17
+        },
+        {
+          "path": "frontend/src/router.ts",
+          "line": 1,
+          "end_line": 13
+        }
+      ]
+    },
+    {
+      "id": "fastapi",
+      "type": "backend",
+      "label": "FastAPI HTTP 服務",
+      "sublabel": "FastAPI · Uvicorn · ASGI",
+      "tag": "本機 HTTP 入口",
+      "pos": [
+        570,
+        280
+      ],
+      "size": [
+        190,
+        78
+      ],
+      "icon": "backend",
+      "sources": [
+        {
+          "path": "nutn_agent/web.py",
+          "line": 240,
+          "end_line": 344
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 347,
+          "end_line": 498
+        }
+      ]
+    },
+    {
+      "id": "toolhost",
+      "type": "backend",
+      "label": "Tool Host",
+      "sublabel": "輸入檢查・來源與寫入確認",
+      "tag": "唯讀／確認後寫入",
+      "pos": [
+        850,
+        170
+      ],
+      "size": [
+        200,
+        82
+      ],
+      "icon": "security",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 183,
+          "end_line": 299
+        }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "課程問答流程",
+      "sublabel": "檢索・證據檢查・附上引用",
+      "tag": "離線／可選 Gemini",
+      "pos": [
+        1200,
+        390
+      ],
+      "size": [
+        200,
+        82
+      ],
+      "icon": "backend",
+      "sources": [
+        {
+          "path": "nutn_agent/web.py",
+          "line": 142,
+          "end_line": 205
+        },
+        {
+          "path": "nutn_agent/service.py",
+          "line": 18,
+          "end_line": 66
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 39,
+          "end_line": 44,
+          "label": "公開資料實際讀檔"
+        }
+      ]
+    },
+    {
+      "id": "course-data",
+      "type": "database",
+      "label": "公開課綱證據",
+      "sublabel": "本機課綱摘要與來源索引",
+      "tag": "固定來源版本",
+      "pos": [
+        1200,
+        170
+      ],
+      "size": [
+        200,
+        82
+      ],
+      "icon": "database",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 348,
+          "end_line": 352
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 39,
+          "end_line": 43
+        }
+      ]
+    },
+    {
+      "id": "draft-store",
+      "type": "database",
+      "label": "本機單課草稿",
+      "sublabel": "確認後保存 JSON",
+      "tag": "請求識別碼防重",
+      "pos": [
+        850,
+        390
+      ],
+      "size": [
+        200,
+        82
+      ],
+      "icon": "database",
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 246,
+          "end_line": 299
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 327,
+          "end_line": 345
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "external",
+      "label": "MCP 外部呼叫端",
+      "sublabel": "工具清單與唯讀工具呼叫",
+      "pos": [
+        570,
+        80
+      ],
+      "size": [
+        190,
+        70
+      ],
+      "icon": "external",
+      "sources": [
+        {
+          "path": "nutn_agent/mcp.py",
+          "line": 16,
+          "end_line": 54
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "瀏覽器",
+      "wraps": [
+        "vue"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Python 應用程式",
+      "wraps": [
+        "fastapi",
+        "toolhost",
+        "rag"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "本機資料",
+      "wraps": [
+        "course-data",
+        "draft-store"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "student-vue",
+      "from": "student",
+      "to": "vue",
+      "label": "瀏覽與操作",
+      "variant": "emphasis"
+    },
+    {
+      "id": "vue-fastapi",
+      "from": "vue",
+      "to": "fastapi",
+      "label": "JSON HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mcp-fastapi",
+      "from": "mcp",
+      "to": "fastapi",
+      "label": "POST /mcp",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "fastapi-toolhost",
+      "from": "fastapi",
+      "to": "toolhost",
+      "label": "交由 Host 檢查",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "fastapi-rag",
+      "from": "fastapi",
+      "to": "rag",
+      "label": "課程問答",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "toolhost-course",
+      "from": "toolhost",
+      "to": "course-data",
+      "label": "讀取課綱",
+      "variant": "default",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "toolhost-draft",
+      "from": "toolhost",
+      "to": "draft-store",
+      "label": "確認後保存",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "rag-course",
+      "from": "rag",
+      "to": "course-data",
+      "label": "讀取並引用",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "這是遷移切片，不是完整系統總覽",
+      "items": [
+        "Vue 前端由 FastAPI／Uvicorn 提供本機 API 與靜態入口。",
+        "RAG、Tool Host 與資料契約維持獨立 Python 模組，HTTP adapter 遷移不更動其安全責任。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "沿用安全邊界",
+      "items": [
+        "HTTP adapter 更換不應繞過 Tool Host 檢查；只有確認後的單課草稿寫入會保存。",
+        "MCP 僅公開唯讀工具；此圖不表示已建置多使用者登入授權。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "前端切換已完成",
+      "items": [
+        "課程、問答與草稿流程切換後，由 frontend/dist 提供 Vue 建置結果。",
+        "舊 web/ 已移除；後續遷移仍需核對可存取性、響應式畫面與錯誤狀態。"
+      ]
+    }
+  ]
+}

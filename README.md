@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 6：Frameworks & Orchestration |
+| 專案階段 | Week 6：Agent Design Patterns & Scaffolds（含 Manual／LangGraph 編排比較） |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -16,17 +16,24 @@
 
 > 提案方向：先整理 NUTN 資工系的畢業要求、已修進度與系上課程資訊，協助學生理解課程內容，並規劃未來幾個學期的修課選項。
 
-> 📚 **GitHub 閱讀入口**
->
-> 想先了解系統怎麼運作，請看 [系統架構說明](docs/architecture.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) 與 [Tool Call／MCP 概念圖](docs/diagrams/tool-call-concept.html)；HTML 圖請下載後用瀏覽器開啟。
-> 想看 Week 3／4 的 RAG 驗證，請看 [Baseline Declaration](docs/baseline-declaration.md) 與 [RAG generator comparison artifact](artifacts/week03-generator-comparison.json)。
-> 想看 Week 5 的 Tool Use／MCP 契約與實際呼叫紀錄，請看 [Tool-Use／MCP 文件](docs/week05-tool-use-mcp.md)、[Tool-Use evidence artifact](artifacts/week05-tool-use-evidence.json) 與 [互動式架構圖](docs/week5-tool-use-architecture.html)。
-> 想看 Week 6 的手寫／LangGraph 同條件比較，請看 [編排方式與決策紀錄](docs/week06-frameworks-orchestration.md) 與 [比較證據](artifacts/week06-orchestration-evidence.json)。一般操作不變；Dev 模式可選擇下一次提問的執行器。
-> 想準備後續週次，請看 [資料準備與功能缺口](docs/data-readiness.md)；桌面介面展示見 [Demo 截圖](assets/README.md)。畢業進度頁可把本機修課紀錄對照至 112 學年度具名專業必修／選修、院核心及通識核心，但仍不是完整畢業審核；來源與未核對缺口見 [修課紀錄匯入說明](docs/student-record-import.md)。
-> 112 學年度入學的官方要求與來源核對，請看 [畢業規則資料整理](docs/graduation-requirements-112.md)。這是規則資料準備，不是個人畢業資格判定。
-> 修課資料可由使用者在已登入的 iSTU 頁面擷取最小課程清單並存於本機，或匯入標準化資料；iSTU 快照沒有通過狀態，因此只做課程比對、不計入已通過學分。標準化匯入只依使用者提供的通過狀態列出專業課程自述小計，並非正式學分採認。
+### 📚 GitHub 閱讀入口
 
-## 🛠️ Week 6 實作：Frameworks & Orchestration
+| 教授想看什麼 | 文件／展示 | 驗證證據或閱讀重點 |
+| --- | --- | --- |
+| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-overview.html) | Vue／FastAPI 現況、模組邊界與來源版本。 |
+| Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
+| Tool Use／MCP：動作與寫入安全 | [契約與操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)、[Week 5 技術切片圖](docs/week5-tool-use-architecture.html)；不代表正式選課。 |
+| Week 6：控制模式與編排比較 | [控制模式與決策紀錄](docs/week06-frameworks-orchestration.md)、[補資料後繼續的規劃](docs/planning-workflow.md) | [三種 Pattern 軌跡](artifacts/week06-pattern-trajectories.json)、[Manual／LangGraph 的 Gemini 比較](artifacts/week06-orchestration-evidence.json)、[規劃恢復證據](artifacts/week06-planning-workflow-evidence.json)。合成案例與 Live 分開標示。 |
+| 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
+| 實際操作與桌面畫面 | [Demo 影片](output/playwright/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
+| 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[四項保留待辦](docs/next-weeks-backlog.md) | Week 7–14 的實作與驗收保留，不把候選規劃當成完整畢業審核。 |
+| 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
+
+HTML 架構圖請下載後用瀏覽器開啟；GitHub 原始碼頁面不會直接執行互動圖。圖的適用範圍與來源版本見 [架構文件](docs/architecture.md)。
+
+## 🛠️ Week 6 實作：Agent Design Patterns & Scaffolds
+
+本週以合成案例比較 Direct RAG、ReAct 與 Plan → Execute → Verify 的控制軌跡，並在可中斷規劃流程實作 Plan → Execute → Verify。以下 Manual／LangGraph 比較則是同一流程的編排實作比較，不將框架名稱當成另一種 Agent 控制模式。
 
 本週比較同一個課程問答流程的兩種編排方式：由手寫程式（Manual）依序執行，或交給 LangGraph `StateGraph` 安排節點與停止路徑。兩者都經過「判斷問題 → 讀取課程 → 檢索 → 證據檢查 → 生成與驗證」，共用相同課綱、工具權限、證據與回答檢查；資料不足就停止，不因更換框架而放寬標準。
 
@@ -185,7 +192,7 @@ Agent／規劃介面的回覆預計包含以下內容。
 
 目前前端、RAG、Tool Use、MCP 與編排執行器的責任邊界，以及 Week 3／4、Week 5、Week 6 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
 
-後端 API 與正式靜態入口：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
+後端以 FastAPI 提供本機 API 與正式靜態入口，由 Uvicorn 啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
 
 前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，開發模式如下：
 

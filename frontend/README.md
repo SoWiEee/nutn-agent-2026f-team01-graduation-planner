@@ -19,7 +19,7 @@ vp dev --host 127.0.0.1
 
 開啟 `http://127.0.0.1:5173/overview`。頁面網址為 `/overview`、`/graduation`、`/plan`、`/courses`、`/advisor`、`/sources`；根路徑 `/` 轉到 `/overview`。Vite+ dev proxy 會把 `/api` 與 `/mcp` 轉到 `http://127.0.0.1:8765`。
 
-正式靜態入口由後端服務 `frontend/dist`；修改前端後先執行 `vp build`，再啟動後端即可由 `http://127.0.0.1:8765` 開啟整個 Vue app。上述六個網址可直接開啟或重新整理；伺服器對未知路徑與缺失的靜態資源回傳 404，API 與 MCP 路徑不會回傳前端 HTML。前端內部遇到未知頁面則導回總覽。
+FastAPI 由 Uvicorn 啟動，正式靜態入口由同一個服務提供 `frontend/dist`。修改前端後先執行 `vp build`，再啟動後端即可由 `http://127.0.0.1:8765` 開啟整個 Vue app。上述六個網址可直接開啟或重新整理；服務對未知路徑與缺失的靜態資源回傳 404，API 與 MCP 路徑不會回傳前端 HTML。前端內部遇到未知頁面則導回總覽。
 
 ## 驗證
 

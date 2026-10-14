@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.candidate.json",
+    "sha256": "3f79eb05e2db4593fd97655ac602ad042693df1ef67eead514f5d8bce33e618e",
+    "bytes": 10982
+  },
+  "artifact": {
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.html",
+    "sha256": "cd75c94ca750c1b88648562a340eef1a0f85a59f7a8c6a45d4b062c9e84c4b89",
+    "bytes": 781632
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.review-5ce5566-final\\system-overview.finalize.json",
+    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.review-5ce5566-final\\system-overview.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.review-5ce5566-final\\system-overview.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.0.1",
+    "availableVersion": "3.1.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.1.0",
+    "severity": "normal",
+    "checkedAt": "2026-10-14T11:54:59.712Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.0.1 → 3.1.0. A previous check at 2026-10-14T11:54:59.712Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.1.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:ffedc53390c9da6e859f41e432c5d2d0615a23cf00a503181f07efbba88a7ce8"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4622,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "web-progress",
+            "from": "web",
+            "to": "progress",
+            "label": "本機規劃",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "web-workflow",
+            "from": "web",
+            "to": "workflow",
+            "label": "提出／補充",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            1004,
+            276
+          ],
+          "sharedNode": "web"
+        },
+        {
+          "left": {
+            "id": "workflow-memory",
+            "from": "workflow",
+            "to": "memory",
+            "label": "缺資料暫存",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "right": {
+            "id": "progress-public",
+            "from": "progress",
+            "to": "public-data",
+            "label": "讀規則與歷史",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            597,
+            468
+          ]
+        }
+      ],
+      "detours": [],
+      "truncated": false
+    },
+    "hints": [
+      "web → progress and web → workflow cross next to web: move node progress or workflow so the two reach web from different sides (for example one level with it, one directly above or below it).",
+      "workflow → memory crosses progress → public-data: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

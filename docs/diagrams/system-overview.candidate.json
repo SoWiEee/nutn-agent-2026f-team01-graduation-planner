@@ -1,0 +1,474 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NUTN Planner：目前系統總覽（2026-10-14）",
+    "output": "docs/diagrams/system-overview.html",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "locale": "en",
+    "repository": {
+      "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
+      "revision": "5ce5566520c8d58b591ea4a6acc7f67fc062ccc6",
+      "provider": "github",
+      "link_mode": "web"
+    }
+  },
+  "components": [
+    {
+      "id": "student",
+      "type": "frontend",
+      "label": "學生操作 Vue 介面",
+      "sublabel": "探索課程・查看進度・提出規劃",
+      "pos": [
+        440,
+        40
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "frontend/src/router.ts",
+          "line": 1,
+          "end_line": 13
+        }
+      ],
+      "tag": "Vue 3 · Pinia"
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "FastAPI 本機服務",
+      "sublabel": "Uvicorn・API 與 SPA 靜態入口",
+      "pos": [
+        840,
+        40
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/web.py",
+          "line": 240,
+          "end_line": 344
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 347,
+          "end_line": 508
+        }
+      ],
+      "tag": "FastAPI · Uvicorn"
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "可選 Gemini",
+      "sublabel": "公開課綱＋問題／興趣文字",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/generation.py",
+          "line": 162,
+          "end_line": 186
+        },
+        {
+          "path": "nutn_agent/course_recommendation.py",
+          "line": 62,
+          "end_line": 111
+        }
+      ],
+      "tag": "不載入本機修課紀錄"
+    },
+    {
+      "id": "public",
+      "type": "backend",
+      "label": "課程問答・比較・興趣探索",
+      "sublabel": "Host 讀課綱・證據檢查・詞彙候選",
+      "pos": [
+        40,
+        300
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/web.py",
+          "line": 145,
+          "end_line": 209
+        },
+        {
+          "path": "nutn_agent/course_comparison.py",
+          "line": 17,
+          "end_line": 114
+        },
+        {
+          "path": "nutn_agent/course_recommendation.py",
+          "line": 21,
+          "end_line": 65
+        }
+      ],
+      "tag": "預設離線・Gemini 可選"
+    },
+    {
+      "id": "progress",
+      "type": "backend",
+      "label": "修課映射與多學期預覽",
+      "sublabel": "待確認項目保留・本機計算候選",
+      "pos": [
+        840,
+        300
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 198,
+          "end_line": 324
+        },
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 327,
+          "end_line": 345
+        },
+        {
+          "path": "nutn_agent/semester_planner.py",
+          "line": 19,
+          "end_line": 97
+        }
+      ],
+      "tag": "唯讀預覽・不是正式審查"
+    },
+    {
+      "id": "workflow",
+      "type": "backend",
+      "label": "可補資料的規劃流程",
+      "sublabel": "Plan → Execute → Verify",
+      "pos": [
+        440,
+        300
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/planning_workflow.py",
+          "line": 121,
+          "end_line": 251
+        },
+        {
+          "path": "nutn_agent/planning_workflow.py",
+          "line": 254,
+          "end_line": 294
+        },
+        {
+          "path": "nutn_agent/planning_workflow.py",
+          "line": 309,
+          "end_line": 433
+        }
+      ],
+      "tag": "缺資料暫停・補充後續接"
+    },
+    {
+      "id": "host",
+      "type": "security",
+      "label": "Tool Host 工具關卡",
+      "sublabel": "MCP 唯讀・草稿寫入須確認",
+      "pos": [
+        1240,
+        300
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 183,
+          "end_line": 299
+        },
+        {
+          "path": "nutn_agent/mcp.py",
+          "line": 29,
+          "end_line": 54
+        },
+        {
+          "path": "nutn_agent/web.py",
+          "line": 449,
+          "end_line": 471
+        }
+      ],
+      "tag": "只保存單門課草稿"
+    },
+    {
+      "id": "public-data",
+      "type": "database",
+      "label": "公開課程資訊與規則",
+      "sublabel": "23 門課程資訊・219 筆歷年開課",
+      "pos": [
+        40,
+        560
+      ],
+      "size": [
+        340,
+        100
+      ],
+      "sources": [
+        {
+          "path": "data/source_registry.json"
+        },
+        {
+          "path": "data/planning/course_offerings_history.json"
+        },
+        {
+          "path": "data/planning/graduation_rules_112.json",
+          "line": 1,
+          "end_line": 42
+        }
+      ],
+      "tag": "112-1～115-1・歷史非未來承諾"
+    },
+    {
+      "id": "private-records",
+      "type": "database",
+      "label": "私有修課紀錄",
+      "sublabel": ".local/private 內的匯入資料",
+      "pos": [
+        840,
+        560
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 15,
+          "end_line": 23
+        },
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 158,
+          "end_line": 195
+        },
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 327,
+          "end_line": 345
+        }
+      ],
+      "tag": "只在本機讀取與映射"
+    },
+    {
+      "id": "memory",
+      "type": "database",
+      "label": "暫存補資料狀態",
+      "sublabel": "Manual session／LangGraph checkpoint",
+      "pos": [
+        440,
+        560
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/planning_workflow.py",
+          "line": 254,
+          "end_line": 306
+        },
+        {
+          "path": "nutn_agent/planning_workflow.py",
+          "line": 336,
+          "end_line": 430
+        }
+      ],
+      "tag": "短期有效・重啟失效"
+    },
+    {
+      "id": "draft",
+      "type": "database",
+      "label": "本機單課草稿",
+      "sublabel": "課程・學期・備註・請求識別碼",
+      "pos": [
+        1240,
+        560
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 246,
+          "end_line": 299
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 327,
+          "end_line": 345
+        }
+      ],
+      "tag": "確認後保存・相同請求不重複"
+    },
+    {
+      "id": "mcp",
+      "type": "external",
+      "label": "外部 MCP 呼叫端",
+      "sublabel": "探索工具與唯讀查詢",
+      "pos": [
+        1240,
+        40
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/mcp.py",
+          "line": 16,
+          "end_line": 54
+        }
+      ],
+      "tag": "不提供草稿寫入"
+    }
+  ],
+  "connections": [
+    {
+      "id": "student-web",
+      "from": "student",
+      "to": "web",
+      "label": "操作與回覆",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-public",
+      "from": "web",
+      "to": "public",
+      "label": "課程探索",
+      "variant": "emphasis"
+    },
+    {
+      "id": "web-progress",
+      "from": "web",
+      "to": "progress",
+      "label": "本機規劃"
+    },
+    {
+      "id": "web-workflow",
+      "from": "web",
+      "to": "workflow",
+      "label": "提出／補充"
+    },
+    {
+      "id": "web-host",
+      "from": "web",
+      "to": "host",
+      "label": "確認保存",
+      "variant": "security"
+    },
+    {
+      "id": "public-gemini",
+      "from": "public",
+      "to": "gemini",
+      "label": "選用且證據可用",
+      "variant": "dashed"
+    },
+    {
+      "id": "public-data-read",
+      "from": "public",
+      "to": "public-data",
+      "label": "讀取並引用"
+    },
+    {
+      "id": "progress-local",
+      "from": "progress",
+      "to": "private-records",
+      "label": "讀取與映射",
+      "variant": "security"
+    },
+    {
+      "id": "workflow-memory",
+      "from": "workflow",
+      "to": "memory",
+      "label": "缺資料暫存"
+    },
+    {
+      "id": "host-draft",
+      "from": "host",
+      "to": "draft",
+      "label": "驗證及確認通過",
+      "variant": "security"
+    },
+    {
+      "id": "mcp-host",
+      "from": "mcp",
+      "to": "host",
+      "label": "唯讀工具",
+      "variant": "security"
+    },
+    {
+      "id": "progress-public",
+      "from": "progress",
+      "to": "public-data",
+      "label": "讀規則與歷史"
+    },
+    {
+      "id": "workflow-public",
+      "from": "workflow",
+      "to": "public-data",
+      "label": "讀課程與規則"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "公開證據與可選生成",
+      "items": [
+        "RAG 問答先讀取、檢索與檢查證據；不足即停止。興趣探索先找詞彙候選，再可選 Gemini 排序與理由。",
+        "課程比較並列課程資訊與歷年開課；歷年同名同學分不是正式採計認定。公開資料取樣截至 2026-10-14。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "個人資料與規劃限制",
+      "items": [
+        "私有修課紀錄僅供本機映射與多學期條件預覽，不送往 Gemini。未知通過狀態仍須確認。",
+        "歷年開課不保證未來開課；先修、時段與正式採計仍需核對。多學期預覽沒有保存、編輯或刪除計畫的 CRUD。",
+        "112 入學規則的最低畢業學分為 132；規則仍是部分核實，個別採計與非學分條件另須確認。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "流程、記憶與保存各有邊界",
+      "items": [
+        "問答可選 Manual／LangGraph；補資料流程獨立使用公開課綱與 112 部分核實規則，不呼叫模型、不保存草稿。",
+        "LangGraph checkpoint 與 Manual session 僅在程序記憶體，短期有效、重啟失效；到期失效，後續有效請求清理，完成時亦清除。",
+        "確認草稿只保存單門課；多學期預覽不能整份保存，也不代表正式選課。"
+      ]
+    }
+  ]
+}
