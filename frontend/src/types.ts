@@ -57,9 +57,16 @@ export interface SourcesResponse {
     record_count: number;
     mapped_count: number;
     unmatched_count: number;
-    source: "iSTU_user_export";
+    source: "iSTU_user_export" | "iSTU_student_page";
     storage: "local_only";
   };
+}
+
+export interface StudentRecordsResponse {
+  status: "not_imported" | "imported" | "invalid";
+  captured_at: string | null;
+  records: { term: string; title: string; credits: number }[];
+  storage: "local_only";
 }
 
 export interface Citation {

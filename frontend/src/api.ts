@@ -5,6 +5,7 @@ import type {
   PlanningSupplement,
   PlanningWorkflowResponse,
   SourcesResponse,
+  StudentRecordsResponse,
   ToolCallResponse,
 } from "./types";
 
@@ -46,6 +47,10 @@ export function getMeta() {
 
 export function getSources() {
   return request<SourcesResponse>("/api/sources");
+}
+
+export function getStudentRecords() {
+  return request<StudentRecordsResponse>("/api/student-records", { cache: "no-store" });
 }
 
 export function askQuestion(

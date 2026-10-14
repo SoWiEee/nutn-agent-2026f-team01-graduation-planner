@@ -67,7 +67,7 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertEqual(1, first["orchestration"]["pause_count"])
         self.assertEqual("paused", first["orchestration"]["nodes"][-1]["status"])
         self.assertIn("本次不排除任何課程", first["questions"][1]["label"])
-        self.assertEqual(["route", "collect_inputs"], [node["name"] for node in first["orchestration"]["nodes"]])
+        self.assertEqual(["plan", "collect_inputs"], [node["name"] for node in first["orchestration"]["nodes"]])
         snapshot = workflow._graph_instance([]).get_state({"configurable": {"thread_id": session_id}})
         self.assertEqual("collect_inputs", snapshot.next[0])
         self.assertTrue(snapshot.tasks[0].interrupts)
@@ -75,13 +75,13 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertEqual(["completed_course_ids", "max_credits"], [q["field"] for q in second["questions"]])
         self.assertEqual((2, 1), (second["orchestration"]["pause_count"], second["orchestration"]["resume_count"]))
         self.assertEqual(first["orchestration"]["run_id"], second["orchestration"]["run_id"])
-        self.assertEqual(["route", "collect_inputs", "collect_inputs"], [node["name"] for node in second["orchestration"]["nodes"]])
+        self.assertEqual(["plan", "collect_inputs", "collect_inputs"], [node["name"] for node in second["orchestration"]["nodes"]])
         final = planning_workflow({"session_id": session_id, "supplements": {"completed_course_ids": [], "max_credits": 3}})
         self.assertEqual("completed", final["status"])
         self.assertEqual(3, final["result"]["total_credits"])
         self.assertEqual((2, 2), (final["orchestration"]["pause_count"], final["orchestration"]["resume_count"]))
         self.assertEqual(first["orchestration"]["run_id"], final["orchestration"]["run_id"])
-        self.assertEqual(["route", "collect_inputs", "collect_inputs", "collect_inputs", "read_sources", "build_result"], [node["name"] for node in final["orchestration"]["nodes"]])
+        self.assertEqual(["plan", "collect_inputs", "collect_inputs", "collect_inputs", "execute", "verify"], [node["name"] for node in final["orchestration"]["nodes"]])
         self.assertEqual(2, len(first["orchestration"]["nodes"]))
         self.assertNotIn(session_id, workflow._SESSIONS)
         self.assertNotIn(session_id, workflow._SAVER.storage)
@@ -93,6 +93,26 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertEqual([], response["result"]["courses"])
         self.assertEqual(0, response["result"]["total_credits"])
         self.assertTrue(any("本次排除" in warning for warning in response["result"]["warnings"]))
+
+    def test_verification_blocks_inconsistent_candidate_credits(self):
+        for executor in ("manual", "langgraph"):
+            with self.subTest(executor=executor):
+                original = workflow._build_result
+
+                def inconsistent(state):
+                    update = original(state)
+                    update["result"]["total_credits"] += 1
+                    return update
+
+                with patch.object(workflow, "_build_result", side_effect=inconsistent):
+                    response = planning_workflow({"question": "112入學規劃", "executor": executor})
+                    if response["status"] == "needs_input":
+                        response = planning_workflow({"session_id": response["session_id"], "supplements": {
+                            "completed_course_ids": [], "max_credits": 3,
+                        }})
+                self.assertEqual("verification_failed", response["status"])
+                self.assertIsNone(response["result"])
+                self.assertEqual("verify", response["orchestration"]["nodes"][-1]["name"])
 
     def test_validation_precedes_mutation_and_rejects_restart_fields(self):
         first = planning_workflow({"question": "規劃"})

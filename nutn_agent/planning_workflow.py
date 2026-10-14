@@ -199,7 +199,56 @@ def _build_result(state: PlanningState) -> dict:
                 "warnings": warnings, "sources": [curriculum] + [course["source"] for course in selected],
                 "rule_status": "partial_verified",
             }
-    return {"status": "completed", "message": "已依公開資料整理結果。", "result": result}
+    return {"result": result}
+
+
+def _execute(state: PlanningState) -> dict:
+    update = _read_sources(state)
+    if update.get("status"):
+        return update
+    sources = {**state, **update}
+    return {**update, **_build_result(sources)}
+
+
+def _verify_result(state: PlanningState) -> dict:
+    result = state.get("result")
+
+    def failed() -> dict:
+        return {"status": "verification_failed", "message": "結果未通過來源與條件核對，請重新查詢。", "result": None}
+
+    if not isinstance(result, dict):
+        return failed()
+    sources = result.get("sources")
+    if not isinstance(sources, list) or not sources or any(
+        not isinstance(source, dict)
+        or any(not isinstance(source.get(key), str) or not source[key].strip() for key in ("title", "url", "version"))
+        for source in sources
+    ):
+        return failed()
+    if state.get("intent") == "plan":
+        courses = result.get("courses")
+        limit = state.get("inputs", {}).get("max_credits")
+        if not isinstance(courses, list) or type(limit) is not int or result.get("credit_limit") != limit:
+            return failed()
+        ids = [course.get("course_id") for course in courses if isinstance(course, dict)]
+        credits = [course.get("credits") for course in courses if isinstance(course, dict)]
+        if (
+            len(ids) != len(courses)
+            or any(not isinstance(course_id, str) or course_id not in COURSE_IDS for course_id in ids)
+            or len(ids) != len(set(ids))
+            or set(ids) & set(state.get("inputs", {}).get("completed_course_ids", []))
+            or any(type(value) not in (int, float) or value < 0 for value in credits)
+            or result.get("total_credits") != sum(credits)
+            or result["total_credits"] > limit
+            or any(not isinstance(course.get("source"), dict) for course in courses)
+        ):
+            return failed()
+    elif state.get("intent") == "course":
+        if not isinstance(result.get("summary"), list) or not result["summary"]:
+            return failed()
+    elif state.get("intent") == "rules" and result.get("rule_status") != "partial_verified":
+        return failed()
+    return {"status": "completed", "message": "結果已通過來源與條件核對。"}
 
 
 def _graph_instance(trace: list[dict]):
@@ -233,15 +282,15 @@ def _graph_instance(trace: list[dict]):
                 return {"inputs": inputs, "questions": []}
             inputs.update(interrupt({"questions": pending}))
 
-    graph.add_node("route", measured("route", _route))
+    graph.add_node("plan", measured("plan", _route))
     graph.add_node("collect_inputs", measured("collect_inputs", collect))
-    graph.add_node("read_sources", measured("read_sources", _read_sources))
-    graph.add_node("build_result", measured("build_result", _build_result))
-    graph.add_edge(START, "route")
-    graph.add_conditional_edges("route", lambda state: END if state.get("status") else "collect_inputs")
-    graph.add_edge("collect_inputs", "read_sources")
-    graph.add_conditional_edges("read_sources", lambda state: END if state.get("status") else "build_result")
-    graph.add_edge("build_result", END)
+    graph.add_node("execute", measured("execute", _execute))
+    graph.add_node("verify", measured("verify", _verify_result))
+    graph.add_edge(START, "plan")
+    graph.add_conditional_edges("plan", lambda state: END if state.get("status") else "collect_inputs")
+    graph.add_edge("collect_inputs", "execute")
+    graph.add_conditional_edges("execute", lambda state: END if state.get("status") else "verify")
+    graph.add_edge("verify", END)
     return graph.compile(checkpointer=_SAVER)
 
 
@@ -316,7 +365,7 @@ def planning_workflow(payload: dict) -> dict:
         if executor == "manual":
             state = session["state"]
             if not resume:
-                state.update(measured("route", _route, state))
+                state.update(measured("plan", _route, state))
             if not state.get("status"):
                 state["inputs"].update(session["inputs"])
                 update = measured("collect_inputs", _collect_inputs, state)
@@ -324,9 +373,9 @@ def planning_workflow(payload: dict) -> dict:
                 if update["questions"]:
                     trace[-1]["status"] = "paused"
                 else:
-                    state.update(measured("read_sources", _read_sources, state))
+                    state.update(measured("execute", _execute, state))
                     if not state.get("status"):
-                        state.update(measured("build_result", _build_result, state))
+                        state.update(measured("verify", _verify_result, state))
             session["state"] = state
             paused = bool(state.get("questions")) and not state.get("status")
         else:

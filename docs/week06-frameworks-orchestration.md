@@ -1,6 +1,39 @@
-# Week 6：同一個問答流程，兩種編排方式
+# Week 6：控制模式軌跡與編排框架比較
 
-這週不新增一個聊天機器人，而是把既有「讀課程資料 → 找證據 → 回答」流程，分別用手寫程式和 LangGraph 執行。要比較的是誰安排步驟，不是誰取得更多權限。投影片檔名為 Week6，封面仍使用 Week 05；本文依 Frameworks & Orchestration 主題命名。
+這週不新增一個聊天機器人，而是把「控制模式」和「框架實作」拆成兩個問題：先比較三種控制軌跡，再固定同一個 Plan → Execute → Verify 流程比較 Manual 與 LangGraph。要比較的是誰安排步驟，不是誰取得更多權限。注意：目前 repository 內的 PDF 檔名含 Week6，但封面標示 Week 05；課程行事曆將 Week 6 列為 Agent Design Patterns & Scaffolds，應以授課要求為準。
+
+## 三種控制模式：相同合成資料與工具
+
+軌跡比較使用同一個「這筆修課紀錄能否採計」任務、同一組合成修課列與畢業規則工具，涵蓋缺課程代碼／通過狀態、未知課程代碼、證據完整三種案例。比較 Direct RAG、ReAct 與 Plan → Execute → Verify，不讀取本機 iSTU 明細，也不呼叫模型，讓差異集中在控制流程。
+
+| 模式 | 軌跡 | 證據不足時的行為 |
+| --- | --- | --- |
+| Direct RAG | 一次讀取紀錄與規則，再依現有證據回答 | 明確回報不足，不計算未核實學分；沒有跨回合等待狀態 |
+| ReAct | 讀取紀錄、觀察缺口，再決定是否讀規則或詢問學生 | 暫停並提出缺少的證據；完成資料後才繼續 |
+| Plan → Execute → Verify | 先列出必要欄位，再讀來源，最後檢查每個採計條件 | Verify 阻止結果回傳，路由至人工補證；條件完整才計算 |
+
+可重跑的三模式軌跡與同條件結果在 [pattern trajectory evidence](../artifacts/week06-pattern-trajectories.json)：
+
+```powershell
+uv run python scripts/run_week6_pattern_trajectories.py
+```
+
+這是 deterministic scaffold 比較，不是 LLM 品質或效能基準；不以合成結果推論真實學生紀錄的採認情況。
+
+## 控制模式實作與框架比較
+
+修課規劃流程以 Plan → Execute → Verify 為選定控制模式。`/api/planning-workflow` 的 LangGraph 版本使用 `plan`、`collect_inputs`、`execute`、`verify` 節點及條件路徑；缺欄位時用 `interrupt()` 暫停，收到補充後以 `Command(resume=...)` 繼續。Manual 版本沿用相同資料、來源、條件檢查與補充表單，用來比較框架排程方式，而不是和另一個控制策略比誰輸出更好。
+
+共同驗收條件：
+
+- 缺必要輸入時停在 `collect_inputs`，不執行來源讀取或寫入。
+- 完成補充後，兩版本產生相同結果，並留下 `execute`、`verify` trace。
+- 注入候選學分加總錯誤時，兩版本都回傳 `verification_failed` 且不回傳結果。
+- trace 不包含問題文字、補充內容或修課明細；模型請求與重試維持 `0／0`。
+
+LangGraph 在此提供明確的節點／條件路徑與圖 checkpoint，可讀取中斷和恢復狀態；Manual 保留較少依賴與成本。此工作流程目前採 `InMemorySaver`，不支援服務重啟後恢復，不能據此宣稱 durable persistence、較低維護成本或效能更佳。正式產品預設仍使用 Manual；這是根據目前小型流程與證據作出的採用決策。
+
+`/api/ask` 上既有的課程 RAG Manual/LangGraph A/B 是另一項「同一流程、兩種框架」比較；真實 Gemini Live 證據只涵蓋公開課綱問題，不會讀取或傳送個人修課明細。其結果及限制仍見本文後續紀錄。
 
 ## 使用者與開發者各看到什麼
 

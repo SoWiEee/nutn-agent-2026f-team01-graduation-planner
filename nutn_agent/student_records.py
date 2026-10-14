@@ -14,10 +14,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIVATE_FILE = ROOT / ".local" / "private" / "student_records.json"
+ISTU_PRIVATE_FILE = ROOT / ".local" / "private" / "istu_records.json"
 SOURCE = "iSTU_user_export"
+ISTU_SOURCE = "iSTU_student_page"
 MAX_BYTES = 262_144
 MAX_RECORDS = 500
 FIELDS = {"term", "course_code", "title", "credits", "status"}
+ISTU_FIELDS = {"term", "title", "credits"}
 STATUSES = {"passed", "failed", "in_progress", "unknown"}
 TERM = re.compile(r"[0-9]{3}-[12]\Z")
 
@@ -85,15 +88,12 @@ def _read_limited(path: Path) -> bytes:
     return data
 
 
-def import_records(input_path: Path, *, replace: bool = False, storage: Path = PRIVATE_FILE) -> int:
-    """Import a normalized user-provided file, atomically preserving an existing import on error."""
-    records = validate_records(_json_bytes(_read_limited(input_path)))
+def _write_private(payload: dict, storage: Path, *, replace: bool) -> None:
     if storage.parent.parent.is_symlink() or storage.parent.is_symlink() or storage.is_symlink():
         raise ValueError("Private storage cannot be a symlink.")
     storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if storage.exists() and not replace:
         raise FileExistsError("A private import already exists; use --replace to overwrite it.")
-    payload = {"source": SOURCE, "imported_at": datetime.now(timezone.utc).isoformat(), "records": records}
     serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
     if len(serialized) > MAX_BYTES:
         raise ValueError("Normalized records are too large.")
@@ -109,16 +109,93 @@ def import_records(input_path: Path, *, replace: bool = False, storage: Path = P
             os.replace(temporary, storage)
         else:
             os.link(temporary, storage)
-        return len(records)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 
+def import_records(input_path: Path, *, replace: bool = False, storage: Path = PRIVATE_FILE) -> int:
+    """Import a normalized user-provided file, atomically preserving an existing import on error."""
+    records = validate_records(_json_bytes(_read_limited(input_path)))
+    payload = {"source": SOURCE, "imported_at": datetime.now(timezone.utc).isoformat(), "records": records}
+    _write_private(payload, storage, replace=replace)
+    return len(records)
+
+
+def validate_istu_records(records: object) -> list[dict]:
+    if not isinstance(records, list) or len(records) > MAX_RECORDS:
+        raise ValueError("Invalid record count.")
+    seen = set()
+    for row in records:
+        if not isinstance(row, dict) or set(row) != ISTU_FIELDS:
+            raise ValueError("Record fields are invalid.")
+        if not (_text(row["term"], 5) and TERM.fullmatch(row["term"])):
+            raise ValueError("Invalid term.")
+        if not _text(row["title"], 120):
+            raise ValueError("Invalid course title.")
+        credits = row["credits"]
+        if type(credits) not in (int, float) or not 0 <= credits <= 30 or not math.isfinite(credits):
+            raise ValueError("Invalid credits.")
+        identity = (row["term"], row["title"])
+        if identity in seen:
+            raise ValueError("Duplicate record.")
+        seen.add(identity)
+    return records
+
+
+def store_istu_snapshot(
+    records: object,
+    *,
+    storage: Path = ISTU_PRIVATE_FILE,
+    replace: bool = False,
+) -> int:
+    rows = validate_istu_records(records)
+    payload = {"source": ISTU_SOURCE, "captured_at": datetime.now(timezone.utc).isoformat(), "records": rows}
+    _write_private(payload, storage, replace=replace)
+    return len(rows)
+
+
+def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
+    result = {"status": "not_imported", "captured_at": None, "records": []}
+    if not storage.exists() and not storage.is_symlink():
+        return result
+    result["status"] = "invalid"
+    try:
+        if storage.parent.parent.is_symlink() or storage.parent.is_symlink() or storage.is_symlink():
+            return result
+        data = _json_bytes(_read_limited(storage))
+        if not isinstance(data, dict) or set(data) != {"source", "captured_at", "records"} or data["source"] != ISTU_SOURCE:
+            return result
+        if not _text(data["captured_at"], 40) or datetime.fromisoformat(data["captured_at"]).tzinfo is None:
+            return result
+        rows = validate_istu_records(data["records"])
+        return {"status": "imported", "captured_at": data["captured_at"], "records": rows}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return result
+
+
+def student_records_payload(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
+    snapshot = read_istu_snapshot(storage=storage)
+    return {
+        "status": snapshot["status"],
+        "captured_at": snapshot["captured_at"],
+        "records": snapshot["records"],
+        "storage": "local_only",
+    }
+
+
 def private_summary(*, storage: Path = PRIVATE_FILE, mapping_path: Path | None = None) -> dict:
     result = {"status": "not_imported", "imported_at": None, "record_count": 0,
               "mapped_count": 0, "unmatched_count": 0, "source": SOURCE, "storage": "local_only"}
+    snapshot = read_istu_snapshot(storage=storage.with_name("istu_records.json"))
+    if snapshot["status"] == "imported":
+        count = len(snapshot["records"])
+        result.update(status="imported", imported_at=snapshot["captured_at"], record_count=count,
+                      mapped_count=0, unmatched_count=count, source=ISTU_SOURCE)
+        return result
     if not storage.exists() and not storage.is_symlink():
+        if snapshot["status"] == "invalid":
+            result["status"] = "invalid"
         return result
     result["status"] = "invalid"
     try:

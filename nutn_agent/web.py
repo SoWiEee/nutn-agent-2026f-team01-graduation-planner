@@ -14,7 +14,7 @@ from .mcp import McpServer
 from .orchestration import execute
 from .planning_workflow import planning_workflow
 from .service import run_query
-from .student_records import sources_payload
+from .student_records import sources_payload, student_records_payload
 from .tool_use import ToolError, load_tool_host
 
 
@@ -246,6 +246,17 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status: HTTPStatus, payload: dict) -> None:
         self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
 
+    def _local_same_origin_request(self) -> bool:
+        host = self.headers.get("Host", "")
+        try:
+            parsed = urlsplit(f"http://{host}")
+            valid_host = parsed.hostname in {"127.0.0.1", "localhost", "::1"} and parsed.port is not None and not parsed.username and not parsed.password and not parsed.path and not parsed.query and not parsed.fragment
+        except ValueError:
+            valid_host = False
+        origin = self.headers.get("Origin")
+        site = self.headers.get("Sec-Fetch-Site", "")
+        return valid_host and site in {"none", "same-origin"} and (not origin or origin == f"http://{host}")
+
     def _serve_frontend(self, path: str) -> None:
         if not FRONTEND_DIST.is_dir():
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
@@ -270,6 +281,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+        if path == "/api/student-records":
+            if not self._local_same_origin_request():
+                self._json(HTTPStatus.FORBIDDEN, {"error": "只接受本機同源請求。"})
+                return
+            self._json(HTTPStatus.OK, student_records_payload())
+            return
         if path == "/api/sources":
             host = self.headers.get("Host", "")
             try:

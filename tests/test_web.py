@@ -93,6 +93,42 @@ class WebStaticRouteTests(unittest.TestCase):
             worker.join()
             server.server_close()
 
+    def test_student_records_route_is_same_origin_only_and_never_cached(self):
+        from urllib.request import Request
+
+        private_payload = {
+            "status": "imported",
+            "captured_at": "2026-10-14T00:00:00+00:00",
+            "records": [{"term": "115-1", "title": "Private test course", "credits": 3}],
+            "storage": "local_only",
+        }
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        worker = Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            base = f"http://127.0.0.1:{server.server_address[1]}"
+            with patch("nutn_agent.web.student_records_payload", return_value=private_payload):
+                for headers in (
+                    {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
+                    {"Origin": base, "Sec-Fetch-Site": "cross-site"},
+                    {"Origin": "https://evil.example", "Sec-Fetch-Site": "same-origin"},
+                ):
+                    with self.subTest(headers=headers), self.assertRaises(HTTPError) as caught:
+                        urlopen(Request(base + "/api/student-records", headers=headers))
+                    self.assertEqual(caught.exception.code, 403)
+                    self.assertNotIn(b"Private test course", caught.exception.read())
+                with urlopen(Request(base + "/api/student-records", headers={
+                    "Origin": base,
+                    "Sec-Fetch-Site": "same-origin",
+                })) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    self.assertEqual(json.loads(response.read()), private_payload)
+        finally:
+            server.shutdown()
+            worker.join()
+            server.server_close()
+
     def test_known_pages_serve_index_and_other_get_paths_do_not(self):
         with TemporaryDirectory() as temp_dir, patch("nutn_agent.web.FRONTEND_DIST", Path(temp_dir)):
             Path(temp_dir, "index.html").write_text("<html>planner</html>", encoding="utf-8")

@@ -1,0 +1,310 @@
+{
+  "created_at": "2026-10-14T02:40:02.452121+00:00",
+  "test_kind": "deterministic_synthetic_control_pattern_comparison",
+  "live_status": "LIVE_NOT_RUN",
+  "model_requests": 0,
+  "shared_tools": [
+    "read_student_records",
+    "read_graduation_rules"
+  ],
+  "cases": [
+    {
+      "case_id": "missing_status_and_code",
+      "expected": {
+        "status": "needs_evidence",
+        "verified_credits": null,
+        "missing_fields": [
+          "course_code",
+          "status"
+        ],
+        "unmatched_codes": []
+      },
+      "runs": {
+        "direct_rag": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [
+            "course_code",
+            "status"
+          ],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "retrieve_and_answer",
+              "status": "completed"
+            },
+            {
+              "node": "answer_from_evidence",
+              "status": "needs_evidence"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        },
+        "react": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [
+            "course_code",
+            "status"
+          ],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "act_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "observe_records",
+              "status": "completed"
+            },
+            {
+              "node": "ask_for_missing_evidence",
+              "status": "paused"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records"
+          ],
+          "model_requests": 0
+        },
+        "plan_execute_verify": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [
+            "course_code",
+            "status"
+          ],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "plan_required_evidence",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_rules",
+              "status": "completed"
+            },
+            {
+              "node": "verify_evidence_and_claims",
+              "status": "needs_evidence"
+            },
+            {
+              "node": "interrupt_for_clarification",
+              "status": "paused"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        }
+      }
+    },
+    {
+      "case_id": "unmatched_code",
+      "expected": {
+        "status": "needs_evidence",
+        "verified_credits": null,
+        "missing_fields": [],
+        "unmatched_codes": [
+          "SYN-404"
+        ]
+      },
+      "runs": {
+        "direct_rag": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [],
+          "unmatched_codes": [
+            "SYN-404"
+          ],
+          "trajectory": [
+            {
+              "node": "retrieve_and_answer",
+              "status": "completed"
+            },
+            {
+              "node": "answer_from_evidence",
+              "status": "needs_evidence"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        },
+        "react": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [],
+          "unmatched_codes": [
+            "SYN-404"
+          ],
+          "trajectory": [
+            {
+              "node": "act_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "observe_records",
+              "status": "completed"
+            },
+            {
+              "node": "act_read_rules",
+              "status": "completed"
+            },
+            {
+              "node": "ask_for_missing_evidence",
+              "status": "paused"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        },
+        "plan_execute_verify": {
+          "status": "needs_evidence",
+          "verified_credits": null,
+          "missing_fields": [],
+          "unmatched_codes": [
+            "SYN-404"
+          ],
+          "trajectory": [
+            {
+              "node": "plan_required_evidence",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_rules",
+              "status": "completed"
+            },
+            {
+              "node": "verify_evidence_and_claims",
+              "status": "needs_evidence"
+            },
+            {
+              "node": "interrupt_for_clarification",
+              "status": "paused"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        }
+      }
+    },
+    {
+      "case_id": "verified_pass",
+      "expected": {
+        "status": "verified",
+        "verified_credits": 3,
+        "missing_fields": [],
+        "unmatched_codes": []
+      },
+      "runs": {
+        "direct_rag": {
+          "status": "verified",
+          "verified_credits": 3,
+          "missing_fields": [],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "retrieve_and_answer",
+              "status": "completed"
+            },
+            {
+              "node": "answer_from_evidence",
+              "status": "verified"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        },
+        "react": {
+          "status": "verified",
+          "verified_credits": 3,
+          "missing_fields": [],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "act_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "observe_records",
+              "status": "completed"
+            },
+            {
+              "node": "act_read_rules",
+              "status": "completed"
+            },
+            {
+              "node": "answer",
+              "status": "verified"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        },
+        "plan_execute_verify": {
+          "status": "verified",
+          "verified_credits": 3,
+          "missing_fields": [],
+          "unmatched_codes": [],
+          "trajectory": [
+            {
+              "node": "plan_required_evidence",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_records",
+              "status": "completed"
+            },
+            {
+              "node": "execute_read_rules",
+              "status": "completed"
+            },
+            {
+              "node": "verify_evidence_and_claims",
+              "status": "verified"
+            }
+          ],
+          "tool_calls": [
+            "read_student_records",
+            "read_graduation_rules"
+          ],
+          "model_requests": 0
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "Synthetic fixtures only; no private student records are read.",
+    "This isolates control trajectories and is not an LLM quality or latency benchmark.",
+    "Process-restart persistence is not claimed; the production graph uses an in-memory checkpointer."
+  ]
+}

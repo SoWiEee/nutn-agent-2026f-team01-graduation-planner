@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute } from "vue-router";
-import { askQuestion } from "./api";
+import { askQuestion, getStudentRecords } from "./api";
 import { queryFeedbackState, summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
@@ -15,7 +15,13 @@ import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import OrchestrationPanel from "./components/OrchestrationPanel.vue";
 import SourcesPanel from "./components/SourcesPanel.vue";
 import CourseFilter from "./components/CourseFilter.vue";
-import type { AskExecutor, AskResponse, RetrievalCandidate, ToolTrace } from "./types";
+import type {
+  AskExecutor,
+  AskResponse,
+  RetrievalCandidate,
+  StudentRecordsResponse,
+  ToolTrace,
+} from "./types";
 
 const catalog = useCatalogStore();
 const { courses, examples, selectedCourse, selectedCourseId, loading, error } =
@@ -81,6 +87,20 @@ const navigationIcons: Record<Page, string> = {
 
 const route = useRoute();
 const currentPage = computed(() => route.path.slice(1) as Page);
+const studentRecords = ref<StudentRecordsResponse | null>(null);
+const studentRecordsLoading = ref(false);
+const studentRecordsError = ref("");
+async function loadStudentRecords() {
+  studentRecordsLoading.value = true;
+  studentRecordsError.value = "";
+  try {
+    studentRecords.value = await getStudentRecords();
+  } catch (error) {
+    studentRecordsError.value = error instanceof Error ? error.message : "修課紀錄載入失敗。";
+  } finally {
+    studentRecordsLoading.value = false;
+  }
+}
 const menuOpen = ref(false);
 const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
@@ -479,6 +499,9 @@ watch(selectedCourseId, () => {
   askError.value = "";
   copyFeedback.value = "";
 });
+watch(currentPage, (page) => {
+  if (page === "graduation") void loadStudentRecords();
+});
 
 onMounted(async () => {
   mediaQuery = window.matchMedia("(max-width: 960px)");
@@ -491,6 +514,7 @@ onMounted(async () => {
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   syncTheme(savedTheme === "dark" || savedTheme === "light" ? savedTheme : systemTheme);
   await catalog.load();
+  if (currentPage.value === "graduation") await loadStudentRecords();
   restoreDraft();
 });
 
@@ -696,6 +720,9 @@ onUnmounted(() => {
         :courses="courses"
         :loading="loading"
         :error="error"
+        :student-records="studentRecords"
+        :student-records-loading="studentRecordsLoading"
+        :student-records-error="studentRecordsError"
         @retry="catalog.load"
       />
 

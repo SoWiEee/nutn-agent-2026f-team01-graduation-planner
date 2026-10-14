@@ -1,10 +1,10 @@
 {
-  "created_at": "2026-10-13T16:52:45.829587+00:00",
+  "created_at": "2026-10-14T01:36:42.303491+00:00",
   "test_kind": "public_and_synthetic_fixture",
   "live_status": "LIVE_NOT_RUN",
   "model_requests": 0,
   "source_sha256": {
-    "nutn_agent/planning_workflow.py": "3c4bfd5676f3ed3df1e238c545a0be87ab74e090621ee38d3db7959e0972cc57",
+    "nutn_agent/planning_workflow.py": "d0bffa6db1dd7b095c271703dd3a21d02bafa447a446cef1379c598449cc3441",
     "data/planning/graduation_rules_112.json": "5a8474c2484afdbac251597525ac81d8ccd56c3747b8fe2e5509a16907087074",
     "data/source_registry.json": "b0ab38243196ff8399258447efd147abebee794a3010d6aafe0b43709e9f924c"
   },
@@ -16,7 +16,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "55a13720-fabf-4210-9902-4d212aea7d36",
+            "session_id": "ae77eb3e-c8b1-446b-97d9-eb05b46a7f33",
             "intent": "plan",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -63,19 +63,19 @@
             "result": null,
             "orchestration": {
               "executor": "manual",
-              "run_id": "79aca742-4da0-4c09-aeed-2e02ec2e2f30",
+              "run_id": "d102b29a-686d-4a55-ac8a-37b0f65fdcd5",
               "framework_version": null,
-              "elapsed_ms": 1.115,
+              "elapsed_ms": 1.002,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.185
+                  "elapsed_ms": 0.121
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.853
+                  "elapsed_ms": 0.832
                 }
               ],
               "stop_reason": "needs_input",
@@ -89,7 +89,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "plan",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "courses": [
@@ -151,19 +151,19 @@
             },
             "orchestration": {
               "executor": "manual",
-              "run_id": "79aca742-4da0-4c09-aeed-2e02ec2e2f30",
+              "run_id": "d102b29a-686d-4a55-ac8a-37b0f65fdcd5",
               "framework_version": null,
-              "elapsed_ms": 2.185,
+              "elapsed_ms": 2.518,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.185
+                  "elapsed_ms": 0.121
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.853
+                  "elapsed_ms": 0.832
                 },
                 {
                   "name": "collect_inputs",
@@ -171,12 +171,12 @@
                   "elapsed_ms": 0.002
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 1.032
+                  "elapsed_ms": 1.48
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
                   "elapsed_ms": 0.017
                 }
@@ -192,7 +192,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "467a5ef3-44b5-42bf-ab4b-52563d45c4bf",
+            "session_id": "d0701ba3-a7b4-47bc-9f47-5d5d7cce924f",
             "intent": "plan",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -239,19 +239,19 @@
             "result": null,
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "6fab89a4-b29f-4d45-bdef-d3018141e732",
+              "run_id": "1dd27061-d56f-4e1b-8a64-efb509d2f03b",
               "framework_version": "1.2.15",
-              "elapsed_ms": 1062.946,
+              "elapsed_ms": 2417.271,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.014
+                  "elapsed_ms": 0.025
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 1.291
+                  "elapsed_ms": 1.063
                 }
               ],
               "stop_reason": "needs_input",
@@ -265,7 +265,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "plan",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "courses": [
@@ -327,34 +327,34 @@
             },
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "6fab89a4-b29f-4d45-bdef-d3018141e732",
+              "run_id": "1dd27061-d56f-4e1b-8a64-efb509d2f03b",
               "framework_version": "1.2.15",
-              "elapsed_ms": 1069.374,
+              "elapsed_ms": 2424.43,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.014
+                  "elapsed_ms": 0.025
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 1.291
+                  "elapsed_ms": 1.063
                 },
                 {
                   "name": "collect_inputs",
                   "status": "passed",
-                  "elapsed_ms": 0.789
+                  "elapsed_ms": 0.852
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 0.884
+                  "elapsed_ms": 1.009
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
-                  "elapsed_ms": 0.013
+                  "elapsed_ms": 0.031
                 }
               ],
               "stop_reason": "completed",
@@ -374,7 +374,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "80b95a68-3ee1-41f0-b452-c18912218a74",
+            "session_id": "6d562f15-55f0-4a7c-9e6e-dbf173933330",
             "intent": "rules",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -393,14 +393,14 @@
             "result": null,
             "orchestration": {
               "executor": "manual",
-              "run_id": "55abb7d7-5322-45fa-a238-ca1002c90557",
+              "run_id": "d3ef87af-2035-4a94-b834-5e61d54e9525",
               "framework_version": null,
-              "elapsed_ms": 0.045,
+              "elapsed_ms": 0.061,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.015
+                  "elapsed_ms": 0.019
                 },
                 {
                   "name": "collect_inputs",
@@ -419,7 +419,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "rules",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "summary": [
@@ -475,14 +475,14 @@
             },
             "orchestration": {
               "executor": "manual",
-              "run_id": "55abb7d7-5322-45fa-a238-ca1002c90557",
+              "run_id": "d3ef87af-2035-4a94-b834-5e61d54e9525",
               "framework_version": null,
-              "elapsed_ms": 0.291,
+              "elapsed_ms": 0.366,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.015
+                  "elapsed_ms": 0.019
                 },
                 {
                   "name": "collect_inputs",
@@ -495,14 +495,14 @@
                   "elapsed_ms": 0.001
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 0.221
+                  "elapsed_ms": 0.28
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
-                  "elapsed_ms": 0.011
+                  "elapsed_ms": 0.009
                 }
               ],
               "stop_reason": "completed",
@@ -516,7 +516,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "9302c6d9-db13-4949-b528-f85a705aae61",
+            "session_id": "7e115120-58c8-433c-a8d4-2755c6433d77",
             "intent": "rules",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -535,19 +535,19 @@
             "result": null,
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "b71dcc23-ed2a-4730-975e-69e2f16fbf53",
+              "run_id": "fbb6da83-6063-4af7-88f0-5c4cd459725b",
               "framework_version": "1.2.15",
-              "elapsed_ms": 4.862,
+              "elapsed_ms": 4.275,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.02
+                  "elapsed_ms": 0.012
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.067
+                  "elapsed_ms": 0.021
                 }
               ],
               "stop_reason": "needs_input",
@@ -561,7 +561,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "rules",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "summary": [
@@ -617,34 +617,34 @@
             },
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "b71dcc23-ed2a-4730-975e-69e2f16fbf53",
+              "run_id": "fbb6da83-6063-4af7-88f0-5c4cd459725b",
               "framework_version": "1.2.15",
-              "elapsed_ms": 9.859,
+              "elapsed_ms": 9.721,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.02
+                  "elapsed_ms": 0.012
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.067
+                  "elapsed_ms": 0.021
                 },
                 {
                   "name": "collect_inputs",
                   "status": "passed",
-                  "elapsed_ms": 0.016
+                  "elapsed_ms": 0.019
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 0.353
+                  "elapsed_ms": 0.298
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
-                  "elapsed_ms": 0.011
+                  "elapsed_ms": 0.009
                 }
               ],
               "stop_reason": "completed",
@@ -664,7 +664,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "22bf1638-f2ae-4af7-b3a2-6d56fe67e123",
+            "session_id": "d4ca616d-aba5-4075-933c-bc1206e2c0f0",
             "intent": "course",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -695,19 +695,19 @@
             "result": null,
             "orchestration": {
               "executor": "manual",
-              "run_id": "636dbf32-aa60-4d0c-a0e8-70f7a53edfef",
+              "run_id": "7e1dd516-00ce-4536-be9b-a961858e946c",
               "framework_version": null,
-              "elapsed_ms": 1.168,
+              "elapsed_ms": 1.298,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.635
+                  "elapsed_ms": 0.714
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.503
+                  "elapsed_ms": 0.549
                 }
               ],
               "stop_reason": "needs_input",
@@ -721,7 +721,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "course",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "summary": [
@@ -746,19 +746,19 @@
             },
             "orchestration": {
               "executor": "manual",
-              "run_id": "636dbf32-aa60-4d0c-a0e8-70f7a53edfef",
+              "run_id": "7e1dd516-00ce-4536-be9b-a961858e946c",
               "framework_version": null,
-              "elapsed_ms": 1.723,
+              "elapsed_ms": 1.903,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.635
+                  "elapsed_ms": 0.714
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.503
+                  "elapsed_ms": 0.549
                 },
                 {
                   "name": "collect_inputs",
@@ -766,14 +766,14 @@
                   "elapsed_ms": 0.001
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 0.535
+                  "elapsed_ms": 0.582
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
-                  "elapsed_ms": 0.005
+                  "elapsed_ms": 0.006
                 }
               ],
               "stop_reason": "completed",
@@ -787,7 +787,7 @@
         {
           "paused": {
             "status": "needs_input",
-            "session_id": "dd0cf330-3f56-4a20-ac8e-95bf5e577514",
+            "session_id": "a37e4630-be60-48f4-81c2-e967a9aee5fe",
             "intent": "course",
             "message": "請補充以下資料後繼續。",
             "questions": [
@@ -818,19 +818,19 @@
             "result": null,
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "91962565-e91e-4b93-a15f-8f9d2bbefd1c",
+              "run_id": "7cde5889-a93f-4b22-b7a2-1894ee86ec85",
               "framework_version": "1.2.15",
-              "elapsed_ms": 7.525,
+              "elapsed_ms": 5.465,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.993
+                  "elapsed_ms": 0.734
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.946
+                  "elapsed_ms": 0.82
                 }
               ],
               "stop_reason": "needs_input",
@@ -844,7 +844,7 @@
             "status": "completed",
             "session_id": null,
             "intent": "course",
-            "message": "已依公開資料整理結果。",
+            "message": "結果已通過來源與條件核對。",
             "questions": [],
             "result": {
               "summary": [
@@ -869,34 +869,34 @@
             },
             "orchestration": {
               "executor": "langgraph",
-              "run_id": "91962565-e91e-4b93-a15f-8f9d2bbefd1c",
+              "run_id": "7cde5889-a93f-4b22-b7a2-1894ee86ec85",
               "framework_version": "1.2.15",
-              "elapsed_ms": 13.051,
+              "elapsed_ms": 12.529,
               "nodes": [
                 {
-                  "name": "route",
+                  "name": "plan",
                   "status": "passed",
-                  "elapsed_ms": 0.993
+                  "elapsed_ms": 0.734
                 },
                 {
                   "name": "collect_inputs",
                   "status": "paused",
-                  "elapsed_ms": 0.946
+                  "elapsed_ms": 0.82
                 },
                 {
                   "name": "collect_inputs",
                   "status": "passed",
-                  "elapsed_ms": 0.681
+                  "elapsed_ms": 1.074
                 },
                 {
-                  "name": "read_sources",
+                  "name": "execute",
                   "status": "passed",
-                  "elapsed_ms": 0.595
+                  "elapsed_ms": 0.711
                 },
                 {
-                  "name": "build_result",
+                  "name": "verify",
                   "status": "completed",
-                  "elapsed_ms": 0.005
+                  "elapsed_ms": 0.007
                 }
               ],
               "stop_reason": "completed",

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import type { Course } from "../types";
+import type { Course, StudentRecordsResponse } from "../types";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 
-defineProps<{
+const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
   courses: Course[];
   loading: boolean;
   error: string;
+  studentRecords: StudentRecordsResponse | null;
+  studentRecordsLoading: boolean;
+  studentRecordsError: string;
 }>();
 
 const emit = defineEmits<{
@@ -18,6 +21,19 @@ const entranceYear = ref("");
 const graduationNotes = ref("");
 const graduationPreview = ref<{ year: string; notes: string } | null>(null);
 const validYear = computed(() => /^[0-9]{3}$/.test(entranceYear.value));
+const recordGroups = computed(() => {
+  const grouped = new Map<string, StudentRecordsResponse["records"]>();
+  for (const record of props.studentRecords?.records ?? []) {
+    grouped.set(record.term, [...(grouped.get(record.term) ?? []), record]);
+  }
+  return [...grouped.entries()]
+    .sort(([left], [right]) => right.localeCompare(left))
+    .map(([term, records]) => ({
+      term,
+      records,
+      credits: records.reduce((sum, record) => sum + record.credits, 0),
+    }));
+});
 
 function previewGraduation() {
   if (!validYear.value || graduationNotes.value.length > 1000) return;
@@ -166,6 +182,49 @@ function summarizeExploration() {
         </div>
       </section>
 
+      <section aria-labelledby="student-records-heading">
+        <h3 id="student-records-heading">個人 iSTU 修課紀錄</h3>
+        <p class="form-note">
+          從 iSTU
+          學期清單擷取並保存在服務所在電腦。頁面未提供可核實的修課結果或課程代碼；以下學分只加總清單，不代表已通過或可採計的畢業學分。
+        </p>
+        <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
+        <p v-else-if="studentRecordsError" role="alert">{{ studentRecordsError }}</p>
+        <p v-else-if="studentRecords?.status === 'invalid'" role="alert">
+          本機修課紀錄無法驗證；目前不顯示內容。
+        </p>
+        <p v-else-if="studentRecords?.status !== 'imported'">尚無已保存的 iSTU 修課紀錄。</p>
+        <template v-else>
+          <p role="status" aria-live="polite">
+            已保存 {{ studentRecords.records.length }} 筆；擷取時間：{{
+              studentRecords.captured_at || "未提供"
+            }}。個人明細留在本機，不送入課程問答或 Gemini。
+          </p>
+          <p v-if="!recordGroups.length">保存的修課清單目前沒有課程。</p>
+          <div v-for="group in recordGroups" :key="group.term" class="student-record-group">
+            <h4>
+              {{ group.term }} · {{ group.records.length }} 門 · 清單學分合計 {{ group.credits }}
+            </h4>
+            <div class="student-record-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">課程</th>
+                    <th scope="col">學分</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(record, index) in group.records" :key="`${record.title}-${index}`">
+                    <td>{{ record.title }}</td>
+                    <td>{{ record.credits }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </template>
+      </section>
+
       <section class="readiness" aria-labelledby="readiness-heading">
         <h3 id="readiness-heading">完成核對還需要</h3>
         <ul>
@@ -177,7 +236,14 @@ function summarizeExploration() {
               ></span
             >
           </li>
-          <li><strong>個人已修紀錄</strong><span>尚未匯入；無登入或個人資料讀取。</span></li>
+          <li>
+            <strong>個人已修紀錄</strong>
+            <span v-if="studentRecordsLoading">正在讀取本機保存資料。</span>
+            <span v-else-if="studentRecords?.status === 'imported'">
+              已保存 {{ studentRecords.records.length }} 筆；修課結果與畢業採計尚待核對。
+            </span>
+            <span v-else>本機尚無可顯示的修課紀錄。</span>
+          </li>
           <li>
             <strong>畢業核對引擎</strong
             ><span>尚未建立；已收錄課綱的問答不能作為畢業資格核定依據。</span>
@@ -256,6 +322,31 @@ function summarizeExploration() {
 
 .planning-preview section + section {
   margin-top: 36px;
+}
+.student-record-group + .student-record-group {
+  margin-top: 24px;
+}
+.student-record-group h4 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+}
+.student-record-table-scroll {
+  overflow-x: auto;
+}
+.student-record-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.student-record-table-scroll th,
+.student-record-table-scroll td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.student-record-table-scroll th:last-child,
+.student-record-table-scroll td:last-child {
+  width: 6rem;
+  text-align: right;
 }
 .planning-preview h2,
 .planning-preview h3 {

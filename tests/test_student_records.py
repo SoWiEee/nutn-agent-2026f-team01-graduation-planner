@@ -1,11 +1,21 @@
 """Private import boundary and public source-summary regressions."""
 
 import json
+import os
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from nutn_agent.student_records import import_records, private_summary, sources_payload, validate_records
+from nutn_agent.student_records import (
+    import_records,
+    private_summary,
+    read_istu_snapshot,
+    sources_payload,
+    store_istu_snapshot,
+    student_records_payload,
+    validate_istu_records,
+    validate_records,
+)
 
 
 ROW = {"term": "115-1", "course_code": "159024", "title": "計算機圖學", "credits": 3, "status": "passed"}
@@ -84,6 +94,44 @@ class StudentRecordTests(unittest.TestCase):
         self.assertTrue(all(row["curriculum_code"] is None and row["status"] == "unverified" for row in payload["course_mapping"]))
         self.assertEqual(payload["graduation_rules"]["cohort"], 112)
         self.assertTrue(all(set(row) == {"title", "url", "version"} for row in payload["graduation_rules"]["sources"]))
+
+    def test_istu_snapshot_is_private_validated_and_summarized_without_rows(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            storage = root / "private" / "istu_records.json"
+            rows = [
+                {"term": "115-1", "title": "匿名測試課程", "credits": 3},
+                {"term": "114-2", "title": "另一門匿名課程", "credits": 0},
+            ]
+            self.assertEqual(store_istu_snapshot(rows, storage=storage), 2)
+            self.assertEqual(read_istu_snapshot(storage=storage)["records"], rows)
+            self.assertEqual(student_records_payload(storage=storage)["records"], rows)
+            if os.name == "posix":
+                self.assertEqual(oct(storage.stat().st_mode & 0o777), "0o600")
+            summary = private_summary(storage=root / "private" / "student_records.json")
+            self.assertEqual(
+                (summary["status"], summary["record_count"], summary["mapped_count"], summary["unmatched_count"]),
+                ("imported", 2, 0, 2),
+            )
+            self.assertNotIn("匿名測試課程", json.dumps(summary, ensure_ascii=False))
+            self.assertNotIn("records", json.dumps(sources_payload(storage=root / "private" / "student_records.json")))
+            with self.assertRaises(FileExistsError):
+                store_istu_snapshot(rows, storage=storage)
+
+    def test_istu_snapshot_rejects_identity_status_and_duplicate_rows(self):
+        row = {"term": "115-1", "title": "匿名課程", "credits": 3}
+        bad_rows = [
+            [{**row, "student_id": "sensitive"}],
+            [{**row, "status": "passed"}],
+            [{**row, "credits": True}],
+            [{**row, "credits": 31}],
+            [{**row, "term": "115-3"}],
+            [{**row, "title": "課\u200b程"}],
+            [row, row],
+        ]
+        for records in bad_rows:
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                validate_istu_records(records)
 
 
 if __name__ == "__main__":

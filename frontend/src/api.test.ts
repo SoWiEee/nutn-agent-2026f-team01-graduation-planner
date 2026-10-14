@@ -1,7 +1,20 @@
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { askQuestion, planningWorkflow } from "./api";
+import { askQuestion, getStudentRecords, planningWorkflow } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
+
+test("student records are fetched from the private no-store endpoint", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ status: "imported", records: [], storage: "local_only" }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await getStudentRecords();
+
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/student-records");
+  expect(fetchMock.mock.calls[0][1]).toEqual({ cache: "no-store" });
+});
 
 test("askQuestion posts the selected executor and defaults to manual", async () => {
   const fetchMock = vi

@@ -24,9 +24,9 @@
 
 ## Manual 和 LangGraph 的實際差異
 
-兩者使用相同規則與來源，預期候選結果一致。Manual 保留手寫流程狀態，補資料後由程式繼續；LangGraph 使用真正的 `StateGraph`、記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)`，在同一個流程中恢復。這不是重新送出原始問題，再假裝已恢復。
+兩者使用相同規則與來源，預期候選結果一致。控制模式明確分成 **Plan → Execute → Verify**：Plan 辨識需求並在資料不足時暫停；Execute 讀取所需公開來源並產生候選結果；Verify 檢查來源欄位、排除條件與候選學分總和，未通過就不回傳結果。Manual 以手寫流程狀態執行同一關卡；LangGraph 以 `StateGraph` 條件路徑、記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)` 執行，在同一個流程中恢復。這不是重新送出原始問題，再假裝已恢復。
 
-執行紀錄保留暫停前後的節點；LangGraph 的中斷節點恢復時可能重新進入，因此節點設計不執行寫入。這條流程沒有選課或保存草稿能力。
+執行紀錄保留暫停前後的節點；LangGraph 的中斷節點恢復時可能重新進入，因此節點設計不執行寫入。這條流程沒有選課或保存草稿能力。圖的優勢在於條件路由、可見的狀態轉移與中斷恢復；目前只用 `InMemorySaver`，與 Manual 一樣不支援服務重啟後續接，不能把它宣稱為 durable workflow。
 
 ### 如何判讀暫停與恢復
 
@@ -34,13 +34,13 @@
 
 | 紀錄 | 意義 |
 | --- | --- |
-| `route: passed` | 已辨識需求並選定流程 |
+| `plan: passed` | 已辨識需求並選定流程 |
 | `collect_inputs: paused` | 尚缺必要資料，回覆表單並等待使用者 |
 | `collect_inputs: passed` | 補充已通過檢查，繼續原流程 |
-| `read_sources: passed` | 已讀取該需求所需的公開來源 |
-| `build_result: completed` | 已整理出結果；不是正式選課或畢業核定 |
+| `execute: passed` | 已讀取來源並整理候選結果 |
+| `verify: completed` | 來源與候選條件檢查通過；不是正式選課或畢業核定 |
 
-`collect_inputs` 出現兩次是預期行為，不是重複保存。暫停／恢復 `1／1` 表示曾等待一次補充、再恢復一次；同一流程的 run ID 應保持不變。模型請求／重試 `0／0` 也是預期值，因為這條流程不呼叫模型，不應標成 Gemini `LIVE_PASS`。
+`collect_inputs` 出現兩次是預期行為，不是重複保存。暫停／恢復 `1／1` 表示曾等待一次補充、再恢復一次；同一流程的 run ID 應保持不變。模型請求／重試 `0／0` 也是預期值，因為這條流程不呼叫模型，不應標成 Gemini `LIVE_PASS`。若 Verify 失敗，回應為 `verification_failed` 且 `result` 為空；同一個負向案例由 Manual 與 LangGraph 都必須拒絕。
 
 ### 人工操作紀錄與耗時限制
 

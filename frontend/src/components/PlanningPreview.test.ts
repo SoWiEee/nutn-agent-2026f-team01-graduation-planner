@@ -1,16 +1,33 @@
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
 import { createMemoryHistory, createRouter } from "vue-router";
+import type { StudentRecordsResponse } from "../types";
 import { expect, test } from "vite-plus/test";
 import PlanningPreview from "./PlanningPreview.vue";
 
-async function renderPage(page: "overview" | "graduation" | "advisor") {
+async function renderPage(
+  page: "overview" | "graduation" | "advisor",
+  studentRecords: StudentRecordsResponse = {
+    status: "not_imported",
+    captured_at: null,
+    records: [],
+    storage: "local_only",
+  },
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/:pathMatch(.*)*", component: { render: () => null } }],
   });
   return renderToString(
-    createSSRApp(PlanningPreview, { page, courses: [], loading: false, error: "" }).use(router),
+    createSSRApp(PlanningPreview, {
+      page,
+      courses: [],
+      loading: false,
+      error: "",
+      studentRecords,
+      studentRecordsLoading: false,
+      studentRecordsError: "",
+    }).use(router),
   );
 }
 
@@ -34,6 +51,22 @@ test("graduation shows native labelled inputs and no invented credit figures", a
   expect(html).toContain("無法計算學分或判定畢業資格");
   expect(html).toContain("個人已修紀錄");
   expect(html).toContain("畢業核對引擎");
+});
+
+test("graduation lists locally saved iSTU records without claiming completed credits", async () => {
+  const html = await renderPage("graduation", {
+    status: "imported",
+    captured_at: "2026-10-14T00:00:00+00:00",
+    records: [
+      { term: "115-1", title: "匿名測試課程甲", credits: 3 },
+      { term: "115-1", title: "匿名測試課程乙", credits: 2 },
+    ],
+    storage: "local_only",
+  });
+  expect(html).toContain("個人 iSTU 修課紀錄");
+  expect(html).toContain("匿名測試課程甲");
+  expect(html).toContain("115-1 · 2 門 · 清單學分合計 5");
+  expect(html).toContain("不代表已通過或可採計的畢業學分");
 });
 
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
