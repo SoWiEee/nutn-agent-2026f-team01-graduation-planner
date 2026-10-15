@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-10-07T05:05:05.284Z",
+  "startedAt": "2026-10-15T23:50:06.688Z",
   "specification": {
-    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
-    "sha256": "9a075bf8b2bdee4fd94bbb38f85a7065e05f15af38e4f5e04293a9e17924b764",
-    "bytes": 3868
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
+    "sha256": "c803390d24d79239ed0034396fefe3e361fcc4569975e82463fc03599a6f83ac",
+    "bytes": 8645
   },
   "artifact": {
     "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
-    "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-    "bytes": 762537
+    "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+    "bytes": 832954
   },
   "stages": {
     "validate": {
@@ -27,10 +27,12 @@
         "C:\\Users\\MintIce\\.agents\\skills\\archify\\bin\\archify.mjs",
         "deliver",
         "architecture",
-        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
+        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
         "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
         "--quality",
         "showcase",
+        "--repo-root",
+        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner",
         "--json"
       ],
       "receipt": {
@@ -38,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "9a075bf8b2bdee4fd94bbb38f85a7065e05f15af38e4f5e04293a9e17924b764",
-          "bytes": 3868
+          "sha256": "c803390d24d79239ed0034396fefe3e361fcc4569975e82463fc03599a6f83ac",
+          "bytes": 8645
         },
         "validation": {
           "checksPassed": 9,
@@ -54,33 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 735,
+      "durationMs": 785,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
         "C:\\Users\\MintIce\\.agents\\skills\\archify\\bin\\archify.mjs",
         "deliver",
         "architecture",
-        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
+        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
         "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
         "--quality",
         "showcase",
+        "--repo-root",
+        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "34066770-a985-4baf-9dff-3b8ab98209ae",
+        "receiptId": "a46a16e1-1844-496a-adc8-069f7eb914de",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
+        "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
         "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
         "specification": {
-          "sha256": "9a075bf8b2bdee4fd94bbb38f85a7065e05f15af38e4f5e04293a9e17924b764",
-          "bytes": 3868
+          "sha256": "c803390d24d79239ed0034396fefe3e361fcc4569975e82463fc03599a6f83ac",
+          "bytes": 8645
         },
         "artifact": {
-          "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-          "bytes": 762537
+          "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+          "bytes": 832954
         },
         "validation": {
           "checksPassed": 9,
@@ -89,6 +93,12 @@
           "compositionStatus": "pass",
           "errors": 0,
           "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner",
+          "revision": "3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab",
+          "references": 20
         },
         "update": {
           "status": "unavailable",
@@ -106,7 +116,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 215,
+      "durationMs": 204,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
         "C:\\Users\\MintIce\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -118,8 +128,8 @@
         "ok": true,
         "file": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
         "artifact": {
-          "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-          "bytes": 762537
+          "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+          "bytes": 832954
         },
         "checks": [
           {
@@ -186,16 +196,16 @@
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 18,
+            "minLabelRouteClearance": 7,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 7.3251700680272105,
+            "minProjectedNodeTextPx": 7.275675675675676,
             "maxBends": 3,
             "routesOverSuggestedBends": 1,
-            "maxStretch": 1.172,
+            "maxStretch": 1.072,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 24,
-            "minInteriorSegmentPx": 101,
+            "minInteriorSegmentPx": 44,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -214,7 +224,7 @@
                   "id": "fastapi-rag",
                   "from": "fastapi",
                   "to": "rag",
-                  "label": "question + evidence",
+                  "label": "課程問答",
                   "collectionIndex": 4,
                   "artifactIndex": 5
                 },
@@ -222,12 +232,12 @@
                   "id": "toolhost-draft",
                   "from": "toolhost",
                   "to": "draft-store",
-                  "label": "confirmed save_plan_draft",
+                  "label": "確認後保存",
                   "collectionIndex": 6,
                   "artifactIndex": 7
                 },
                 "point": [
-                  826,
+                  950,
                   326
                 ]
               }
@@ -238,22 +248,22 @@
                   "id": "toolhost-draft",
                   "from": "toolhost",
                   "to": "draft-store",
-                  "label": "confirmed save_plan_draft",
+                  "label": "確認後保存",
                   "collectionIndex": 6,
                   "artifactIndex": 7
                 },
                 "bends": 3,
-                "stretch": 1.172
+                "stretch": 1.072
               }
             ]
           },
           "leadingSpace": {
             "measured": true,
-            "emptyTopPx": 57,
-            "emptyTopRatio": 0.102,
-            "occupiedTop": 57,
+            "emptyTopPx": 80,
+            "emptyTopRatio": 0.105,
+            "occupiedTop": 80,
             "viewBoxTop": 0,
-            "canvasHeight": 560,
+            "canvasHeight": 760,
             "typicalNodeHeight": 82,
             "reviewSuggested": false
           },
@@ -263,7 +273,7 @@
             "availableDiagramWidth": 1346,
             "actualBudgetPx": 1346,
             "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1408.125,
+            "desiredReaderWidth": 1417.5,
             "viewportCap": 1376,
             "limit": "viewport-cap",
             "requestedTargetPx": 7.5,
@@ -277,19 +287,19 @@
               "to": "vue"
             },
             "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 7.3251700680272105,
-            "semanticTextCount": 27
+            "minimumProjectedTextPx": 7.275675675675676,
+            "semanticTextCount": 31
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "34066770-a985-4baf-9dff-3b8ab98209ae"
+        "deliveryReceiptId": "a46a16e1-1844-496a-adc8-069f7eb914de"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1234,
+      "durationMs": 2132,
       "command": [
         "C:\\Program Files\\nodejs\\node.exe",
         "C:\\Users\\MintIce\\.agents\\skills\\archify\\bin\\archify.mjs",
@@ -298,7 +308,7 @@
         "--json",
         "--require-provenance",
         "--out-dir",
-        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2"
+        "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2"
       ],
       "execution": "in-process",
       "receipt": {
@@ -309,11 +319,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "34066770-a985-4baf-9dff-3b8ab98209ae",
+        "deliveryReceiptId": "a46a16e1-1844-496a-adc8-069f7eb914de",
         "artifact": {
           "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
-          "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-          "bytes": 762537
+          "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+          "bytes": 832954
         },
         "state": {
           "detail": "read",
@@ -321,7 +331,7 @@
         },
         "chrome": {
           "status": "available",
-          "executable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+          "executable": "C:\\Users\\MintIce\\AppData\\Local\\ms-playwright\\chromium-1247\\chrome-win64\\chrome.exe"
         },
         "diagnostics": [],
         "containment": {
@@ -348,17 +358,17 @@
               "diagramWidth": 1346,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 78,
+                "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 513,
+                "svgPx": 691,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
-              "minimumProjectedNodeTextPx": 7.3251700680272105,
-              "minimumProjectedNonEdgeTextPx": 8.240816326530611,
-              "minimumProjectedEdgeTextPx": 7.3251700680272105,
-              "minimumProjectedNodeText": "browse / interact",
+              "viewBoxWidth": 1480,
+              "minimumProjectedNodeTextPx": 7.275675675675676,
+              "minimumProjectedNonEdgeTextPx": 8.185135135135136,
+              "minimumProjectedEdgeTextPx": 7.275675675675676,
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -400,17 +410,17 @@
               "diagramWidth": 1506,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 574,
+                "svgPx": 773,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -448,21 +458,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1705,
+              "diagramWidth": 1675,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 696,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -504,17 +514,17 @@
               "diagramWidth": 1870,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 94,
+                "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 712,
+                "svgPx": 960,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -609,17 +619,17 @@
               "diagramWidth": 1346,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 78,
+                "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 513,
+                "svgPx": 691,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
-              "minimumProjectedNodeTextPx": 7.3251700680272105,
-              "minimumProjectedNonEdgeTextPx": 8.240816326530611,
-              "minimumProjectedEdgeTextPx": 7.3251700680272105,
-              "minimumProjectedNodeText": "browse / interact",
+              "viewBoxWidth": 1480,
+              "minimumProjectedNodeTextPx": 7.275675675675676,
+              "minimumProjectedNonEdgeTextPx": 8.185135135135136,
+              "minimumProjectedEdgeTextPx": 7.275675675675676,
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -661,17 +671,17 @@
               "diagramWidth": 1506,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 574,
+                "svgPx": 773,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -709,21 +719,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1705,
+              "diagramWidth": 1675,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 696,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -765,17 +775,17 @@
               "diagramWidth": 1870,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 94,
+                "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 712,
+                "svgPx": 960,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -822,17 +832,17 @@
               "diagramWidth": 1346,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 78,
+                "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 513,
+                "svgPx": 691,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
-              "minimumProjectedNodeTextPx": 7.3251700680272105,
-              "minimumProjectedNonEdgeTextPx": 8.240816326530611,
-              "minimumProjectedEdgeTextPx": 7.3251700680272105,
-              "minimumProjectedNodeText": "browse / interact",
+              "viewBoxWidth": 1480,
+              "minimumProjectedNodeTextPx": 7.275675675675676,
+              "minimumProjectedNonEdgeTextPx": 8.185135135135136,
+              "minimumProjectedEdgeTextPx": 7.275675675675676,
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -874,17 +884,17 @@
               "diagramWidth": 1506,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 574,
+                "svgPx": 773,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -922,21 +932,21 @@
               "readerOverflow": null,
               "readerFit": "intrinsic-height",
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1705,
+              "diagramWidth": 1675,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 86,
+                "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 696,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -978,17 +988,17 @@
               "diagramWidth": 1870,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 94,
+                "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 712,
+                "svgPx": 960,
                 "cardsPx": 0,
-                "viewBoxHeight": 560
+                "viewBoxHeight": 760
               },
-              "viewBoxWidth": 1470,
+              "viewBoxWidth": 1480,
               "minimumProjectedNodeTextPx": 8,
               "minimumProjectedNonEdgeTextPx": 9,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "browse / interact",
+              "minimumProjectedNodeText": "瀏覽與操作",
               "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
                 "kind": "edge",
@@ -1018,7 +1028,7 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2",
+          "directory": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2",
           "receipt": "frontend-backend-separation-architecture.browser-check.json",
           "files": []
         }
@@ -1027,19 +1037,19 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.finalize.json",
-    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.browser-check.json"
+    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.finalize.json",
+    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-10-07T05:05:08.183Z",
-  "durationMs": 2898,
+  "finishedAt": "2026-10-15T23:50:10.494Z",
+  "durationMs": 3805,
   "update": {
     "status": "current",
-    "installedVersion": "3.0.1",
-    "availableVersion": "3.0.1",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
     "releaseNotes": null,
-    "checkedAt": "2026-10-06T17:20:55.833Z",
+    "checkedAt": "2026-10-15T23:48:19.392Z",
     "source": "cache",
     "noticeRequired": false,
     "noticeText": null

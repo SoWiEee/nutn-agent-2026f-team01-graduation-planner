@@ -5,10 +5,11 @@
     "title": "RAG：先找課綱證據，再回答問題",
     "output": "docs/diagrams/rag-concept.html",
     "quality_profile": "showcase",
+    "locale": "zh-TW",
     "animation": "none",
     "repository": {
       "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
-      "revision": "812a2e982a6cb1bcadee15d0ee75306dd49273c5",
+      "revision": "3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab",
       "provider": "github",
       "link_mode": "web"
     },
@@ -22,13 +23,14 @@
   },
   "components": [
     { "id": "question", "type": "frontend", "icon": "person", "label": "學生選課並提問", "sublabel": "詢問課程內容、評量與先備知識", "pos": [40, 60], "size": [220, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 107, "end_line": 151, "label": "問答範圍與入口" }] },
-    { "id": "retrieve", "type": "backend", "label": "找出相關課綱片段", "sublabel": "系統先讀取，再比對問題", "pos": [400, 60], "size": [220, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 151, "end_line": 162, "label": "一般問答先執行唯讀工具" }, { "path": "nutn_agent/service.py", "line": 18, "end_line": 37, "label": "來源篩選與檢索" }] },
+    { "id": "retrieve", "type": "backend", "label": "找出相關課綱片段", "sublabel": "只找指定課程・缺項最多再查一次", "pos": [400, 60], "size": [260, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 177, "end_line": 187, "label": "先執行唯讀工具" }, { "path": "nutn_agent/service.py", "line": 18, "end_line": 57, "label": "課程篩選與一次擴充" }] },
     { "id": "syllabus", "type": "database", "label": "已收錄的官方課綱", "sublabel": "固定學期・保留來源位置", "pos": [760, 60], "size": [220, 80], "sources": [{ "path": "nutn_agent/tool_use.py", "line": 195, "end_line": 240, "label": "讀取課綱與來源版本" }, { "path": "nutn_agent/tool_use.py", "line": 345, "end_line": 349, "label": "從本機資料載入" }] },
-    { "id": "evidence-gate", "type": "security", "label": "證據足夠回答嗎？", "sublabel": "逐項檢查問題需要的內容", "pos": [400, 270], "size": [220, 80], "sources": [{ "path": "nutn_agent/service.py", "line": 39, "end_line": 55, "label": "必要面向覆蓋檢查" }] },
+    { "id": "evidence-gate", "type": "security", "label": "證據足夠回答嗎？", "sublabel": "每項必要面向都要有來源", "pos": [400, 270], "size": [260, 80], "sources": [{ "path": "nutn_agent/service.py", "line": 50, "end_line": 64, "label": "必要面向覆蓋檢查" }] },
     { "id": "abstain", "type": "security", "icon": "failure", "label": "證據不足，暫不回答", "sublabel": "列出缺口・停止模型生成", "pos": [40, 270], "size": [220, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 196, "end_line": 204, "label": "缺少證據即停止" }] },
     { "id": "offline", "type": "backend", "label": "直接整理課綱", "sublabel": "預設模式・不呼叫模型", "pos": [760, 270], "size": [220, 80], "sources": [{ "path": "nutn_agent/generation.py", "line": 287, "end_line": 312, "label": "離線證據摘要" }, { "path": "nutn_agent/web.py", "line": 135, "end_line": 140, "label": "預設離線模式" }] },
-    { "id": "gemini", "type": "cloud", "label": "Gemini 協助整理", "sublabel": "可選模式・只提供本輪證據", "pos": [400, 480], "size": [220, 80], "sources": [{ "path": "nutn_agent/generation.py", "line": 97, "end_line": 117, "label": "可選雲端生成" }, { "path": "nutn_agent/generation.py", "line": 159, "end_line": 184, "label": "只以選定證據建立提示" }, { "path": "nutn_agent/generation.py", "line": 266, "end_line": 285, "label": "先通過證據檢查才生成" }] },
-    { "id": "answer", "type": "frontend", "label": "答案附上來源", "sublabel": "讓學生與教師回查課綱", "pos": [760, 480], "size": [220, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 219, "end_line": 229, "label": "答案與檢查結果一併回傳" }, { "path": "nutn_agent/service.py", "line": 55, "end_line": 66, "label": "課綱引用與來源位置" }, { "path": "nutn_agent/generation.py", "line": 187, "end_line": 250, "label": "事實補充與引用檢查紀錄" }] }
+    { "id": "gemini", "type": "cloud", "label": "Gemini 協助整理", "sublabel": "可選模式・只提供本輪證據", "pos": [400, 480], "size": [260, 80], "sources": [{ "path": "nutn_agent/generation.py", "line": 97, "end_line": 117, "label": "可選雲端生成" }, { "path": "nutn_agent/generation.py", "line": 159, "end_line": 184, "label": "只以選定證據建立提示" }, { "path": "nutn_agent/generation.py", "line": 266, "end_line": 285, "label": "先通過證據檢查才生成" }] },
+    { "id": "answer-check", "type": "security", "label": "核對模型回答", "sublabel": "必要事實・引用・數字", "pos": [760, 480], "size": [220, 80], "sources": [{ "path": "nutn_agent/generation.py", "line": 192, "end_line": 227, "label": "不合格即停止" }] },
+    { "id": "answer", "type": "frontend", "label": "答案附上來源", "sublabel": "讓學生與教師回查課綱", "pos": [1100, 480], "size": [220, 80], "sources": [{ "path": "nutn_agent/web.py", "line": 195, "end_line": 209, "label": "回答與檢查結果一併回傳" }, { "path": "nutn_agent/service.py", "line": 65, "end_line": 75, "label": "課綱引用與來源位置" }, { "path": "nutn_agent/generation.py", "line": 228, "end_line": 260, "label": "事實補充與引用檢查紀錄" }] }
   ],
   "connections": [
     { "id": "ask", "from": "question", "to": "retrieve", "label": "選課提問", "variant": "emphasis" },
@@ -38,11 +40,12 @@
     { "id": "default-answer", "from": "evidence-gate", "to": "offline", "label": "足夠・預設", "variant": "emphasis" },
     { "id": "optional-generation", "from": "evidence-gate", "to": "gemini", "label": "足夠且選用", "variant": "dashed" },
     { "id": "show-extract", "from": "offline", "to": "answer", "label": "證據摘要" },
-    { "id": "show-generated", "from": "gemini", "to": "answer", "label": "回覆與檢查結果" }
+    { "id": "validate-generated", "from": "gemini", "to": "answer-check", "label": "模型草稿", "variant": "security" },
+    { "id": "show-generated", "from": "answer-check", "to": "answer", "label": "通過才顯示", "variant": "security" }
   ],
   "cards": [
     { "dot": "cyan", "title": "RAG 是什麼？", "items": ["先從課綱找出可用證據，再據此回答。", "一般問答由系統安排讀取；不必由 Gemini 選工具。"] },
-    { "dot": "rose", "title": "缺少證據就停下來", "items": ["檢索片段不足，不代表整份課綱一定沒有答案。", "超出支援範圍或讀取失敗也會停止；可再查課綱或向教師確認。"] },
-    { "dot": "amber", "title": "回答的適用範圍", "items": ["固定學期資料可協助理解課程，不代表即時開課或正式畢業資格。", "Gemini 回覆附引用與檢查紀錄；仍應回查來源，並非正確性保證。"] }
+    { "dot": "rose", "title": "缺少證據就停下來", "items": ["只在指定課程已收錄的課綱中補查一次；仍缺必要面向就停止，不推測答案。", "超出支援範圍、讀取失敗或模型回答核對不過也會停止。"] },
+    { "dot": "amber", "title": "回答的適用範圍", "items": ["固定學期資料可協助理解課程，不代表即時開課或正式畢業資格。", "必要事實可由同輪證據補足；引用或數字若不屬於同輪證據，停止顯示該回答。"] }
   ]
 }

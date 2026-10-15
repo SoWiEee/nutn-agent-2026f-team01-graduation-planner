@@ -1,0 +1,753 @@
+{
+  "created_at": "2026-10-15T23:47:24.276771+00:00",
+  "tested_base_commit": "3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab",
+  "dirty_worktree": true,
+  "source_sha256": {
+    "scripts/run_domain_evaluation.py": "9c61728d236a8b635b56f8cad9bb1ac180bd6b43e08b4414fa4491d6e793ba18",
+    "tests/test_domain_evaluation.py": "1cba0408c5a7380d36a7a16753ce8fd7526e7392bd9a39186cd91acd3d40bba5",
+    "tests/test_planning_data.py": "7a50446528806074c5178682fc593e3fbf261825c662b018b21a2c139b228437",
+    "tests/test_grounding.py": "df6883d890509c8595893fd6b39f8d4392c32a9a1ca756f4c2ab09287f47df85",
+    "tests/test_plan_store.py": "ee164f8976a99f7d1afcc0d47c83043ca357c459fad93b3c08f4ed3339119b46",
+    "tests/test_planning_workflow.py": "ef0927cb00091dbb473e0c3bf8e18cb49dc89e057c3df60277305f774f730db7",
+    "tests/test_semester_planner.py": "169afcd90061e12ca87e43658ea69aff6aa633253deb0784b4cc5811373379d9",
+    "eval/domain_queries.json": "d1c2cbc997d94d576c3edaad2f7d6a1df659c0ac028205ec055ca3e950c2610f",
+    "eval/fixed_queries.json": "a7896622ccf13556b10f4e5fe0a38d4e66d209ddd7161d1ba965ab270d43bf4c",
+    "nutn_agent/service.py": "e49c994d88a7e7eb5b2d0b85dcc83ff0171ff02541c934adadd9692c79af0ed3",
+    "nutn_agent/retrieval.py": "7fc4fb37a5ff13112fc5bdaa9b4628646efdbb406681db997bdcd6a7a1d053c0",
+    "nutn_agent/web.py": "34851575eb9e50b41febe8ea478e8983ec3e83a3190ae21b77ad471dd29d5edd",
+    "nutn_agent/orchestration.py": "bf3f158ddb0ab0540d0899498f6b73ef9fb67e7675080991739593700ec25a30",
+    "nutn_agent/generation.py": "9ebc94375834ac956df6b807d747a13e1b4cbcc7040f2b99c4e6eebfbd1f5d91",
+    "nutn_agent/course_comparison.py": "d7f7a98e0e87b00155d06d6cb8fab727b61845484807cccac00c6c0fe91081ef",
+    "nutn_agent/planning_workflow.py": "345c7a9d4cd88d3788a0af3bc1c53ddce953d6922a99aa6a20ad66a4a478e39d",
+    "nutn_agent/semester_planner.py": "5e317b3f45e8458b740389addaad64db5dcad207dd73973b94180f3f150bf5de",
+    "nutn_agent/plan_store.py": "678fe693bcce1823c6f54b153baceecfd2255ecfad0d13c47e775e294e6f46d9",
+    "nutn_agent/student_records.py": "dcb31b9dc055934e72fc45f44511bf0b5435c30f9f287d2a25c1109d80a397ee",
+    "data/corpus.json": "18a965d00d0a06db7577f50b91dd83f9fb7f482cbbc912c96a4edb606c885136",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "data/planning/evaluation_cases.json": "72834f286a8a24411465e888c33c97482f07c73f1913830379e6acdca12c1f6f",
+    "data/planning/course_offerings_history.json": "9c516c07635193dff82924dc5c03fc6cfd7b1713e876876f2353fefd6bb537f4",
+    "data/planning/official_data_status.json": "e1c5a1dfb02521719c5cc8c9ff26b8aa5913a70cfcdcce35c43542dd3bdc9ea7",
+    "data/planning/graduation_rules_112.json": "60e8b426ef27e785391de30fc970a93aaaa8a6d1510517b80d32fdae30c6121e"
+  },
+  "query_fixture": "public-course-domain-rag-v1",
+  "run_modes": [
+    "offline"
+  ],
+  "model_request_budget": 6,
+  "model_requests_used": 0,
+  "automatic_retries": 0,
+  "live_status": "LIVE_NOT_RUN",
+  "offline_queries": [
+    {
+      "case_id": "DOMAIN-01-cg-coverage",
+      "course_id": "computer-graphics",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "cg-overview",
+          "cg-final-project",
+          "cg-topics"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 3,
+        "required_aspects_total": 3,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "cg-overview",
+            "cg-topics",
+            "cg-final-project"
+          ],
+          "citation_chunk_ids": [
+            "cg-overview",
+            "cg-topics",
+            "cg-final-project"
+          ],
+          "missing_aspects": [],
+          "run_id": "82ceb5a6-3d21-40cd-a35f-fb8240101093",
+          "executor": "manual",
+          "elapsed_ms": 2.963,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "3/3",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "cg-overview",
+            "cg-topics",
+            "cg-final-project"
+          ],
+          "citation_chunk_ids": [
+            "cg-overview",
+            "cg-topics",
+            "cg-final-project"
+          ],
+          "missing_aspects": [],
+          "run_id": "474af504-d78c-40fd-b495-5a1a54d5a0e9",
+          "executor": "langgraph",
+          "elapsed_ms": 672.311,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "3/3",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-02-cg-paraphrase",
+      "course_id": "computer-graphics",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "cg-weekly-foundations",
+          "cg-overview",
+          "cg-topics"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 1,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "cg-overview"
+          ],
+          "citation_chunk_ids": [
+            "cg-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "c936e4a4-d457-42d1-bd43-2421911a3358",
+          "executor": "manual",
+          "elapsed_ms": 2.12,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "cg-overview"
+          ],
+          "citation_chunk_ids": [
+            "cg-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "81791a41-d51b-4feb-b3cb-83fe18e22e49",
+          "executor": "langgraph",
+          "elapsed_ms": 6.385,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-03-ds-prerequisite",
+      "course_id": "data-structures",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "ds-overview",
+          "ds-topics"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 2,
+        "required_aspects_total": 2,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "ds-topics",
+            "ds-overview"
+          ],
+          "citation_chunk_ids": [
+            "ds-topics",
+            "ds-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "912028e9-cdbd-468f-8610-9eb97b0a3f21",
+          "executor": "manual",
+          "elapsed_ms": 1.865,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "2/2",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "ds-topics",
+            "ds-overview"
+          ],
+          "citation_chunk_ids": [
+            "ds-topics",
+            "ds-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "d6fe26a6-9bd2-451e-b871-5ad0c96dc3b8",
+          "executor": "langgraph",
+          "elapsed_ms": 6.257,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "2/2",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-04-ds-grading",
+      "course_id": "data-structures",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "ds-assessment",
+          "ds-overview",
+          "ds-topics"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 1,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "ds-assessment"
+          ],
+          "citation_chunk_ids": [
+            "ds-assessment"
+          ],
+          "missing_aspects": [],
+          "run_id": "1b062cce-a43a-487d-9edf-202233b613f7",
+          "executor": "manual",
+          "elapsed_ms": 1.891,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "ds-assessment"
+          ],
+          "citation_chunk_ids": [
+            "ds-assessment"
+          ],
+          "missing_aspects": [],
+          "run_id": "bcd4ca17-a3cb-4f4d-9025-c64a29d7d21f",
+          "executor": "langgraph",
+          "elapsed_ms": 6.34,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-05-os-paraphrase",
+      "course_id": "operating-systems",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "os-topics",
+          "os-overview"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 1,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "os-topics"
+          ],
+          "citation_chunk_ids": [
+            "os-topics"
+          ],
+          "missing_aspects": [],
+          "run_id": "82b96bb8-4d77-4b78-ac01-f052186a7c11",
+          "executor": "manual",
+          "elapsed_ms": 1.86,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "os-topics"
+          ],
+          "citation_chunk_ids": [
+            "os-topics"
+          ],
+          "missing_aspects": [],
+          "run_id": "25bc7d83-672a-4ee7-bb02-31e47c224639",
+          "executor": "langgraph",
+          "elapsed_ms": 6.371,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-06-dm-project",
+      "course_id": "data-mining",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "dm-overview",
+          "dm-topics"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 2,
+        "required_aspects_total": 2,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "dm-overview"
+          ],
+          "citation_chunk_ids": [
+            "dm-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "660184c4-6e5b-449c-8299-813192d98dbd",
+          "executor": "manual",
+          "elapsed_ms": 1.847,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "2/2",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "dm-overview"
+          ],
+          "citation_chunk_ids": [
+            "dm-overview"
+          ],
+          "missing_aspects": [],
+          "run_id": "f4da899f-b4b2-4f36-8014-7a25ff022dcb",
+          "executor": "langgraph",
+          "elapsed_ms": 6.299,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "2/2",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-07-oop-topics",
+      "course_id": "object-oriented-programming",
+      "should_abstain": false,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "object-oriented-programming-official-summary",
+          "object-oriented-programming-identity"
+        ],
+        "gold_recall_at_3": 1.0,
+        "required_aspects_covered_at_3": 1,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "object-oriented-programming-official-summary"
+          ],
+          "citation_chunk_ids": [
+            "object-oriented-programming-official-summary"
+          ],
+          "missing_aspects": [],
+          "run_id": "2be4e26d-c234-43be-879d-09d70dc7a095",
+          "executor": "manual",
+          "elapsed_ms": 1.851,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        },
+        {
+          "status": "answered",
+          "grounded_status": "source_backed",
+          "selected_chunk_ids": [
+            "object-oriented-programming-official-summary"
+          ],
+          "citation_chunk_ids": [
+            "object-oriented-programming-official-summary"
+          ],
+          "missing_aspects": [],
+          "run_id": "4411b66a-375b-449d-bc3a-b6993ab3749a",
+          "executor": "langgraph",
+          "elapsed_ms": 6.385,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": "not_called_offline",
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": "1/1",
+          "answer_completion": null,
+          "unsupported_numeric_claims": [],
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-08-cg-unknown-project-format",
+      "course_id": "computer-graphics",
+      "should_abstain": true,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "cg-final-project",
+          "cg-overview",
+          "cg-weekly-foundations"
+        ],
+        "gold_recall_at_3": null,
+        "required_aspects_covered_at_3": 0,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": true
+      },
+      "runs": [
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "project_format"
+          ],
+          "run_id": "069d7b16-82c6-4bfa-bab7-fb32a8234b28",
+          "executor": "manual",
+          "elapsed_ms": 2.063,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        },
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "project_format"
+          ],
+          "run_id": "842bcd4a-209c-44cf-b198-52242a3c161e",
+          "executor": "langgraph",
+          "elapsed_ms": 6.498,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-09-os-missing-prerequisite",
+      "course_id": "operating-systems",
+      "should_abstain": true,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "os-overview",
+          "os-topics"
+        ],
+        "gold_recall_at_3": null,
+        "required_aspects_covered_at_3": 0,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "prerequisites"
+          ],
+          "run_id": "a55009fd-26e0-4416-8c7a-fb2366444447",
+          "executor": "manual",
+          "elapsed_ms": 1.464,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        },
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "prerequisites"
+          ],
+          "run_id": "ecd2b7a0-ac22-44d2-83ea-8e472edad46d",
+          "executor": "langgraph",
+          "elapsed_ms": 5.688,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "DOMAIN-10-wrong-course",
+      "course_id": "operating-systems",
+      "should_abstain": true,
+      "baseline": {
+        "method": "initial_ranked_evidence_only",
+        "initial_top_k": 3,
+        "initial_candidate_chunk_ids": [
+          "os-overview"
+        ],
+        "gold_recall_at_3": null,
+        "required_aspects_covered_at_3": 0,
+        "required_aspects_total": 1,
+        "expanded_retrieval_used": false
+      },
+      "runs": [
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "assessment"
+          ],
+          "run_id": "6cb96541-f8e4-42fb-a10a-1e4840e234e6",
+          "executor": "manual",
+          "elapsed_ms": 1.47,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        },
+        {
+          "status": "insufficient_evidence",
+          "grounded_status": "not_grounded",
+          "selected_chunk_ids": [],
+          "citation_chunk_ids": [],
+          "missing_aspects": [
+            "assessment"
+          ],
+          "run_id": "3f286195-e588-4c6b-b1dd-e600d9fe22ed",
+          "executor": "langgraph",
+          "elapsed_ms": 5.681,
+          "model_requests": 0,
+          "retries": 0,
+          "provider_call_state": null,
+          "input_tokens": null,
+          "output_tokens": null,
+          "fact_coverage": null,
+          "answer_completion": null,
+          "unsupported_numeric_claims": null,
+          "expectation_passed": true
+        }
+      ],
+      "passed": true
+    }
+  ],
+  "domain_checks": [
+    {
+      "case_id": "course-comparison",
+      "passed": true,
+      "source_ids": [
+        "nutn-csie-cg-1151",
+        "nutn-csie-dm-1151"
+      ]
+    },
+    {
+      "case_id": "missing-graduation-rules",
+      "passed": true,
+      "status": "unsupported",
+      "model_requests": 0
+    },
+    {
+      "case_id": "unknown-record-status",
+      "passed": true,
+      "record_status": "unknown",
+      "requirement_status": "awaiting_confirmation"
+    },
+    {
+      "case_id": "generated-plan-duplicates-and-load",
+      "passed": true,
+      "term_credits": [
+        6,
+        6
+      ],
+      "scheduled_count": 4
+    },
+    {
+      "case_id": "missing-offering-evidence",
+      "passed": true,
+      "historical_rows": 219,
+      "future_term_status": "missing"
+    }
+  ],
+  "live_queries": [],
+  "saved_plan_tests": {
+    "status": "NOT_RUN_HERE",
+    "verification": "Run unittest test_plan_store separately; no persistent writes in this evaluator"
+  },
+  "passed": true,
+  "limitations": [
+    "Ranked gold Recall@3 and aspect coverage are retrieval diagnostics, not complete user benefit.",
+    "Source-backed checks validate selected evidence and numeric claims, not every natural-language claim.",
+    "Synthetic planning checks never read student records; live questions use public syllabus data only."
+  ]
+}

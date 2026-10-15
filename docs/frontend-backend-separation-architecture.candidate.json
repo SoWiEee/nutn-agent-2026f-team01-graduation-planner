@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "前後端分離架構：Vue + FastAPI",
-    "locale": "en",
+    "title": "前後端分工：Vue、FastAPI 與本機資料",
+    "locale": "zh-TW",
     "output": "docs/frontend-backend-separation-architecture.html",
     "quality_profile": "showcase",
     "animation": "none",
     "repository": {
       "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
-      "revision": "5ce5566520c8d58b591ea4a6acc7f67fc062ccc6",
+      "revision": "3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab",
       "provider": "github",
       "link_mode": "web"
     }
@@ -40,8 +40,8 @@
     {
       "id": "vue",
       "type": "frontend",
-      "label": "Vue 前端（現行）",
-      "sublabel": "Vue 3 · TypeScript · Pinia",
+      "label": "Vue 學生介面",
+      "sublabel": "顯示結果・調整學期・匯出 JSON",
       "tag": "pnpm · Vite+",
       "pos": [
         280,
@@ -68,8 +68,8 @@
     {
       "id": "fastapi",
       "type": "backend",
-      "label": "FastAPI HTTP 服務",
-      "sublabel": "FastAPI · Uvicorn · ASGI",
+      "label": "FastAPI 本機入口",
+      "sublabel": "同源 API・靜態頁面・請求檢查",
       "tag": "本機 HTTP 入口",
       "pos": [
         570,
@@ -120,7 +120,7 @@
       "id": "rag",
       "type": "backend",
       "label": "課程問答流程",
-      "sublabel": "檢索・證據檢查・附上引用",
+      "sublabel": "課綱檢索・證據與回答核對",
       "tag": "離線／可選 Gemini",
       "pos": [
         1200,
@@ -153,8 +153,8 @@
     {
       "id": "course-data",
       "type": "database",
-      "label": "公開課綱證據",
-      "sublabel": "本機課綱摘要與來源索引",
+      "label": "公開課綱與規則",
+      "sublabel": "課程資料・112 入學部分規則",
       "tag": "固定來源版本",
       "pos": [
         1200,
@@ -185,8 +185,8 @@
       "sublabel": "確認後保存 JSON",
       "tag": "請求識別碼防重",
       "pos": [
-        850,
-        390
+        570,
+        500
       ],
       "size": [
         200,
@@ -227,32 +227,41 @@
           "end_line": 54
         }
       ]
+    },
+    {
+      "id": "planning",
+      "type": "backend",
+      "label": "多學期規劃與管理",
+      "sublabel": "產生候選・核對・確認後保存",
+      "tag": "不是正式選課",
+      "pos": [850, 610],
+      "size": [200, 82],
+      "sources": [
+        { "path": "nutn_agent/web.py", "line": 474, "end_line": 541 },
+        { "path": "nutn_agent/semester_planner.py", "line": 19, "end_line": 97 },
+        { "path": "nutn_agent/plan_store.py", "line": 281, "end_line": 312 }
+      ]
+    },
+    {
+      "id": "private-store",
+      "type": "database",
+      "label": "本機私人資料",
+      "sublabel": "修課紀錄與整份計畫分開保存",
+      "tag": "不送 Gemini・計畫可重新載入",
+      "pos": [1200, 610],
+      "size": [240, 82],
+      "sources": [
+        { "path": "nutn_agent/student_records.py", "line": 15, "end_line": 23 },
+        { "path": "nutn_agent/plan_store.py", "line": 19, "end_line": 21 },
+        { "path": "nutn_agent/plan_store.py", "line": 242, "end_line": 263 }
+      ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
       "label": "瀏覽器",
-      "wraps": [
-        "vue"
-      ]
-    },
-    {
-      "kind": "region",
-      "label": "Python 應用程式",
-      "wraps": [
-        "fastapi",
-        "toolhost",
-        "rag"
-      ]
-    },
-    {
-      "kind": "region",
-      "label": "本機資料",
-      "wraps": [
-        "course-data",
-        "draft-store"
-      ]
+      "wraps": ["vue"]
     }
   ],
   "connections": [
@@ -321,31 +330,44 @@
       "variant": "default",
       "fromSide": "top",
       "toSide": "bottom"
+    },
+    {
+      "id": "fastapi-planning",
+      "from": "fastapi",
+      "to": "planning",
+      "label": "候選與管理 API"
+    },
+    {
+      "id": "planning-private",
+      "from": "planning",
+      "to": "private-store",
+      "label": "本機讀取／確認後保存",
+      "variant": "security"
     }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "這是遷移切片，不是完整系統總覽",
+      "title": "前後端如何合作",
       "items": [
-        "Vue 前端由 FastAPI／Uvicorn 提供本機 API 與靜態入口。",
-        "RAG、Tool Host 與資料契約維持獨立 Python 模組，HTTP adapter 遷移不更動其安全責任。"
+        "Vue 負責呈現、調整學期及匯出；FastAPI 接收同源請求，Python 模組處理問答與規劃。",
+        "這是前後端分工切片；完整使用者旅程另見系統總覽。"
       ]
     },
     {
       "dot": "emerald",
-      "title": "沿用安全邊界",
+      "title": "公開與私人資料",
       "items": [
-        "HTTP adapter 更換不應繞過 Tool Host 檢查；只有確認後的單課草稿寫入會保存。",
-        "MCP 僅公開唯讀工具；此圖不表示已建置多使用者登入授權。"
+        "公開課綱與部分畢業規則可供問答及條件候選；私人修課資料與整份計畫留在本機。",
+        "單課草稿與整份計畫分開保存；MCP 僅公開唯讀工具。"
       ]
     },
     {
       "dot": "rose",
-      "title": "前端切換已完成",
+      "title": "計畫保存的界線",
       "items": [
-        "課程、問答與草稿流程切換後，由 frontend/dist 提供 Vue 建置結果。",
-        "舊 web/ 已移除；後續遷移仍需核對可存取性、響應式畫面與錯誤狀態。"
+        "學生確認後，整份計畫可保存、載入、修改及刪除；來源改變時保留舊計畫並提示重新核對。",
+        "計畫不是正式選課；未來開課、先修、衝堂與正式學分採計尚待確認。"
       ]
     }
   ]

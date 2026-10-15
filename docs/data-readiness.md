@@ -14,7 +14,7 @@
 | [`official_data_status.json`](../data/planning/official_data_status.json) | 記錄 112 入學畢業規則的部分核對狀態，以及歷史／候選學期開課缺口 | 完整核定規則、個人畢業資格、歷史頻率或未來課表 |
 | [`course_offerings_history.json`](../data/planning/course_offerings_history.json) | 112-1 至 115-1 的 219 筆公開資工系開課列，支援歷史明細與候選學期季節參考 | 112-1 以前的完整歷史、課程代碼等價、未來開課保證 |
 | [`graduation_rules_112.json`](../data/planning/graduation_rules_112.json) | 112 入學適用的學分分類、27 門專業必修、35 門具名專業選修及其他畢業條件；逐項保留來源與定位 | 已核定的學程採計、通識個別採計或個案例外 |
-| [`evaluation_cases.json`](../data/planning/evaluation_cases.json) | 七個固定情境及可檢查的預期；LLM 表現評語另列，所有狀態為 `not_run` | 已執行評估、通過率或產品能力 |
+| [`evaluation_cases.json`](../data/planning/evaluation_cases.json) | 七個原先規劃的產品情境與預期，檔內仍標 `not_run` | 不能把另一份課程問答評估當成這七個情境已完成 |
 
 使用者已選定先核對 112 學年度入學，來源與未解問題見 [112 畢業要求核對](graduation-requirements-112.md)。規則包維持 `partial_verified`：已核對的要求與尚待系所確認的學程採計、抵免及個案例外分開記錄。既有 113 入學學生資料仍是合成範例，不能套用 112 規則或推定為使用者本人。
 
@@ -30,24 +30,32 @@
 | 2. 官方課程比較 | 可比較 2–4 門已收錄課程的學分、112 規則映射、歷史列與課綱證據涵蓋，並連回來源。 | 23 門課綱只涵蓋 115-1，未收錄的課綱面向明確顯示缺資料。 |
 | 3. 歷年開課 | 比較頁列出精確課名／學分匹配的歷史課程與學期，資料範圍為 112-1 至 115-1。 | 同名同學分不是課程代碼等價或學分採認；未涵蓋更早資料，且不推論未來開課。 |
 | 4. 興趣方向探索 | 本機詞彙匹配公開課綱；可選擇 Gemini 排序本機最多五個公開候選並產生有引用的理由。 | Gemini 開啟後會傳送使用者探索文字及公開課綱片段至 Google Cloud；不傳修課紀錄或成績。未驗證 Agent 比普通搜尋／篩選的效益。 |
-| 5. 多學期規劃 | 本機依 112 規則中的可對照項目、使用者狀態與歷史開課學期，產生有學分上限的條件式候選。 | 僅歷史候選，不查未來正式課表、先修限制或時段衝突；資料缺失時不能當作個人剩餘畢業需求。 |
+| 5. 多學期規劃 | 本機依 112 規則、使用者狀態與歷史開課學期產生條件式候選；可手動調整並保存、載入、修改、刪除、匯出整份計畫。核對頁區分「通過」與「未知」。 | 不查未來正式課表、先修限制或時段衝突；資料缺失時不能當作個人剩餘畢業需求。 |
 
-五項已有可操作切片，尚未組成完整畢業審核或可信的全學程排課。學分和條件判斷採確定性程式；課程問答與方向探索的 Gemini 都是可選功能，私人修課資料不會傳出本機。Agent 的必要性仍需用學生任務測試，與一般篩選介面比較後才能下結論。
+五項已有可操作切片，尚未組成完整畢業審核或可信的全學程排課。學分和條件判斷採確定性程式；課程問答與方向探索的 Gemini 都是可選功能，私人修課資料不會傳出本機。整份計畫保存於 Git 忽略的本機私有檔；修課資料或規則變更後，舊計畫保留並標示需要重新核對。短期規劃問答狀態仍會在 15 分鐘後失效，不因保存計畫而變成持久對話記憶。
+
+## 固定案例評估已確認的範圍
+
+[課程問答與規劃核對結果](../artifacts/domain-evaluation-live.json)固定於 `a30dd2b`：10 個公開課程問題在 Manual 與 LangGraph 離線流程各執行一次，20 次均符合預期；另有 5 個合成資料／規劃檢查通過。兩門不同課程各用兩種執行器進行 Gemini 問答，共 4 次公開資料呼叫，最終回答都通過來源、必要事實與數字檢查，合計 1,954 個輸入與輸出 tokens、0 次重試。其中兩次 Manual 回答由程式補足來源中已有的必要事實。這是固定案例的事實與引用核對，沒有語意評分者、真實學生任務或一般搜尋介面對照，不能據此宣稱哪個執行器品質或速度較好。
+
+後續修正本機計畫快照讀取驗證後，[離線固定案例](../artifacts/domain-evaluation.json)已在 `3ed21e5` 重新執行：10 題 × 2 種執行器及 5 項合成檢查仍符合預期。四次 Gemini 呼叫保留上段的 `a30dd2b` 紀錄，沒有當作新版本重新執行。
+
+原先的七個[產品情境](../data/planning/evaluation_cases.json)仍標 `not_run`；本次新評估使用另一組公開課程問題及合成資料檢查。兩組範圍不可合併成單一通過率。
 
 ## Week 6–14：由資料到可驗收功能的路線
 
-以下依使用者於 2026-10-14 提供的最新課程安排。Week 6 收尾維持既有控制流程與正確性檢查；計畫管理、偏好／進度記憶、自助紀錄管理及完整評估保留到對應週次，這輪不提前實作。需求與驗收條件見 [後續週次待辦](next-weeks-backlog.md)。
+以下依使用者於 2026-10-14 提供的最新課程安排。Week 6 收尾完成課程問答的固定案例核對、候選計畫檢查及本機整份計畫管理；偏好／進度記憶、自助紀錄管理及完整產品效益評估仍留到對應週次。需求與驗收條件見 [後續週次待辦](next-weeks-backlog.md)。
 
 既有框架比較及 Architecture／Framework Decision Record 已完成，見 [Week 6 文件](week06-frameworks-orchestration.md)。文件名稱與舊 PDF 週次不一致，不代表框架比較仍未實作；耐久記憶與完整 benchmark 也不能因為已有暫停／恢復或單元測試就標為完成。
 
 | 週次／日期 | 主題與課堂產出 | 目前狀態／保留工作 |
 | --- | --- | --- |
 | 6／10/14 | Agent Design Patterns & Scaffolds：三種 Pattern 的 Trajectory 比較；實作並論證一種控制模式 | 已有 Direct RAG、ReAct、Plan → Execute → Verify 的合成軌跡及選定模式；Manual／LangGraph 可暫停、恢復並驗證結果。這是控制流程證據，不是 LLM 品質 benchmark。 |
-| 7／10/21 | Agent Memory Architectures：Preference／State／Memory CRUD；Memory Policy 或不採用理由 | 保留整份多學期計畫管理、偏好／進度記憶、自助紀錄管理、可撤回同意、匯出／刪除及政策實作。既有本機檔案和短期 checkpoint 不等同完成此作業。 |
+| 7／10/21 | Agent Memory Architectures：Preference／State／Memory CRUD；Memory Policy 或不採用理由 | 整份計畫管理已提供本機保存、修改、刪除與匯出；偏好／進度記憶、自助修課紀錄管理、可撤回同意與正式政策仍未完成。短期 checkpoint 不等同長期記憶。 |
 | 8／10/28 | Multi-Agent Systems：Single Agent vs. Three Agents A/B；Midpoint Demo 與架構比較 | 保留三 Agent 實作與同條件 A/B，未以現有單流程冒稱多 Agent。 |
 | 9／11/04 | Optimization：固定條件的品質／成本／延遲實驗；一項 Optimization Experiment | 保留冷／暖執行、token、成本及品質的受控量測與一項最佳化，現有單次耗時只作診斷。 |
 | 10／11/11 | Data for Agentic Systems：Curated Trace Dataset、Error Taxonomy、Project Data Card | 保留去識別資料集、錯誤分類、來源與限制的資料卡；不直接把私人紀錄或 demo 當共享訓練資料。 |
-| 11／11/18 | Evaluation Fundamentals：Eagle Rising Benchmark；Evaluation Design Review | 保留正式評估設計、固定案例執行器及普通搜尋／篩選基線。現有七案例仍為 `not_run`，不將單元測試當 benchmark。 |
+| 11／11/18 | Evaluation Fundamentals：Eagle Rising Benchmark；Evaluation Design Review | 已有 10 題公開課程問答與 5 個合成檢查的固定案例結果；仍需正式學生任務評估、原七個產品情境及普通搜尋／篩選基線。 |
 | 12／11/25 | LLM-as-Judge & Eval Infrastructure：Code Grader／LLM Judge 校準；混合 Graders 與 Eval Report Draft | 保留 grader、人工校準與報告，不提前呼叫 Judge 或預設 Agent 比基線更好。 |
 | 13／12/02 | Agent Safety & Guardrails：Red Team、Approval、Audit Log；Threat Model／Safety Review | 保留系統性安全評估；任何較早新增的寫入仍需當下有輸入驗證、確認與隱私保護，不能延後補。 |
 | 14／12/09 | Coding & Software Agents：Issue → Plan → Code → Test → Diff → PR → Review；Architecture／Code／Evaluation Review 與 RC | 保留完整變更與審查證據鏈及 release candidate，不把平日 commit／push 視為已完成 RC 作業。 |

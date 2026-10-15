@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "NUTN Planner：目前系統總覽（2026-10-14）",
+    "title": "NUTN Planner：學生從問答到保存計畫",
     "output": "docs/diagrams/system-overview.html",
     "quality_profile": "showcase",
     "animation": "none",
-    "locale": "en",
+    "locale": "zh-TW",
     "repository": {
       "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
-      "revision": "5ce5566520c8d58b591ea4a6acc7f67fc062ccc6",
+      "revision": "3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab",
       "provider": "github",
       "link_mode": "web"
     }
@@ -126,8 +126,8 @@
     {
       "id": "progress",
       "type": "backend",
-      "label": "修課映射與多學期預覽",
-      "sublabel": "待確認項目保留・本機計算候選",
+      "label": "修課對照與多學期計畫",
+      "sublabel": "條件候選・手動調整・確認保存",
       "pos": [
         840,
         300
@@ -143,17 +143,17 @@
           "end_line": 324
         },
         {
-          "path": "nutn_agent/student_records.py",
-          "line": 327,
-          "end_line": 345
-        },
-        {
           "path": "nutn_agent/semester_planner.py",
           "line": 19,
           "end_line": 97
+        },
+        {
+          "path": "nutn_agent/plan_store.py",
+          "line": 281,
+          "end_line": 312
         }
       ],
-      "tag": "唯讀預覽・不是正式審查"
+      "tag": "本機保存・不是正式審查"
     },
     {
       "id": "workflow",
@@ -354,6 +354,33 @@
         }
       ],
       "tag": "不提供草稿寫入"
+    },
+    {
+      "id": "saved-plans",
+      "type": "database",
+      "label": "本機整份計畫",
+      "sublabel": "學期安排・版本・來源依據",
+      "pos": [
+        1240,
+        820
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/plan_store.py",
+          "line": 201,
+          "end_line": 263
+        },
+        {
+          "path": "nutn_agent/plan_store.py",
+          "line": 269,
+          "end_line": 279
+        }
+      ],
+      "tag": "重啟後可載入・變更後提示核對"
     }
   ],
   "connections": [
@@ -441,6 +468,13 @@
       "from": "workflow",
       "to": "public-data",
       "label": "讀課程與規則"
+    },
+    {
+      "id": "progress-saved",
+      "from": "progress",
+      "to": "saved-plans",
+      "label": "學生確認後寫入",
+      "variant": "security"
     }
   ],
   "cards": [
@@ -456,8 +490,8 @@
       "dot": "rose",
       "title": "個人資料與規劃限制",
       "items": [
-        "私有修課紀錄僅供本機映射與多學期條件預覽，不送往 Gemini。未知通過狀態仍須確認。",
-        "歷年開課不保證未來開課；先修、時段與正式採計仍需核對。多學期預覽沒有保存、編輯或刪除計畫的 CRUD。",
+        "私有修課紀錄僅供本機對照與規劃，不送往 Gemini；未知或修課中狀態不計入通過學分。",
+        "候選可調整、保存、載入、刪除與匯出；歷年開課不保證未來開課，先修、時段與正式採計仍需核對。",
         "112 入學規則的最低畢業學分為 132；規則仍是部分核實，個別採計與非學分條件另須確認。"
       ]
     },
@@ -467,7 +501,7 @@
       "items": [
         "問答可選 Manual／LangGraph；補資料流程獨立使用公開課綱與 112 部分核實規則，不呼叫模型、不保存草稿。",
         "LangGraph checkpoint 與 Manual session 僅在程序記憶體，短期有效、重啟失效；到期失效，後續有效請求清理，完成時亦清除。",
-        "確認草稿只保存單門課；多學期預覽不能整份保存，也不代表正式選課。"
+        "單門課草稿與整份多學期計畫分開保存；整份計畫重啟後可載入，短期補資料狀態不能。保存不代表正式選課。"
       ]
     }
   ]

@@ -12,21 +12,21 @@ HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內�
 
 ### 圖檔的版本與適用範圍
 
-2026-10-15 核對五份 HTML；「概念仍適用」與「涵蓋目前全系統」是不同判定。保留概念圖的原始來源版本，不只換成新 commit 而沿用舊行號。
+2026-10-16 核對五份 HTML。系統總覽、RAG 與前後端圖反映目前版本；Week 5 與 Tool Call 圖聚焦工具操作，保留各自適用的已驗證來源版本。
 
 | 圖檔 | 正確定位 | 本輪處理與來源 |
 | --- | --- | --- |
-| [系統總覽圖](diagrams/system-overview.html) | 全系統概念分工 | FastAPI／Uvicorn HTTP 入口與目前模組、資料邊界；來源固定於 `5ce5566`。 |
-| [RAG 概念圖](diagrams/rag-concept.html) | 課程 RAG 的局部流程 | 核心語意仍符合目前程式，保留 `812a2e9` 來源與已驗證的 HTML；不是課程比較或規劃總覽。 |
+| [系統總覽圖](diagrams/system-overview.html) | 全系統概念分工 | 本機問答、規劃、整份計畫保存與資料邊界；來源固定於 `3ed21e5`。 |
+| [RAG 概念圖](diagrams/rag-concept.html) | 課程 RAG 的局部流程 | 一次證據擴充、證據不足時停止，以及答案的來源與數字檢查；來源固定於 `3ed21e5`。 |
 | [Tool Call／MCP 概念圖](diagrams/tool-call-concept.html) | 工具與確認邊界 | 核心語意仍適用，保留 `812a2e9` 來源；一般 Host 讀取與獨立模型提案不混為一條路徑。 |
 | [Week 5 技術切片](week5-tool-use-architecture.html) | 工具驗證的教學視角 | FastAPI／Uvicorn、Host、Function Calling 與 MCP 的工具責任；來源固定於 `5ce5566`。 |
-| [前後端分離圖](frontend-backend-separation-architecture.html) | Vue 與 FastAPI 的切片 | 展示 HTTP adapter、RAG、Tool Host、MCP 與本機資料；來源固定於 `5ce5566`。 |
+| [前後端分離圖](frontend-backend-separation-architecture.html) | Vue 與 FastAPI 的切片 | 展示瀏覽器、本機 API、公開課綱與私有計畫檔；來源固定於 `3ed21e5`。 |
 
-總覽、Week 5 與前後端分離圖均依 `5ce5566` 的已提交程式重新產生，附候選規格、finalize／browser-check 與淺深色 visual-check 證據。RAG 與 Tool Call 概念圖保留各自原始來源版本，另附本次 `audit-check-20261014.json`；原有瀏覽器證據仍綁定相同 HTML 位元組。正文為繁體中文，Archify Viewer 控制文字維持英文。
+每張圖都有候選規格與 Archify 的檢查紀錄。圖的來源版本寫在互動 HTML 中；局部概念圖不代替整份系統總覽。
 
 ### RAG 負責「回答有沒有根據」
 
-學生選擇課程並提問後，系統讀取已收錄的官方課綱，找出與問題相關的片段，再檢查是否涵蓋回答需要的內容。證據足夠時，可直接顯示證據摘要，或交給 Gemini 整理回答；證據不足時，系統說明缺口，讓學生查看課綱或向教師確認。回答附上來源，方便評閱者核對。
+學生選擇課程並提問後，系統讀取已收錄的官方課綱，找出與問題相關的片段；必要面向不足時，最多再擴充搜尋一次。仍不足就說明缺口。證據足夠時，可直接顯示證據摘要，或交給 Gemini 整理回答。模型回答會核對必要事實、引用是否屬於本輪證據，以及數字是否出現在證據中；不合格就停止，不把它當成已核實答案。
 
 ### Tool Call 負責「動作有沒有真的完成」
 
@@ -44,7 +44,7 @@ MCP 是外部應用探索與呼叫工具的共同介面。目前只開放唯讀�
 | 重送會不會保存兩份？ | 相同請求不重複寫入 |
 | 怎麼知道工具真的完成？ | 實際結果、執行紀錄 |
 
-目前使用固定學期的課綱資料；草稿保存只做規劃筆記。這些流程不代表正式選課、即時開課查詢或畢業資格審查。
+目前使用固定學期的課綱資料；單課草稿與整份多學期計畫都只供本機規劃。這些流程不代表正式選課、即時開課查詢或畢業資格審查。
 
 ## 技術補充與驗證入口
 
@@ -56,7 +56,7 @@ Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGra
 
 ## 1. 先看目前系統
 
-核對日期：2026-10-15；FastAPI 與 GitHub Actions CI 的程式基準為 `5ce5566520c8d58b591ea4a6acc7f67fc062ccc6`。這是本機優先的產品，不是已部署的多人校務服務。
+核對日期：2026-10-16；本節現行流程的程式基準為 `3ed21e5ad1bf17d74e63ab35f581f4a9ae943fab`。這是本機優先的產品，尚未部署為多人校務服務。
 
 目前前端使用 Vue 3／TypeScript／Pinia／Vue Router，透過 pnpm 與 Vite+ 開發、測試及建置；後端使用 FastAPI，並由 Uvicorn 啟動。FastAPI route layer 保留同源檢查、JSON body 上限、前端靜態檔與 SPA 路由；RAG、Tool Host、MCP 及規劃邏輯仍由 `nutn_agent` 內的 Python 模組處理。正式入口提供 `frontend/dist`，開發時由 Vite+ proxy 連接 API。GitHub Actions 對鎖定的 Python／前端依賴執行測試、lint／format、型別檢查與 build。此服務仍只綁定本機位址，尚未提供多人登入或遠端部署能力。
 
@@ -81,19 +81,21 @@ flowchart TB
     Tools -->|唯讀課綱| Public
     Tools -->|確認後才寫入／相同請求不重複| Draft[單門課草稿檔案]
     Planning --> Session[短期記憶體狀態／LangGraph checkpoint]
+    Planning -->|學生按保存後才寫入| Saved[本機整份計畫檔案]
 ```
 
-圖中「課程」與「規劃」是合作模組的概念分組，不表示它們是另外部署的服務。私人修課檔案與 checkpoint 沒有連向 Gemini；Dev 顯示切換也不是帳戶授權。
+圖中「課程」與「規劃」是合作模組的概念分組，不表示另外部署的服務。私人修課檔案、整份計畫與短期 checkpoint 都不連向 Gemini；Dev 顯示切換也不是帳戶授權。整份計畫可在重啟後載入，補資料流程仍只有 15 分鐘短期狀態。
 
 ### 目前已接上的入口
 
 | 使用者操作 | 入口與核心分工 | 明確限制 |
 | --- | --- | --- |
-| 課程問答 | `/api/ask` → `web.answer_question` → 共用節點，選 Manual 或 LangGraph → ToolHost 讀課綱 → RAG → 證據 gate → 可選 Gemini／離線摘要 | 不支援或缺證據即停止；只傳本輪課綱證據，不查私人紀錄。 |
+| 課程問答 | `/api/ask` → Manual 或 LangGraph → 讀課綱 → 最多一次擴充檢索 → 證據檢查 → 可選 Gemini／離線摘要 | 缺證據即停止；生成後再查必要事實、引用與數字，只使用本輪公開證據。 |
 | 比較課程 | `/api/course-comparison` → `course_comparison.compare_courses` | 比較 2–4 門已收錄課程、規則映射、歷史列及證據涵蓋；缺內容就標缺口。 |
 | 方向探索 | `/api/interest-matches` → `course_recommendation.interest_matches` | 預設詞彙匹配；明確開啟 Gemini 才傳探索文字及最多五個公開候選供排序，不傳修課紀錄。不等同適性測驗。 |
 | 畢業進度與來源 | `/api/student-records` → `student_records`；`/api/sources` 僅提供來源與筆數摘要 | 精確課名／學分作初步映射；僅標準化匯入的自填 `passed` 列入自述小計。iSTU 最小快照沒有通過狀態，不增加通過學分。 |
-| 多學期候選 | `/api/semester-plan` → Host 讀取本機狀態 → `semester_planner.build_semester_plan` | 依規則與歷史學期安排條件式候選；不驗證未來正式開課、先修、衝堂，不保存整份計畫。 |
+| 多學期候選 | `/api/semester-plan` → 本機修課狀態＋公開規則與歷史 → 條件式候選 | 逐項顯示「通過」或「未知」；未核對未來開課、先修與衝堂，產生候選時不自動保存。 |
+| 整份計畫管理 | `/api/semester-plans` → 建立、列出、載入、修改、刪除；前端匯出 JSON | 學生確認保存後才寫入本機私有檔；來源改變後舊計畫保留且標示需重新核對。 |
 | 補資料後繼續 | `/api/planning-workflow` → `plan` → `collect_inputs` → `execute` → `verify` | Manual 手寫狀態；LangGraph 使用 `InMemorySaver`／interrupt／resume。驗證失敗不回傳結果，重啟服務後無法恢復。 |
 | 保存單門課草稿 | `/api/tool-use` → ToolHost `save_plan_draft` | 使用者按保存確認本次寫入；`request_id` 防重複。不是上方多學期候選的 CRUD，也不是選課。 |
 | 外部唯讀工具呼叫 | `/mcp`、`/api/tools` → `McpServer` → ToolHost | 只公開允許的唯讀工具，不取代 Host 的輸入、來源及權限檢查。 |
@@ -104,9 +106,10 @@ flowchart TB
 
 - 公開課程、112 規則、課程對照及歷史開課：`data/`；官方來源與缺口分開保留。
 - 私人修課快照／標準化匯入：Git 忽略的 `.local/private/`；只有本機同源讀取，不送模型或公開 trace。
-- 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與多學期候選、個人記憶及校務系統不同。
+- 整份多學期計畫：Git 忽略的 `.local/private/semester_plans.json`；保存學生手動安排、規劃選項與依據版本，來源改變後標示需重新核對。
+- 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與整份多學期計畫分開。
 - 工作階段：記憶體內短期有效；LangGraph checkpoint 不代表耐久儲存或 Week 7 Memory CRUD 已完成。
-- 整份計畫 CRUD、記憶政策、自助資料管理及完整評估留到後續週次；登入／多人隔離仍未接上。詳見 [資料準備](data-readiness.md) 與 [保留待辦](next-weeks-backlog.md)。
+- 偏好／進度記憶政策、自助修課資料管理與完整學生效益評估仍待後續工作；登入／多人隔離也未接上。詳見 [資料準備](data-readiness.md) 與 [保留待辦](next-weeks-backlog.md)。
 
 ## 2. Week 3／4：從可重現 baseline 到 RAG
 
@@ -247,7 +250,9 @@ flowchart LR
 
 `/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 Manual。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
 
-比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。5 個離線案例均比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。真實 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充，最終引用與事實覆蓋才完整。這次 Live 驗證的是 Host 先讀取資料的 RAG 生成，不是模型自主提出工具呼叫。
+先前 Week 6 比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。當時 5 個離線案例比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。該次 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充。這是歷史教學比較紀錄，不是本輪評估的數字。
+
+本輪[固定案例評估](../artifacts/domain-evaluation-live.json)另以 10 題公開課程問題跑兩種離線執行器，20 次符合預期；5 個合成領域檢查通過。兩門不同課程各跑 Manual／LangGraph 的 Gemini 回答，共 4 次、1,954 tokens、0 次重試，最終回答都通過必要事實、引用與數字檢查；其中 2 次 Manual 回答由程式補足來源已有的必要事實。樣本只支持這些固定輸入的事實與引用核對，不能判斷哪個執行器品質、速度較佳，也不是學生任務效益評估。
 
 目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](week06-frameworks-orchestration.md)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
 

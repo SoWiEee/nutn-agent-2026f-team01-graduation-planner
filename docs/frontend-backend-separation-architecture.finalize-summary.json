@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
-    "sha256": "9a075bf8b2bdee4fd94bbb38f85a7065e05f15af38e4f5e04293a9e17924b764",
-    "bytes": 3868
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
+    "sha256": "c803390d24d79239ed0034396fefe3e361fcc4569975e82463fc03599a6f83ac",
+    "bytes": 8645
   },
   "artifact": {
     "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
-    "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-    "bytes": 762537
+    "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+    "bytes": 832954
   },
   "gates": {
     "validate": "pass",
@@ -28,22 +28,22 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.finalize.json",
-    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.finalize-summary.json",
-    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\review-2\\frontend-backend-separation-architecture.browser-check.json"
+    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.finalize.json",
+    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\frontend-backend-professor-20261016-review2\\frontend-backend-separation-architecture.browser-check.json"
   },
   "update": {
     "status": "current",
-    "installedVersion": "3.0.1",
-    "availableVersion": "3.0.1",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
     "releaseNotes": null,
-    "checkedAt": "2026-10-06T17:20:55.833Z",
+    "checkedAt": "2026-10-15T23:48:19.392Z",
     "source": "cache",
     "noticeRequired": false,
     "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 2898,
+  "durationMs": 3805,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {
@@ -58,7 +58,7 @@
             "id": "fastapi-rag",
             "from": "fastapi",
             "to": "rag",
-            "label": "question + evidence",
+            "label": "課程問答",
             "collectionIndex": 4,
             "artifactIndex": 5
           },
@@ -66,12 +66,12 @@
             "id": "toolhost-draft",
             "from": "toolhost",
             "to": "draft-store",
-            "label": "confirmed save_plan_draft",
+            "label": "確認後保存",
             "collectionIndex": 6,
             "artifactIndex": 7
           },
           "point": [
-            826,
+            950,
             326
           ]
         }
@@ -82,12 +82,12 @@
             "id": "toolhost-draft",
             "from": "toolhost",
             "to": "draft-store",
-            "label": "confirmed save_plan_draft",
+            "label": "確認後保存",
             "collectionIndex": 6,
             "artifactIndex": 7
           },
           "bends": 3,
-          "stretch": 1.172
+          "stretch": 1.072
         }
       ],
       "truncated": false

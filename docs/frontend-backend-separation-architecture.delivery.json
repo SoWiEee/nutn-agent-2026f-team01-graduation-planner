@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "34066770-a985-4baf-9dff-3b8ab98209ae",
+  "receiptId": "a46a16e1-1844-496a-adc8-069f7eb914de",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-frontend-backend-separation-20261007-130136\\candidate.json",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.candidate.json",
   "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\frontend-backend-separation-architecture.html",
   "specification": {
-    "sha256": "9a075bf8b2bdee4fd94bbb38f85a7065e05f15af38e4f5e04293a9e17924b764",
-    "bytes": 3868
+    "sha256": "c803390d24d79239ed0034396fefe3e361fcc4569975e82463fc03599a6f83ac",
+    "bytes": 8645
   },
   "artifact": {
-    "sha256": "c71f8abafa64372b18ccf4c78e7464d337eee651f9868e03b07b6fe233c72b9b",
-    "bytes": 762537
+    "sha256": "e2ebdb26264fd1370f687401c9b3fbca6e7d9bdaded45cd72f73a9923d0f1b19",
+    "bytes": 832954
   }
 }

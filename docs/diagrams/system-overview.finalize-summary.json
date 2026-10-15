@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.candidate.json",
+    "sha256": "883b9364035c4f7ddf7d6a1a911491ef632af18dccffa72097626178c976b1e6",
+    "bytes": 11761
+  },
+  "artifact": {
+    "path": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-overview.html",
+    "sha256": "a1dc39b7e7da333c0572666f365e05375f96353b9d21c69cfced3c02a478ce4b",
+    "bytes": 845910
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\system-overview-professor-20261016-review4\\system-overview.finalize.json",
+    "summaryReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\system-overview-professor-20261016-review4\\system-overview.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\system-overview-professor-20261016-review4\\system-overview.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.1.0",
+    "availableVersion": "3.1.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-10-15T23:48:19.392Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3964,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "web-public",
+            "from": "web",
+            "to": "public",
+            "label": "課程探索",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "web-workflow",
+            "from": "web",
+            "to": "workflow",
+            "label": "提出／補充",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "point": [
+            790,
+            164
+          ],
+          "sharedNode": "web"
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "progress-public",
+            "from": "progress",
+            "to": "public-data",
+            "label": "讀規則與歷史",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "bends": 3,
+          "stretch": 1.051
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "web → public and web → workflow cross next to web: move node public or workflow so the two reach web from different sides (for example one level with it, one directly above or below it).",
+      "progress → public-data needs 3 bends: move node progress or public-data so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}
