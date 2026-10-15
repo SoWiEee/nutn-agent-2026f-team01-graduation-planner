@@ -148,34 +148,63 @@ async function summarizeExploration() {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
-      <section aria-labelledby="overview-guide-heading">
-        <h2 id="overview-guide-heading">從課程開始整理規劃</h2>
-        <p class="intro">查看已收錄課綱，再為單門課保存修課草稿。</p>
-        <h3 class="guide-heading">現在可使用</h3>
-        <ul class="guide-list">
+      <section class="overview-hero" aria-labelledby="overview-guide-heading">
+        <div class="overview-hero-copy">
+          <h2 id="overview-guide-heading">整理畢業要求，<br />安排未來學期。</h2>
+          <p>對照你提供的修課進度，參考課程與興趣，整理有根據的候選學期計畫。</p>
+          <RouterLink class="overview-primary" to="/graduation">
+            整理畢業進度 <span aria-hidden="true">↗</span>
+          </RouterLink>
+        </div>
+        <div class="overview-planning" aria-labelledby="overview-planning-heading">
+          <h3 id="overview-planning-heading">從現在，到下一學期</h3>
+          <dl class="overview-planning-inputs">
+            <div>
+              <dt>畢業要求</dt>
+              <dd>已整理的 112 入學規則</dd>
+            </div>
+            <div>
+              <dt>目前進度</dt>
+              <dd>你提供的修課狀態</dd>
+            </div>
+            <div>
+              <dt>課程與興趣</dt>
+              <dd>課綱、歷年開課與你的選擇</dd>
+            </div>
+          </dl>
+          <p class="overview-planning-result">形成供你確認的候選學期計畫</p>
+          <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
+        </div>
+      </section>
+      <section class="overview-routes" aria-labelledby="overview-routes-heading">
+        <div class="overview-routes-heading">
+          <h3 id="overview-routes-heading">用這些工具繼續規劃</h3>
+          <p>從課程資料到候選學期安排。</p>
+        </div>
+        <ul class="overview-route-list">
           <li>
-            <RouterLink to="/courses">探索課程</RouterLink>
-            <p>查詢課綱並提問，回答附有來源。</p>
+            <RouterLink to="/courses"
+              ><strong>比較系上課程</strong><span>查看已收錄課綱、學分與來源，並排比較課程。</span
+              ><span aria-hidden="true">↗</span></RouterLink
+            >
           </li>
           <li>
-            <RouterLink to="/plan">整理修課計畫</RouterLink>
-            <p>為單門課記下學期與備註，保存規劃草稿。</p>
-          </li>
-        </ul>
-        <h3 class="guide-heading preparation-heading">先整理，尚未核對</h3>
-        <ul class="guide-list">
-          <li>
-            <RouterLink to="/graduation">準備畢業核對</RouterLink>
-            <p>記下入學年度與待確認事項，尚不能判定畢業資格。</p>
+            <RouterLink to="/advisor"
+              ><strong>探索課程方向</strong
+              ><span>以興趣文字比對已收錄課綱，查看有來源的候選課程。</span
+              ><span aria-hidden="true">↗</span></RouterLink
+            >
           </li>
           <li>
-            <RouterLink to="/advisor">整理探索方向</RouterLink>
-            <p>整理興趣與目標，再自行比較課程。</p>
+            <RouterLink to="/plan"
+              ><strong>安排候選學期</strong><span>依規則與歷年開課整理候選，標出待確認項目。</span
+              ><span aria-hidden="true">↗</span></RouterLink
+            >
           </li>
         </ul>
       </section>
       <section class="overview-status" aria-labelledby="overview-status-heading">
-        <h2 id="overview-status-heading">目前資料範圍</h2>
+        <h3 id="overview-status-heading">關於目前的資料</h3>
         <p v-if="loading" role="status">正在載入課程資料…</p>
         <div v-else-if="error" role="alert">
           <p>課程資料載入失敗：{{ error }}</p>
@@ -183,10 +212,7 @@ async function summarizeExploration() {
             重新載入課程
           </button>
         </div>
-        <p v-else>
-          目前收錄
-          {{ courses.length }} 門課的課綱資料，可用於課程問答；這些資料不含個人已修學分或畢業規則。
-        </p>
+        <p v-else>112 入學規則只支援部分對照；修課狀態須由你提供，未涵蓋的要求仍需自行確認。</p>
       </section>
     </template>
 
@@ -546,7 +572,7 @@ async function summarizeExploration() {
 .student-record-table-scroll th,
 .student-record-table-scroll td {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--rule);
   text-align: left;
 }
 .student-record-table-scroll th:last-child,
@@ -562,7 +588,7 @@ async function summarizeExploration() {
   color: var(--ink);
 }
 .planning-preview h2 {
-  font-size: 20px;
+  font-size: 24px;
 }
 .planning-preview h3 {
   font-size: 18px;
@@ -628,41 +654,179 @@ async function summarizeExploration() {
   margin-top: 12px;
 }
 
-.guide-list {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  border-top: 1px solid var(--rule);
+.preview-overview {
+  max-width: 1180px;
+  margin: 20px auto 0;
 }
-.planning-preview .guide-heading {
-  font-size: 16px;
-  margin: 0 0 8px;
+.preview-overview section + section {
+  margin-top: 28px;
 }
-.planning-preview .preparation-heading {
-  margin-top: 24px;
-}
-.guide-list li {
+.overview-hero {
   display: grid;
-  gap: 4px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  min-height: 440px;
+  overflow: hidden;
+  border-radius: 20px;
+  corner-shape: superellipse(1.5);
+  background: var(--surface);
 }
-.guide-list a {
+.overview-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(32px, 4vw, 64px);
+}
+.planning-preview .overview-hero h2 {
+  margin: 0 0 24px;
+  font-size: clamp(38px, 4vw, 58px);
+  line-height: 1.13;
+  letter-spacing: -0.035em;
+}
+.overview-hero-copy > p {
+  max-width: 30ch;
+  font-size: 17px;
+  color: var(--muted);
+}
+.planning-preview .overview-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  min-width: 180px;
+  min-height: 48px;
+  margin-top: 36px;
+  padding: 10px 16px 10px 20px;
+  border-radius: 12px;
+  corner-shape: superellipse(1.5);
+  background: var(--action);
+  color: var(--action-ink);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.overview-primary span {
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.overview-primary:is(:hover, :focus-visible) span {
+  transform: translate(3px, -3px);
+}
+.overview-planning {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(28px, 3vw, 44px);
+  background: var(--accent-soft);
+}
+.planning-preview .overview-planning h3 {
+  margin-bottom: 14px;
+  font-size: 22px;
+}
+.overview-planning-inputs {
+  margin: 0 0 22px;
+}
+.overview-planning-inputs div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+}
+.overview-planning-inputs dt {
   font-weight: 700;
 }
-.guide-list p {
+.overview-planning-inputs dd {
+  margin: 0;
+  color: var(--muted);
+}
+.planning-preview .overview-planning-result {
+  margin-top: auto;
+  padding: 18px 20px;
+  background: var(--action);
+  color: var(--action-ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+.planning-preview .overview-planning-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.overview-routes {
+  padding: 8px 4px 0;
+}
+.overview-routes-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.planning-preview .overview-routes h3 {
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.overview-routes-heading p {
   color: var(--muted);
   font-size: 14px;
-  line-height: 1.6;
+}
+.overview-route-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.overview-route-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 230px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 76px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.overview-route-list li:first-child a {
+  border-top: 1px solid var(--rule);
+}
+.overview-route-list a:hover {
+  background: var(--surface);
+}
+.overview-route-list strong {
+  font-size: 17px;
+}
+.overview-route-list a > span:nth-child(2) {
+  color: var(--muted);
+  font-size: 14px;
+}
+.overview-route-list a > span:last-child {
+  font-size: 20px;
 }
 .overview-status {
-  border-top: 1px solid var(--rule);
-  padding-top: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  padding: 24px 28px;
+  border-radius: 12px;
+  corner-shape: superellipse(1.5);
+  background: var(--accent-soft);
+}
+.planning-preview .overview-status h3 {
+  flex: 0 0 160px;
+  margin: 0;
+  font-size: 16px;
+}
+.overview-status p {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .metric-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -674,6 +838,12 @@ async function summarizeExploration() {
 }
 .metric-strip div + div {
   border-left: 1px solid var(--rule);
+}
+.metric-strip div:nth-child(3n + 1) {
+  border-left: 0;
+}
+.metric-strip div:nth-child(n + 4) {
+  border-top: 1px solid var(--rule);
 }
 .metric-strip dt {
   color: var(--muted);
@@ -866,7 +1036,7 @@ async function summarizeExploration() {
 }
 .interest-match .interest-meta {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .interest-match p:has(strong) {
@@ -889,35 +1059,6 @@ async function summarizeExploration() {
   color: var(--muted);
 }
 @media (min-width: 961px) {
-  .preview-overview {
-    max-width: 840px;
-    margin: 32px auto 0;
-    padding: 32px;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-md);
-    corner-shape: superellipse(1.5);
-  }
-  .preview-overview h2 {
-    text-align: center;
-  }
-  .preview-overview .intro {
-    margin: 0 auto 24px;
-    text-align: center;
-  }
-  .preview-overview .overview-status {
-    padding-top: 20px;
-    margin-top: 24px;
-  }
-  .preview-overview .overview-status h2 {
-    text-align: left;
-    font-size: 18px;
-    margin-bottom: 8px;
-  }
-  .preview-overview .overview-status p {
-    font-size: 14px;
-    color: var(--muted);
-  }
   .preview-graduation .split-section {
     max-width: 960px;
     margin: 24px auto 0;
@@ -932,7 +1073,8 @@ async function summarizeExploration() {
     margin: 28px auto 0;
   }
   .preview-advisor {
-    margin-top: 24px;
+    max-width: 960px;
+    margin: 24px auto 0;
   }
   .preview-advisor > section:first-child > h2 {
     margin-bottom: 8px;
@@ -947,6 +1089,58 @@ async function summarizeExploration() {
   }
 }
 
+@media (max-width: 900px) {
+  .overview-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-hero-copy {
+    min-height: 360px;
+  }
+  .overview-planning {
+    min-height: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .preview-overview {
+    margin-top: 0;
+  }
+  .overview-hero-copy {
+    min-height: 0;
+    padding: 32px 24px 36px;
+  }
+  .planning-preview .overview-hero h2 {
+    font-size: clamp(34px, 9vw, 46px);
+  }
+  .overview-planning {
+    padding: 28px 24px;
+  }
+  .overview-routes-heading,
+  .overview-status {
+    display: block;
+  }
+  .overview-routes-heading p {
+    margin-top: 4px;
+  }
+  .overview-route-list a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .overview-route-list a > span:nth-child(2) {
+    grid-column: 1;
+  }
+  .overview-route-list a > span:last-child {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .overview-status {
+    padding: 22px;
+  }
+  .overview-status p {
+    margin-top: 8px;
+  }
+}
+
 @media (max-width: 700px) {
   .planning-preview section + section {
     margin-top: 28px;
@@ -954,11 +1148,13 @@ async function summarizeExploration() {
   .metric-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .metric-strip div:nth-child(3) {
+  .metric-strip div:nth-child(odd) {
     border-left: 0;
-    border-top: 1px solid var(--rule);
   }
-  .metric-strip div:nth-child(4) {
+  .metric-strip div:nth-child(even) {
+    border-left: 1px solid var(--rule);
+  }
+  .metric-strip div:nth-child(n + 3) {
     border-top: 1px solid var(--rule);
   }
   .split-section {
@@ -977,6 +1173,9 @@ async function summarizeExploration() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .overview-primary span {
+    transition: none;
+  }
   .preview-complete {
     animation: none;
   }

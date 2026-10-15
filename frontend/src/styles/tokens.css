@@ -6,17 +6,10 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "LINE Seed TW";
-  src: url("/fonts/line-seed-tw-regular.woff2") format("woff2");
+  font-family: "Source Han Sans TW";
+  src: url("/fonts/source-han-sans-tw-variable.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "LINE Seed TW";
-  src: url("/fonts/line-seed-tw-bold.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 250 900;
   font-display: swap;
 }
 :root {
@@ -35,12 +28,12 @@
   --success-soft: #eaf0df;
   --query-success: #34744c;
   --query-error: #b23c39;
-  --font-page-title: "Geist", "LINE Seed TW", sans-serif;
+  --font-page-title: "Geist", "Source Han Sans TW", sans-serif;
   --warning: #8a4827;
   --warning-soft: #f7e6d6;
-  --font-title: "Geist", "LINE Seed TW", sans-serif;
-  --font-body: "Geist", "LINE Seed TW", "Microsoft JhengHei", sans-serif;
-  --font-data: "Geist", "LINE Seed TW", sans-serif;
+  --font-title: "Geist", "Source Han Sans TW", sans-serif;
+  --font-body: "Geist", "Source Han Sans TW", "Microsoft JhengHei", sans-serif;
+  --font-data: "Geist", "Source Han Sans TW", sans-serif;
   --radius-sm: 8px;
   --radius-md: 12px;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

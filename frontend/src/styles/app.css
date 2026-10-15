@@ -129,6 +129,7 @@ h3 {
   gap: 10px;
   padding: 9px 12px;
   border-radius: var(--radius-sm);
+  corner-shape: superellipse(1.5);
   text-decoration: none;
   color: var(--muted);
   font-size: 14px;
@@ -144,6 +145,16 @@ h3 {
   background: var(--accent-soft);
   color: var(--ink);
   font-weight: 700;
+}
+.navigation a[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--ink);
 }
 .navigation a[aria-current="page"] svg {
   color: inherit;
@@ -530,7 +541,7 @@ main {
   border-radius: var(--radius-md);
 }
 .courses-page .qa-header h2 {
-  font-size: 20px;
+  font-size: 24px;
 }
 .courses-page #ask-form {
   display: grid;
@@ -556,7 +567,7 @@ main {
   gap: 16px;
 }
 .qa-header h2 {
-  font-size: 20px;
+  font-size: 22px;
   line-height: 1.5;
   font-weight: 600;
 }

@@ -53,7 +53,7 @@ const pages = {
   },
   overview: {
     title: "總覽",
-    description: "把學習進度與下一步，放在同一個地方。",
+    description: "整理畢業要求與修課進度，再安排後續學期。",
     development: "這裡將整理你的修課計畫、畢業進度與待確認事項，讓你一眼看見接下來要做的事。",
   },
   plan: {

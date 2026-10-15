@@ -47,12 +47,16 @@ async function renderPage(
   );
 }
 
-test("overview separates available work from preparation without claiming a fixed course", async () => {
+test("overview presents graduation planning as the goal and keeps each supporting route", async () => {
   const html = await renderPage("overview");
-  expect(html).toContain("現在可使用");
-  expect(html).toContain("先整理，尚未核對");
-  expect(html).toContain("為單門課記下學期與備註");
-  expect(html).toContain("不含個人已修學分或畢業規則");
+  expect(html).toContain("畢業要求");
+  expect(html).toContain("修課進度");
+  expect(html).toContain("候選");
+  expect(html).toContain("不是正式畢業資格認定");
+  expect(html).toContain('href="/graduation"');
+  expect(html).toContain('href="/courses"');
+  expect(html).toContain('href="/advisor"');
+  expect(html).toContain('href="/plan"');
   expect(html).not.toContain("計算機圖學");
 });
 

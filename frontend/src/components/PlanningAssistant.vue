@@ -400,7 +400,7 @@ async function focusNextQuestion() {
 }
 h2 {
   margin: 0 0 6px;
-  font-size: 20px;
+  font-size: 24px;
 }
 h3 {
   margin: 20px 0 8px;
