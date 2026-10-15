@@ -1,3 +1,5 @@
+import copy
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,7 +56,7 @@ class PlanStoreTests(unittest.TestCase):
         self.assertEqual(2, changed["revision"])
         self.assertEqual([], changed["snapshot"]["terms"][1]["courses"])
         self.assertEqual(changed, PlanStore(self.storage).update(first["id"], update, self.records))
-        self.assertEqual(changed, self.store.export(first["id"], self.records))
+        self.assertEqual(changed, self.store.get(first["id"], self.records))
         with self.assertRaises(PlanConflict):
             self.store.create({**self.payload, "title": "不同規劃"}, self.records)
         with self.assertRaises(PlanConflict):
@@ -73,14 +75,14 @@ class PlanStoreTests(unittest.TestCase):
         with self.assertRaises(PlanConflict):
             self.store.update(first["id"], {"expected_revision": 1,
                 "basis_version": first["basis_version"], "title": "調整", "assignments": {}}, changed_records)
-        self.assertTrue(self.store.export(first["id"], changed_records)["stale"])
+        self.assertTrue(self.store.get(first["id"], changed_records)["stale"])
         self.store.delete(first["id"])
 
     def test_saved_snapshot_remains_exportable_when_sources_unavailable(self):
         first = self.store.create(self.payload, self.records)
         with patch.object(PlanStore, "_preview", side_effect=OSError("source unavailable")):
             self.assertTrue(self.store.get(first["id"], self.records)["stale"])
-            self.assertEqual(first["snapshot"], self.store.export(first["id"], self.records)["snapshot"])
+            self.assertEqual(first["snapshot"], self.store.get(first["id"], self.records)["snapshot"])
             self.assertTrue(self.store.list(self.records)[0]["stale"])
             with self.assertRaises(PlanConflict):
                 self.store.update(first["id"], {"expected_revision": 1,
@@ -99,6 +101,34 @@ class PlanStoreTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 self.store.create(payload, self.records)
             self.assertFalse(self.storage.exists())
+
+    def test_rejects_corrupt_saved_snapshot_without_overwrite(self):
+        first = self.store.create(self.payload, self.records)
+        original = json.loads(self.storage.read_text(encoding="utf-8"))
+        corruptions = {
+            "empty snapshot": lambda item: item.update(snapshot={}),
+            "missing terms": lambda item: item["snapshot"].pop("terms"),
+            "wrong term": lambda item: item["snapshot"]["terms"][1].update(term="119-1"),
+            "courses object": lambda item: item["snapshot"]["terms"][1].update(courses={}),
+            "credit mismatch": lambda item: item["snapshot"]["terms"][1].update(total_credits=4),
+            "bad course credits": lambda item: item["snapshot"]["terms"][1]["courses"][0].update(credits=-1),
+            "bad source URL": lambda item: item["snapshot"]["history_source"].update(url="javascript:alert(1)"),
+            "bad offering URL": lambda item: item["snapshot"]["terms"][1]["courses"][0]["offerings"][0].update(detail_url="javascript:alert(1)"),
+            "bad eligible seasons": lambda item: item["snapshot"]["terms"][1]["courses"][0].update(eligible_semesters={}),
+            "assignment mismatch": lambda item: item.update(assignments={self.key: None}),
+        }
+        for name, corrupt in corruptions.items():
+            with self.subTest(name=name):
+                stored = copy.deepcopy(original)
+                corrupt(stored["plans"][0])
+                self.storage.write_text(json.dumps(stored, ensure_ascii=False), encoding="utf-8")
+                before = self.storage.read_bytes()
+                with self.assertRaisesRegex(ValueError, "未覆寫原檔"):
+                    self.store.get(first["id"], self.records)
+                with self.assertRaisesRegex(ValueError, "未覆寫原檔"):
+                    self.store.update(first["id"], {"expected_revision": 1,
+                        "basis_version": first["basis_version"], "title": "調整", "assignments": {}}, self.records)
+                self.assertEqual(before, self.storage.read_bytes())
 
     def test_symlink_and_capacity_guard_preserve_existing_data(self):
         first = self.store.create(self.payload, self.records)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import tempfile
@@ -10,8 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
 from uuid import UUID
+from urllib.parse import urlsplit
 
-from .semester_planner import apply_plan_assignments, build_semester_plan
+from .semester_planner import TERM, _next_term, apply_plan_assignments, build_semester_plan, verify_semester_plan
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
 
@@ -79,6 +81,123 @@ def _basis_version(value: object) -> str:
     return value
 
 
+def _url(value: object) -> bool:
+    if not _text(value, 2048) or any(char.isspace() or char == "\\" for char in value):
+        return False
+    parsed = urlsplit(value)
+    return parsed.scheme == "https" and parsed.hostname is not None and parsed.username is None and parsed.password is None
+
+
+def _credits(value: object) -> bool:
+    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 30
+
+
+def _course(course: object, *, unscheduled: bool) -> None:
+    fields = {"course_key", "code", "title", "credits", "category", "basis",
+              "record_status", "offerings", "eligible_semesters"}
+    if not isinstance(course, dict) or set(course) != (fields | {"reason"} if unscheduled else fields):
+        raise ValueError
+    if (not _text(course["title"], 120) or not _credits(course["credits"])
+            or course["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core"}
+            or course["record_status"] not in {"no_matching_record", "reported_failed"}
+            or course["basis"] != "exact_title_and_credits"
+            or (course["code"] is not None and not _text(course["code"], 32))
+            or course["course_key"] != f"{course['category']}:{course['code'] or course['title']}"
+            or (unscheduled and not _text(course["reason"], 250))):
+        raise ValueError
+    offerings = course["offerings"]
+    seasons = course["eligible_semesters"]
+    if (not isinstance(offerings, list) or not isinstance(seasons, list)
+            or seasons != sorted(set(seasons)) or any(value not in {"1", "2"} for value in seasons)):
+        raise ValueError
+    for row in offerings:
+        if (not isinstance(row, dict) or set(row) != {"term", "course_code", "title", "credits", "detail_url"}
+                or type(row["term"]) is not str or not TERM.fullmatch(row["term"])
+                or not _text(row["course_code"], 32) or row["title"] != course["title"]
+                or not _credits(row["credits"]) or row["credits"] != course["credits"]
+                or not _url(row["detail_url"])):
+            raise ValueError
+    if seasons != sorted({row["term"].split("-")[1] for row in offerings}):
+        raise ValueError
+
+
+def _snapshot(item: dict) -> None:
+    plan = item["snapshot"]
+    required = {"status", "basis_version", "cohort", "start_term", "max_credits", "term_count",
+                "history_terms", "history_source", "terms", "pending_confirmation",
+                "unscheduled", "unresolved_requirements", "warnings", "verification"}
+    if not isinstance(plan, dict) or set(plan) != required:
+        raise ValueError
+    options = item["options"]
+    if (plan["status"] != "conditional_preview" or plan["basis_version"] != item["basis_version"]
+            or type(plan["cohort"]) is not int or not 100 <= plan["cohort"] <= 199
+            or plan["start_term"] != options["start_term"]
+            or plan["max_credits"] != options["max_credits"] or plan["term_count"] != options["term_count"]
+            or not isinstance(plan["history_terms"], list)
+            or not plan["history_terms"]
+            or any(type(term) is not str or not TERM.fullmatch(term) for term in plan["history_terms"])
+            or not isinstance(plan["history_source"], dict)
+            or set(plan["history_source"]) != {"title", "url"}
+            or not _text(plan["history_source"].get("title"), 200)
+            or not _url(plan["history_source"].get("url"))
+            or not isinstance(plan["terms"], list) or len(plan["terms"]) != options["term_count"]
+            or not isinstance(plan["unscheduled"], list)
+            or not isinstance(plan["pending_confirmation"], list)
+            or not isinstance(plan["unresolved_requirements"], list)
+            or not isinstance(plan["warnings"], list)
+            or any(not _text(warning, 1000) for warning in plan["warnings"])):
+        raise ValueError
+    locations = {}
+    expected_term = plan["start_term"]
+    for term in plan["terms"]:
+        if (not isinstance(term, dict) or set(term) != {"term", "status", "total_credits", "courses"}
+                or term["term"] != expected_term or term["status"] != "conditional"
+                or not _credits(term["total_credits"])
+                or not isinstance(term["courses"], list)):
+            raise ValueError
+        expected_term = _next_term(expected_term)
+        for course in term["courses"]:
+            _course(course, unscheduled=False)
+            locations[course["course_key"]] = term["term"]
+        if term["total_credits"] != sum(course["credits"] for course in term["courses"]):
+            raise ValueError
+    for course in plan["unscheduled"]:
+        _course(course, unscheduled=True)
+        locations[course["course_key"]] = None
+    if len(locations) != sum(len(term["courses"]) for term in plan["terms"]) + len(plan["unscheduled"]):
+        raise ValueError
+    if any(key not in locations or locations[key] != term for key, term in item["assignments"].items()):
+        raise ValueError
+    for row in plan["pending_confirmation"]:
+        if (not isinstance(row, dict) or set(row) != {"course_key", "code", "title", "category", "status"}
+                or not _text(row["title"], 120)
+                or row["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core"}
+                or row["status"] not in {"in_progress", "awaiting_confirmation"}
+                or (row["code"] is not None and not _text(row["code"], 32))
+                or row["course_key"] != f"{row['category']}:{row['code'] or row['title']}"):
+            raise ValueError
+    for row in plan["unresolved_requirements"]:
+        if (not isinstance(row, dict) or set(row) != {"category", "required_credits", "status", "reason"}
+                or any(not _text(row[key], 500) for key in ("category", "status", "reason"))
+                or (row["required_credits"] is not None and (
+                    type(row["required_credits"]) not in (int, float)
+                    or not math.isfinite(row["required_credits"])
+                    or not 0 <= row["required_credits"] <= 200))):
+            raise ValueError
+    verification = plan["verification"]
+    if (not isinstance(verification, dict) or set(verification) != {"status", "checks"}
+            or verification["status"] != "conditional" or not isinstance(verification["checks"], list)
+            or any(not isinstance(check, dict) or set(check) != {"name", "status", "message"}
+                   or not _text(check["name"], 100) or not _text(check["message"], 500)
+                   for check in verification["checks"])):
+        raise ValueError
+    recalculated = verify_semester_plan(plan)
+    if [(check["name"], check["status"]) for check in verification["checks"]] != [
+        (check["name"], check["status"]) for check in recalculated["checks"]
+    ] or recalculated["status"] != "conditional":
+        raise ValueError
+
+
 class PlanStore:
     def __init__(self, storage: Path = PRIVATE_FILE):
         self.storage = Path(storage)
@@ -111,11 +230,11 @@ class PlanStore:
                 _assignments(item["assignments"])
                 _basis_version(item["basis_version"])
                 if (type(item["revision"]) is not int or item["revision"] < 1
-                        or not isinstance(item["snapshot"], dict)
                         or not isinstance(item["request"], dict)
                         or not _text(item["created_at"], 40)
                         or not _text(item["updated_at"], 40)):
                     raise ValueError
+                _snapshot(item)
             return plans
         except (OSError, ValueError, TypeError, KeyError) as exc:
             raise ValueError("私有規劃資料無法讀取；未覆寫原檔。") from exc
@@ -247,6 +366,3 @@ class PlanStore:
             if len(kept) == len(plans):
                 raise PlanNotFound("找不到規劃。")
             self._write(kept)
-
-    def export(self, plan_id: str, records: dict) -> dict:
-        return self.get(plan_id, records)

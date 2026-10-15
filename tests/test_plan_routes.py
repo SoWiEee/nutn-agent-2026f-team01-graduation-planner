@@ -1,4 +1,5 @@
 import tempfile
+import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -64,6 +65,18 @@ class PlanRouteTests(unittest.TestCase):
         response = self.client.post("/api/semester-plans", json={**self.payload, "basis_version": "0" * 64}, headers=self.headers)
         self.assertEqual(409, response.status_code)
         self.assertFalse(self.storage.exists())
+
+    def test_corrupt_snapshot_is_controlled_error_without_overwrite(self):
+        self.client.post("/api/semester-plans", json=self.payload, headers=self.headers)
+        stored = json.loads(self.storage.read_text(encoding="utf-8"))
+        stored["plans"][0]["snapshot"] = {}
+        self.storage.write_text(json.dumps(stored), encoding="utf-8")
+        before = self.storage.read_bytes()
+        response = self.client.get(f"/api/semester-plans/{self.payload['id']}", headers=self.headers)
+        self.assertEqual(400, response.status_code)
+        self.assertIn("未覆寫原檔", response.json()["error"])
+        self.assertEqual(before, self.storage.read_bytes())
+        self.assertNotIn(str(self.storage), response.text)
 
 
 if __name__ == "__main__":
