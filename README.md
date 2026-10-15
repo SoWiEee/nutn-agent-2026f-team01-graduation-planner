@@ -25,7 +25,7 @@
 | Tool Use／MCP：動作與寫入安全 | [契約與操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)、[Week 5 技術切片圖](docs/week5-tool-use-architecture.html)；不代表正式選課。 |
 | Week 6：控制模式與編排比較 | [控制模式與決策紀錄](docs/week06-frameworks-orchestration.md)、[補資料後繼續的規劃](docs/planning-workflow.md) | [三種 Pattern 軌跡](artifacts/week06-pattern-trajectories.json)、[Manual／LangGraph 的 Gemini 比較](artifacts/week06-orchestration-evidence.json)、[規劃恢復證據](artifacts/week06-planning-workflow-evidence.json)。合成案例與 Live 分開標示。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
-| 實際操作與桌面畫面 | [Demo 影片](output/playwright/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
+| 實際操作與桌面畫面 | [Demo 影片](assets/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[四項保留待辦](docs/next-weeks-backlog.md) | Week 7–14 的實作與驗收保留，不把候選規劃當成完整畢業審核。 |
 | 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
 

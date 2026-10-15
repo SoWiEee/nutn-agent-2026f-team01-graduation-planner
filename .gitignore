@@ -22,3 +22,6 @@ __pycache__/
 .uv-cache-*/
 .impeccable/
 .hallmark/
+.taste-skill/
+/output/playwright/
+/tmp/

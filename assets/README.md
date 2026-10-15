@@ -18,3 +18,7 @@
 前端完整測試 27 項通過；最後的小幅文案與狀態提示修改後，對應測試 5 項、TypeScript、正式建置與 diff 檢查再次通過。Impeccable 機械檢查單次執行未列出問題。Gemini 的獨立後端合成輸入驗證見功能提交與開發紀錄；本組截圖不冒稱 Gemini Live 驗收。
 
 [Week6 Manual](week06-planning-manual.png) 與 [Week6 LangGraph](week06-planning-langgraph.png) 保留原使用者提供的歷史操作紀錄；它們不是本輪 UI 的截圖。
+
+## Week 6 操作影片
+
+[Manual／LangGraph 操作示範](week06-acceptance-demo-2026-10-14.mp4) 於 2026-10-14 錄製，長約 28 秒，解析度 1440 × 900，25 fps。影片展示課程規劃介面中的 Manual／LangGraph 操作與執行結果，屬於歷史 UI 操作紀錄，不是最新 benchmark。抽查全片每秒畫面未見姓名、學號或憑證；畫面包含課程與執行狀態資料。
