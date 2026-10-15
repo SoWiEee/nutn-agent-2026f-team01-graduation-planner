@@ -60,7 +60,9 @@ def _answer_coverage(
 
 
 def _numeric_tokens(text: str) -> set[str]:
-    return set(re.findall(r"\d+(?:\.\d+)?%?", text))
+    without_citations = re.sub(r"\[[a-zA-Z0-9_-]+\]", "", text)
+    without_numbered_lists = re.sub(r"(?m)^\s*(?:[-*]\s*)?\d+[.)、](?!\d)\s*", "", without_citations)
+    return set(re.findall(r"(?<![a-zA-Z0-9_])\d+(?:\.\d+)?%?(?![a-zA-Z0-9_])", without_numbered_lists))
 
 
 def _load_setting(name: str, default: str = "") -> str:
@@ -218,6 +220,11 @@ def _validate_generated_answer(
     evidence_text = " ".join(
         chunk_by_id[chunk_id]["text"] for chunk_id in result["selected_context"]
     )
+    unsupported_numeric = sorted(_numeric_tokens(answer) - _numeric_tokens(evidence_text))
+    if unsupported_citations:
+        raise GenerationError("Answer cites evidence outside selected context", request_sent=True)
+    if unsupported_numeric:
+        raise GenerationError("Answer contains numbers absent from selected evidence", request_sent=True)
     return {
         "mode": mode,
         "provider": provider,
@@ -250,7 +257,7 @@ def _validate_generated_answer(
                 chunk_id for _aspect, _claim, chunk_id in completed_claims
             )),
         },
-        "unsupported_numeric_claims": sorted(_numeric_tokens(answer) - _numeric_tokens(evidence_text)),
+        "unsupported_numeric_claims": unsupported_numeric,
         "usage": {
             "input_tokens": usage.get("promptTokenCount"),
             "output_tokens": usage.get("candidatesTokenCount"),

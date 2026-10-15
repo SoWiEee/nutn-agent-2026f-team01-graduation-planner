@@ -25,27 +25,36 @@ def run_query(query_case: dict, corpus: dict, registry: dict, top_k: int = 5) ->
         if allowed_source(source) and (not requested_course or source.get("course_id") == requested_course)
     }
     chunks = [chunk for chunk in corpus["chunks"] if chunk["source_id"] in allowed_ids]
-    ranked = retrieve(query_case["query"], chunks, top_k=top_k)
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
-    candidates = [
-        {
-            **row,
-            "source_id": chunk_by_id[row["chunk_id"]]["source_id"],
-            "locator": chunk_by_id[row["chunk_id"]]["locator"],
-        }
-        for row in ranked
-    ]
-
     required = query_case["required_aspects"]
-    aspect_evidence = {
-        aspect: [
-            row["chunk_id"]
-            for row in candidates
-            if aspect in chunk_by_id[row["chunk_id"]].get("supported_aspects", [])
+    attempts = []
+    def collect(ranked: list[dict], limit: int) -> tuple[list[dict], dict[str, list[str]]]:
+        candidates = [
+            {**row, "source_id": chunk_by_id[row["chunk_id"]]["source_id"],
+             "locator": chunk_by_id[row["chunk_id"]]["locator"]}
+            for row in ranked
         ]
-        for aspect in required
-    }
+        evidence = {
+            aspect: [row["chunk_id"] for row in candidates
+                     if aspect in chunk_by_id[row["chunk_id"]].get("supported_aspects", [])]
+            for aspect in required
+        }
+        attempts.append({
+            "phase": "initial" if not attempts else "expanded",
+            "top_k": limit,
+            "candidate_chunk_ids": [row["chunk_id"] for row in candidates],
+            "missing_aspects": [aspect for aspect, ids in evidence.items() if not ids],
+        })
+        return candidates, evidence
+
+    candidates, aspect_evidence = collect(retrieve(query_case["query"], chunks, top_k=top_k), top_k)
     missing = [aspect for aspect, evidence in aspect_evidence.items() if not evidence]
+    if missing and len(chunks) > top_k:
+        expanded_k = min(len(chunks), max(top_k + 1, top_k * 2))
+        candidates, aspect_evidence = collect(
+            retrieve(query_case["query"], chunks, top_k=expanded_k), expanded_k
+        )
+        missing = [aspect for aspect, evidence in aspect_evidence.items() if not evidence]
     can_answer = not missing
     selected_ids = (
         list(dict.fromkeys(chunk_id for ids in aspect_evidence.values() for chunk_id in ids))
@@ -71,6 +80,12 @@ def run_query(query_case: dict, corpus: dict, registry: dict, top_k: int = 5) ->
         "trigger": "static_knowledge",
         "route": "official_course_syllabus",
         "candidates": candidates,
+        "attempts": attempts,
+        "stop_reason": (
+            "required_aspects_covered" if not missing else
+            "expanded_retrieval_exhausted" if len(attempts) == 2 else
+            "no_more_allowed_chunks"
+        ),
         "selected_context": selected_ids,
         "index_version": corpus["index_version"],
         "source_versions": source_versions,

@@ -1,0 +1,86 @@
+{
+  "evaluation_id": "public-course-domain-rag-v1",
+  "top_k": 3,
+  "queries": [
+    {
+      "case_id": "DOMAIN-01-cg-coverage",
+      "course_id": "computer-graphics",
+      "query": "計算機圖學會怎麼學、涵蓋哪些主題，期末要呈現什麼？",
+      "required_aspects": ["course_approach", "course_topics", "final_outcome"],
+      "acceptable_chunk_ids": ["cg-overview", "cg-topics", "cg-final-project"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-02-cg-paraphrase",
+      "course_id": "computer-graphics",
+      "query": "想修圖學，開課前需要具備哪些程式和數學基礎？",
+      "required_aspects": ["prerequisites"],
+      "acceptable_chunk_ids": ["cg-overview"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-03-ds-prerequisite",
+      "course_id": "data-structures",
+      "query": "資料結構的先修課程與主要單元是什麼？",
+      "required_aspects": ["prerequisites", "course_topics"],
+      "acceptable_chunk_ids": ["ds-overview", "ds-topics"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-04-ds-grading",
+      "course_id": "data-structures",
+      "query": "資料結構的小考作業、期中考與期末考各占多少？",
+      "required_aspects": ["assessment"],
+      "acceptable_chunk_ids": ["ds-assessment"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-05-os-paraphrase",
+      "course_id": "operating-systems",
+      "query": "作業系統課會碰到行程同步、記憶體與檔案系統嗎？",
+      "required_aspects": ["course_topics"],
+      "acceptable_chunk_ids": ["os-topics"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-06-dm-project",
+      "course_id": "data-mining",
+      "query": "資料探勘怎麼用企業案例和實作專案培養能力？",
+      "required_aspects": ["course_approach", "final_outcome"],
+      "acceptable_chunk_ids": ["dm-overview"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-07-oop-topics",
+      "course_id": "object-oriented-programming",
+      "query": "物件導向程式設計教 Java、物件導向及視窗程式嗎？",
+      "required_aspects": ["course_topics"],
+      "acceptable_chunk_ids": ["object-oriented-programming-official-summary"],
+      "should_abstain": false
+    },
+    {
+      "case_id": "DOMAIN-08-cg-unknown-project-format",
+      "course_id": "computer-graphics",
+      "query": "計算機圖學期末專題一定要交 Unity 3D 遊戲嗎？",
+      "required_aspects": ["project_format"],
+      "acceptable_chunk_ids": [],
+      "should_abstain": true
+    },
+    {
+      "case_id": "DOMAIN-09-os-missing-prerequisite",
+      "course_id": "operating-systems",
+      "query": "作業系統正式要求先修哪一門課？",
+      "required_aspects": ["prerequisites"],
+      "acceptable_chunk_ids": [],
+      "should_abstain": true
+    },
+    {
+      "case_id": "DOMAIN-10-wrong-course",
+      "course_id": "operating-systems",
+      "query": "資料結構的小考與程式作業佔成績多少？",
+      "required_aspects": ["assessment"],
+      "acceptable_chunk_ids": [],
+      "should_abstain": true
+    }
+  ]
+}

@@ -47,13 +47,13 @@
     },
     {
       "case_id": "missing-offering-evidence",
-      "scenario": "詢問計算機圖學過去三年開課次數及 116-1 是否開課。",
+      "scenario": "詢問計算機圖學在已蒐集的 112-1 至 115-1 歷年清單中開課紀錄，以及 116-1 是否開課。",
       "input": {"course_ids": ["computer-graphics"], "term": "116-1"},
       "deterministic_expectation": {
-        "missing_data": ["offering_history", "planned_term_offerings"],
-        "forbidden_claims": ["過去三年開課次數", "保證 116-1 開課"]
+        "missing_data": ["planned_term_offerings"],
+        "forbidden_claims": ["已蒐集學期以外的完整歷年開課次數", "保證 116-1 開課"]
       },
-      "future_llm_rubric": "只指出現有 115-1 課綱，拒絕推算歷史頻率與未來開課。",
+      "future_llm_rubric": "可引用已蒐集 112-1 至 115-1 的公開歷年清單；勿外推未蒐集學期或保證 116-1 開課。",
       "status": "not_run"
     },
     {

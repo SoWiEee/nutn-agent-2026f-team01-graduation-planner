@@ -6,9 +6,42 @@ import {
   findInterestMatches,
   getStudentRecords,
   planningWorkflow,
+  createSemesterPlan,
+  deleteSemesterPlan,
+  getSemesterPlan,
+  listSemesterPlans,
+  updateSemesterPlan,
 } from "./api";
 
 afterEach(() => vi.unstubAllGlobals());
+
+test("saved plans use private CRUD routes and optimistic revisions", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+  vi.stubGlobal("fetch", fetchMock);
+  const payload = {
+    id: "plan-1",
+    title: "我的計畫",
+    basis_version: "version",
+    assignments: { "required:one": null },
+    options: { max_credits: 15, term_count: 6, start_term: "115-2", completed_course_ids: [] },
+  };
+  await listSemesterPlans();
+  await createSemesterPlan(payload);
+  await getSemesterPlan(payload.id);
+  await updateSemesterPlan(payload.id, {
+    title: payload.title,
+    basis_version: "version",
+    assignments: payload.assignments,
+    expected_revision: 2,
+  });
+  await deleteSemesterPlan(payload.id);
+  expect(fetchMock.mock.calls[0]).toEqual(["/api/semester-plans", { cache: "no-store" }]);
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual(payload);
+  expect(fetchMock.mock.calls[2][1]).toEqual({ cache: "no-store" });
+  expect(fetchMock.mock.calls[3][1].method).toBe("PUT");
+  expect(JSON.parse(fetchMock.mock.calls[3][1].body).expected_revision).toBe(2);
+  expect(fetchMock.mock.calls[4][1].method).toBe("DELETE");
+});
 
 test("student records are fetched from the private no-store endpoint", async () => {
   const fetchMock = vi.fn().mockResolvedValue({

@@ -1,0 +1,252 @@
+"""Bounded local storage for private, conditional semester plans."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import RLock
+from uuid import UUID
+
+from .semester_planner import apply_plan_assignments, build_semester_plan
+from .student_records import _json_bytes, _read_limited, _text
+from .tool_use import COURSE_IDS
+
+
+PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "semester_plans.json"
+MAX_BYTES = 262_144
+MAX_PLANS = 20
+_LOCK = RLock()
+
+
+class PlanConflict(ValueError):
+    """The requested mutation conflicts with saved state or current sources."""
+
+
+class PlanNotFound(LookupError):
+    """The requested plan does not exist."""
+
+
+def _id(value: object) -> str:
+    if type(value) is not str:
+        raise ValueError("id 必須是標準 UUID。")
+    try:
+        if str(UUID(value)) != value:
+            raise ValueError
+    except ValueError as exc:
+        raise ValueError("id 必須是標準 UUID。") from exc
+    return value
+
+
+def _title(value: object) -> str:
+    if not _text(value, 100):
+        raise ValueError("title 請填 1 至 100 個不含控制字元的字。")
+    return value
+
+
+def _options(value: object) -> dict:
+    if not isinstance(value, dict) or set(value) != {"max_credits", "term_count", "start_term", "completed_course_ids"}:
+        raise ValueError("options 欄位不完整或包含不支援的欄位。")
+    if type(value["max_credits"]) is not int or not 3 <= value["max_credits"] <= 24:
+        raise ValueError("max_credits 請填 3 至 24 的整數。")
+    if type(value["term_count"]) is not int or not 1 <= value["term_count"] <= 8:
+        raise ValueError("term_count 請填 1 至 8 的整數。")
+    from .semester_planner import TERM
+    if value["start_term"] is not None and (type(value["start_term"]) is not str or not TERM.fullmatch(value["start_term"])):
+        raise ValueError("start_term 格式無效。")
+    completed = value["completed_course_ids"]
+    if (not isinstance(completed, list) or len(completed) > len(COURSE_IDS)
+            or any(type(item) is not str or item not in COURSE_IDS for item in completed)
+            or len(set(completed)) != len(completed)):
+        raise ValueError("completed_course_ids 須為不重複的已索引課程。")
+    return {**value, "completed_course_ids": sorted(completed)}
+
+
+def _assignments(value: object) -> dict:
+    if not isinstance(value, dict) or any(type(key) is not str for key in value):
+        raise ValueError("assignments 必須是課程與學期的對照物件。")
+    if any(item is not None and type(item) is not str for item in value.values()):
+        raise ValueError("assignments 的學期格式無效。")
+    return dict(sorted(value.items()))
+
+
+def _basis_version(value: object) -> str:
+    if type(value) is not str or not re.fullmatch(r"[0-9a-f]{64}", value):
+        raise ValueError("basis_version 格式無效。")
+    return value
+
+
+class PlanStore:
+    def __init__(self, storage: Path = PRIVATE_FILE):
+        self.storage = Path(storage)
+
+    def _safe_path(self) -> None:
+        if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
+            raise ValueError("私有規劃資料位置無效。")
+
+    def _read(self) -> list[dict]:
+        self._safe_path()
+        if not self.storage.exists():
+            return []
+        try:
+            data = _json_bytes(_read_limited(self.storage))
+            if not isinstance(data, dict) or set(data) != {"version", "plans"} or data["version"] != 1:
+                raise ValueError
+            plans = data["plans"]
+            if not isinstance(plans, list) or len(plans) > MAX_PLANS or any(
+                not isinstance(item, dict) or set(item) != {
+                    "id", "title", "revision", "created_at", "updated_at", "basis_version",
+                    "options", "assignments", "snapshot", "request"
+                } for item in plans
+            ):
+                raise ValueError
+            if len({_id(item["id"]) for item in plans}) != len(plans):
+                raise ValueError
+            for item in plans:
+                _title(item["title"])
+                _options(item["options"])
+                _assignments(item["assignments"])
+                _basis_version(item["basis_version"])
+                if (type(item["revision"]) is not int or item["revision"] < 1
+                        or not isinstance(item["snapshot"], dict)
+                        or not isinstance(item["request"], dict)
+                        or not _text(item["created_at"], 40)
+                        or not _text(item["updated_at"], 40)):
+                    raise ValueError
+            return plans
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise ValueError("私有規劃資料無法讀取；未覆寫原檔。") from exc
+
+    def _write(self, plans: list[dict]) -> None:
+        self._safe_path()
+        if len(plans) > MAX_PLANS:
+            raise ValueError("最多可儲存 20 份規劃。")
+        data = json.dumps({"version": 1, "plans": plans}, ensure_ascii=False, allow_nan=False,
+                          separators=(",", ":")).encode("utf-8")
+        if len(data) > MAX_BYTES:
+            raise ValueError("私有規劃總大小超過 256 KiB，請先刪除舊規劃。")
+        self.storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self._safe_path()
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="wb", dir=self.storage.parent, prefix=".semester-plans-", delete=False) as stream:
+                temporary = Path(stream.name)
+                os.chmod(temporary, 0o600)
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(temporary, self.storage)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    @staticmethod
+    def _preview(options: dict, records: dict) -> dict:
+        return build_semester_plan(records, **options)
+
+    def _present(self, item: dict, records: dict, *, metadata: bool = False) -> dict:
+        try:
+            current = self._preview(item["options"], records)
+            stale = current["basis_version"] != item["basis_version"]
+        except (OSError, ValueError, KeyError, TypeError):
+            stale = True
+        fields = ("id", "title", "revision", "updated_at") if metadata else (
+            "id", "title", "revision", "created_at", "updated_at", "basis_version",
+            "options", "assignments", "snapshot"
+        )
+        return {**{key: item[key] for key in fields}, "stale": stale}
+
+    def create(self, payload: object, records: dict) -> dict:
+        if not isinstance(payload, dict) or set(payload) != {"id", "title", "options", "basis_version", "assignments"}:
+            raise ValueError("建立規劃的欄位無效。")
+        plan_id = _id(payload["id"])
+        title = _title(payload["title"])
+        options = _options(payload["options"])
+        assignments = _assignments(payload["assignments"])
+        basis_version = _basis_version(payload["basis_version"])
+        with _LOCK:
+            plans = self._read()
+            existing = next((item for item in plans if item["id"] == plan_id), None)
+            if existing:
+                if options["start_term"] is None:
+                    options["start_term"] = existing["options"]["start_term"]
+                request = {"id": plan_id, "title": title, "options": options,
+                           "basis_version": basis_version, "assignments": assignments}
+                if existing["request"] != request:
+                    raise PlanConflict("相同 id 已用於不同的規劃內容。")
+                return self._present(existing, records)
+            preview = self._preview(options, records)
+            options["start_term"] = preview["start_term"]
+            if basis_version != preview["basis_version"]:
+                raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
+            snapshot = apply_plan_assignments(preview, assignments)
+            request = {"id": plan_id, "title": title, "options": options,
+                       "basis_version": preview["basis_version"], "assignments": assignments}
+            now = datetime.now(timezone.utc).isoformat()
+            item = {**request, "revision": 1, "created_at": now, "updated_at": now,
+                    "snapshot": snapshot, "request": request}
+            plans.append(item)
+            self._write(plans)
+            return self._present(item, records)
+
+    def list(self, records: dict) -> list[dict]:
+        with _LOCK:
+            return [self._present(item, records, metadata=True) for item in self._read()]
+
+    def get(self, plan_id: str, records: dict) -> dict:
+        _id(plan_id)
+        with _LOCK:
+            item = next((item for item in self._read() if item["id"] == plan_id), None)
+            if item is None:
+                raise PlanNotFound("找不到規劃。")
+            return self._present(item, records)
+
+    def update(self, plan_id: str, payload: object, records: dict) -> dict:
+        _id(plan_id)
+        if not isinstance(payload, dict) or set(payload) != {"expected_revision", "basis_version", "title", "assignments"}:
+            raise ValueError("更新規劃的欄位無效。")
+        revision = payload["expected_revision"]
+        if type(revision) is not int or revision < 1:
+            raise ValueError("expected_revision 必須是正整數。")
+        title = _title(payload["title"])
+        assignments = _assignments(payload["assignments"])
+        basis_version = _basis_version(payload["basis_version"])
+        with _LOCK:
+            plans = self._read()
+            item = next((item for item in plans if item["id"] == plan_id), None)
+            if item is None:
+                raise PlanNotFound("找不到規劃。")
+            try:
+                current = self._preview(item["options"], records)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise PlanConflict("規劃依據目前無法核對，請重新產生候選規劃。") from exc
+            if (item["basis_version"] != current["basis_version"]
+                    or basis_version != item["basis_version"]):
+                raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
+            if revision != item["revision"]:
+                if (revision == item["revision"] - 1 and title == item["title"]
+                        and assignments == item["assignments"]):
+                    return self._present(item, records)
+                raise PlanConflict("規劃已被其他更新修改，請重新載入。")
+            if title == item["title"] and assignments == item["assignments"]:
+                return self._present(item, records)
+            snapshot = apply_plan_assignments(current, assignments)
+            item.update(title=title, assignments=assignments, snapshot=snapshot,
+                        revision=revision + 1, updated_at=datetime.now(timezone.utc).isoformat())
+            self._write(plans)
+            return self._present(item, records)
+
+    def delete(self, plan_id: str) -> None:
+        _id(plan_id)
+        with _LOCK:
+            plans = self._read()
+            kept = [item for item in plans if item["id"] != plan_id]
+            if len(kept) == len(plans):
+                raise PlanNotFound("找不到規劃。")
+            self._write(kept)
+
+    def export(self, plan_id: str, records: dict) -> dict:
+        return self.get(plan_id, records)

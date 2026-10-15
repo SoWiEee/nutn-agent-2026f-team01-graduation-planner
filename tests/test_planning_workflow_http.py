@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from nutn_agent.web import app
@@ -6,7 +7,10 @@ from nutn_agent.web import app
 
 class PlanningHttpTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100))
+        self.records = patch("nutn_agent.planning_workflow.student_records_payload", return_value={"status": "not_imported", "requirement_checklist": []})
+        self.records.start()
+        self.addCleanup(self.records.stop)
 
     def tearDown(self):
         self.client.close()

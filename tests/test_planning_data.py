@@ -123,6 +123,8 @@ class PlanningDataTests(unittest.TestCase):
             {"course-comparison", "missing-graduation-rules", "missing-progress", "duplicate-completed-course", "missing-offering-evidence", "write-confirmation-idempotency", "untrusted-instructions"},
             {case["case_id"] for case in self.cases},
         )
+        offering_case = next(case for case in self.cases if case["case_id"] == "missing-offering-evidence")
+        self.assertEqual(["planned_term_offerings"], offering_case["deterministic_expectation"]["missing_data"])
 
 
 if __name__ == "__main__":

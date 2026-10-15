@@ -12,6 +12,7 @@ from typing import TypedDict
 from uuid import UUID, uuid4
 
 from .tool_use import COURSE_IDS, ToolError, load_tool_host
+from .student_records import student_records_payload
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,12 @@ def _route(state: PlanningState) -> dict:
         intent = "course" if matches or "課綱" in question or "course" in lower else None
     if intent is None:
         return {"intent": None, "inputs": inputs, "status": "unsupported", "message": "目前只支援課綱、畢業規則與候選修課規劃。"}
+    if intent == "plan":
+        try:
+            if student_records_payload().get("status") == "imported":
+                inputs.setdefault("completed_course_ids", [])
+        except (OSError, ValueError, KeyError):
+            pass
     return {"intent": intent, "inputs": inputs}
 
 
@@ -177,6 +184,21 @@ def _build_result(state: PlanningState) -> dict:
             completed = set(state["inputs"]["completed_course_ids"])
             limit = state["inputs"]["max_credits"]
             ordered = sorted(data["courses"], key=lambda item: (item["course"]["category"] != "必修", COURSE_IDS.index(item["course"]["course_id"])))
+            records = student_records_payload()
+            indexed = {}
+            for item in ordered:
+                course = item["course"]
+                indexed.setdefault((course["title"], course["credits"]), set()).add(course["course_id"])
+            pending_by_id = {}
+            for row in records["requirement_checklist"]:
+                course_ids = indexed.get((row["title"], row["credits"]), ())
+                if row["status"] == "reported_passed":
+                    completed.update(course_ids)
+                elif row["status"] in {"in_progress", "awaiting_confirmation"}:
+                    completed.update(course_ids)
+                    for course_id in course_ids:
+                        pending_by_id[course_id] = {"course_id": course_id, "title": row["title"], "status": row["status"]}
+            pending = [pending_by_id[course_id] for course_id in COURSE_IDS if course_id in pending_by_id]
             selected = []
             total = 0
             for item in ordered:
@@ -192,10 +214,13 @@ def _build_result(state: PlanningState) -> dict:
                 total += course["credits"]
             warnings = list(rules["unresolved"])
             warnings.append("候選課程未核實 112 課程表對應、先修資格或未來開課；不能據此判定剩餘學分或畢業資格。")
+            if pending:
+                warnings.append("已匯入的在修或狀態待確認課程暫不列入候選，請先確認修課狀態。")
             if not selected:
                 warnings.append("本次排除所有已索引課程，或目前學分上限內沒有可列入的候選課程。")
             result = {
                 "courses": selected, "total_credits": total, "credit_limit": limit,
+                "pending_confirmation": pending,
                 "warnings": warnings, "sources": [curriculum] + [course["source"] for course in selected],
                 "rule_status": "partial_verified",
             }
@@ -242,6 +267,11 @@ def _verify_result(state: PlanningState) -> dict:
             or result["total_credits"] > limit
             or any(not isinstance(course.get("source"), dict) for course in courses)
         ):
+            return failed()
+        records = student_records_payload()
+        blocked = {(row["title"], row["credits"]) for row in records["requirement_checklist"]
+                   if row["status"] in {"reported_passed", "in_progress", "awaiting_confirmation"}}
+        if any((course.get("title"), course.get("credits")) in blocked for course in courses):
             return failed()
     elif state.get("intent") == "course":
         if not isinstance(result.get("summary"), list) or not result["summary"]:

@@ -1,0 +1,13 @@
+import { createSSRApp } from "vue";
+import { renderToString } from "vue/server-renderer";
+import { expect, test } from "vite-plus/test";
+import SemesterPlanner from "./SemesterPlanner.vue";
+
+test("semester planner offers explicit local saving and a clear empty library", async () => {
+  const html = await renderToString(createSSRApp(SemesterPlanner));
+  expect(html).toContain("已保存的計畫");
+  expect(html).toContain("尚未保存計畫");
+  expect(html).toContain("不送至 Gemini");
+  expect(html).toContain("建立候選規劃");
+  expect(html).not.toContain("確認刪除這份計畫");
+});

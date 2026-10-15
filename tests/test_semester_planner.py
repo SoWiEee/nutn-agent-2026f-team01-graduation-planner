@@ -1,6 +1,6 @@
 import unittest
 
-from nutn_agent.semester_planner import build_semester_plan
+from nutn_agent.semester_planner import apply_plan_assignments, build_semester_plan
 
 
 class SemesterPlannerTests(unittest.TestCase):
@@ -50,6 +50,40 @@ class SemesterPlannerTests(unittest.TestCase):
         result = build_semester_plan(self.records, term_count=1, history=self.history)
         calculus = next(item for item in result["unscheduled"] if item["code"] == "NN1001")
         self.assertEqual(calculus["reason"], "1 學期範圍或每學期學分上限不足。")
+
+    def test_basis_keys_and_assignment_verification(self):
+        preview = build_semester_plan(self.records, term_count=4, history=self.history)
+        self.assertEqual(64, len(preview["basis_version"]))
+        self.assertEqual("conditional", preview["verification"]["status"])
+        course = preview["terms"][1]["courses"][0]
+        self.assertEqual("professional_required:NN1001", course["course_key"])
+        moved = apply_plan_assignments(preview, {course["course_key"]: "117-1"})
+        self.assertEqual([], moved["terms"][1]["courses"])
+        self.assertEqual(course["course_key"], moved["terms"][3]["courses"][0]["course_key"])
+        for assignments in ({"unknown:key": "117-1"}, {course["course_key"]: "116-2"},
+                            {course["course_key"]: "118-1"}):
+            with self.subTest(assignments=assignments), self.assertRaises(ValueError):
+                apply_plan_assignments(preview, assignments)
+
+    def test_basis_changes_for_projected_status_without_raw_record_rows(self):
+        first = build_semester_plan(self.records, history=self.history)
+        changed = {**self.records, "requirement_checklist": [dict(row) for row in self.records["requirement_checklist"]]}
+        changed["requirement_checklist"][0]["status"] = "reported_passed"
+        second = build_semester_plan(changed, history=self.history)
+        self.assertNotEqual(first["basis_version"], second["basis_version"])
+        self.assertNotIn("records", first)
+        self.assertFalse(any(course["title"] == "微積分(一)" for term in second["terms"] for course in term["courses"]))
+
+    def test_move_cannot_exceed_term_credit_cap(self):
+        records = {**self.records, "requirement_checklist": [dict(row) for row in self.records["requirement_checklist"]]}
+        records["requirement_checklist"].append({"code": "NN1999", "title": "候選乙", "credits": 3,
+                                                  "category": "professional_required", "status": "no_matching_record"})
+        history = {**self.history, "offerings": [*self.history["offerings"],
+            {"term": "115-1", "course_code": "159999", "title": "候選乙", "credits": 3,
+             "detail_url": "https://example.test/3"}]}
+        preview = build_semester_plan(records, max_credits=3, term_count=4, history=history)
+        with self.assertRaises(ValueError):
+            apply_plan_assignments(preview, {"professional_required:NN1999": "116-1"})
 
 
 if __name__ == "__main__":

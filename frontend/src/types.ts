@@ -210,6 +210,11 @@ export interface InterestMatchesResponse {
 
 export interface SemesterPlanResponse {
   status: "conditional_preview";
+  basis_version: string;
+  verification?: {
+    status: string;
+    checks: { name: string; status: "passed" | "unknown" | "failed"; message: string }[];
+  };
   cohort: number;
   start_term: string;
   max_credits: number;
@@ -234,6 +239,7 @@ export interface SemesterPlanResponse {
 }
 
 export interface PlannedCourseCandidate {
+  course_key: string;
   code: string | null;
   title: string;
   credits: number;
@@ -248,6 +254,29 @@ export interface PlannedCourseCandidate {
     credits: number;
     detail_url: string;
   }[];
+}
+
+export interface SemesterPlanOptions {
+  max_credits: number;
+  term_count: number;
+  start_term: string;
+  completed_course_ids: string[];
+}
+
+export interface SavedSemesterPlanSummary {
+  id: string;
+  title: string;
+  revision: number;
+  updated_at: string;
+  stale: boolean;
+}
+
+export interface SavedSemesterPlan extends SavedSemesterPlanSummary {
+  created_at: string;
+  basis_version: string;
+  options: SemesterPlanOptions;
+  assignments: Record<string, string | null>;
+  snapshot: SemesterPlanResponse;
 }
 
 export interface Citation {

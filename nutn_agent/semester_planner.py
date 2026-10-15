@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+from hashlib import sha256
 from pathlib import Path
+
+from .tool_use import COURSE_IDS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,11 +26,17 @@ def build_semester_plan(
     term_count: int = 6,
     start_term: str | None = None,
     history: dict | None = None,
+    completed_course_ids: list[str] | tuple[str, ...] = (),
 ) -> dict:
     if type(max_credits) is not int or not 3 <= max_credits <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
     if type(term_count) is not int or not 1 <= term_count <= 8:
         raise ValueError("term_count 請填 1 至 8 的整數。")
+    if (not isinstance(completed_course_ids, (list, tuple))
+            or len(completed_course_ids) > len(COURSE_IDS)
+            or any(type(course_id) is not str or course_id not in COURSE_IDS for course_id in completed_course_ids)
+            or len(set(completed_course_ids)) != len(completed_course_ids)):
+        raise ValueError("completed_course_ids 須為不重複的已索引課程。")
 
     if history is None:
         history = json.loads((ROOT / "data/planning/course_offerings_history.json").read_text(encoding="utf-8"))
@@ -40,27 +49,36 @@ def build_semester_plan(
         start_term = _next_term(terms[-1])
     if not isinstance(start_term, str) or not TERM.fullmatch(start_term):
         raise ValueError("start_term 格式須為三位數學年度及學期，例如 115-2。")
+    resolved_start_term = start_term
     semesters = []
     for _ in range(term_count):
         semesters.append(start_term)
         start_term = _next_term(start_term)
 
     checklist = student_records.get("requirement_checklist", [])
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    excluded_titles = {
+        (row["course_title"], row["credits"])
+        for row in registry["sources"] if row["course_id"] in completed_course_ids
+    }
     offerings_by_title_credits = {}
     for row in offerings:
         offerings_by_title_credits.setdefault((row["title"], row["credits"]), []).append(row)
-    eligible = [item for item in checklist if item.get("category") in {
+    eligible = [item for item in checklist if (item.get("title"), item.get("credits")) not in excluded_titles and item.get("category") in {
         "professional_required", "college_core", "general_education_core"
     } and item.get("status") in {"no_matching_record", "reported_failed"}]
     pending_confirmation = [
-        {"code": item.get("code"), "title": item["title"], "category": item["category"], "status": item["status"]}
+        {"course_key": f"{item['category']}:{item.get('code') or item['title']}",
+         "code": item.get("code"), "title": item["title"], "category": item["category"],
+         "status": item["status"]}
         for item in checklist if item.get("status") in {"in_progress", "awaiting_confirmation"}
     ]
 
     elective_rule = rules["credit_requirements"]["professional_elective"]
     elective_progress = student_records.get("progress", {}).get("professional_elective", {})
     elective_need = max(0, elective_rule["minimum_credits"] - elective_progress.get("completed_credits", 0))
-    electives = [item for item in checklist if item.get("category") == "professional_elective"
+    electives = [item for item in checklist if (item.get("title"), item.get("credits")) not in excluded_titles
+                 and item.get("category") == "professional_elective"
                  and item.get("status") in {"no_matching_record", "reported_failed"}
                  and offerings_by_title_credits.get((item["title"], item["credits"]))]
     selected_electives = []
@@ -75,7 +93,9 @@ def build_semester_plan(
     by_rule = {}
     for item in eligible:
         observed = offerings_by_title_credits.get((item["title"], item["credits"]), [])
-        by_rule.setdefault(item.get("code") or f"{item['category']}:{item['title']}", {
+        course_key = f"{item['category']}:{item.get('code') or item['title']}"
+        by_rule.setdefault(course_key, {
+            "course_key": course_key,
             "code": item.get("code"), "title": item["title"], "credits": item["credits"],
             "category": item["category"], "basis": "exact_title_and_credits",
             "record_status": item["status"], "offerings": observed,
@@ -113,11 +133,27 @@ def build_semester_plan(
     elif student_records.get("source") == "iSTU_student_page":
         warnings.append("iSTU 課程清單只確認課名與學分，無法判定已通過或仍在修。")
 
-    if any(item["category"] == "professional_elective" for item in pending_confirmation):
+    if any(item["course_key"].startswith("professional_elective:") for item in pending_confirmation):
         warnings.append("已有專業選修紀錄待確認，暫未把它們算入 10 學分門檻；候選選修可能需要調整。")
 
-    return {
+    basis = {
+        "rules": rules, "history": history,
+        "student": {
+            "status": student_records.get("status"), "source": student_records.get("source"),
+            "captured_at": student_records.get("captured_at"),
+            "summary": student_records.get("summary"),
+            "checklist": [{key: row.get(key) for key in ("code", "title", "credits", "category", "status")}
+                          for row in checklist],
+        },
+        "options": {"max_credits": max_credits, "term_count": term_count,
+                    "start_term": resolved_start_term,
+                    "completed_course_ids": sorted(completed_course_ids)},
+    }
+    basis_version = sha256(json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                    allow_nan=False).encode("utf-8")).hexdigest()
+    result = {
         "status": "conditional_preview",
+        "basis_version": basis_version,
         "cohort": rules["entry_academic_year"],
         "start_term": semesters[0],
         "max_credits": max_credits,
@@ -130,3 +166,60 @@ def build_semester_plan(
         "unresolved_requirements": unresolved,
         "warnings": warnings,
     }
+    result["verification"] = verify_semester_plan(result)
+    return result
+
+
+def verify_semester_plan(plan: dict) -> dict:
+    courses = [course for term in plan["terms"] for course in term["courses"]]
+    keys = [course["course_key"] for course in courses] + [course["course_key"] for course in plan["unscheduled"]]
+    duplicate = len(keys) != len(set(keys))
+    over_limit = any(term["total_credits"] != sum(course["credits"] for course in term["courses"])
+                     or term["total_credits"] > plan["max_credits"] for term in plan["terms"])
+    passed = any(course["record_status"] not in {"no_matching_record", "reported_failed"} for course in courses)
+    wrong_season = any(term["term"].split("-")[1] not in course["eligible_semesters"]
+                       for term in plan["terms"] for course in term["courses"])
+    checks = [
+        {"name": "duplicate_courses", "status": "failed" if duplicate else "passed", "message": "候選課程不可重複。"},
+        {"name": "credit_limit", "status": "failed" if over_limit else "passed", "message": "每學期學分不得超過上限。"},
+        {"name": "already_passed", "status": "failed" if passed else "passed", "message": "已通過或待確認課程不可排入。"},
+        {"name": "historical_season", "status": "failed" if wrong_season else "passed", "message": "排入學期須符合精確課名與學分的歷史開課學期。"},
+        {"name": "prerequisite", "status": "unknown", "message": "未取得可驗證的先修關係。"},
+        {"name": "timetable", "status": "unknown", "message": "未取得未來正式課表與時段。"},
+        {"name": "future_offering", "status": "unknown", "message": "歷史開課不保證未來開課。"},
+    ]
+    return {"status": "failed" if any(row["status"] == "failed" for row in checks) else "conditional", "checks": checks}
+
+
+def apply_plan_assignments(preview: dict, assignments: dict) -> dict:
+    """Apply only course-to-term moves; all course facts come from the server preview."""
+    if not isinstance(assignments, dict):
+        raise ValueError("assignments 必須是課程與學期的對照物件。")
+    courses = {course["course_key"]: course for term in preview["terms"] for course in term["courses"]}
+    courses.update({course["course_key"]: course for course in preview["unscheduled"]})
+    terms = {term["term"]: [] for term in preview["terms"]}
+    if set(assignments) - set(courses):
+        raise ValueError("assignments 包含不屬於候選清單的課程。")
+    locations = {course["course_key"]: term["term"] for term in preview["terms"] for course in term["courses"]}
+    locations.update({course["course_key"]: None for course in preview["unscheduled"]})
+    for key, term in assignments.items():
+        if term is not None and (type(term) is not str or term not in terms):
+            raise ValueError("assignments 包含無效的規劃學期。")
+        if term is not None and term.split("-")[1] not in courses[key]["eligible_semesters"]:
+            raise ValueError("所選學期沒有精確課名與學分的歷史開課依據。")
+        locations[key] = term
+    result = {**preview, "terms": [], "unscheduled": []}
+    for key, course in courses.items():
+        term = locations[key]
+        if term is None:
+            result["unscheduled"].append({**course, "reason": "尚未排入規劃學期。"})
+        else:
+            terms[term].append({field: value for field, value in course.items() if field != "reason"})
+    for term in preview["terms"]:
+        selected = terms[term["term"]]
+        result["terms"].append({**term, "courses": selected,
+                                "total_credits": sum(course["credits"] for course in selected)})
+    result["verification"] = verify_semester_plan(result)
+    if result["verification"]["status"] == "failed":
+        raise ValueError("課程安排未通過重複課程、狀態或學分上限核對。")
+    return result

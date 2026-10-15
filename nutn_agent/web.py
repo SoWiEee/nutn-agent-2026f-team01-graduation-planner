@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -18,6 +19,7 @@ from .orchestration import execute
 from .course_comparison import compare_courses
 from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
+from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .semester_planner import build_semester_plan
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
@@ -127,16 +129,18 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
     else:
         aspects = []
         for aspect, terms in (
-            ("course_approach", ("opengl", "怎麼學", "教學", "目標")),
-            ("course_topics", ("學什麼", "學到", "內容", "主題", "技術", "知識")),
-            ("final_outcome", ("期末", "成果", "做出", "專題")),
-            ("assessment", ("評分", "成績", "評量", "比例")),
+            ("course_approach", ("opengl", "怎麼學", "教學", "目標", "怎麼用")),
+            ("course_topics", ("學什麼", "學到", "內容", "主題", "技術", "知識", "單元", "會碰到", "教 java", "教java")),
+            ("final_outcome", ("成果", "做出", "專題", "實作專案", "培養能力")),
+            ("assessment", ("評分", "成績", "評量", "比例", "小考", "期中考", "期末考", "各占", "各佔")),
             ("course_identity", ("學分", "必修", "選修")),
-            ("prerequisites", ("先備", "前置", "基礎")),
+            ("prerequisites", ("先備", "先修", "前置", "基礎")),
             ("weekly_sequence", ("每週", "進度", "順序")),
         ):
             if any(term in q for term in terms):
                 aspects.append(aspect)
+        if "期末" in q and "期末考" not in q and "final_outcome" not in aspects:
+            aspects.append("final_outcome")
     if not aspects:
         return None
     return {"case_id": "web-custom", "query": question, "required_aspects": aspects}
@@ -184,7 +188,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 
     def gate(state):
         if not state["result"]["can_answer"]:
-            return stopped("insufficient_evidence", "前 3 個檢索片段沒有覆蓋所有必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
+            return stopped("insufficient_evidence", "檢索與一次補查仍未覆蓋必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
                            state, {"mode": mode, "llm_actually_called": False})
         return {}
 
@@ -227,7 +231,8 @@ def _retrieval_details(state: dict, result: dict) -> dict:
     }
     return {
         "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
-        "top_k": fixtures["top_k"], "index_version": result["index_version"],
+        "top_k": result["trace"]["attempts"][-1]["top_k"], "index_version": result["index_version"],
+        "attempts": result["trace"]["attempts"], "stop_reason": result["trace"]["stop_reason"],
         "latency_ms": result["latency_ms"], "required_aspects": case["required_aspects"],
         "aspect_evidence": evidence, "covered": sum(bool(ids) for ids in evidence.values()),
         "total": len(evidence), "missing_aspects": result["missing_aspects"],
@@ -296,6 +301,43 @@ def _local_same_origin_request(request: Request, *, allow_empty_site: bool = Fal
         and site in allowed_sites
         and (not origin or origin == f"http://{host}")
     )
+
+
+def _private_plan_request(request: Request, *, allow_empty_site: bool = False) -> None:
+    try:
+        local_peer = request.client is not None and ip_address(request.client.host).is_loopback
+    except ValueError:
+        local_peer = False
+    if not local_peer or not _local_same_origin_request(request, allow_empty_site=allow_empty_site):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+
+
+async def _read_plan_json(request: Request) -> dict:
+    _validate_post_origin(request)
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > 32768:
+            raise ValueError("計畫資料不可超過 32 KB。")
+
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            if key in result:
+                raise ValueError("計畫資料包含重複欄位。")
+            result[key] = value
+        return result
+
+    def invalid_number(_value):
+        raise ValueError("計畫資料不可包含無效數字。")
+
+    try:
+        result = json.loads(body.decode("utf-8"), object_pairs_hook=pairs, parse_constant=invalid_number)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        raise ValueError("請提供有效的計畫 JSON 資料。") from None
+    if not isinstance(result, dict):
+        raise ValueError("計畫資料必須是物件。")
+    return result
 
 
 def _validate_post_origin(request: Request) -> str:
@@ -396,6 +438,7 @@ async def get_tools():
 
 @app.post("/api/planning-workflow")
 async def post_planning_workflow(request: Request):
+    _private_plan_request(request, allow_empty_site=True)
     host = _validate_post_origin(request)
     if (
         not _valid_local_host(host)
@@ -444,6 +487,58 @@ async def post_semester_plan(request: Request):
         term_count=data.get("term_count", 6),
         start_term=data.get("start_term"),
     )
+
+
+@app.get("/api/semester-plans")
+async def list_semester_plans(request: Request):
+    _private_plan_request(request)
+    records = await run_in_threadpool(student_records_payload)
+    return {"plans": await run_in_threadpool(PlanStore().list, records)}
+
+
+@app.post("/api/semester-plans")
+async def create_semester_plan(request: Request):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request)
+    records = await run_in_threadpool(student_records_payload)
+    try:
+        return await run_in_threadpool(PlanStore().create, payload, records)
+    except PlanConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@app.get("/api/semester-plans/{plan_id}")
+@app.get("/api/semester-plans/{plan_id}/export")
+async def get_semester_plan(request: Request, plan_id: str):
+    _private_plan_request(request)
+    records = await run_in_threadpool(student_records_payload)
+    try:
+        return await run_in_threadpool(PlanStore().get, plan_id, records)
+    except PlanNotFound:
+        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+
+
+@app.put("/api/semester-plans/{plan_id}")
+async def update_semester_plan(request: Request, plan_id: str):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request)
+    records = await run_in_threadpool(student_records_payload)
+    try:
+        return await run_in_threadpool(PlanStore().update, plan_id, payload, records)
+    except PlanConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except PlanNotFound:
+        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+
+
+@app.delete("/api/semester-plans/{plan_id}")
+async def delete_semester_plan(request: Request, plan_id: str):
+    _private_plan_request(request)
+    try:
+        await run_in_threadpool(PlanStore().delete, plan_id)
+    except PlanNotFound:
+        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+    return Response(status_code=204)
 
 
 @app.post("/mcp")

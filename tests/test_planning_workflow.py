@@ -27,6 +27,9 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertFalse(list(workflow._SAVER.list(None)))
 
     def setUp(self):
+        records = patch.object(workflow, "student_records_payload", return_value={"requirement_checklist": []})
+        records.start()
+        self.addCleanup(records.stop)
         with workflow._LOCK:
             for session_id in list(workflow._SESSIONS):
                 workflow._delete_session(session_id)
@@ -189,6 +192,41 @@ class PlanningWorkflowTests(unittest.TestCase):
         trace = json.dumps(final["orchestration"], ensure_ascii=False)
         self.assertNotIn("我私人的課程", trace)
         self.assertNotIn("data-mining", trace)
+
+    def test_private_record_projection_withholds_passed_and_uncertain_courses(self):
+        records = {"requirement_checklist": [
+            {"title": "資料結構", "credits": 3, "status": "reported_passed"},
+            {"title": "作業系統", "credits": 3, "status": "in_progress"},
+        ]}
+        with patch.object(workflow, "student_records_payload", return_value=records):
+            first = planning_workflow({"question": "112學年度入學規劃"})
+            final = planning_workflow({"session_id": first["session_id"], "supplements": {
+                "completed_course_ids": [], "max_credits": 24}})
+        self.assertEqual("completed", final["status"])
+        self.assertNotIn("data-structures", [course["course_id"] for course in final["result"]["courses"]])
+        self.assertNotIn("operating-systems", [course["course_id"] for course in final["result"]["courses"]])
+        self.assertEqual("in_progress", final["result"]["pending_confirmation"][0]["status"])
+        self.assertNotIn("requirement_checklist", json.dumps(final["orchestration"]))
+
+    def test_imported_records_skip_repeated_completed_course_question_in_both_executors(self):
+        records = {"status": "imported", "requirement_checklist": [
+            {"title": "資料結構", "credits": 3, "status": "reported_passed"},
+            {"title": "作業系統", "credits": 3, "status": "awaiting_confirmation"},
+        ]}
+        with patch.object(workflow, "student_records_payload", return_value=records):
+            for executor in ("manual", "langgraph"):
+                with self.subTest(executor=executor):
+                    first = planning_workflow({"question": "規劃", "executor": executor})
+                    self.assertEqual("needs_input", first["status"])
+                    self.assertEqual(["entry_year", "max_credits"], [item["field"] for item in first["questions"]])
+                    final = planning_workflow({"session_id": first["session_id"], "supplements": {
+                        "entry_year": 112, "max_credits": 24}})
+                    self.assertEqual("completed", final["status"])
+                    selected = [course["course_id"] for course in final["result"]["courses"]]
+                    self.assertNotIn("data-structures", selected)
+                    self.assertNotIn("operating-systems", selected)
+                    self.assertEqual("awaiting_confirmation", final["result"]["pending_confirmation"][0]["status"])
+                    self.assertNotIn("requirement_checklist", json.dumps(final["orchestration"]))
 
     def test_langgraph_disables_provider_tracing_for_student_input(self):
         with patch("langsmith.tracing_context", wraps=tracing_context) as context:

@@ -7,6 +7,9 @@ import type {
   PlanningSupplement,
   PlanningWorkflowResponse,
   SemesterPlanResponse,
+  SemesterPlanOptions,
+  SavedSemesterPlan,
+  SavedSemesterPlanSummary,
   SourcesResponse,
   StudentRecordsResponse,
   ToolCallResponse,
@@ -85,6 +88,62 @@ export function buildSemesterPlan(options: {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(options),
   });
+}
+
+export function listSemesterPlans() {
+  return request<{ plans: SavedSemesterPlanSummary[] }>("/api/semester-plans", {
+    cache: "no-store",
+  });
+}
+
+export function getSemesterPlan(id: string) {
+  return request<SavedSemesterPlan>(`/api/semester-plans/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+}
+
+export function createSemesterPlan(payload: {
+  id: string;
+  title: string;
+  options: SemesterPlanOptions;
+  basis_version: string;
+  assignments: Record<string, string | null>;
+}) {
+  return request<SavedSemesterPlan>("/api/semester-plans", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateSemesterPlan(
+  id: string,
+  payload: {
+    expected_revision: number;
+    title: string;
+    basis_version: string;
+    assignments: Record<string, string | null>;
+  },
+) {
+  return request<SavedSemesterPlan>(`/api/semester-plans/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteSemesterPlan(id: string) {
+  const response = await fetch(`/api/semester-plans/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiError(
+      typeof data.error === "string" ? data.error : "刪除未完成，請重新載入後重試。",
+      "DELETE_FAILED",
+      data,
+    );
+  }
 }
 
 export function askQuestion(
