@@ -27,6 +27,7 @@ def build_semester_plan(
     start_term: str | None = None,
     history: dict | None = None,
     completed_course_ids: list[str] | tuple[str, ...] = (),
+    selected_course_ids: list[str] | tuple[str, ...] | None = None,
 ) -> dict:
     if type(max_credits) is not int or not 3 <= max_credits <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
@@ -37,6 +38,13 @@ def build_semester_plan(
             or any(type(course_id) is not str or course_id not in COURSE_IDS for course_id in completed_course_ids)
             or len(set(completed_course_ids)) != len(completed_course_ids)):
         raise ValueError("completed_course_ids 須為不重複的已索引課程。")
+    if selected_course_ids is not None and (
+        not isinstance(selected_course_ids, (list, tuple))
+        or len(selected_course_ids) > len(COURSE_IDS)
+        or any(type(course_id) is not str or course_id not in COURSE_IDS for course_id in selected_course_ids)
+        or len(set(selected_course_ids)) != len(selected_course_ids)
+    ):
+        raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
 
     if history is None:
         history = json.loads((ROOT / "data/planning/course_offerings_history.json").read_text(encoding="utf-8"))
@@ -102,6 +110,49 @@ def build_semester_plan(
             "eligible_semesters": sorted({row["term"].split("-")[1] for row in observed}),
         })
 
+    if selected_course_ids:
+        catalog = {row["course_id"]: row for row in registry["sources"] if row.get("status") == "active_for_fixture"}
+        blocked = {(row.get("title"), row.get("credits")) for row in checklist
+                   if row.get("status") in {"reported_passed", "in_progress", "awaiting_confirmation"}}
+        for course_id in sorted(selected_course_ids):
+            row = catalog.get(course_id)
+            if row is None:
+                raise ValueError("所選公開課程來源目前不可用。")
+            pair = (row["course_title"], row["credits"])
+            if course_id in completed_course_ids or pair in blocked:
+                continue
+            source = {"title": row["title"], "url": row["original_url"], "version": row["term"]}
+            mapped = next((course for course in by_rule.values()
+                           if (course["title"], course["credits"]) == pair), None)
+            if mapped is None:
+                rule = next((item for item in checklist
+                             if (item.get("title"), item.get("credits")) == pair
+                             and item.get("category") in {"professional_required", "professional_elective",
+                                                          "college_core", "general_education_core"}
+                             and item.get("status") in {"no_matching_record", "reported_failed"}), None)
+                if rule is not None:
+                    observed = offerings_by_title_credits.get(pair, [])
+                    key = f"{rule['category']}:{rule.get('code') or rule['title']}"
+                    mapped = by_rule.setdefault(key, {
+                        "course_key": key, "code": rule.get("code"), "title": rule["title"],
+                        "credits": rule["credits"], "category": rule["category"],
+                        "basis": "exact_title_and_credits", "record_status": rule["status"],
+                        "offerings": observed,
+                        "eligible_semesters": sorted({offering["term"].split("-")[1] for offering in observed}),
+                    })
+            if mapped is not None:
+                mapped.setdefault("source", source)
+                continue
+            observed = offerings_by_title_credits.get(pair, [])
+            by_rule[f"public:{course_id}"] = {
+                "course_key": f"public:{course_id}", "code": row["course_code"],
+                "title": row["course_title"], "credits": row["credits"],
+                "category": "public_catalog", "basis": "public_catalog",
+                "record_status": "no_matching_record", "offerings": observed,
+                "eligible_semesters": sorted({offering["term"].split("-")[1] for offering in observed}),
+                "source": source,
+            }
+
     remaining = list(by_rule.values())
     plan_terms = []
     for term in semesters:
@@ -135,6 +186,8 @@ def build_semester_plan(
 
     if any(item["course_key"].startswith("professional_elective:") for item in pending_confirmation):
         warnings.append("已有專業選修紀錄待確認，暫未把它們算入 10 學分門檻；候選選修可能需要調整。")
+    if selected_course_ids:
+        warnings.append("公開課綱所選課程僅是排課候選；未對應規則的課程不計入畢業學分或畢業資格。")
 
     basis = {
         "rules": rules, "history": history,
@@ -149,6 +202,9 @@ def build_semester_plan(
                     "start_term": resolved_start_term,
                     "completed_course_ids": sorted(completed_course_ids)},
     }
+    if selected_course_ids is not None:
+        basis["options"]["selected_course_ids"] = sorted(selected_course_ids)
+        basis["selected_sources"] = [row for row in registry["sources"] if row["course_id"] in selected_course_ids]
     basis_version = sha256(json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                                     allow_nan=False).encode("utf-8")).hexdigest()
     result = {
@@ -166,6 +222,8 @@ def build_semester_plan(
         "unresolved_requirements": unresolved,
         "warnings": warnings,
     }
+    if selected_course_ids is not None:
+        result["selected_course_ids"] = sorted(selected_course_ids)
     result["verification"] = verify_semester_plan(result)
     return result
 

@@ -1,0 +1,695 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import {
+  ApiError,
+  clearStudentRecords,
+  getRecordEditor,
+  previewRecordImport,
+  replaceRecordImport,
+  setRecordStatus,
+} from "../api";
+import type { EditableStudentRecord, RecordEditor, RecordImportPreview } from "../types";
+
+const emit = defineEmits<{ recordsChanged: [] }>();
+const editor = ref<RecordEditor | null>(null);
+const preview = ref<RecordImportPreview | null>(null);
+const sourceJson = ref("");
+const fileName = ref("");
+const fileInput = ref<HTMLInputElement | null>(null);
+const loading = ref(false);
+const error = ref("");
+const notice = ref("");
+const replacePending = ref(false);
+const clearPending = ref(false);
+const groups = computed(() => {
+  const byTerm = new Map<string, EditableStudentRecord[]>();
+  for (const record of editor.value?.records ?? []) {
+    byTerm.set(record.term, [...(byTerm.get(record.term) ?? []), record]);
+  }
+  return [...byTerm.entries()].sort(([a], [b]) => b.localeCompare(a));
+});
+
+function displayTime(value: string | null) {
+  if (!value) return "未提供";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "未提供"
+    : new Intl.DateTimeFormat("zh-TW", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(date);
+}
+
+function sourceName(source: string | null) {
+  return source === "iSTU_student_page"
+    ? "iSTU 課程清單"
+    : source === "iSTU_user_export"
+      ? "使用者整理的匯出檔"
+      : (source ?? "未提供");
+}
+
+function failure(cause: unknown, fallback: string) {
+  const detail = cause instanceof Error ? cause.message : fallback;
+  return cause instanceof ApiError && /CONFLICT|VERSION|STALE/.test(cause.code)
+    ? `${detail} 請重新載入最新資料，再檢查後操作。`
+    : detail;
+}
+
+async function reload() {
+  loading.value = true;
+  error.value = "";
+  try {
+    editor.value = await getRecordEditor();
+    replacePending.value = false;
+    clearPending.value = false;
+  } catch (cause) {
+    error.value = failure(cause, "無法載入修課紀錄。");
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function chooseFile(event: Event) {
+  preview.value = null;
+  replacePending.value = false;
+  sourceJson.value = "";
+  error.value = "";
+  const file = (event.target as HTMLInputElement).files?.[0];
+  fileName.value = file?.name ?? "";
+  if (!file) return;
+  if (file.size > 256 * 1024) {
+    error.value = "檔案超過 256 KiB，請選擇較小的 JSON 匯出檔。";
+    return;
+  }
+  try {
+    sourceJson.value = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+  } catch {
+    error.value = "檔案須為 UTF-8 編碼的 JSON，請重新匯出後選取。";
+  }
+}
+
+async function inspectImport() {
+  if (!sourceJson.value || loading.value) return;
+  loading.value = true;
+  error.value = "";
+  preview.value = null;
+  replacePending.value = false;
+  try {
+    preview.value = await previewRecordImport(sourceJson.value);
+  } catch (cause) {
+    error.value = failure(cause, "無法預覽匯入檔。");
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function replaceImport() {
+  if (!preview.value || !editor.value || editor.value.status === "invalid" || loading.value) return;
+  if (!replacePending.value) {
+    replacePending.value = true;
+    return;
+  }
+  loading.value = true;
+  error.value = "";
+  try {
+    editor.value = await replaceRecordImport(
+      sourceJson.value,
+      preview.value.preview_digest,
+      editor.value.version,
+    );
+    preview.value = null;
+    sourceJson.value = "";
+    fileName.value = "";
+    if (fileInput.value) fileInput.value.value = "";
+    replacePending.value = false;
+    notice.value = "修課紀錄已取代；請逐筆確認通過狀態與待對照項目。";
+    emit("recordsChanged");
+  } catch (cause) {
+    error.value = failure(cause, "修課紀錄未取代。");
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function changeStatus(record: EditableStudentRecord, event: Event) {
+  const control = event.target as HTMLSelectElement;
+  const status = control.value as EditableStudentRecord["status"];
+  if (!editor.value || status === record.status || loading.value) return;
+  loading.value = true;
+  error.value = "";
+  notice.value = "";
+  try {
+    editor.value = await setRecordStatus(record.id, status, editor.value.version);
+    notice.value = `已將「${record.title}」標示為${status === "passed" ? "通過" : status === "failed" ? "未通過" : status === "in_progress" ? "修課中" : "待確認"}；此為使用者回報。`;
+    emit("recordsChanged");
+  } catch (cause) {
+    control.value = record.status;
+    error.value = failure(cause, "修課狀態未更新。");
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function clear() {
+  if (!editor.value || loading.value) return;
+  if (!clearPending.value) {
+    clearPending.value = true;
+    return;
+  }
+  loading.value = true;
+  error.value = "";
+  try {
+    editor.value = await clearStudentRecords(editor.value.version);
+    clearPending.value = false;
+    preview.value = null;
+    sourceJson.value = "";
+    fileName.value = "";
+    if (fileInput.value) fileInput.value.value = "";
+    notice.value = "本機保存的修課紀錄已清除。";
+    emit("recordsChanged");
+  } catch (cause) {
+    error.value = failure(cause, "修課紀錄未清除。");
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(reload);
+</script>
+
+<template>
+  <section class="record-manager" aria-labelledby="record-manager-heading">
+    <h3 id="record-manager-heading">個人修課紀錄</h3>
+    <p class="supporting">
+      僅從本機匯入並保存；課程問答與 Gemini 不會收到修課明細。匯入會取代現有清單，先預覽再確認。
+    </p>
+    <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
+    <p v-if="error" class="error" role="alert">
+      {{ error }} <button type="button" :disabled="loading" @click="reload">重新載入</button>
+    </p>
+    <p v-if="notice" role="status" class="record-notice">{{ notice }}</p>
+    <template v-if="editor">
+      <p v-if="editor.status === 'invalid'" role="alert">
+        本機檔案無法驗證，為保護原資料已停止更新。請先處理本機檔案。
+      </p>
+      <p v-else-if="editor.status === 'not_imported'">
+        尚無保存的修課紀錄。選取 JSON 檔後先查看預覽。
+      </p>
+      <p v-else class="record-source">
+        已保存 {{ editor.records.length }} 筆 · {{ sourceName(editor.source) }} · 保存時間
+        <time :datetime="editor.captured_at ?? undefined">{{
+          displayTime(editor.captured_at)
+        }}</time
+        >。修課狀態以使用者回報為準。
+      </p>
+      <p v-if="editor.partial_failure" class="error" role="alert">
+        已停止使用修課紀錄，但部分舊檔未能清除。請檢查本機檔案權限；不會讀回舊資料。
+      </p>
+      <details class="record-import-disclosure" :open="editor.status !== 'imported' || !!preview">
+        <summary>
+          <span>{{ editor.status === "imported" ? "匯入或更新清單" : "匯入你的修課清單" }}</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </summary>
+        <div class="record-import">
+          <label for="record-file">選取 iSTU 清單或整理後的 JSON 匯出檔</label>
+          <input
+            id="record-file"
+            ref="fileInput"
+            type="file"
+            accept=".json,application/json"
+            :disabled="loading"
+            @change="chooseFile"
+          />
+          <p>支援 UTF-8 JSON，最多 256 KiB、500 筆。預覽不會改動已保存清單。</p>
+          <button type="button" :disabled="!sourceJson || loading" @click="inspectImport">
+            {{ loading ? "處理中…" : "預覽匯入內容" }}
+          </button>
+        </div>
+        <div v-if="preview" class="record-preview">
+          <p class="sr-only" role="status">
+            匯入預覽已備妥，共 {{ preview.record_count }} 筆，尚未取代現有紀錄。
+          </p>
+          <h4>匯入預覽 · {{ preview.record_count }} 筆</h4>
+          <p>
+            檔案：{{ fileName }} · 來源：{{ sourceName(preview.source) }}。請核對課名、學分與狀態。
+          </p>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">學期</th>
+                  <th scope="col">課程</th>
+                  <th scope="col">學分</th>
+                  <th scope="col">狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="record in preview.records" :key="record.id">
+                  <td>{{ record.term }}</td>
+                  <td>{{ record.title }}</td>
+                  <td>{{ record.credits }}</td>
+                  <td>
+                    {{
+                      record.status === "unknown"
+                        ? "待確認"
+                        : record.status === "passed"
+                          ? "通過"
+                          : record.status === "failed"
+                            ? "未通過"
+                            : "修課中"
+                    }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p v-if="replacePending">
+            確認後，現有 {{ editor.records.length }} 筆清單會被這
+            {{ preview.record_count }} 筆取代；原清單無法在頁面還原。
+          </p>
+          <div v-if="editor.status !== 'invalid'" class="actions">
+            <button type="button" :disabled="loading" @click="replaceImport">
+              {{ replacePending ? "確認取代修課紀錄" : "準備取代現有紀錄" }}
+            </button>
+            <button v-if="replacePending" type="button" @click="replacePending = false">
+              取消
+            </button>
+          </div>
+        </div>
+      </details>
+      <template v-if="editor.status === 'imported'">
+        <details
+          v-for="[term, records] in groups"
+          :key="term"
+          class="record-group"
+          :open="groups.length === 1"
+        >
+          <summary>
+            <strong>{{ term }} 學期</strong
+            ><span
+              >{{ records.length }} 門 ·
+              {{ records.filter((record) => record.status === "unknown").length }} 門待確認</span
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          </summary>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">課程</th>
+                  <th scope="col">學分</th>
+                  <th scope="col">來源</th>
+                  <th scope="col">使用者回報狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="record in records" :key="record.id">
+                  <td>
+                    {{ record.course_code ? `${record.course_code} ` : "" }}{{ record.title }}
+                  </td>
+                  <td>{{ record.credits }}</td>
+                  <td>
+                    {{
+                      record.provenance === "user_reported"
+                        ? "使用者修正"
+                        : sourceName(record.provenance)
+                    }}
+                  </td>
+                  <td>
+                    <select
+                      :aria-label="`${record.title} 修課狀態`"
+                      :value="record.status"
+                      :data-status="record.status"
+                      :disabled="loading"
+                      @change="changeStatus(record, $event)"
+                    >
+                      <option value="unknown">待確認</option>
+                      <option value="passed">通過</option>
+                      <option value="failed">未通過</option>
+                      <option value="in_progress">修課中</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </template>
+      <div v-if="editor.status === 'imported'" class="clear-actions">
+        <button type="button" :disabled="loading" @click="clear">
+          {{ clearPending ? "確認清除修課紀錄" : "清除修課紀錄" }}
+        </button>
+        <button v-if="clearPending" type="button" @click="clearPending = false">取消</button>
+        <p v-if="clearPending">
+          會移除本機保存的整份修課清單；已保存計畫仍保留當時課程與狀態，請到修課計畫另行刪除。
+        </p>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.record-manager {
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+}
+.record-manager h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.record-manager h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.record-manager p {
+  line-height: 1.7;
+}
+.supporting,
+.record-source,
+.record-import p,
+.record-preview p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.record-import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  justify-items: start;
+  gap: 8px;
+  margin: 20px 0;
+}
+.record-import label {
+  font-weight: 700;
+}
+.record-import input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.record-manager button,
+.record-manager select {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.record-manager button:disabled,
+.record-manager select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.record-manager :is(button, select, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.record-preview,
+.record-group {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-top: 20px;
+}
+.table-scroll {
+  max-height: 320px;
+  overflow: auto;
+}
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table-scroll th,
+.table-scroll td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.table-scroll th {
+  font-weight: 700;
+}
+.table-scroll td:nth-child(3) {
+  white-space: nowrap;
+}
+.actions,
+.clear-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.clear-actions {
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  margin-top: 20px;
+}
+.clear-actions p {
+  flex-basis: 100%;
+}
+.record-manager .error {
+  color: var(--query-error);
+}
+
+.record-manager {
+  padding-top: 28px;
+}
+.record-manager h3 {
+  font-size: 20px;
+}
+.record-source {
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.record-import-disclosure {
+  margin: 24px 0;
+  padding: 0 20px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.record-import-disclosure > summary,
+.record-group > summary {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  gap: 12px;
+  list-style: none;
+  cursor: pointer;
+}
+.record-import-disclosure summary::-webkit-details-marker,
+.record-group summary::-webkit-details-marker {
+  display: none;
+}
+.record-import-disclosure > summary {
+  font-size: 14px;
+  font-weight: 700;
+}
+.record-import-disclosure summary svg,
+.record-group summary svg {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  transition: transform 180ms var(--ease-out);
+}
+.record-import-disclosure[open] > summary svg,
+.record-group[open] > summary svg {
+  transform: rotate(90deg);
+}
+.record-import {
+  margin-top: 0;
+}
+.record-import input::file-selector-button {
+  min-height: 44px;
+  margin-right: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  background: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+.record-group {
+  margin-top: 0;
+  padding-top: 0;
+}
+.record-group > summary {
+  min-height: 64px;
+}
+.record-group > summary strong {
+  font-size: 16px;
+}
+.record-group > summary span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.table-scroll {
+  scrollbar-color: var(--rule) var(--surface);
+}
+.table-scroll td {
+  vertical-align: middle;
+}
+.table-scroll tbody tr {
+  transition: background 160ms var(--ease-out);
+}
+.table-scroll tbody tr:hover {
+  background: var(--accent-soft);
+}
+.table-scroll th {
+  font-size: 12px;
+  color: var(--muted);
+}
+.table-scroll td:first-child {
+  font-weight: 600;
+}
+.table-scroll td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+}
+.table-scroll td:nth-child(3) {
+  color: var(--muted);
+  font-size: 13px;
+}
+.record-manager select[data-status="passed"] {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
+}
+.record-manager select[data-status="unknown"],
+.record-manager select[data-status="in_progress"] {
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-color: var(--warning);
+}
+.record-manager select[data-status="failed"] {
+  color: var(--query-error);
+  border-color: var(--query-error);
+}
+.record-manager button {
+  transition:
+    border-color 160ms var(--ease-out),
+    background 160ms var(--ease-out);
+}
+.record-manager button:not(:disabled):hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.record-manager .actions button:first-child,
+.record-import > button:not(:disabled) {
+  color: var(--action-ink);
+  background: var(--action);
+  border-color: var(--action);
+}
+.record-manager .clear-actions > button:first-child {
+  color: var(--query-error);
+  background: transparent;
+}
+.record-notice {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  color: var(--success);
+  background: var(--success-soft);
+  font-size: 14px;
+  animation: record-saved 700ms var(--ease-out);
+}
+@keyframes record-saved {
+  from {
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--success) 15%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 transparent;
+  }
+}
+@supports (interpolate-size: allow-keywords) {
+  .record-group,
+  .record-import-disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .record-group::details-content,
+  .record-import-disclosure::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-out),
+      content-visibility 220ms allow-discrete;
+  }
+  .record-group[open]::details-content,
+  .record-import-disclosure[open]::details-content {
+    block-size: auto;
+  }
+}
+@media (max-width: 600px) {
+  .record-import-disclosure {
+    padding: 0 14px;
+  }
+  .record-group > summary {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 12px 0;
+  }
+  .record-group > summary span {
+    font-size: 12px;
+  }
+  .record-group .table-scroll {
+    max-height: none;
+  }
+  .record-group table,
+  .record-group tbody {
+    display: block;
+  }
+  .record-group thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .record-group tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .record-group tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .record-group tbody td:first-child {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+  }
+  .record-group tbody td:nth-child(2) {
+    grid-column: 1;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .record-group tbody td:nth-child(2)::after {
+    content: " 學分";
+  }
+  .record-group tbody td:nth-child(3) {
+    grid-column: 1;
+    white-space: normal;
+  }
+  .record-group tbody td:last-child {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .record-notice {
+    animation: none;
+  }
+  .record-group::details-content,
+  .record-import-disclosure::details-content,
+  .record-manager :is(button, summary svg, tbody tr) {
+    transition: none;
+  }
+}
+</style>

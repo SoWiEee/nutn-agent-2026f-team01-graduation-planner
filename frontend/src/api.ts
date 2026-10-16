@@ -1,4 +1,8 @@
 import type {
+  RecordEditor,
+  RecordImportPreview,
+  UserPreferences,
+  GraduationGapsResponse,
   AskExecutor,
   AskResponse,
   CourseComparisonResponse,
@@ -82,6 +86,7 @@ export function buildSemesterPlan(options: {
   max_credits: number;
   term_count: number;
   start_term?: string;
+  selected_course_ids?: string[];
 }) {
   return request<SemesterPlanResponse>("/api/semester-plan", {
     method: "POST",
@@ -190,4 +195,72 @@ export function savePlanDraft(argumentsValue: {
       arguments: argumentsValue,
     }),
   });
+}
+
+function privateWrite<T>(url: string, method: string, data: unknown) {
+  return request<T>(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+export function getRecordEditor() {
+  return request<RecordEditor>("/api/student-records/editor", { cache: "no-store" });
+}
+export function previewRecordImport(sourceJson: string) {
+  return request<RecordImportPreview>("/api/student-records/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: sourceJson,
+  });
+}
+export function replaceRecordImport(
+  sourceJson: string,
+  previewDigest: string,
+  expectedVersion: number,
+) {
+  return privateWrite<RecordEditor>("/api/student-records", "PUT", {
+    source_json: sourceJson,
+    preview_digest: previewDigest,
+    expected_version: expectedVersion,
+  });
+}
+export function setRecordStatus(recordId: string, status: EditableStatus, expectedVersion: number) {
+  return privateWrite<RecordEditor>("/api/student-records/status", "PATCH", {
+    record_id: recordId,
+    status,
+    expected_version: expectedVersion,
+  });
+}
+type EditableStatus = import("./types").EditableStudentRecord["status"];
+export function clearStudentRecords(expectedVersion: number) {
+  return privateWrite<RecordEditor>("/api/student-records", "DELETE", {
+    expected_version: expectedVersion,
+  });
+}
+export function getPreferences() {
+  return request<UserPreferences>("/api/preferences", { cache: "no-store" });
+}
+export function savePreferences(values: Omit<UserPreferences, "version">, expectedVersion: number) {
+  return privateWrite<UserPreferences>("/api/preferences", "PUT", {
+    values,
+    expected_version: expectedVersion,
+  });
+}
+export function clearPreferences(expectedVersion: number) {
+  return privateWrite<UserPreferences>("/api/preferences", "DELETE", {
+    expected_version: expectedVersion,
+  });
+}
+export function getGraduationGaps(entryYear = 112) {
+  return request<GraduationGapsResponse>(`/api/graduation-gaps?entry_year=${entryYear}`, {
+    cache: "no-store",
+  });
+}
+
+export function getSemesterPlanDiff(id: string) {
+  return request<import("./types").SemesterPlanDiff>(
+    `/api/semester-plans/${encodeURIComponent(id)}/diff`,
+    { cache: "no-store" },
+  );
 }

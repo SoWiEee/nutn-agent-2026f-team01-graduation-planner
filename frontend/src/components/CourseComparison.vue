@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { compareCourses } from "../api";
 import type { Course, CourseComparisonResponse } from "../types";
 
+const emit = defineEmits<{ addCourse: [courseId: string] }>();
 const props = defineProps<{ courses: Course[] }>();
 const selected = ref<string[]>([]);
 const result = ref<CourseComparisonResponse | null>(null);
@@ -121,6 +122,13 @@ function requirementLabel(requirement?: string) {
             <th scope="col">比較項目</th>
             <th v-for="course in result.courses" :key="course.course_id" scope="col">
               {{ course.title }}
+              <button
+                type="button"
+                class="comparison-add"
+                @click="emit('addCourse', course.course_id)"
+              >
+                加入修課計畫
+              </button>
             </th>
           </tr>
         </thead>
@@ -411,5 +419,44 @@ function requirementLabel(requirement?: string) {
   .comparison-toggle svg {
     transition: none;
   }
+}
+
+.comparison-table-scroll th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+.comparison-table-scroll thead th:first-child {
+  z-index: 2;
+}
+.comparison-add {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.comparison-add:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .comparison-add {
+    transition: none;
+  }
+}
+</style>
+
+<style scoped>
+.comparison-add {
+  min-height: 44px;
+  display: block;
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
 }
 </style>

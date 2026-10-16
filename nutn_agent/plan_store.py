@@ -50,7 +50,8 @@ def _title(value: object) -> str:
 
 
 def _options(value: object) -> dict:
-    if not isinstance(value, dict) or set(value) != {"max_credits", "term_count", "start_term", "completed_course_ids"}:
+    required = {"max_credits", "term_count", "start_term", "completed_course_ids"}
+    if not isinstance(value, dict) or not required <= set(value) or set(value) - (required | {"selected_course_ids"}):
         raise ValueError("options 欄位不完整或包含不支援的欄位。")
     if type(value["max_credits"]) is not int or not 3 <= value["max_credits"] <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
@@ -64,7 +65,15 @@ def _options(value: object) -> dict:
             or any(type(item) is not str or item not in COURSE_IDS for item in completed)
             or len(set(completed)) != len(completed)):
         raise ValueError("completed_course_ids 須為不重複的已索引課程。")
-    return {**value, "completed_course_ids": sorted(completed)}
+    selected = value.get("selected_course_ids", [])
+    if (not isinstance(selected, list) or len(selected) > len(COURSE_IDS)
+            or any(type(item) is not str or item not in COURSE_IDS for item in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
+    result = {**value, "completed_course_ids": sorted(completed)}
+    if "selected_course_ids" in value:
+        result["selected_course_ids"] = sorted(selected)
+    return result
 
 
 def _assignments(value: object) -> dict:
@@ -95,16 +104,31 @@ def _credits(value: object) -> bool:
 def _course(course: object, *, unscheduled: bool) -> None:
     fields = {"course_key", "code", "title", "credits", "category", "basis",
               "record_status", "offerings", "eligible_semesters"}
-    if not isinstance(course, dict) or set(course) != (fields | {"reason"} if unscheduled else fields):
+    expected = fields | ({"reason"} if unscheduled else set())
+    if not isinstance(course, dict) or set(course) not in (expected, expected | {"source"}):
         raise ValueError
+    public = course["basis"] == "public_catalog"
     if (not _text(course["title"], 120) or not _credits(course["credits"])
-            or course["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core"}
+            or course["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core", "public_catalog"}
             or course["record_status"] not in {"no_matching_record", "reported_failed"}
-            or course["basis"] != "exact_title_and_credits"
+            or course["basis"] not in {"exact_title_and_credits", "public_catalog"}
             or (course["code"] is not None and not _text(course["code"], 32))
-            or course["course_key"] != f"{course['category']}:{course['code'] or course['title']}"
+            or (public and (course["category"] != "public_catalog" or
+                            not isinstance(course["course_key"], str) or
+                            not course["course_key"].startswith("public:") or
+                            course["course_key"][7:] not in COURSE_IDS))
+            or (not public and (course["category"] == "public_catalog" or
+                                course["course_key"] != f"{course['category']}:{course['code'] or course['title']}"))
             or (unscheduled and not _text(course["reason"], 250))):
         raise ValueError
+    if public and "source" not in course:
+        raise ValueError
+    if "source" in course:
+        source = course["source"]
+        if (not isinstance(source, dict) or set(source) != {"title", "url", "version"}
+                or not _text(source["title"], 200) or not _url(source["url"])
+                or not _text(source["version"], 40)):
+            raise ValueError
     offerings = course["offerings"]
     seasons = course["eligible_semesters"]
     if (not isinstance(offerings, list) or not isinstance(seasons, list)
@@ -126,9 +150,13 @@ def _snapshot(item: dict) -> None:
     required = {"status", "basis_version", "cohort", "start_term", "max_credits", "term_count",
                 "history_terms", "history_source", "terms", "pending_confirmation",
                 "unscheduled", "unresolved_requirements", "warnings", "verification"}
-    if not isinstance(plan, dict) or set(plan) != required:
+    if not isinstance(plan, dict) or set(plan) not in (required, required | {"selected_course_ids"}):
         raise ValueError
     options = item["options"]
+    if ("selected_course_ids" in options) != ("selected_course_ids" in plan):
+        raise ValueError
+    if "selected_course_ids" in options and plan["selected_course_ids"] != options["selected_course_ids"]:
+        raise ValueError
     if (plan["status"] != "conditional_preview" or plan["basis_version"] != item["basis_version"]
             or type(plan["cohort"]) is not int or not 100 <= plan["cohort"] <= 199
             or plan["start_term"] != options["start_term"]
@@ -158,11 +186,15 @@ def _snapshot(item: dict) -> None:
         expected_term = _next_term(expected_term)
         for course in term["courses"]:
             _course(course, unscheduled=False)
+            if course["basis"] == "public_catalog" and course["course_key"][7:] not in options.get("selected_course_ids", []):
+                raise ValueError
             locations[course["course_key"]] = term["term"]
         if term["total_credits"] != sum(course["credits"] for course in term["courses"]):
             raise ValueError
     for course in plan["unscheduled"]:
         _course(course, unscheduled=True)
+        if course["basis"] == "public_catalog" and course["course_key"][7:] not in options.get("selected_course_ids", []):
+            raise ValueError
         locations[course["course_key"]] = None
     if len(locations) != sum(len(term["courses"]) for term in plan["terms"]) + len(plan["unscheduled"]):
         raise ValueError
@@ -322,6 +354,82 @@ class PlanStore:
             if item is None:
                 raise PlanNotFound("找不到規劃。")
             return self._present(item, records)
+
+    def diff(self, plan_id: str, records: dict) -> dict:
+        """Compare a saved snapshot with fresh sources without changing the saved plan."""
+        _id(plan_id)
+        with _LOCK:
+            item = next((row for row in self._read() if row["id"] == plan_id), None)
+            if item is None:
+                raise PlanNotFound("找不到規劃。")
+            try:
+                preview = self._preview(item["options"], records)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise PlanConflict("規劃依據目前無法核對，請稍後重試。") from exc
+
+            def courses(plan: dict) -> dict:
+                return {course["course_key"]: course for term in plan["terms"] for course in term["courses"]} | {
+                    course["course_key"]: course for course in plan["unscheduled"]}
+
+            previous = courses(item["snapshot"])
+            current = courses(preview)
+            status_now = {f"{row['category']}:{row.get('code') or row['title']}": row["status"]
+                          for row in records.get("requirement_checklist", [])}
+
+            def summary(course: dict) -> dict:
+                return {key: course[key] for key in ("course_key", "title", "record_status")}
+
+            changes = {
+                "added": [summary(current[key]) for key in sorted(current.keys() - previous.keys())],
+                "removed": [summary(previous[key]) for key in sorted(previous.keys() - current.keys())],
+                "status_changed": [
+                    {"course_key": key, "title": previous[key]["title"],
+                     "from": previous[key]["record_status"], "to": status_now.get(key, current.get(key, {}).get("record_status"))}
+                    for key in sorted(previous) if status_now.get(key, current.get(key, {}).get("record_status"))
+                    not in (None, previous[key]["record_status"])
+                ],
+                "invalid_placements": [],
+            }
+            terms = {term["term"]: term for term in preview["terms"]}
+            totals = {term: 0 for term in terms}
+            assignments = {}
+            for key, term in sorted(item["assignments"].items()):
+                reason = None
+                if key not in current:
+                    reason = "課程已不在目前候選清單。"
+                elif term is not None and term not in terms:
+                    reason = "原規劃學期已不在目前範圍。"
+                elif term is not None and term.split("-")[1] not in current[key]["eligible_semesters"]:
+                    reason = "該學期沒有可驗證的歷史開課依據。"
+                elif term is not None and totals[term] + current[key]["credits"] > preview["max_credits"]:
+                    reason = "保留安排會超過學分上限。"
+                if reason:
+                    changes["invalid_placements"].append({"course_key": key,
+                                                          "title": previous[key]["title"],
+                                                          "term": term, "reason": reason})
+                    if key in current:
+                        assignments[key] = None
+                    continue
+                assignments[key] = term
+                if term is not None:
+                    totals[term] += current[key]["credits"]
+
+            for term in preview["terms"]:
+                for course in term["courses"]:
+                    key = course["course_key"]
+                    if key in assignments:
+                        continue
+                    if totals[term["term"]] + course["credits"] <= preview["max_credits"]:
+                        totals[term["term"]] += course["credits"]
+                    else:
+                        assignments[key] = None
+            rebased = apply_plan_assignments(preview, assignments)
+            original = {key: item[key] for key in (
+                "id", "title", "revision", "created_at", "updated_at", "basis_version",
+                "options", "assignments", "snapshot")}
+            original["stale"] = preview["basis_version"] != item["basis_version"]
+            return {"original": original, "preview": rebased, "assignments": dict(sorted(assignments.items())),
+                    "changes": changes}
 
     def update(self, plan_id: str, payload: object, records: dict) -> dict:
         _id(plan_id)

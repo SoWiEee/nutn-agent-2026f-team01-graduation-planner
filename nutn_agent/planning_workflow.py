@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 from .tool_use import COURSE_IDS, ToolError, load_tool_host
 from .student_records import student_records_payload
+from .preferences import get_saved_preferences
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -89,6 +90,12 @@ def _route(state: PlanningState) -> dict:
         intent = "course" if matches or "課綱" in question or "course" in lower else None
     if intent is None:
         return {"intent": None, "inputs": inputs, "status": "unsupported", "message": "目前只支援課綱、畢業規則與候選修課規劃。"}
+    if intent in {"rules", "plan"}:
+        saved = get_saved_preferences()
+        if saved is not None:
+            inputs.setdefault("entry_year", saved["entry_year"])
+            if intent == "plan":
+                inputs.setdefault("max_credits", saved["max_credits"])
     if intent == "plan":
         try:
             if student_records_payload().get("status") == "imported":

@@ -209,6 +209,7 @@ export interface InterestMatchesResponse {
 }
 
 export interface SemesterPlanResponse {
+  selected_course_ids?: string[];
   status: "conditional_preview";
   basis_version: string;
   verification?: {
@@ -244,7 +245,8 @@ export interface PlannedCourseCandidate {
   title: string;
   credits: number;
   category: string;
-  basis: "exact_title_and_credits";
+  basis: "exact_title_and_credits" | "public_catalog";
+  source?: { title: string; url: string; version: string };
   record_status: string;
   eligible_semesters: string[];
   offerings: {
@@ -261,6 +263,7 @@ export interface SemesterPlanOptions {
   term_count: number;
   start_term: string;
   completed_course_ids: string[];
+  selected_course_ids?: string[];
 }
 
 export interface SavedSemesterPlanSummary {
@@ -439,4 +442,65 @@ export interface RetrievalCandidate {
   text: string;
   supported_aspects: string[];
   selected: boolean;
+}
+
+export interface EditableStudentRecord {
+  id: string;
+  term: string;
+  course_code: string | null;
+  title: string;
+  credits: number;
+  status: "passed" | "failed" | "in_progress" | "unknown";
+  provenance: "iSTU_student_page" | "iSTU_user_export" | "user_reported";
+}
+export interface RecordEditor {
+  status: "not_imported" | "imported" | "invalid";
+  source: string | null;
+  captured_at: string | null;
+  version: number;
+  records: EditableStudentRecord[];
+  partial_failure?: boolean;
+}
+export interface RecordImportPreview {
+  preview_digest: string;
+  source: string;
+  record_count: number;
+  records: EditableStudentRecord[];
+}
+export interface UserPreferences {
+  version: number;
+  entry_year: number;
+  interest: string;
+  max_credits: number;
+  term_count: number;
+  start_term: string | null;
+}
+export interface GraduationGapsResponse {
+  status: "ready" | "unsupported_cohort";
+  categories: {
+    category: string;
+    required_credits: number;
+    reported_passed_credits: number;
+    remaining_credits: number;
+    items: { title: string; credits: number; status: string; code: string | null }[];
+  }[];
+  unresolved: { category: string; status: string; reason: string }[];
+  next_action: string;
+}
+
+export interface SemesterPlanDiff {
+  original: SavedSemesterPlan;
+  preview: SemesterPlanResponse;
+  assignments: Record<string, string | null>;
+  changes: {
+    added: { course_key: string; title: string; record_status: string }[];
+    removed: { course_key: string; title: string; record_status: string }[];
+    status_changed: { course_key: string; title: string; from: string; to: string }[];
+    invalid_placements: {
+      course_key: string;
+      title: string;
+      term: string | null;
+      reason: string;
+    }[];
+  };
 }

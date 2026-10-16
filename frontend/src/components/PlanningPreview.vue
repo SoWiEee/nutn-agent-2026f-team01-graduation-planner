@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { findInterestMatches } from "../api";
-import type {
-  Course,
-  InterestMatchesResponse,
-  StudentRecord,
-  StudentRecordsResponse,
-} from "../types";
+import type { Course, InterestMatchesResponse, StudentRecordsResponse } from "../types";
+import { usePreferencesStore } from "../stores/preferences";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
+import RecordManager from "./RecordManager.vue";
+import UserPreferences from "./UserPreferences.vue";
+import GraduationGaps from "./GraduationGaps.vue";
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
@@ -22,88 +21,26 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   retry: [];
+  recordsChanged: [];
+  addCourse: [courseID: string];
 }>();
 
-const entranceYear = ref("");
-const graduationNotes = ref("");
-const graduationPreview = ref<{ year: string; notes: string } | null>(null);
-const validYear = computed(() => /^[0-9]{3}$/.test(entranceYear.value));
-const recordGroups = computed(() => {
-  const grouped = new Map<string, StudentRecordsResponse["records"]>();
-  for (const record of props.studentRecords?.records ?? []) {
-    grouped.set(record.term, [...(grouped.get(record.term) ?? []), record]);
+const preferencesStore = usePreferencesStore();
+const recordRevision = ref(0);
+const savedInterestError = ref("");
+function recordsChanged() {
+  recordRevision.value += 1;
+  emit("recordsChanged");
+}
+async function seedSavedInterest() {
+  savedInterestError.value = "";
+  try {
+    await preferencesStore.load();
+    explorationText.value = preferencesStore.preferences?.interest ?? "";
+    topic.value = "interest";
+  } catch (cause) {
+    savedInterestError.value = cause instanceof Error ? cause.message : "無法載入已保存的興趣。";
   }
-  return [...grouped.entries()]
-    .sort(([left], [right]) => right.localeCompare(left))
-    .map(([term, records]) => ({
-      term,
-      records,
-      credits: records.reduce((sum, record) => sum + record.credits, 0),
-    }));
-});
-
-function progressLabel(key: keyof NonNullable<StudentRecordsResponse["progress"]>) {
-  const data = props.studentRecords?.progress[key];
-  if (props.studentRecords?.status !== "imported" || !data) return "尚無資料";
-  if (props.studentRecords.source === "iSTU_student_page") return "待確認通過狀態";
-  return `${data.completed_credits} / ${data.required_credits} 學分`;
-}
-
-function matchLabel(record: StudentRecord) {
-  if (record.curriculum_match) {
-    const category = {
-      professional_required: "專業必修",
-      professional_elective: "專業選修",
-      college_core: "院核心",
-      general_education_core: "通識核心",
-    }[record.curriculum_match.category];
-    return `${record.curriculum_match.code ? `${record.curriculum_match.code} ` : ""}${record.curriculum_match.title} · ${category}`;
-  }
-  if (record.credit_mismatch_candidates.length) {
-    return `學分不符：${record.credit_mismatch_candidates
-      .map((candidate) => `${candidate.code} ${candidate.title}（規則 ${candidate.credits} 學分）`)
-      .join("、")}`;
-  }
-  return "112 專業課程表沒有精確對照";
-}
-
-function recordStatusLabel(status: StudentRecord["record_status"]) {
-  return {
-    passed: "使用者標示通過",
-    failed: "使用者標示未通過",
-    in_progress: "使用者標示修課中",
-    unknown: "來源未提供，待確認",
-  }[status];
-}
-
-function requirementStatusLabel(
-  status: StudentRecordsResponse["requirement_checklist"][number]["status"],
-) {
-  return {
-    reported_passed: "使用者標示通過",
-    reported_failed: "使用者標示未通過",
-    in_progress: "使用者標示修課中",
-    awaiting_confirmation: "有紀錄但狀態待確認",
-    no_matching_record: "沒有匹配紀錄，需確認",
-  }[status];
-}
-
-function unresolvedCategoryLabel(category: string) {
-  return (
-    (
-      {
-        general_education_electives: "通識領域選修",
-        free_electives: "自由選修",
-        field_programs: "領域學程",
-        noncredit_conditions: "非學分條件",
-      } as Record<string, string>
-    )[category] || category
-  );
-}
-
-function previewGraduation() {
-  if (!validYear.value || graduationNotes.value.length > 1000) return;
-  graduationPreview.value = { year: entranceYear.value, notes: graduationNotes.value };
 }
 
 const topics = [
@@ -218,202 +155,23 @@ async function summarizeExploration() {
 
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
-        <h2 id="graduation-heading">畢業進度核對準備</h2>
+        <h2 id="graduation-heading">核對修課進度</h2>
         <p class="intro">
-          以下依 112
-          學年度課程表，以精確課名與學分對照具名專業課程、院核心與通識核心。這是本機紀錄的整理結果，不是官方畢業資格認定。
-        </p>
-        <dl class="metric-strip" aria-label="學分核對狀態">
-          <div>
-            <dt>已對照 112 規則</dt>
-            <dd>
-              {{ studentRecords?.summary.mapped_count ?? 0 }} /
-              {{ studentRecords?.summary.record_count ?? 0 }} 筆
-            </dd>
-          </div>
-          <div>
-            <dt>未對照</dt>
-            <dd>{{ studentRecords?.summary.unmatched_count ?? 0 }} 筆</dd>
-          </div>
-          <div>
-            <dt>專業必修（使用者標示通過）</dt>
-            <dd>{{ progressLabel("professional_required") }}</dd>
-          </div>
-          <div>
-            <dt>專業選修（使用者標示通過）</dt>
-            <dd>{{ progressLabel("professional_elective") }}</dd>
-          </div>
-          <div>
-            <dt>院核心（使用者標示通過）</dt>
-            <dd>{{ progressLabel("college_core") }}</dd>
-          </div>
-          <div>
-            <dt>通識核心（使用者標示通過）</dt>
-            <dd>{{ progressLabel("general_education_core") }}</dd>
-          </div>
-        </dl>
-        <p class="form-note">
-          iSTU
-          清單沒有通過狀態，會顯示匹配結果但不計入通過學分；標準化匯入的通過狀態是使用者提供，仍須以正式紀錄核實。通識領域選修、自由選修、領域學程與非學分條件尚待分類或人工確認。
+          先匯入並確認修課紀錄，再依 112 學年度部分規則查看待確認項目。這不是官方畢業資格認定。
         </p>
       </section>
-
-      <section class="split-section" aria-labelledby="graduation-input-heading">
-        <div>
-          <h3 id="graduation-input-heading">準備待核對資料</h3>
-          <p class="form-note">僅在本頁暫存，重新整理後清除；不會送出。</p>
-          <form class="preview-form" @submit.prevent="previewGraduation">
-            <label for="entrance-year">入學年度（民國年，3 位數字）</label>
-            <input
-              id="entrance-year"
-              v-model="entranceYear"
-              type="text"
-              inputmode="numeric"
-              autocomplete="off"
-              pattern="[0-9]{3}"
-              maxlength="3"
-              required
-              :aria-invalid="entranceYear.length > 0 && !validYear"
-              :aria-describedby="entranceYear && !validYear ? 'entrance-year-hint' : undefined"
-              placeholder="例如 115"
-            />
-            <p v-if="entranceYear && !validYear" id="entrance-year-hint" class="field-hint">
-              請輸入 3 位數字的民國入學年度。
-            </p>
-            <label for="graduation-notes">待確認事項（選填）</label>
-            <ExpandableTextarea
-              id="graduation-notes"
-              v-model="graduationNotes"
-              label="待確認事項"
-              :maxlength="1000"
-              :rows="4"
-              aria-describedby="graduation-notes-hint"
-              placeholder="寫下想向系辦或課綱確認的問題"
-            />
-            <p id="graduation-notes-hint" class="field-hint">
-              {{ graduationNotes.length }} / 1000 字
-            </p>
-            <button class="primary-button" type="submit" :disabled="!validYear">
-              預覽待核對摘要
-            </button>
-          </form>
-        </div>
-        <div class="preview-result" aria-live="polite">
-          <h3>本頁輸入摘要</h3>
-          <div v-if="graduationPreview" class="preview-complete">
-            <p><strong>入學年度：</strong>{{ graduationPreview.year }}</p>
-            <p v-if="graduationPreview.notes">
-              <strong>你的備註：</strong><span class="verbatim">{{ graduationPreview.notes }}</span>
-            </p>
-            <p>這裡只重列你的輸入，未核對學分或畢業資格。</p>
-          </div>
-          <p v-else>填寫入學年度後，按「預覽待核對摘要」查看。</p>
-        </div>
-      </section>
-
-      <section aria-labelledby="student-records-heading">
-        <h3 id="student-records-heading">個人修課紀錄與課程規則對照</h3>
-        <p class="form-note">
-          修課明細只從本機讀取，不送入課程問答或 Gemini。對照涵蓋 112
-          學年度具名專業必修／選修、院核心與通識核心；同名但學分不同、非列名課程或來源不足者會保留待確認。
-        </p>
-        <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
-        <p v-else-if="studentRecordsError" role="alert">{{ studentRecordsError }}</p>
-        <p v-else-if="studentRecords?.status === 'invalid'" role="alert">
-          本機修課紀錄無法驗證；目前不顯示內容。
-        </p>
-        <p v-else-if="studentRecords?.status !== 'imported'">尚無已保存的修課紀錄。</p>
-        <template v-else>
-          <p role="status" aria-live="polite">
-            已保存 {{ studentRecords.summary.record_count }} 筆（{{
-              studentRecords.source === "iSTU_student_page"
-                ? "iSTU 課程清單，通過狀態未知"
-                : "標準化匯入，狀態由使用者提供"
-            }}）；時間：{{ studentRecords.captured_at || "未提供" }}。已精確對照
-            {{ studentRecords.summary.mapped_count }} 筆；{{
-              studentRecords.summary.pending_status_count
-            }}
-            筆缺少通過狀態。
-          </p>
-          <p v-if="!recordGroups.length">保存的修課清單目前沒有課程。</p>
-          <div v-for="group in recordGroups" :key="group.term" class="student-record-group">
-            <h4>
-              {{ group.term }} · {{ group.records.length }} 門 · 清單學分合計 {{ group.credits }}
-            </h4>
-            <div class="student-record-table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">課程</th>
-                    <th scope="col">學分</th>
-                    <th scope="col">112 課程表對照</th>
-                    <th scope="col">修課狀態</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(record, index) in group.records" :key="`${record.title}-${index}`">
-                    <td>{{ record.title }}</td>
-                    <td>{{ record.credits }}</td>
-                    <td>{{ matchLabel(record) }}</td>
-                    <td>{{ recordStatusLabel(record.record_status) }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <details class="requirement-checklist">
-            <summary>檢視 112 規則具名課程狀態（未匹配不代表未修）</summary>
-            <ul>
-              <li
-                v-for="item in studentRecords.requirement_checklist"
-                :key="item.code || `${item.category}:${item.title}`"
-              >
-                <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
-                <span> · {{ item.credits }} 學分 · {{ requirementStatusLabel(item.status) }}</span>
-              </li>
-            </ul>
-          </details>
-          <div class="unresolved-requirements">
-            <h4>仍需分類或人工確認</h4>
-            <ul>
-              <li v-for="item in studentRecords.unresolved_requirements" :key="item.category">
-                {{ unresolvedCategoryLabel(item.category)
-                }}<template v-if="item.required_credits !== null">
-                  · {{ item.required_credits }} 學分</template
-                >：{{ item.reason }}
-              </li>
-            </ul>
-          </div>
-        </template>
-      </section>
-
-      <section class="readiness" aria-labelledby="readiness-heading">
-        <h3 id="readiness-heading">完成核對還需要</h3>
-        <ul>
-          <li>
-            <strong>官方畢業規則</strong
-            ><span
-              >112 學年度僅有部分來源；其他年度及個案例外仍需確認。<RouterLink to="/sources"
-                >查看資料來源</RouterLink
-              ></span
-            >
-          </li>
-          <li>
-            <strong>個人已修紀錄</strong>
-            <span v-if="studentRecordsLoading">正在讀取本機保存資料。</span>
-            <span v-else-if="studentRecords?.status === 'imported'">
-              {{ studentRecords.summary.mapped_count }} 筆可精確對照 112
-              專業規則；通過狀態與其他學分分類仍待核對。
-            </span>
-            <span v-else>本機尚無可顯示的修課紀錄。</span>
-          </li>
-          <li>
-            <strong>畢業核對引擎</strong
-            ><span>尚未建立；已收錄課綱的問答不能作為畢業資格核定依據。</span>
-          </li>
-        </ul>
-        <p class="scope-note">若要確認正式要求，請以適用年度的校系公告及個人正式紀錄為準。</p>
-      </section>
+      <nav class="graduation-sections" aria-label="畢業進度頁內導覽">
+        <a href="#gaps-heading">待確認要求</a>
+        <a href="#record-manager-heading">修課紀錄</a>
+        <a href="#preferences-heading">規劃偏好</a>
+      </nav>
+      <GraduationGaps
+        :refresh-key="recordRevision"
+        :courses="courses"
+        @add-course="emit('addCourse', $event)"
+      />
+      <RecordManager @records-changed="recordsChanged" />
+      <UserPreferences @changed="recordRevision += 1" />
     </template>
 
     <template v-else>
@@ -439,6 +197,15 @@ async function summarizeExploration() {
               </label>
             </div>
           </fieldset>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="explorationLoading"
+            @click="seedSavedInterest"
+          >
+            載入已保存的興趣
+          </button>
+          <p v-if="savedInterestError" role="alert">{{ savedInterestError }}</p>
           <label for="exploration-text">你的想法</label>
           <ExpandableTextarea
             id="exploration-text"
@@ -525,6 +292,13 @@ async function summarizeExploration() {
               {{ match.explanation.evidence_locator }}
             </p>
             <a :href="match.url" target="_blank" rel="noopener noreferrer">官方課綱來源</a>
+            <button
+              class="secondary-button"
+              type="button"
+              @click="emit('addCourse', match.course_id)"
+            >
+              加入候選計畫
+            </button>
             <details class="interest-evidence">
               <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
               <ul>
@@ -552,6 +326,44 @@ async function summarizeExploration() {
   max-width: none;
 }
 
+.preview-graduation {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.preview-graduation > section:first-child h2 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+.preview-graduation .intro {
+  max-width: 72ch;
+}
+.graduation-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 24px 0 32px;
+  border-bottom: 1px solid var(--rule);
+}
+.graduation-sections a {
+  min-height: 44px;
+  padding: 8px 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.graduation-sections a:first-child {
+  color: var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+.graduation-sections a:hover {
+  color: var(--ink);
+}
+.preview-graduation :deep([id]) {
+  scroll-margin-top: 100px;
+}
 .planning-preview section + section {
   margin-top: 36px;
 }

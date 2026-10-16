@@ -23,6 +23,8 @@ from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .semester_planner import build_semester_plan
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
+from . import record_manager, preferences
+from .graduation_gaps import gaps_payload
 from .tool_use import ToolError, load_tool_host
 
 
@@ -312,13 +314,13 @@ def _private_plan_request(request: Request, *, allow_empty_site: bool = False) -
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
 
 
-async def _read_plan_json(request: Request) -> dict:
+async def _read_plan_json(request: Request, limit: int = 32768) -> dict:
     _validate_post_origin(request)
     body = bytearray()
     async for chunk in request.stream():
         body.extend(chunk)
-        if len(body) > 32768:
-            raise ValueError("計畫資料不可超過 32 KB。")
+        if len(body) > limit:
+            raise ValueError("請求資料超過允許大小。")
 
     def pairs(items):
         result = {}
@@ -333,8 +335,8 @@ async def _read_plan_json(request: Request) -> dict:
 
     try:
         result = json.loads(body.decode("utf-8"), object_pairs_hook=pairs, parse_constant=invalid_number)
-    except (UnicodeDecodeError, json.JSONDecodeError):
-        raise ValueError("請提供有效的計畫 JSON 資料。") from None
+    except (UnicodeDecodeError, json.JSONDecodeError, RecursionError):
+        raise ValueError("請提供有效的 JSON 資料。") from None
     if not isinstance(result, dict):
         raise ValueError("計畫資料必須是物件。")
     return result
@@ -388,9 +390,101 @@ def _serve_frontend(path: str) -> Response:
 
 @app.get("/api/student-records")
 async def get_student_records(request: Request):
-    if not _local_same_origin_request(request):
-        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    _private_plan_request(request)
     return await run_in_threadpool(student_records_payload)
+
+
+async def _record_operation(call, *args, **kwargs):
+    try:
+        return await run_in_threadpool(call, *args, **kwargs)
+    except record_manager.RecordConflict:
+        raise HTTPException(status_code=409, detail="修課資料已變更，請重新載入後再操作。") from None
+    except OSError:
+        raise HTTPException(status_code=503, detail="無法更新本機私人資料，請稍後重試。") from None
+
+
+@app.get("/api/student-records/editor")
+async def record_editor(request: Request):
+    _private_plan_request(request)
+    return await _record_operation(record_manager.get_editor)
+
+
+@app.post("/api/student-records/preview")
+async def preview_records(request: Request):
+    _private_plan_request(request)
+    _validate_post_origin(request)
+    body = bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body) > 262144:
+            raise ValueError("修課檔案不可超過 256 KB。")
+    return await _record_operation(record_manager.preview_import, bytes(body))
+
+
+@app.put("/api/student-records")
+async def replace_records(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request, 2 * 1024 * 1024)
+    if set(data) != {"source_json", "preview_digest", "expected_version"} or not isinstance(data["source_json"], str):
+        raise ValueError("請先預覽修課 JSON，再確認取代。")
+    return await _record_operation(record_manager.replace_import, data["source_json"].encode("utf-8"),
+                                   preview_digest=data["preview_digest"], expected_version=data["expected_version"])
+
+
+@app.patch("/api/student-records/status")
+async def correct_record_status(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"record_id", "status", "expected_version"}:
+        raise ValueError("修課狀態欄位不正確。")
+    return await _record_operation(record_manager.set_status, data["record_id"], data["status"],
+                                   expected_version=data["expected_version"])
+
+
+@app.delete("/api/student-records")
+async def clear_records(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"expected_version"}:
+        raise ValueError("請提供目前修課資料版本。")
+    return await _record_operation(record_manager.clear_records, expected_version=data["expected_version"])
+
+
+@app.get("/api/preferences")
+async def get_preferences(request: Request):
+    _private_plan_request(request)
+    return await run_in_threadpool(preferences.get_preferences)
+
+
+@app.put("/api/preferences")
+async def save_preferences(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"values", "expected_version"}:
+        raise ValueError("偏好資料欄位不正確。")
+    try:
+        return await run_in_threadpool(preferences.save_preferences, data["values"], expected_version=data["expected_version"])
+    except record_manager.RecordConflict:
+        raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
+
+
+@app.delete("/api/preferences")
+async def clear_preferences(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"expected_version"}:
+        raise ValueError("請提供目前偏好版本。")
+    try:
+        return await run_in_threadpool(preferences.clear_preferences, expected_version=data["expected_version"])
+    except record_manager.RecordConflict:
+        raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
+
+
+@app.get("/api/graduation-gaps")
+async def get_graduation_gaps(request: Request, entry_year: int = 112):
+    _private_plan_request(request)
+    records = await run_in_threadpool(student_records_payload)
+    return await run_in_threadpool(gaps_payload, records, entry_year)
 
 
 @app.get("/api/sources")
@@ -473,11 +567,9 @@ async def post_interest_matches(request: Request):
 
 @app.post("/api/semester-plan")
 async def post_semester_plan(request: Request):
-    _validate_post_origin(request)
-    if not _local_same_origin_request(request):
-        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
-    data = await _read_json(request)
-    if not isinstance(data, dict) or set(data) - {"max_credits", "term_count", "start_term"}:
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids"}:
         raise ValueError("規劃參數包含不支援的欄位。")
     records = await run_in_threadpool(student_records_payload)
     return await run_in_threadpool(
@@ -486,6 +578,7 @@ async def post_semester_plan(request: Request):
         max_credits=data.get("max_credits", 15),
         term_count=data.get("term_count", 6),
         start_term=data.get("start_term"),
+        selected_course_ids=data.get("selected_course_ids"),
     )
 
 
@@ -514,6 +607,18 @@ async def get_semester_plan(request: Request, plan_id: str):
     records = await run_in_threadpool(student_records_payload)
     try:
         return await run_in_threadpool(PlanStore().get, plan_id, records)
+    except PlanNotFound:
+        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+
+
+@app.get("/api/semester-plans/{plan_id}/diff")
+async def compare_semester_plan(request: Request, plan_id: str):
+    _private_plan_request(request)
+    records = await run_in_threadpool(student_records_payload)
+    try:
+        return await run_in_threadpool(PlanStore().diff, plan_id, records)
+    except PlanConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
     except PlanNotFound:
         raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
 

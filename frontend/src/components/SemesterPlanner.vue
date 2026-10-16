@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import {
   buildSemesterPlan,
   createSemesterPlan,
@@ -7,9 +7,32 @@ import {
   getSemesterPlan,
   listSemesterPlans,
   updateSemesterPlan,
+  getSemesterPlanDiff,
 } from "../api";
-import type { SavedSemesterPlan, SavedSemesterPlanSummary, SemesterPlanResponse } from "../types";
+import {
+  selectedPlanCourses,
+  removePlanCourse,
+  studentDataRevision,
+} from "../stores/planSelection";
+import { usePreferencesStore } from "../stores/preferences";
+import type {
+  Course,
+  SavedSemesterPlan,
+  SavedSemesterPlanSummary,
+  SemesterPlanResponse,
+  SemesterPlanDiff,
+} from "../types";
 
+const props = defineProps<{ courses: Course[] }>();
+const preferencesStore = usePreferencesStore();
+const comparison = ref<SemesterPlanDiff | null>(null);
+const extraIds = ref<string[]>([]);
+const completedIds = ref<string[]>([]);
+const selectedOptionPresent = ref(true);
+const queuedCourses = computed(() =>
+  props.courses.filter((course) => selectedPlanCourses.value.includes(course.course_id)),
+);
+const startTerm = ref("");
 const maxCredits = ref(15);
 const termCount = ref(6);
 const loading = ref(false);
@@ -41,6 +64,17 @@ const arrangedTerms = computed(
       };
     }) ?? [],
 );
+const unarrangedCourses = computed(() =>
+  candidates.value
+    .filter((course) => !assignments.value[course.course_key])
+    .map((course) => ({
+      ...course,
+      reason:
+        course.eligible_semesters.length === 0
+          ? "尚無可核對的歷年開課學期。"
+          : "目前未安排；可調整學期與學分上限後再確認。",
+    })),
+);
 const editError = computed(() => {
   if (!plan.value) return "";
   if (arrangedTerms.value.some((term) => term.total_credits > plan.value!.max_credits))
@@ -61,6 +95,13 @@ async function refreshSaved() {
 }
 
 function openSaved(value: SavedSemesterPlan) {
+  comparison.value = null;
+  extraIds.value = [...(value.options.selected_course_ids ?? [])];
+  completedIds.value = [...value.options.completed_course_ids];
+  selectedOptionPresent.value = value.options.selected_course_ids !== undefined;
+  maxCredits.value = value.options.max_credits;
+  termCount.value = value.options.term_count;
+  startTerm.value = value.options.start_term;
   saved.value = value;
   plan.value = value.snapshot;
   planTitle.value = value.title;
@@ -114,7 +155,8 @@ async function savePlan() {
             max_credits: plan.value.max_credits,
             term_count: plan.value.term_count,
             start_term: plan.value.start_term,
-            completed_course_ids: [],
+            completed_course_ids: [...completedIds.value],
+            ...(selectedOptionPresent.value ? { selected_course_ids: [...extraIds.value] } : {}),
           },
         });
     openSaved(value);
@@ -165,23 +207,51 @@ function exportPlan() {
 onMounted(async () => {
   try {
     await refreshSaved();
+    await preferencesStore.load();
+    const values = preferencesStore.preferences;
+    if (values && !plan.value) {
+      maxCredits.value = values.max_credits;
+      termCount.value = values.term_count;
+      startTerm.value = values.start_term ?? "";
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "無法載入已保存計畫，請重新整理。";
   }
 });
 
 async function createPlan() {
-  if (dirty.value && !window.confirm("尚有未保存的修改。要放棄修改並建立新候選嗎？")) return;
+  if (
+    dirty.value &&
+    !selectedPlanCourses.value.length &&
+    !window.confirm("尚有未保存的修改。要放棄修改並建立新候選嗎？")
+  )
+    return;
+  const previousTitle = planTitle.value;
+  const previousAssignments = { ...assignments.value };
+  const preserveMoves = selectedPlanCourses.value.length > 0 && !!plan.value;
   loading.value = true;
   error.value = "";
   try {
+    if (preferencesStore.preferences?.entry_year !== 112) {
+      throw new Error("目前只有 112 入學規則可供規劃；請先在畢業進度確認入學年度。");
+    }
+    const selectedIds = [...new Set([...extraIds.value, ...selectedPlanCourses.value])];
     plan.value = await buildSemesterPlan({
       max_credits: maxCredits.value,
       term_count: termCount.value,
+      ...(startTerm.value ? { start_term: startTerm.value } : {}),
+      selected_course_ids: selectedIds,
     });
+    completedIds.value = [];
+    selectedOptionPresent.value = true;
+    extraIds.value = selectedIds;
+    selectedPlanCourses.value = [];
+    comparison.value = null;
     saved.value = null;
     newPlanId.value = crypto.randomUUID();
-    planTitle.value = "我的修課計畫";
+    planTitle.value = preserveMoves
+      ? `${previousTitle}（加入探索課程）`.slice(0, 100)
+      : "我的修課計畫";
     assignments.value = {
       ...Object.fromEntries(
         plan.value.terms.flatMap((term) =>
@@ -190,9 +260,45 @@ async function createPlan() {
       ),
       ...Object.fromEntries(plan.value.unscheduled.map((course) => [course.course_key, null])),
     };
-    dirty.value = false;
+    if (preserveMoves) {
+      const totals: Record<string, number> = Object.fromEntries(
+        plan.value.terms.map((term) => [term.term, 0]),
+      );
+      const preserved: Record<string, string | null> = {};
+      const all = [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled];
+      let conflicts = 0;
+      // Reserve still-valid manual placements before placing new candidates.
+      for (const course of all.filter((item) => item.course_key in previousAssignments)) {
+        const term = previousAssignments[course.course_key] ?? null;
+        if (term === null) {
+          preserved[course.course_key] = null;
+          continue;
+        }
+        if (
+          term in totals &&
+          course.eligible_semesters.includes(term.split("-")[1]!) &&
+          totals[term]! + course.credits <= plan.value.max_credits
+        ) {
+          preserved[course.course_key] = term;
+          totals[term] = totals[term]! + course.credits;
+        } else {
+          preserved[course.course_key] = null;
+          conflicts += 1;
+        }
+      }
+      for (const course of all.filter((item) => !(item.course_key in preserved))) {
+        const term = assignments.value[course.course_key];
+        if (term && totals[term]! + course.credits <= plan.value.max_credits) {
+          preserved[course.course_key] = term;
+          totals[term] = totals[term]! + course.credits;
+        } else preserved[course.course_key] = null;
+      }
+      assignments.value = preserved;
+      notice.value = `已加入探索課程並沿用有效安排。${conflicts ? `${conflicts} 項安排需重新確認。` : ""}請確認後保存為新計畫。`;
+    }
+    dirty.value = preserveMoves;
     deletePending.value = false;
-    notice.value = "候選尚未保存。可調整安排，再按「保存計畫」。";
+    if (!preserveMoves) notice.value = "候選尚未保存。可調整安排，再按「保存計畫」。";
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "候選計畫暫時無法建立。";
   } finally {
@@ -200,10 +306,60 @@ async function createPlan() {
   }
 }
 
+watch(studentDataRevision, async () => {
+  if (!saved.value) return;
+  try {
+    const latest = await getSemesterPlan(saved.value.id);
+    saved.value = { ...saved.value, stale: latest.stale };
+    await refreshSaved();
+  } catch {
+    error.value = "修課資料已更新；請重新載入計畫確認資料版本。";
+  }
+});
+watch(
+  () => preferencesStore.preferences,
+  (values) => {
+    if (values && !plan.value) {
+      maxCredits.value = values.max_credits;
+      termCount.value = values.term_count;
+      startTerm.value = values.start_term ?? "";
+    }
+  },
+);
+async function compareCurrentPlan() {
+  if (!saved.value) return;
+  loading.value = true;
+  error.value = "";
+  try {
+    comparison.value = await getSemesterPlanDiff(saved.value.id);
+  } catch (caught) {
+    error.value = caught instanceof Error ? caught.message : "無法比較資料變動。";
+  } finally {
+    loading.value = false;
+  }
+}
+function useComparedCopy() {
+  if (!comparison.value || !saved.value) return;
+  if (dirty.value && !window.confirm("要以比較結果建立新候選？尚未保存的修改將放棄。")) return;
+  const result = comparison.value;
+  planTitle.value = `${saved.value.title}（更新）`.slice(0, 100);
+  plan.value = result.preview;
+  assignments.value = { ...result.assignments };
+  extraIds.value = [...(result.preview.selected_course_ids ?? [])];
+  completedIds.value = [...result.original.options.completed_course_ids];
+  selectedOptionPresent.value = result.original.options.selected_course_ids !== undefined;
+  saved.value = null;
+  newPlanId.value = crypto.randomUUID();
+  dirty.value = true;
+  comparison.value = null;
+  notice.value = "已建立更新候選並保留有效安排。請檢查未安排項目，再保存為新計畫；原計畫保留。";
+}
+
 function categoryLabel(category: string) {
   return (
     (
       {
+        public_catalog: "公開課程（尚未採認）",
         professional_required: "專業必修",
         professional_elective: "專業選修",
         college_core: "院核心",
@@ -226,6 +382,18 @@ function recordStatusLabel(status: string) {
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
     <p class="planner-intro">依本機修課狀態、112 規則清單與歷年開課紀錄，排出可檢查的學期候選。</p>
+    <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
+      <h3>從探索加入的課程</h3>
+      <p>建立候選時一併納入。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。</p>
+      <ul>
+        <li v-for="course in queuedCourses" :key="course.course_id">
+          {{ course.title }} · {{ course.credits }} 學分
+          <button type="button" :disabled="loading" @click="removePlanCourse(course.course_id)">
+            移除
+          </button>
+        </li>
+      </ul>
+    </section>
     <form class="planner-options" @submit.prevent="createPlan">
       <label>
         每學期學分上限
@@ -247,6 +415,15 @@ function recordStatusLabel(status: string) {
           max="8"
           :disabled="loading"
           required
+        />
+      </label>
+      <label
+        >起始學期（可留空）
+        <input
+          v-model="startTerm"
+          placeholder="例如 115-2"
+          pattern="[0-9]{3}-[12]"
+          :disabled="loading"
         />
       </label>
       <button class="primary-button" type="submit" :disabled="loading">
@@ -283,6 +460,39 @@ function recordStatusLabel(status: string) {
       <p v-if="saved?.stale" class="planner-warnings" role="status">
         資料或規則已更新，這份計畫需要重新核對。原安排仍保留，可匯出；請建立新候選後另存，不會自動覆寫。
       </p>
+      <button v-if="saved" type="button" :disabled="loading" @click="compareCurrentPlan">
+        比較目前資料與原計畫
+      </button>
+      <section v-if="comparison" class="saved-plans plan-diff" aria-label="計畫差異">
+        <h3>這次資料變動</h3>
+        <p>
+          新增 {{ comparison.changes.added.length }} 門 · 移除
+          {{ comparison.changes.removed.length }} 門 · 狀態變更
+          {{ comparison.changes.status_changed.length }} 項 · 待重新安排
+          {{ comparison.changes.invalid_placements.length }} 項
+        </p>
+        <ul>
+          <li v-for="item in comparison.changes.added" :key="`add:${item.course_key}`">
+            新增：{{ item.title }}
+          </li>
+          <li v-for="item in comparison.changes.removed" :key="`remove:${item.course_key}`">
+            移除：{{ item.title }}
+          </li>
+          <li v-for="item in comparison.changes.status_changed" :key="`status:${item.course_key}`">
+            狀態變更：{{ item.title }}
+          </li>
+          <li
+            v-for="item in comparison.changes.invalid_placements"
+            :key="`placement:${item.course_key}`"
+          >
+            待重新安排：{{ item.title }} · {{ item.reason }}
+          </li>
+        </ul>
+        <p>比較不會改寫原計畫。仍符合學期與學分限制的手動安排會沿用。</p>
+        <button type="button" :disabled="loading" @click="useComparedCopy">
+          沿用有效安排，建立新版本候選
+        </button>
+      </section>
       <div class="plan-editor">
         <label for="semester-plan-title">計畫名稱</label>
         <input
@@ -346,6 +556,9 @@ function recordStatusLabel(status: string) {
       </div>
       <details v-if="plan.verification" class="planner-gaps">
         <summary>規劃核對結果</summary>
+        <p v-if="dirty" class="planner-privacy">
+          安排已修改，以下為上次伺服器核對結果；保存時會重新核對目前安排。
+        </p>
         <ul>
           <li v-for="check in plan.verification.checks" :key="check.name">
             {{
@@ -377,16 +590,19 @@ function recordStatusLabel(status: string) {
                 >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
                 {{ recordStatusLabel(course.record_status) }}</span
               >
-              <ul class="offering-evidence">
-                <li
-                  v-for="offering in course.offerings"
-                  :key="`${offering.term}-${offering.course_code}`"
-                >
-                  <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
-                    >{{ offering.term }} · 歷史代碼 {{ offering.course_code }}</a
+              <details class="offering-disclosure">
+                <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
+                <ul class="offering-evidence">
+                  <li
+                    v-for="offering in course.offerings"
+                    :key="`${offering.term}-${offering.course_code}`"
                   >
-                </li>
-              </ul>
+                    <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
+                      >{{ offering.term }} · 歷史代碼 {{ offering.course_code }}</a
+                    >
+                  </li>
+                </ul>
+              </details>
             </li>
           </ul>
         </article>
@@ -403,11 +619,11 @@ function recordStatusLabel(status: string) {
           </li>
         </ul>
       </details>
-      <details v-if="plan.unscheduled.length" class="planner-gaps">
-        <summary>未排入學期的候選課程 · {{ plan.unscheduled.length }} 門</summary>
+      <details v-if="unarrangedCourses.length" class="planner-gaps">
+        <summary>未排入學期的候選課程 · {{ unarrangedCourses.length }} 門</summary>
         <ul>
           <li
-            v-for="course in plan.unscheduled"
+            v-for="course in unarrangedCourses"
             :key="course.code || `${course.category}:${course.title}`"
           >
             {{ course.code ? `${course.code} ` : "" }}{{ course.title }} ·
@@ -736,6 +952,124 @@ function recordStatusLabel(status: string) {
 @media (prefers-reduced-motion: reduce) {
   .planner-result {
     animation: none;
+  }
+}
+
+.semester-planner {
+  max-width: 960px;
+  margin-inline: auto;
+}
+.semester-planner h2 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  letter-spacing: -0.025em;
+}
+.planner-options {
+  padding: 20px;
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  gap: 16px;
+}
+.semester-planner button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.semester-planner button.primary-button {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+  font-weight: 700;
+}
+.semester-planner button:not(:disabled):not(.primary-button):hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.semester-planner button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.saved-plans li {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+  justify-content: space-between;
+}
+.saved-plans li button {
+  text-align: left;
+}
+.saved-plans li button[aria-current="true"] {
+  background: var(--accent-soft);
+}
+.plan-diff {
+  padding: 20px;
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+}
+.plan-diff h3,
+.plan-diff p,
+.plan-diff li {
+  color: var(--warning);
+}
+.plan-diff ul {
+  margin: 12px 0;
+}
+.plan-diff li {
+  border-color: var(--warning);
+}
+.plan-diff > button {
+  margin-top: 16px;
+}
+.planner-result > .planner-privacy[role="status"] {
+  padding: 12px 16px;
+  color: var(--success);
+  background: var(--success-soft);
+  border-radius: var(--radius-sm);
+}
+.offering-disclosure > summary {
+  min-height: 36px;
+  width: fit-content;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.offering-disclosure[open] > summary {
+  color: var(--ink);
+}
+.offering-disclosure .offering-evidence {
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .planner-options {
+    padding: 16px;
+  }
+  .planner-options label {
+    flex: 1 1 120px;
+    width: auto;
+  }
+  .planner-options button {
+    width: 100%;
+  }
+  .saved-plans li {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .semester-planner button {
+    transition: none;
   }
 }
 </style>

@@ -117,8 +117,11 @@ def _write_private(payload: dict, storage: Path, *, replace: bool) -> None:
 def import_records(input_path: Path, *, replace: bool = False, storage: Path = PRIVATE_FILE) -> int:
     """Import a normalized user-provided file, atomically preserving an existing import on error."""
     records = validate_records(_json_bytes(_read_limited(input_path)))
+    from .record_manager import _legacy_changed, _locked
     payload = {"source": SOURCE, "imported_at": datetime.now(timezone.utc).isoformat(), "records": records}
-    _write_private(payload, storage, replace=replace)
+    with _locked(storage.with_name("managed_records.json")):
+        _write_private(payload, storage, replace=replace)
+        _legacy_changed(SOURCE, records, payload["imported_at"], storage=storage.with_name("managed_records.json"))
     return len(records)
 
 
@@ -150,8 +153,11 @@ def store_istu_snapshot(
     replace: bool = False,
 ) -> int:
     rows = validate_istu_records(records)
+    from .record_manager import _legacy_changed, _locked
     payload = {"source": ISTU_SOURCE, "captured_at": datetime.now(timezone.utc).isoformat(), "records": rows}
-    _write_private(payload, storage, replace=replace)
+    with _locked(storage.with_name("managed_records.json")):
+        _write_private(payload, storage, replace=replace)
+        _legacy_changed(ISTU_SOURCE, rows, payload["captured_at"], storage=storage.with_name("managed_records.json"))
     return len(rows)
 
 
@@ -234,7 +240,7 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
         course = matches[0] if len(matches) == 1 else None
         basis = "exact_title_and_credits"
         if has_status:
-            offering = offering_map.get((row["course_code"], row["term"]))
+            offering = offering_map.get((row.get("course_code"), row["term"]))
             offered_course = by_code.get(offering["curriculum_code"]) if offering else None
             if offered_course and offered_course["title_zh"] == row["title"] and offered_course["credits"] == row["credits"]:
                 course = offered_course
@@ -328,6 +334,24 @@ def student_records_payload(
     *, storage: Path = ISTU_PRIVATE_FILE, normalized_storage: Path | None = None,
 ) -> dict:
     normalized_storage = normalized_storage or storage.with_name("student_records.json")
+    from .record_manager import managed_snapshot, _editor
+    managed = managed_snapshot(storage=normalized_storage.with_name("managed_records.json"))
+    if managed is not None:
+        if managed["state"] == "imported":
+            editor = _editor(managed)
+            rows = [
+                {**raw, "status": shown["status"]} for raw, shown in zip(managed["records"], editor["records"])
+            ]
+            mapped, details = _map_records(rows, has_status=True)
+            for item, shown in zip(mapped, editor["records"]):
+                item.update(id=shown["id"], course_code=shown["course_code"], provenance=shown["provenance"])
+            return {"status": "imported", "source": managed["source"],
+                    "captured_at": managed["captured_at"], "version": managed["version"],
+                    "records": mapped, **details, "storage": "local_only"}
+        state = "invalid" if managed["state"] == "invalid" else "not_imported"
+        mapped, details = _map_records([], has_status=False)
+        return {"status": state, "source": None, "captured_at": None,
+                "version": managed.get("version", 0), "records": mapped, **details, "storage": "local_only"}
     imported = _read_import_snapshot(normalized_storage)
     if imported["status"] == "imported":
         records, details = _map_records(imported["records"], has_status=True)

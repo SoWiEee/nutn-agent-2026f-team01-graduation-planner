@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { queuePlanCourse, studentDataRevision } from "./stores/planSelection";
 import { askQuestion, getStudentRecords } from "./api";
 import { queryFeedbackState, summarizeUserGeneration } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
@@ -88,6 +89,15 @@ const navigationIcons: Record<Page, string> = {
 };
 
 const route = useRoute();
+const router = useRouter();
+function addCourseToPlan(id: string) {
+  queuePlanCourse(id);
+  void router.push("/plan");
+}
+function recordsChanged() {
+  studentDataRevision.value += 1;
+  void loadStudentRecords();
+}
 const currentPage = computed(() => route.path.slice(1) as Page);
 const studentRecords = ref<StudentRecordsResponse | null>(null);
 const studentRecordsLoading = ref(false);
@@ -726,6 +736,8 @@ onUnmounted(() => {
         :student-records-loading="studentRecordsLoading"
         :student-records-error="studentRecordsError"
         @retry="catalog.load"
+        @records-changed="recordsChanged"
+        @add-course="addCourseToPlan"
       />
 
       <section
@@ -791,7 +803,7 @@ onUnmounted(() => {
             目前沒有符合篩選的課程，請切換修課屬性。
           </p>
         </fieldset>
-        <CourseComparison :courses="courses" />
+        <CourseComparison :courses="courses" @add-course="addCourseToPlan" />
         <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。
@@ -1193,8 +1205,8 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <section v-else-if="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
-        <SemesterPlanner />
+      <section v-show="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
+        <SemesterPlanner :courses="courses" />
         <PlanningAssistant :developer-mode="developerMode" :courses="courses" />
         <section class="semester-overview" aria-label="學期計畫預覽">
           <div>
@@ -1356,7 +1368,7 @@ onUnmounted(() => {
         </section>
       </section>
 
-      <SourcesPanel v-else-if="currentPage === 'sources'" />
+      <SourcesPanel v-if="currentPage === 'sources'" />
       <footer class="page-footer">
         <span>NUTN 資工系課程理解與畢業規劃 Agent</span>
       </footer>

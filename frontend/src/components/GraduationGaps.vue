@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import { onMounted, ref, watch } from "vue";
+import { getGraduationGaps } from "../api";
+import { usePreferencesStore } from "../stores/preferences";
+import type { Course, GraduationGapsResponse } from "../types";
+
+const props = defineProps<{ refreshKey: number; courses: Course[] }>();
+const emit = defineEmits<{ addCourse: [courseID: string] }>();
+const preferences = usePreferencesStore();
+const gaps = ref<GraduationGapsResponse | null>(null);
+const loading = ref(false);
+const error = ref("");
+const categoryNames: Record<string, string> = {
+  professional_required: "專業必修",
+  professional_elective: "專業選修",
+  college_core: "院核心",
+  general_education_core: "通識核心",
+  general_education_electives: "通識領域選修",
+  free_electives: "自由選修",
+  field_programs: "領域學程",
+  noncredit_conditions: "非學分條件",
+  unknown_status: "通過狀態待確認",
+  unmapped_records: "尚未對照的修課紀錄",
+  reported_failed: "使用者標示未通過",
+};
+
+function matchingCourse(title: string, credits: number) {
+  return props.courses.find((course) => course.title === title && course.credits === credits);
+}
+
+function statusText(status: string) {
+  return (
+    (
+      {
+        reported_passed: "使用者標示通過",
+        reported_failed: "使用者標示未通過，需重新修課或核對",
+        in_progress: "修課中，完成後需核對",
+        awaiting_confirmation: "通過狀態未知，需確認",
+        no_matching_record: "尚無精確對照紀錄，需確認",
+      } as Record<string, string>
+    )[status] ?? status
+  );
+}
+
+async function load() {
+  const year = preferences.preferences?.entry_year;
+  if (!year) return;
+  loading.value = true;
+  error.value = "";
+  try {
+    gaps.value = await getGraduationGaps(year);
+  } catch (cause) {
+    gaps.value = null;
+    error.value = cause instanceof Error ? cause.message : "無法讀取待確認項目。";
+  } finally {
+    loading.value = false;
+  }
+}
+
+watch(() => [preferences.preferences?.entry_year, props.refreshKey], load, { immediate: true });
+onMounted(async () => {
+  if (!preferences.preferences) {
+    try {
+      await preferences.load();
+    } catch {
+      return;
+    }
+  }
+});
+</script>
+
+<template>
+  <section class="graduation-gaps" aria-labelledby="gaps-heading">
+    <h3 id="gaps-heading">畢業要求待確認項目</h3>
+    <p>
+      目前只支援 112
+      學年度入學的部分規則。通過學分採你提供的狀態，仍須以正式紀錄及適用公告核實；這不是官方畢業資格認定。
+    </p>
+    <p v-if="loading" role="status">正在整理待確認項目…</p>
+    <p v-else-if="error" class="error" role="alert">
+      {{ error }} <button type="button" @click="load">重試</button>
+    </p>
+    <template v-else-if="gaps">
+      <p v-if="gaps.status === 'unsupported_cohort'" role="status">
+        目前只支援 112 學年度入學的部分規則。{{ gaps.next_action }}
+      </p>
+      <template v-else>
+        <div class="gap-categories">
+          <section v-for="category in gaps.categories" :key="category.category">
+            <div class="gap-category-heading">
+              <h4>{{ categoryNames[category.category] ?? category.category }}</h4>
+              <p>
+                使用者標示通過 {{ category.reported_passed_credits }} /
+                {{ category.required_credits }} 學分；依目前紀錄尚差
+                {{ category.remaining_credits }} 學分。
+              </p>
+              <span class="gap-state" :class="{ 'is-complete': category.remaining_credits === 0 }">
+                {{
+                  category.remaining_credits === 0
+                    ? "自述學分已達門檻，仍需正式核對"
+                    : "待核對與安排"
+                }}
+              </span>
+            </div>
+            <details v-if="category.items.length">
+              <summary>查看課程狀態 · {{ category.items.length }} 項</summary>
+              <ul>
+                <li
+                  v-for="item in category.items"
+                  :key="`${item.code ?? item.title}:${item.status}`"
+                >
+                  <div class="gap-course-copy">
+                    <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
+                    <span>{{ item.credits }} 學分 · {{ statusText(item.status) }}</span>
+                  </div>
+                  <template v-if="item.status !== 'reported_passed'">
+                    <button
+                      v-if="matchingCourse(item.title, item.credits)"
+                      type="button"
+                      @click="
+                        emit('addCourse', matchingCourse(item.title, item.credits)!.course_id)
+                      "
+                    >
+                      加入候選計畫
+                    </button>
+                    <span v-else class="missing-course">尚無收錄課綱，請核對官方開課資訊。</span>
+                  </template>
+                </li>
+              </ul>
+            </details>
+          </section>
+        </div>
+        <section v-if="gaps.unresolved.length" class="unresolved">
+          <h4>仍需人工分類與核對</h4>
+          <ul>
+            <li v-for="(item, index) in gaps.unresolved" :key="`${item.category}:${index}`">
+              <strong>{{ categoryNames[item.category] ?? item.category }}</strong
+              >：{{ item.reason }}
+            </li>
+          </ul>
+        </section>
+        <p class="next-action"><strong>下一步：</strong>{{ gaps.next_action }}</p>
+      </template>
+    </template>
+    <p v-else-if="!preferences.preferences">載入偏好後顯示適用年度的待確認項目。</p>
+    <RouterLink to="/sources">查看公開資料來源與適用範圍</RouterLink>
+  </section>
+</template>
+
+<style scoped>
+.graduation-gaps {
+  padding-top: 0;
+}
+.graduation-gaps h3 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.graduation-gaps h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.graduation-gaps > p:first-of-type {
+  max-width: 72ch;
+  color: var(--muted);
+  font-size: 14px;
+}
+.gap-categories {
+  margin-top: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.gap-categories > section {
+  padding: 20px 0 8px;
+  border-top: 1px solid var(--rule);
+}
+.gap-category-heading {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.5fr) auto;
+  align-items: baseline;
+  gap: 8px 20px;
+}
+.gap-category-heading p {
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.gap-state {
+  color: var(--warning);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gap-state.is-complete {
+  color: var(--success);
+}
+.gap-categories summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.gap-categories summary:hover {
+  color: var(--ink);
+}
+.gap-categories ul {
+  padding: 0;
+  margin: 0 0 12px;
+  list-style: none;
+}
+.gap-categories li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+  font-size: 14px;
+}
+.gap-course-copy {
+  display: grid;
+  gap: 2px;
+}
+.gap-course-copy strong {
+  font-weight: 600;
+}
+.gap-course-copy span,
+.missing-course {
+  color: var(--muted);
+  font-size: 13px;
+}
+.missing-course {
+  max-width: 22ch;
+}
+.unresolved {
+  margin-top: 28px;
+}
+.unresolved h4 {
+  font-size: 16px;
+}
+.unresolved ul {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.unresolved li + li {
+  margin-top: 8px;
+}
+.unresolved strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.next-action {
+  margin-top: 24px;
+  padding: 16px 20px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+.graduation-gaps > a {
+  display: inline-block;
+  margin-top: 16px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.graduation-gaps .error {
+  color: var(--query-error);
+}
+.graduation-gaps button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.graduation-gaps button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.graduation-gaps :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@supports (interpolate-size: allow-keywords) {
+  .gap-categories details {
+    interpolate-size: allow-keywords;
+  }
+  .gap-categories details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms var(--ease-out),
+      content-visibility 220ms allow-discrete;
+  }
+  .gap-categories details[open]::details-content {
+    block-size: auto;
+  }
+}
+@media (max-width: 900px) {
+  .gap-category-heading {
+    grid-template-columns: 1fr auto;
+  }
+  .gap-category-heading p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 560px) {
+  .gap-categories li {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .missing-course {
+    max-width: none;
+  }
+  .next-action {
+    padding: 14px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gap-categories details::details-content {
+    transition: none;
+  }
+  .graduation-gaps button {
+    transition: none;
+  }
+}
+</style>
