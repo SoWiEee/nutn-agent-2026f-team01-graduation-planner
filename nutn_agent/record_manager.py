@@ -272,8 +272,12 @@ def _legacy_changed(source: str, rows: list[dict], captured_at: str, *, storage:
 
 def managed_snapshot(*, storage: Path = PRIVATE_FILE) -> dict | None:
     """Read only the managed authority; None allows the older legacy reader."""
-    with _locked(storage):
-        try:
-            return _read_control(storage)
-        except (ValueError, OSError, TypeError, KeyError, AttributeError):
-            return {"state": "invalid"}
+    with _LOCAL_LOCK:
+        _safe(storage)
+        if not storage.parent.exists():
+            return None
+        with _locked(storage):
+            try:
+                return _read_control(storage)
+            except (ValueError, OSError, TypeError, KeyError, AttributeError):
+                return {"state": "invalid"}

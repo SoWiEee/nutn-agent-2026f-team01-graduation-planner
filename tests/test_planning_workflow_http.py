@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 
+import nutn_agent.planning_workflow as workflow
 from nutn_agent.web import app
 
 
@@ -11,6 +12,9 @@ class PlanningHttpTests(unittest.TestCase):
         self.records = patch("nutn_agent.planning_workflow.student_records_payload", return_value={"status": "not_imported", "requirement_checklist": []})
         self.records.start()
         self.addCleanup(self.records.stop)
+        saved_preferences = patch.object(workflow, "get_saved_preferences", return_value=None)
+        saved_preferences.start()
+        self.addCleanup(saved_preferences.stop)
 
     def tearDown(self):
         self.client.close()

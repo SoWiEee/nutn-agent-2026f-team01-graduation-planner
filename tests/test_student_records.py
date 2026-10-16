@@ -79,6 +79,7 @@ class StudentRecordTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             storage = Path(directory) / "private" / "student_records.json"
             self.assertEqual(private_summary(storage=storage)["status"], "not_imported")
+            self.assertFalse(storage.parent.exists())
             storage.parent.mkdir()
             storage.write_text('{"student_id":"secret"}', encoding="utf-8")
             summary = private_summary(storage=storage)

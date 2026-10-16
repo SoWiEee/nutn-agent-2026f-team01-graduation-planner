@@ -7,7 +7,7 @@ from nutn_agent.web import app
 
 class CourseToolsHttpTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100))
 
     def tearDown(self):
         self.client.close()

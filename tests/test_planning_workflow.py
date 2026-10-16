@@ -27,6 +27,9 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertFalse(list(workflow._SAVER.list(None)))
 
     def setUp(self):
+        saved_preferences = patch.object(workflow, "get_saved_preferences", return_value=None)
+        saved_preferences.start()
+        self.addCleanup(saved_preferences.stop)
         records = patch.object(workflow, "student_records_payload", return_value={"requirement_checklist": []})
         records.start()
         self.addCleanup(records.stop)

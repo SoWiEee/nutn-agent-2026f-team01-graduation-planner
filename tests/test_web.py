@@ -69,7 +69,7 @@ class WebAnswerTests(unittest.TestCase):
 
 class WebStaticRouteTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app, base_url="http://127.0.0.1:8765")
+        self.client = TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100))
 
     def tearDown(self):
         self.client.close()
@@ -116,6 +116,13 @@ class WebStaticRouteTests(unittest.TestCase):
         }
         base = str(self.client.base_url).rstrip("/")
         with patch("nutn_agent.web.student_records_payload", return_value=private_payload):
+            with TestClient(app, base_url=base, client=("203.0.113.1", 50000)) as remote:
+                response = remote.get("/api/student-records", headers={
+                    "Origin": base,
+                    "Sec-Fetch-Site": "same-origin",
+                })
+                self.assertEqual(response.status_code, 403)
+                self.assertNotIn(b"Private test course", response.content)
             for headers in (
                 {"Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site"},
                 {"Origin": base, "Sec-Fetch-Site": "cross-site"},

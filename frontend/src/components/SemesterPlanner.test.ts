@@ -1,10 +1,13 @@
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { createPinia } from "pinia";
 import { expect, test } from "vite-plus/test";
 import SemesterPlanner from "./SemesterPlanner.vue";
 
 test("semester planner offers explicit local saving and a clear empty library", async () => {
-  const html = await renderToString(createSSRApp(SemesterPlanner));
+  const html = await renderToString(
+    createSSRApp(SemesterPlanner, { courses: [] }).use(createPinia()),
+  );
   expect(html).toContain("已保存的計畫");
   expect(html).toContain("尚未保存計畫");
   expect(html).toContain("不送至 Gemini");
