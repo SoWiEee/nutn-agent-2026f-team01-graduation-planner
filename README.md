@@ -9,7 +9,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 6：Agent Design Patterns & Scaffolds（含 Manual／LangGraph 編排比較） |
+| 專案階段 | Week 7：Agent Design Patterns（總覽 Routing 導覽） |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -25,7 +25,7 @@
 | 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-overview.html) | Vue／FastAPI 現況、模組邊界與來源版本。 |
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
 | Tool Use／MCP：動作與寫入安全 | [契約與操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)、[Week 5 技術切片圖](docs/week5-tool-use-architecture.html)；不代表正式選課。 |
-| Week 6：控制模式與編排比較 | [控制模式與決策紀錄](docs/week06-frameworks-orchestration.md)、[補資料後繼續的規劃](docs/planning-workflow.md) | [三種 Pattern 軌跡](artifacts/week06-pattern-trajectories.json)、[Manual／LangGraph 的 Gemini 比較](artifacts/week06-orchestration-evidence.json)、[規劃恢復證據](artifacts/week06-planning-workflow-evidence.json)。合成案例與 Live 分開標示。 |
+| Week 7：需求 Routing 與分支工作流 | [Pattern 決策與驗收說明](docs/week07-agent-routing.md) | [四個驗收案例](artifacts/week07-agent-routing-cases.json)、[Gemini Live 證據](artifacts/week07-agent-routing-live.json)。Week 6 的 Manual／LangGraph 編排比較保留於[舊週次紀錄](docs/week06-frameworks-orchestration.md)。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [Demo 影片](assets/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
@@ -33,19 +33,13 @@
 
 HTML 架構圖請下載後用瀏覽器開啟；GitHub 原始碼頁面不會直接執行互動圖。圖的適用範圍與來源版本見 [架構文件](docs/architecture.md)。
 
-## 🛠️ Week 6 實作：Agent Design Patterns & Scaffolds
+## 🛠️ Week 7 實作：Routing 導覽，分支沿用 Chaining
 
-本週以合成案例比較 Direct RAG、ReAct 與 Plan → Execute → Verify 的控制軌跡，並在可中斷規劃流程實作 Plan → Execute → Verify。以下 Manual／LangGraph 比較則是同一流程的編排實作比較，不將框架名稱當成另一種 Agent 控制模式。
+總覽新增單一需求入口：系統先在本機判斷學生要問課程、比較課程、查看畢業進度、探索興趣，或安排修課，再讓學生確認後前往原有功能。需求不明或同時符合多個任務時，系統先停下來請學生選擇。
 
-本週比較同一個課程問答流程的兩種編排方式：由手寫程式（Manual）依序執行，或交給 LangGraph `StateGraph` 安排節點與停止路徑。兩者都經過「判斷問題 → 讀取課程 → 檢索 → 證據檢查 → 生成與驗證」，共用相同課綱、工具權限、證據與回答檢查；資料不足就停止，不因更換框架而放寬標準。
+各分支沿用既有的連續流程：課程問答會讀取課綱並檢查引用；畢業進度會對照本機修課紀錄和已整理規則；修課規劃會收集缺少條件並驗證候選結果。Routing 不呼叫 Gemini、不讀取私人修課資料；只有學生在課程功能中明確選擇 Gemini，才會送出公開課程資料與提問。課程問題沿用本分頁草稿暫存，關閉分頁即結束。
 
-一般使用者照常選課、提問與查看引用，預設使用 Manual。右上角開啟 Dev 後，可選擇「下一次提問」使用 Manual 或 LangGraph，並查看實際節點、耗時與停止原因。切換選項不會立即執行，也不會自動呼叫兩個版本；每次提問最多一次 Gemini 請求。關閉 Dev 只隱藏開發介面，不重設選擇。保存草稿仍需使用者確認，MCP 仍只開放唯讀工具。
-
-同條件驗證包含 5 個離線案例，以及明確標為非 Live 的 429／timeout 注入測試。真實 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中一份回答需要確定性事實補充才達到完整覆蓋。這些小樣本支持流程與檢查可共用，尚不足以判斷哪個框架更快或更便宜，因此保留 Manual 為預設。
-
-實作、取捨與重跑方式見 [Week 6 編排方式與決策紀錄](docs/week06-frameworks-orchestration.md)，逐次結果見 [比較證據](artifacts/week06-orchestration-evidence.json)；介面操作見 [前端介面模式](frontend/README.md#使用者介面與開發展示)。
-
-修課計畫另加入可中斷的規劃流程：辨識課綱／畢業規則／候選規劃需求，缺資料時先詢問學生，補齊後才繼續。LangGraph 版使用 checkpoint 與 interrupt 恢復，Manual 版則手寫狀態管理；候選清單採確定性規則，不呼叫 Gemini，不代表畢業資格或未來開課。操作與限制見 [規劃流程說明](docs/planning-workflow.md)。
+已完成正常路由、無效輸入、下游 Gemini 失敗停止、使用者選擇分支四項驗收；真實 Gemini 使用合成課程問題與公開課綱。取捨、案例結果及重跑方式見[Week 7 驗收說明](docs/week07-agent-routing.md)。Week 6 的 Pattern 軌跡與 Manual／LangGraph 比較見[既有紀錄](docs/week06-frameworks-orchestration.md)。
 
 ## 📌 Problem
 

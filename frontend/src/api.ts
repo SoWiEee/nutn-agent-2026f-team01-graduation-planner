@@ -5,6 +5,7 @@ import type {
   GraduationGapsResponse,
   AskExecutor,
   AskResponse,
+  AgentRouteResponse,
   CourseComparisonResponse,
   InterestMatchesResponse,
   MetaResponse,
@@ -161,6 +162,14 @@ export function askQuestion(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, mode, course_id: courseId, executor }),
+  });
+}
+
+export function routeAgentRequest(question: string) {
+  return request<AgentRouteResponse>("/api/agent/route", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question }),
   });
 }
 

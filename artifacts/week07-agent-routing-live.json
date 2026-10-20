@@ -1,0 +1,54 @@
+{
+  "created_at": "2026-10-20T17:11:00.707810+00:00",
+  "live_status": "LIVE_PASS",
+  "route": {
+    "intent": "course_question",
+    "destination": "/courses",
+    "course_id": "computer-graphics",
+    "model_requests": 0,
+    "private_data_read": false
+  },
+  "gemini": {
+    "mode": "gemini_enterprise",
+    "provider": "Google Gemini Enterprise Agent Platform",
+    "model": "gemini-3.5-flash-lite",
+    "status": "answered",
+    "model_requests": 1,
+    "retries": 0,
+    "usage": {
+      "input_tokens": 468,
+      "output_tokens": 103,
+      "total_tokens": 571
+    },
+    "fact_coverage": "3/3",
+    "citation_validation_passed": true,
+    "citation_source_ids": [
+      "nutn-csie-cg-1151"
+    ],
+    "unsupported_numeric_claim_count": 0,
+    "elapsed_ms": 8381.164
+  },
+  "privacy": {
+    "question_is_synthetic": true,
+    "only_public_course_data_sent": true,
+    "student_records_read_or_sent": false,
+    "raw_answer_saved": false
+  },
+  "tested_base_commit": "9069048c8ff1bf8ad3357009da2e93f5254e6490",
+  "tested_uncommitted_files_sha256": {
+    "nutn_agent/agent_routing.py": "7f35be380a9ff5bf768fd4cd49528c1690e56d90f46cd52509cea48e4e958d80",
+    "nutn_agent/web.py": "a8c93840bcf62cf8eb743a18e59205d1a0ed210f8f26d3639cc16598bf928f84",
+    "tests/test_agent_routing.py": "470bf525a644ff50abd897086537fe3bf6264535a9db4f3c168b8d6a6d3fe99a",
+    "frontend/src/api.test.ts": "fe5302038ced452dc4972b075bad6b6ecb2f5fe8e36880c0f13c186d4339c756",
+    "frontend/src/components/PlanningPreview.test.ts": "6ab01bf8f9946b20c7b2b56ca49558e7516066b8d804c8585d702b0493841cd7",
+    "frontend/src/api.ts": "89a43766a0884366f6754938f22696008f082ad5a996db6e0462f3526d8d81b1",
+    "frontend/src/types.ts": "b02852dad9bc0334b26b2f9bec6ecf7f1e2287da8870e825dc38b584931d90da",
+    "frontend/src/App.vue": "0cf914124c2ad497430a141e5293399780b3c0184dccfe9ce1a23c47e494a5d7",
+    "frontend/src/components/PlanningPreview.vue": "cb058cbcd7b9129d105f47b27885c1f9977b77c5467557d51438be28a5e2cd3e",
+    "frontend/src/components/PlanningAssistant.vue": "af67464db69c4fbb9b57a470e7fc3e9f2198917a67b4d9acd06ade34b060d973",
+    "frontend/src/components/CourseComparison.vue": "2b76d672814fa774ea4092dcb8086ddccba37888fd782c95a1b1809d17abf3c6",
+    "frontend/src/styles/app.css": "56ee3ff458ab926126976d93cabfc07840c903971c26371d4085633e96cc3166",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "scripts/run_week07_agent_routing_evidence.py": "d49c03eb0c540f212a2a6291c9ad2979ea28926c5bd3341427ba33e71fb1f51d"
+  }
+}

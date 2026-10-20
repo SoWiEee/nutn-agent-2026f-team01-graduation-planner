@@ -30,6 +30,9 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).toContain("畢業要求");
   expect(html).toContain("修課進度");
   expect(html).toContain("候選");
+  expect(html).toContain("用一句話開始");
+  expect(html).toContain('id="overview-agent-question"');
+  expect(html).toContain("不呼叫 Gemini，也不讀取修課紀錄");
   expect(html).toContain("不是正式畢業資格認定");
   expect(html).toContain('href="/graduation"');
   expect(html).toContain('href="/courses"');

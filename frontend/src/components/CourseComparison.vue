@@ -1,16 +1,44 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
 import type { Course, CourseComparisonResponse } from "../types";
 
 const emit = defineEmits<{ addCourse: [courseId: string] }>();
-const props = defineProps<{ courses: Course[] }>();
+const props = defineProps<{ courses: Course[]; initialCourseIds?: string[] }>();
 const selected = ref<string[]>([]);
 const result = ref<CourseComparisonResponse | null>(null);
 const loading = ref(false);
 const error = ref("");
 const optionsOpen = ref(false);
+const pendingCourseIds = ref<string[]>([]);
 const canCompare = computed(() => selected.value.length >= 2 && selected.value.length <= 4);
+
+watch(
+  () => props.initialCourseIds,
+  (ids) => {
+    if (!ids?.length) return;
+    if (selected.value.length || result.value) {
+      pendingCourseIds.value = ids;
+      return;
+    }
+    applyInitialCourses(ids);
+  },
+);
+
+function applyInitialCourses(ids: string[]) {
+  selected.value = ids
+    .filter((id) => props.courses.some((course) => course.course_id === id))
+    .slice(0, 4);
+  result.value = null;
+  error.value = "";
+  optionsOpen.value = true;
+}
+
+function usePendingCourses() {
+  if (!pendingCourseIds.value.length) return;
+  applyInitialCourses(pendingCourseIds.value);
+  pendingCourseIds.value = [];
+}
 
 const aspectLabels: Record<string, string> = {
   course_approach: "教學方式與目標",
@@ -64,6 +92,10 @@ function requirementLabel(requirement?: string) {
   <section class="course-comparison" aria-labelledby="course-comparison-heading">
     <h3 id="course-comparison-heading">並排比較官方課綱</h3>
     <p class="comparison-intro">選 2–4 門課，比較學分、112 規則對照、歷年開課與課綱證據。</p>
+    <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
+      <p>總覽帶入了新的比較選擇；目前選取與結果先保留。</p>
+      <button class="secondary-button" type="button" @click="usePendingCourses">載入新選擇</button>
+    </div>
     <button
       class="comparison-toggle"
       type="button"

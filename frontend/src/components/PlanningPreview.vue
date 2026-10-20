@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
-import { findInterestMatches } from "../api";
-import type { Course, InterestMatchesResponse, StudentRecordsResponse } from "../types";
+import { computed, ref, watch } from "vue";
+import { findInterestMatches, routeAgentRequest } from "../api";
+import type {
+  AgentRouteChoice,
+  AgentRouteResponse,
+  Course,
+  InterestMatchesResponse,
+  StudentRecordsResponse,
+} from "../types";
 import { usePreferencesStore } from "../stores/preferences";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
@@ -17,12 +23,16 @@ const props = defineProps<{
   studentRecords: StudentRecordsResponse | null;
   studentRecordsLoading: boolean;
   studentRecordsError: string;
+  initialExploration?: string;
 }>();
 
 const emit = defineEmits<{
   retry: [];
   recordsChanged: [];
   addCourse: [courseID: string];
+  routeAgent: [
+    handoff: { choice: AgentRouteChoice; question: string; course?: string; courses?: string[] },
+  ];
 }>();
 
 const preferencesStore = usePreferencesStore();
@@ -56,9 +66,61 @@ const explorationMatches = ref<InterestMatchesResponse | null>(null);
 const explorationLoading = ref(false);
 const explorationError = ref("");
 const geminiInterestEnabled = ref(false);
+const agentQuestion = ref("");
+const agentRoute = ref<AgentRouteResponse | null>(null);
+const agentRouteLoading = ref(false);
+const agentRouteError = ref("");
+const pendingExploration = ref("");
 const canSummarize = computed(
   () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
 );
+
+watch(
+  () => props.initialExploration,
+  (value) => {
+    if (!value) return;
+    if (explorationLoading.value || explorationSummary.value) pendingExploration.value = value;
+    else applyExploration(value);
+  },
+);
+
+function applyExploration(value: string) {
+  topic.value = "interest";
+  explorationText.value = value;
+  explorationMatches.value = null;
+  explorationSummary.value = null;
+  explorationError.value = "";
+}
+
+function usePendingExploration() {
+  if (!pendingExploration.value || explorationLoading.value) return;
+  applyExploration(pendingExploration.value);
+  pendingExploration.value = "";
+  void nextTick(() => document.getElementById("exploration-text")?.focus());
+}
+
+async function routeOverviewQuestion() {
+  if (!agentQuestion.value.trim() || agentRouteLoading.value) return;
+  agentRouteLoading.value = true;
+  agentRouteError.value = "";
+  agentRoute.value = null;
+  try {
+    agentRoute.value = await routeAgentRequest(agentQuestion.value.trim());
+  } catch (cause) {
+    agentRouteError.value = cause instanceof Error ? cause.message : "無法判斷需求，請稍後再試。";
+  } finally {
+    agentRouteLoading.value = false;
+  }
+}
+
+function continueAgentRoute(choice: AgentRouteChoice) {
+  emit("routeAgent", {
+    choice,
+    question: agentQuestion.value.trim(),
+    course: agentRoute.value?.course?.course_id,
+    courses: agentRoute.value?.courses?.map((course) => course.course_id),
+  });
+}
 
 async function summarizeExploration() {
   if (!canSummarize.value || explorationLoading.value) return;
@@ -111,6 +173,57 @@ async function summarizeExploration() {
           </dl>
           <p class="overview-planning-result">形成供你確認的候選學期計畫</p>
           <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
+        </div>
+      </section>
+      <section class="overview-agent" aria-labelledby="overview-agent-heading">
+        <div>
+          <h3 id="overview-agent-heading">用一句話開始</h3>
+          <p>
+            Agent 會先在本機判斷需求，再帶你進入對應流程；這一步不呼叫 Gemini，也不讀取修課紀錄。
+          </p>
+        </div>
+        <form @submit.prevent="routeOverviewQuestion">
+          <label for="overview-agent-question">你想處理什麼？</label>
+          <ExpandableTextarea
+            id="overview-agent-question"
+            v-model="agentQuestion"
+            label="Agent 導覽需求"
+            :maxlength="500"
+            :rows="2"
+            :disabled="agentRouteLoading"
+            required
+            placeholder="例如：我已修的課，還有哪些畢業要求要確認？"
+          />
+          <button
+            class="primary-button"
+            type="submit"
+            :disabled="agentRouteLoading || !agentQuestion.trim()"
+          >
+            {{ agentRouteLoading ? "正在判斷需求…" : "找出下一步" }}
+          </button>
+        </form>
+        <p v-if="agentRouteError" role="alert">{{ agentRouteError }}</p>
+        <div v-if="agentRoute" class="overview-agent-result" role="status" aria-live="polite">
+          <p>{{ agentRoute.message }}</p>
+          <p class="agent-route-trace">
+            流程：{{ agentRoute.trace.phase }} · 結果：{{ agentRoute.trace.result }} ·
+            {{
+              agentRoute.trace.stop_origin === "router"
+                ? "停止於路由，等待你選擇"
+                : "等待你確認前往功能頁"
+            }}
+          </p>
+          <button
+            v-for="choice in agentRoute.status === 'routed'
+              ? [agentRoute.choice!]
+              : agentRoute.choices"
+            :key="choice.intent"
+            class="secondary-button"
+            type="button"
+            @click="continueAgentRoute(choice)"
+          >
+            {{ agentRoute.status === "routed" ? `前往${choice.label}` : `選擇${choice.label}` }}
+          </button>
         </div>
       </section>
       <section class="overview-routes" aria-labelledby="overview-routes-heading">
@@ -181,6 +294,17 @@ async function summarizeExploration() {
           以本機詞彙比對已收錄課綱，列出有文字證據的課程。可選擇用 Gemini
           排序；不會附帶修課紀錄或成績，也不保存探索內容。
         </p>
+        <div v-if="pendingExploration" class="overview-agent-result" role="status">
+          <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="explorationLoading"
+            @click="usePendingExploration"
+          >
+            改用新需求
+          </button>
+        </div>
         <form class="preview-form advisor-form" @submit.prevent="summarizeExploration">
           <fieldset>
             <legend>想從哪個主題開始？</legend>
@@ -566,6 +690,47 @@ async function summarizeExploration() {
   color: var(--muted);
   font-size: 13px;
 }
+.overview-agent {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
+  gap: 18px 32px;
+  align-items: start;
+  padding: clamp(22px, 3vw, 34px);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.planning-preview .overview-agent h3 {
+  margin-bottom: 8px;
+  font-size: 21px;
+}
+.overview-agent > div:first-child p,
+.agent-route-trace {
+  color: var(--muted);
+  font-size: 14px;
+}
+.overview-agent form {
+  display: grid;
+  gap: 10px;
+}
+.overview-agent form label {
+  font-weight: 700;
+}
+.overview-agent form .primary-button {
+  justify-self: start;
+}
+.overview-agent-result {
+  grid-column: 2;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.overview-agent-result .agent-route-trace {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.overview-agent-result .secondary-button + .secondary-button {
+  margin-left: 8px;
+}
 .overview-routes {
   padding: 8px 4px 0;
 }
@@ -904,6 +1069,12 @@ async function summarizeExploration() {
 @media (max-width: 900px) {
   .overview-hero {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-agent {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview-agent-result {
+    grid-column: 1;
   }
   .overview-hero-copy {
     min-height: 360px;

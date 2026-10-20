@@ -6,6 +6,7 @@ import {
   findInterestMatches,
   getStudentRecords,
   planningWorkflow,
+  routeAgentRequest,
   createSemesterPlan,
   deleteSemesterPlan,
   getSemesterPlan,
@@ -102,6 +103,24 @@ test("askQuestion posts the selected executor and defaults to manual", async () 
     executor: "manual",
   });
   expect(JSON.parse(fetchMock.mock.calls[1][1].body).executor).toBe("langgraph");
+});
+
+test("overview agent routing posts only the user's request locally", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      status: "routed",
+      trace: { model_requests: 0, private_data_read: false },
+    }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await routeAgentRequest("計算機圖學課綱有哪些主題？");
+
+  expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/route");
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    question: "計算機圖學課綱有哪些主題？",
+  });
 });
 
 test("planning workflow starts with only question and executor", async () => {

@@ -345,6 +345,34 @@ export interface ToolCallFailure {
 
 export type AskExecutor = "manual" | "langgraph";
 
+export interface AgentRouteChoice {
+  intent:
+    | "course_question"
+    | "course_compare"
+    | "graduation_progress"
+    | "semester_plan"
+    | "interest_exploration";
+  destination: "/courses" | "/graduation" | "/plan" | "/advisor";
+  label: string;
+  description: string;
+}
+
+export interface AgentRouteResponse {
+  status: "routed" | "needs_clarification";
+  choice?: AgentRouteChoice;
+  choices?: AgentRouteChoice[];
+  course?: { course_id: string; title: string } | null;
+  courses?: { course_id: string; title: string }[];
+  message: string;
+  trace: {
+    phase: "route";
+    result: string;
+    stop_origin: "user_confirmation" | "branch_handoff" | "router";
+    model_requests: 0;
+    private_data_read: false;
+  };
+}
+
 export interface Orchestration {
   executor: AskExecutor;
   run_id: string;

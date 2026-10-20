@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from .generation import GenerationError, generate
+from .agent_routing import route_request
 from .mcp import McpServer
 from .orchestration import execute
 from .course_comparison import compare_courses
@@ -552,6 +553,17 @@ async def post_course_comparison(request: Request):
     if not isinstance(data, dict) or set(data) != {"course_ids"}:
         raise ValueError("請選擇 2–4 門課進行比較。")
     return await run_in_threadpool(compare_courses, data["course_ids"])
+
+
+@app.post("/api/agent/route")
+async def post_agent_route(request: Request):
+    _validate_post_origin(request)
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    if not isinstance(data, dict) or set(data) != {"question"}:
+        raise ValueError("請提供需求文字。")
+    return await run_in_threadpool(route_request, data["question"])
 
 
 @app.post("/api/interest-matches")

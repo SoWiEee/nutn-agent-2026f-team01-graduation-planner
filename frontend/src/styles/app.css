@@ -382,6 +382,14 @@ h3 {
   background: var(--accent-soft);
   color: var(--ink);
 }
+.agent-handoff-message {
+  margin: 12px auto;
+  max-width: 1180px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
 .course-card {
   position: relative;
   min-width: 0;

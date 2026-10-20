@@ -19,6 +19,7 @@ import CourseFilter from "./components/CourseFilter.vue";
 import CourseComparison from "./components/CourseComparison.vue";
 import SemesterPlanner from "./components/SemesterPlanner.vue";
 import type {
+  AgentRouteChoice,
   AskExecutor,
   AskResponse,
   RetrievalCandidate,
@@ -93,6 +94,68 @@ const router = useRouter();
 function addCourseToPlan(id: string) {
   queuePlanCourse(id);
   void router.push("/plan");
+}
+const agentPlanningQuestion = ref("");
+const agentExplorationQuestion = ref("");
+const agentComparisonCourseIds = ref<string[]>([]);
+const agentHandoffMessage = ref("");
+const agentHandoffPage = ref<Page | null>(null);
+async function followAgentRoute(handoff: {
+  choice: AgentRouteChoice;
+  question: string;
+  course?: string;
+  courses?: string[];
+}) {
+  const { choice, question: routedQuestion } = handoff;
+  agentPlanningQuestion.value = "";
+  agentExplorationQuestion.value = "";
+  agentComparisonCourseIds.value = [];
+  await nextTick();
+  const continuation =
+    choice.intent === "course_question"
+      ? "原始問題已帶入課程問題欄，送出前可檢查。"
+      : choice.intent === "semester_plan"
+        ? "原始問題已帶入規劃欄，尚未開始查詢。"
+        : choice.intent === "interest_exploration"
+          ? "原始問題已帶入探索欄，尚未開始搜尋。"
+          : choice.intent === "course_compare"
+            ? handoff.courses?.length
+              ? "已預選需求中提到的課程，請確認後再比較。"
+              : "請選擇要比較的課程。"
+            : "可在此查看本機修課紀錄與已整理規則的對照。";
+  agentHandoffMessage.value = `已分流至「${choice.label}」。${continuation}`;
+  agentHandoffPage.value = choice.destination.slice(1) as Page;
+  if (choice.intent === "course_question") {
+    if (handoff.course) catalog.select(handoff.course);
+    question.value = routedQuestion;
+    answerData.value = null;
+    askError.value = "";
+    courseNotice.value = handoff.course
+      ? `已選擇${selectedCourse.value?.title || "課程"}並帶入問題；請檢查內容後再送出。`
+      : selectedCourse.value
+        ? `已帶入問題；請確認目前選取的${selectedCourse.value.title}是否正確。`
+        : "已帶入問題；請選擇一門課後再送出。";
+  } else if (choice.intent === "course_compare") {
+    agentComparisonCourseIds.value = handoff.courses ?? [];
+  } else if (choice.intent === "semester_plan") {
+    agentPlanningQuestion.value = routedQuestion;
+  } else if (choice.intent === "interest_exploration") {
+    agentExplorationQuestion.value = routedQuestion;
+  }
+  await router.push(choice.destination);
+  await nextTick();
+  const focusTarget =
+    choice.intent === "course_question"
+      ? "#question"
+      : choice.intent === "course_compare"
+        ? "#course-comparison-heading"
+        : choice.intent === "semester_plan"
+          ? "#planning-question"
+          : choice.intent === "interest_exploration"
+            ? "#exploration-text"
+            : "#graduation-heading";
+  document.querySelector<HTMLElement>(focusTarget)?.focus({ preventScroll: true });
+  document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "center" });
 }
 function recordsChanged() {
   studentDataRevision.value += 1;
@@ -664,6 +727,14 @@ onUnmounted(() => {
 
     <main id="main-content" :data-page="currentPage" tabindex="-1">
       <p class="sr-only">{{ pageInfo.description }}</p>
+      <p
+        v-if="agentHandoffMessage && agentHandoffPage === currentPage"
+        class="agent-handoff-message"
+        role="status"
+        aria-live="polite"
+      >
+        {{ agentHandoffMessage }}
+      </p>
       <section v-if="developerMode" class="developer-workbench" aria-labelledby="workbench-heading">
         <div class="workbench-header">
           <h2 id="workbench-heading">開發工作台</h2>
@@ -735,9 +806,11 @@ onUnmounted(() => {
         :student-records="studentRecords"
         :student-records-loading="studentRecordsLoading"
         :student-records-error="studentRecordsError"
+        :initial-exploration="agentExplorationQuestion"
         @retry="catalog.load"
         @records-changed="recordsChanged"
         @add-course="addCourseToPlan"
+        @route-agent="followAgentRoute"
       />
 
       <section
@@ -803,7 +876,11 @@ onUnmounted(() => {
             目前沒有符合篩選的課程，請切換修課屬性。
           </p>
         </fieldset>
-        <CourseComparison :courses="courses" @add-course="addCourseToPlan" />
+        <CourseComparison
+          :courses="courses"
+          :initial-course-ids="agentComparisonCourseIds"
+          @add-course="addCourseToPlan"
+        />
         <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">
           選取課程後，即可套用預設問題或自行提問。
@@ -1207,7 +1284,11 @@ onUnmounted(() => {
 
       <section v-show="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
         <SemesterPlanner :courses="courses" />
-        <PlanningAssistant :developer-mode="developerMode" :courses="courses" />
+        <PlanningAssistant
+          :developer-mode="developerMode"
+          :courses="courses"
+          :initial-question="agentPlanningQuestion"
+        />
         <section class="semester-overview" aria-label="學期計畫預覽">
           <div>
             <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>

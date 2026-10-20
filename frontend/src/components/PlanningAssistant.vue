@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { planningWorkflow } from "../api";
 import type { AskExecutor, Course, PlanningSupplement, PlanningWorkflowResponse } from "../types";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 
-const props = defineProps<{ developerMode: boolean; courses: Course[] }>();
+const props = defineProps<{
+  developerMode: boolean;
+  courses: Course[];
+  initialQuestion?: string;
+}>();
 const examples = ["幫我規劃下一學期的候選課程", "查詢112入學的畢業規則", "計算機圖學的課綱內容"];
 const question = ref("");
 const executor = ref<AskExecutor>("manual");
@@ -16,6 +20,35 @@ const courseId = ref("");
 const completedCourseIds = ref<string[]>([]);
 const noCourseExclusions = ref(false);
 const maxCredits = ref("");
+const pendingInitialQuestion = ref("");
+
+watch(
+  () => props.initialQuestion,
+  (value) => {
+    if (!value) return;
+    if (busy.value || response.value) {
+      pendingInitialQuestion.value = value;
+      return;
+    }
+    response.value = null;
+    question.value = value;
+    error.value = "";
+    entryYear.value = "";
+    courseId.value = "";
+    completedCourseIds.value = [];
+    noCourseExclusions.value = false;
+    maxCredits.value = "";
+    void nextTick(() => document.getElementById("planning-question")?.focus());
+  },
+);
+
+function usePendingQuestion() {
+  const value = pendingInitialQuestion.value;
+  if (!value || busy.value) return;
+  reset();
+  question.value = value;
+  pendingInitialQuestion.value = "";
+}
 
 const paused = computed(
   () => response.value?.status === "needs_input" && !!response.value.session_id,
@@ -41,6 +74,7 @@ function optionsFor(questionItem: PlanningWorkflowResponse["questions"][number])
 function reset() {
   if (busy.value) return;
   response.value = null;
+  pendingInitialQuestion.value = "";
   question.value = "";
   executor.value = "manual";
   error.value = "";
@@ -125,6 +159,12 @@ async function focusNextQuestion() {
         @click="reset"
       >
         重新開始
+      </button>
+    </div>
+    <div v-if="pendingInitialQuestion" class="assistant-handoff" role="status">
+      <p>總覽帶入了新需求；目前顯示的規劃結果先保留。</p>
+      <button class="secondary-button" type="button" :disabled="busy" @click="usePendingQuestion">
+        改用新需求重新開始
       </button>
     </div>
 
