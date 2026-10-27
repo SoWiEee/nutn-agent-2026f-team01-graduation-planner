@@ -2,24 +2,24 @@
 
 ## 給評閱者：先看目前系統，再看模組概念
 
-本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看系統總覽，再看 RAG 與工具的局部分工；它們不是三張不同的完整系統圖。
+本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看目前的整體架構，再看 RAG 與 Tool Call 的局部分工；細節與 Week 8 記憶驗收見各自說明。
 
-- [系統總覽圖（Vue + FastAPI）](diagrams/system-overview.html)
+- [系統架構圖：RAG、Tool Call、Routing／Chaining、Memory](diagrams/system-architecture/system-architecture.html)
 - [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
 - [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)
+- [Week 8 Memory 設計與驗收](week08-agent-memory.md)
 
 HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內容，無法直接呈現互動圖。
 
 ### 圖檔的版本與適用範圍
 
-2026-10-16 核對五份 HTML。系統總覽、RAG 與前後端圖反映目前版本；Week 5 與 Tool Call 圖聚焦工具操作，保留各自適用的已驗證來源版本。
+2026-10-27 更新整體圖。統一圖涵蓋 RAG、受控 Tool Call、Routing／Chaining、偏好記憶與本機個人資料；局部圖只補充特定機制。
 
 | 圖檔 | 正確定位 | 本輪處理與來源 |
 | --- | --- | --- |
-| [系統總覽圖](diagrams/system-overview.html) | 全系統概念分工 | 本機問答、規劃、整份計畫保存與資料邊界；來源固定於 `3ed21e5`。 |
+| [系統架構圖](diagrams/system-architecture/system-architecture.html) | 全系統概念分工 | Routing 選擇既有分支；圖中另標 RAG、Tool Call、偏好記憶、修課紀錄與 Gemini 資料界線；來源固定於 `668b014`。 |
 | [RAG 概念圖](diagrams/rag-concept.html) | 課程 RAG 的局部流程 | 一次證據擴充、證據不足時停止，以及答案的來源與數字檢查；來源固定於 `3ed21e5`。 |
 | [Tool Call／MCP 概念圖](diagrams/tool-call-concept.html) | 工具與確認邊界 | 核心語意仍適用，保留 `812a2e9` 來源；一般 Host 讀取與獨立模型提案不混為一條路徑。 |
-| [Week 5 技術切片](week5-tool-use-architecture.html) | 工具驗證的教學視角 | FastAPI／Uvicorn、Host、Function Calling 與 MCP 的工具責任；來源固定於 `5ce5566`。 |
 | [前後端分離圖](frontend-backend-separation-architecture.html) | Vue 與 FastAPI 的切片 | 展示瀏覽器、本機 API、公開課綱與私有計畫檔；來源固定於 `3ed21e5`。 |
 
 每張圖都有候選規格與 Archify 的檢查紀錄。圖的來源版本寫在互動 HTML 中；局部概念圖不代替整份系統總覽。
@@ -66,25 +66,26 @@ Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGra
 
 ```mermaid
 flowchart TB
-    User[學生／評閱者] --> UI[Vue 使用者介面／Dev 診斷]
-    UI --> Host[本機同源 HTTP Host]
-    Host --> Course[課程問答／比較／方向探索]
-    Host --> Progress[本機修課紀錄與部分要求對照]
-    Host --> Planning[候選規劃與可中斷流程]
-    Host --> Tools[受控工具／MCP 唯讀入口]
-    Course --> Public[公開課綱／112 規則／歷史開課]
-    Progress --> Public
-    Planning --> Public
-    Progress -->|只在本機讀取| Private[私有修課檔案]
-    Progress -->|本機提供狀態| Planning
-    Course -->|明確啟用：問題或探索文字＋公開證據| Gemini[可選 Gemini]
-    Tools -->|唯讀課綱| Public
-    Tools -->|確認後才寫入／相同請求不重複| Draft[單門課草稿檔案]
-    Planning --> Session[短期記憶體狀態／LangGraph checkpoint]
-    Planning -->|學生按保存後才寫入| Saved[本機整份計畫檔案]
+    User[學生／評閱者] --> UI[Vue 介面／Dev 工作台]
+    UI --> API[FastAPI 同源 API]
+    API --> Router[本機 Routing]
+    Router -->|確認分支| Branches[既有 Chaining 流程]
+    Branches --> RAG[課程 RAG 問答]
+    RAG --> Public[公開課綱與來源索引]
+    RAG -->|明確選用 Gemini| Gemini[可選 Gemini]
+    Gemini -->|受限候選與課綱依據| RAG
+    API --> Tools[受控 Tool Call／MCP]
+    RAG -->|讀取課程資料| Tools
+    Tools -->|唯讀查詢| Public
+    Tools -->|使用者確認後寫入| Draft[本機單課草稿]
+    API -->|載入／保存／清除| Memory[本機偏好記憶]
+    API -->|畢業／規劃時讀取| Records[本機修課紀錄]
+    Branches --> Plan[比較、畢業對照與候選規劃]
+    Plan --> Public
+    Plan --> Records
 ```
 
-圖中「課程」與「規劃」是合作模組的概念分組，不表示另外部署的服務。私人修課檔案、整份計畫與短期 checkpoint 都不連向 Gemini；Dev 顯示切換也不是帳戶授權。整份計畫可在重啟後載入，補資料流程仍只有 15 分鐘短期狀態。
+圖中各模組都在本機應用內合作，不表示另外部署的服務。偏好、修課紀錄與計畫草稿分開保存；修課紀錄不送往 Gemini。興趣偏好只有使用者明確保存才會跨對話保留，Dev 顯示切換只開啟檢視工具，不改變資料權限。Gemini 只在使用者明確選用的課程流程中接收提問與公開課綱。
 
 ### 目前已接上的入口
 

@@ -1,0 +1,27 @@
+{
+  "status": "LIVE_PASS",
+  "verified_at_utc": "2026-10-27T14:52:03.867328+00:00",
+  "scenario": "synthetic course-interest preference, updated then recalled before Gemini ranking",
+  "memory": {
+    "created_and_reloaded": true,
+    "updated_and_reloaded": true,
+    "cleared_and_no_longer_readable": true,
+    "temporary_storage_only": true,
+    "final_version": 3
+  },
+  "gemini": {
+    "model": "gemini-3.5-flash-lite",
+    "mode": "gemini_enterprise",
+    "requests": 1,
+    "retries": 0,
+    "input_tokens": 1057,
+    "output_tokens": 77,
+    "total_tokens": 1134,
+    "validated_public_matches": 1,
+    "all_matches_have_syllabus_evidence": true,
+    "synthetic_interest_sha256": "b22c12e7cf7c20b30a42779203be3f0615b189a4a2c11fe094c8003da5353e5f"
+  },
+  "student_records_read": false,
+  "student_records_sent": false,
+  "raw_model_answer_saved": false
+}

@@ -2,14 +2,14 @@
 
 > 把資工系畢業要求、修課進度與課程資料放在同一個規劃脈絡裡，讓學生看懂課程、比較選項，並安排後續學期的修課方向。
 
-**教授閱讀建議：** 先看 [功能與展示導覽](docs/README.md)，再開啟 [系統總覽圖](docs/diagrams/system-overview.html)。圖與導覽以使用流程說明；下方保留專案問題、情境與操作方式。
+**教授閱讀建議：** 先看 [功能與展示導覽](docs/README.md)，再開啟[系統架構圖](docs/diagrams/system-architecture/system-architecture.html)。圖與導覽以使用流程說明；下方保留專案問題、情境與操作方式。
 
 ## 專案資訊
 
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
-| 專案階段 | Week 7：Agent Design Patterns（總覽 Routing 導覽） |
+| 專案階段 | Week 8：Agent Memory Architectures（偏好記憶與 Dev 驗收工具） |
 | 組別 | 個人組，組別編號待補 |
 | 組員 | S11259043 鄭珽升 |
 | 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
@@ -22,10 +22,10 @@
 
 | 教授想看什麼 | 文件／展示 | 驗證證據或閱讀重點 |
 | --- | --- | --- |
-| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-overview.html) | Vue／FastAPI 現況、模組邊界與來源版本。 |
+| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
-| Tool Use／MCP：動作與寫入安全 | [契約與操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)、[Week 5 技術切片圖](docs/week5-tool-use-architecture.html)；不代表正式選課。 |
-| Week 7：需求 Routing 與分支工作流 | [Pattern 決策與驗收說明](docs/week07-agent-routing.md) | [四個驗收案例](artifacts/week07-agent-routing-cases.json)、[Gemini Live 證據](artifacts/week07-agent-routing-live.json)。Week 6 的 Manual／LangGraph 編排比較保留於[舊週次紀錄](docs/week06-frameworks-orchestration.md)。 |
+| Tool Call／MCP：工具與寫入確認 | [操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)；讀取與寫入各有檢查，不代表正式選課。 |
+| Week 8：偏好記憶與 Dev 檢視 | [設計與驗收說明](docs/week08-agent-memory.md) | [Gemini Live 證據](artifacts/week08-agent-memory-live.json)；涵蓋明確保存、讀回、修改、清除與 Dev 工具。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [Demo 影片](assets/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
@@ -33,13 +33,13 @@
 
 HTML 架構圖請下載後用瀏覽器開啟；GitHub 原始碼頁面不會直接執行互動圖。圖的適用範圍與來源版本見 [架構文件](docs/architecture.md)。
 
-## 🛠️ Week 7 實作：Routing 導覽，分支沿用 Chaining
+## 🛠️ Week 8 實作：偏好記憶與 Dev 驗收工具
 
-總覽新增單一需求入口：系統先在本機判斷學生要問課程、比較課程、查看畢業進度、探索興趣，或安排修課，再讓學生確認後前往原有功能。需求不明或同時符合多個任務時，系統先停下來請學生選擇。
+偏好記憶沿用本機版本化設定。學生在方向探索中按下「保存為日後課程探索偏好」後，文字才會寫入本機；之後可載入到新的探索、在「畢業進度」頁修改或清除。一次性的提問不會自動成為長期記憶，修課紀錄也與偏好分開保存。
 
-各分支沿用既有的連續流程：課程問答會讀取課綱並檢查引用；畢業進度會對照本機修課紀錄和已整理規則；修課規劃會收集缺少條件並驗證候選結果。Routing 不呼叫 Gemini、不讀取私人修課資料；只有學生在課程功能中明確選擇 Gemini，才會送出公開課程資料與提問。課程問題沿用本分頁草稿暫存，關閉分頁即結束。
+切換 Dev 模式會在原工作台顯示三項檢視：本機 Routing 測試及 trace、已保存偏好、可用 Tool／MCP 欄位與寫入確認規則。這些診斷不讀取修課內容、不保存測試文字，也不觸發 Gemini 或寫入操作。
 
-已完成正常路由、無效輸入、下游 Gemini 失敗停止、使用者選擇分支四項驗收；真實 Gemini 使用合成課程問題與公開課綱。取捨、案例結果及重跑方式見[Week 7 驗收說明](docs/week07-agent-routing.md)。Week 6 的 Pattern 軌跡與 Manual／LangGraph 比較見[既有紀錄](docs/week06-frameworks-orchestration.md)。
+Gemini 驗證使用合成興趣與公開課綱，成功取得附課綱依據的候選課程；沒有讀取或傳送學生修課紀錄。記憶 CRUD、前後端檢查與 Dev 模式操作結果見[Week 8 設計與驗收說明](docs/week08-agent-memory.md)。
 
 ## 📌 Problem
 

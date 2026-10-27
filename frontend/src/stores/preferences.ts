@@ -35,6 +35,19 @@ export const usePreferencesStore = defineStore("preferences", () => {
     }
   }
 
+  async function saveInterest(interest: string) {
+    await load();
+    const current = preferences.value;
+    if (!current) return;
+    await save({
+      entry_year: current.entry_year,
+      interest,
+      max_credits: current.max_credits,
+      term_count: current.term_count,
+      start_term: current.start_term,
+    });
+  }
+
   async function clear() {
     if (!preferences.value) return;
     loading.value = true;
@@ -49,5 +62,5 @@ export const usePreferencesStore = defineStore("preferences", () => {
     }
   }
 
-  return { preferences, loading, error, load, save, clear };
+  return { preferences, loading, error, load, save, saveInterest, clear };
 });

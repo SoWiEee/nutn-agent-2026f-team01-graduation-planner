@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e8cfc014-bd59-4a26-8660-371309b697b2",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-architecture\\system-architecture.candidate.json",
+  "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\diagrams\\system-architecture\\system-architecture.html",
+  "specification": {
+    "sha256": "c0b1da50687dbb26692173aacb2d8069c96aaecc8b16c8f5af91add30182b6e2",
+    "bytes": 8541
+  },
+  "artifact": {
+    "sha256": "fa698dd808e90065be9daf680fd4041f31f870de615c1fd7895d57cf7f55b270",
+    "bytes": 839794
+  }
+}

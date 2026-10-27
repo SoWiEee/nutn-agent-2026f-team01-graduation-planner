@@ -1,0 +1,206 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "NUTN 課程與畢業規劃 Agent 系統架構",
+    "output": "docs/diagrams/system-architecture/system-architecture.html",
+    "quality_profile": "showcase",
+    "locale": "zh-TW",
+    "repository": {
+      "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "668b0145f1172cb83f2d30f421dad1ea3d026e2d"
+    }
+  },
+  "components": [
+    {
+      "id": "student",
+      "type": "external",
+      "label": "學生",
+      "sublabel": "提問、確認與規劃",
+      "pos": [40, 250],
+      "size": [110, 64]
+    },
+    {
+      "id": "vue-ui",
+      "type": "frontend",
+      "label": "Vue 使用者介面",
+      "sublabel": "課程／畢業／規劃／Dev 模式",
+      "pos": [205, 245],
+      "size": [180, 74],
+      "sources": [
+        { "path": "frontend/src/App.vue", "line": 739, "end_line": 795, "label": "Dev workbench" },
+        { "path": "frontend/src/components/UserPreferences.vue", "line": 41, "end_line": 69, "label": "偏好操作" }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI 同源服務",
+      "sublabel": "需求路由、資料與工具流程",
+      "pos": [455, 245],
+      "size": [170, 74],
+      "sources": [
+        { "path": "nutn_agent/web.py", "line": 454, "end_line": 481, "label": "偏好 API" },
+        { "path": "nutn_agent/web.py", "line": 558, "end_line": 577, "label": "路由與探索 API" },
+        { "path": "nutn_agent/web.py", "line": 669, "end_line": 697, "label": "Tool／問答 API" }
+      ]
+    },
+    {
+      "id": "preference-memory",
+      "type": "database",
+      "label": "偏好記憶",
+      "sublabel": ".local/private/preferences.json",
+      "pos": [455, 35],
+      "size": [200, 70],
+      "sources": [
+        { "path": "nutn_agent/preferences.py", "line": 10, "end_line": 24, "label": "本機儲存與驗證" },
+        { "path": "nutn_agent/preferences.py", "line": 52, "end_line": 84, "label": "讀取、更新與清除" },
+        { "path": "frontend/src/components/UserPreferences.vue", "line": 41, "end_line": 69, "label": "使用者管理" }
+      ]
+    },
+    {
+      "id": "student-records",
+      "type": "database",
+      "label": "個人修課紀錄",
+      "sublabel": "本機私有檔案，與偏好分開",
+      "pos": [455, 445],
+      "size": [200, 74],
+      "sources": [
+        { "path": "nutn_agent/student_records.py", "line": 15, "end_line": 18, "label": "私有檔案位置" },
+        { "path": "nutn_agent/student_records.py", "line": 164, "end_line": 180, "label": "本機讀取" },
+        { "path": "nutn_agent/planning_workflow.py", "line": 14, "end_line": 17, "label": "規劃讀取界面" }
+      ]
+    },
+    {
+      "id": "router",
+      "type": "backend",
+      "label": "需求分流 · Routing",
+      "sublabel": "本機規則；不明時請學生選擇",
+      "pos": [700, 105],
+      "size": [180, 74],
+      "sources": [
+        { "path": "nutn_agent/agent_routing.py", "line": 51, "end_line": 99, "label": "本機分類與釐清" },
+        { "path": "nutn_agent/agent_routing.py", "line": 101, "end_line": 119, "label": "分支與 trace" }
+      ]
+    },
+    {
+      "id": "branches",
+      "type": "backend",
+      "label": "既有任務流程 · Chaining",
+      "sublabel": "課程問答、比較、畢業、規劃、興趣",
+      "pos": [935, 100],
+      "size": [210, 86],
+      "sources": [
+        { "path": "nutn_agent/agent_routing.py", "line": 11, "end_line": 37, "label": "分支目的地" },
+        { "path": "nutn_agent/web.py", "line": 534, "end_line": 577, "label": "下游流程 API" },
+        { "path": "nutn_agent/planning_workflow.py", "line": 14, "end_line": 17, "label": "規劃資料來源" }
+      ]
+    },
+    {
+      "id": "rag",
+      "type": "backend",
+      "label": "RAG 課綱問答",
+      "sublabel": "讀取、檢索、證據檢查後回答",
+      "pos": [950, 290],
+      "size": [180, 78],
+      "sources": [
+        { "path": "nutn_agent/web.py", "line": 180, "end_line": 207, "label": "問答鏈" },
+        { "path": "nutn_agent/service.py", "line": 18, "end_line": 64, "label": "RAG 與證據 gate" }
+      ]
+    },
+    {
+      "id": "course-data",
+      "type": "database",
+      "label": "公開課程資料",
+      "sublabel": "課綱片段與來源索引",
+      "pos": [650, 290],
+      "size": [200, 78],
+      "sources": [
+        { "path": "data/corpus.json", "label": "公開課綱片段" },
+        { "path": "data/source_registry.json", "label": "課程與來源索引" },
+        { "path": "nutn_agent/course_recommendation.py", "line": 26, "end_line": 32, "label": "本機載入與檢索" }
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Gemini（可選）",
+      "sublabel": "只送提問與公開候選課綱",
+      "pos": [1250, 290],
+      "size": [135, 78],
+      "sources": [
+        { "path": "nutn_agent/course_recommendation.py", "line": 68, "end_line": 81, "label": "候選與提示內容" },
+        { "path": "nutn_agent/course_recommendation.py", "line": 105, "end_line": 141, "label": "呼叫與結果驗證" }
+      ]
+    },
+    {
+      "id": "tool-host",
+      "type": "backend",
+      "label": "受控 Tool Call",
+      "sublabel": "課程唯讀；草稿寫入需確認",
+      "pos": [650, 530],
+      "size": [200, 82],
+      "sources": [
+        { "path": "nutn_agent/tool_use.py", "line": 50, "end_line": 103, "label": "工具契約" },
+        { "path": "nutn_agent/tool_use.py", "line": 159, "end_line": 215, "label": "受控呼叫" },
+        { "path": "nutn_agent/tool_use.py", "line": 246, "end_line": 299, "label": "確認後寫入" }
+      ]
+    },
+    {
+      "id": "draft-store",
+      "type": "database",
+      "label": "候選計畫草稿",
+      "sublabel": ".local/plan_drafts.json",
+      "pos": [975, 530],
+      "size": [180, 74],
+      "sources": [
+        { "path": "nutn_agent/tool_use.py", "line": 15, "end_line": 15, "label": "本機草稿檔" },
+        { "path": "nutn_agent/tool_use.py", "line": 327, "end_line": 345, "label": "原子寫入" }
+      ]
+    }
+  ],
+  "connections": [
+    { "id": "student-ui", "from": "student", "to": "vue-ui", "label": "操作" },
+    { "id": "ui-api", "from": "vue-ui", "to": "api", "label": "同源 API" },
+    { "id": "api-memory", "from": "api", "to": "preference-memory", "label": "GET／PUT／DELETE", "fromSide": "top", "toSide": "bottom" },
+    { "id": "api-records", "from": "api", "to": "student-records", "label": "畢業／規劃時本機讀取", "fromSide": "bottom", "toSide": "top" },
+    { "id": "api-router", "from": "api", "to": "router", "label": "需求分類", "fromSide": "top", "toSide": "bottom" },
+    { "id": "router-branches", "from": "router", "to": "branches", "label": "分流" },
+    { "id": "branch-rag", "from": "branches", "to": "rag", "label": "課程問答" },
+    { "id": "rag-data", "from": "rag", "to": "course-data", "label": "檢索公開證據", "fromSide": "left", "toSide": "right" },
+    { "id": "rag-tools", "from": "rag", "to": "tool-host", "label": "讀取課程工具" },
+    { "id": "rag-gemini", "from": "rag", "to": "gemini", "label": "使用者明確啟用", "variant": "dashed" },
+    { "id": "gemini-rag", "from": "gemini", "to": "rag", "label": "受限結果與依據", "variant": "dashed" },
+    { "id": "api-tools", "from": "api", "to": "tool-host", "label": "工具／MCP 呼叫" },
+    { "id": "tools-data", "from": "tool-host", "to": "course-data", "label": "唯讀課程資料", "fromSide": "top", "toSide": "bottom" },
+    { "id": "tools-draft", "from": "tool-host", "to": "draft-store", "label": "使用者確認後保存", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Pattern",
+      "items": [
+        "總覽先用本機 Routing 分流。",
+        "各分支沿用既有 Chaining 流程。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Memory 與個資",
+      "items": [
+        "偏好只有使用者保存後才跨對話保留，並可修改或清除。",
+        "修課紀錄獨立留在本機，不送往 Gemini。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Gemini 使用範圍",
+      "items": [
+        "只在使用者明確選擇時，以探索文字和公開課綱做候選排序。",
+        "候選與說明都要通過程式檢查。"
+      ]
+    }
+  ]
+}

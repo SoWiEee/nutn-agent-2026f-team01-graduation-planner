@@ -56,6 +56,14 @@ export function getMeta() {
   return request<MetaResponse>("/api/meta");
 }
 
+export function getTools() {
+  return request<{
+    result?: {
+      tools?: { name: string; description: string; inputSchema: Record<string, unknown> }[];
+    };
+  }>("/api/tools", { cache: "no-store" });
+}
+
 export function getSources() {
   return request<SourcesResponse>("/api/sources");
 }

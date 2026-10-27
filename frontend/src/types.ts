@@ -12,6 +12,10 @@ export interface Course {
 export interface MetaResponse {
   courses: Course[];
   examples: string[];
+  tool_use?: {
+    mcp_read_only: string[];
+    host_writes: string[];
+  };
 }
 
 export interface SourcesResponse {

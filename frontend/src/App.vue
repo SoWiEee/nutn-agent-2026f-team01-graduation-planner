@@ -11,6 +11,7 @@ import { useDisplayModeStore } from "./stores/displayMode";
 import PlanningPreview from "./components/PlanningPreview.vue";
 import PlanningAssistant from "./components/PlanningAssistant.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
+import DevToolsPanel from "./components/DevToolsPanel.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import OrchestrationPanel from "./components/OrchestrationPanel.vue";
@@ -793,6 +794,7 @@ onUnmounted(() => {
             >查看保存紀錄</a
           ><span>顯示模式不改變權限，不累積歷史稽核紀錄。</span>
         </div>
+        <DevToolsPanel />
       </section>
 
       <PlanningPreview

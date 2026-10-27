@@ -38,18 +38,33 @@ const emit = defineEmits<{
 const preferencesStore = usePreferencesStore();
 const recordRevision = ref(0);
 const savedInterestError = ref("");
+const savedInterestNotice = ref("");
 function recordsChanged() {
   recordRevision.value += 1;
   emit("recordsChanged");
 }
 async function seedSavedInterest() {
   savedInterestError.value = "";
+  savedInterestNotice.value = "";
   try {
     await preferencesStore.load();
     explorationText.value = preferencesStore.preferences?.interest ?? "";
     topic.value = "interest";
   } catch (cause) {
     savedInterestError.value = cause instanceof Error ? cause.message : "無法載入已保存的興趣。";
+  }
+}
+
+async function rememberInterest() {
+  const interest = explorationText.value.trim();
+  if (topic.value !== "interest" || !interest || preferencesStore.loading) return;
+  savedInterestError.value = "";
+  savedInterestNotice.value = "";
+  try {
+    await preferencesStore.saveInterest(interest);
+    savedInterestNotice.value = "已保存為日後探索偏好；可在「畢業進度」的規劃偏好中修改或清除。";
+  } catch (cause) {
+    savedInterestError.value = cause instanceof Error ? cause.message : "無法保存這項探索偏好。";
   }
 }
 
@@ -74,6 +89,10 @@ const pendingExploration = ref("");
 const canSummarize = computed(
   () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
 );
+watch([topic, explorationText], () => {
+  savedInterestError.value = "";
+  savedInterestNotice.value = "";
+});
 
 watch(
   () => props.initialExploration,
@@ -329,7 +348,6 @@ async function summarizeExploration() {
           >
             載入已保存的興趣
           </button>
-          <p v-if="savedInterestError" role="alert">{{ savedInterestError }}</p>
           <label for="exploration-text">你的想法</label>
           <ExpandableTextarea
             id="exploration-text"
@@ -344,6 +362,21 @@ async function summarizeExploration() {
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
+          <div v-if="topic === 'interest' && explorationText.trim()" class="interest-memory">
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="preferencesStore.loading || explorationLoading"
+              @click="rememberInterest"
+            >
+              {{ preferencesStore.loading ? "正在保存…" : "保存為日後課程探索偏好" }}
+            </button>
+            <p class="field-hint">
+              只有按下保存才會留到下次探索；你可以在「畢業進度」的規劃偏好中修改或清除。
+            </p>
+          </div>
+          <p v-if="savedInterestNotice" role="status">{{ savedInterestNotice }}</p>
+          <p v-if="savedInterestError" role="alert">{{ savedInterestError }}</p>
           <div class="exploration-mode">
             <GeminiModeSwitch
               :enabled="geminiInterestEnabled"
