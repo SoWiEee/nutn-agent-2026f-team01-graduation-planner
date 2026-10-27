@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { findInterestMatches, routeAgentRequest } from "../api";
 import type {
   AgentRouteChoice,
@@ -625,17 +625,17 @@ async function summarizeExploration() {
 
 .preview-overview {
   max-width: 1180px;
-  margin: 20px auto 0;
+  margin: 8px auto 0;
 }
 .preview-overview section + section {
-  margin-top: 28px;
+  margin-top: 36px;
 }
 .overview-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   min-height: 440px;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 16px;
   corner-shape: superellipse(1.5);
   background: var(--surface);
 }
@@ -647,13 +647,13 @@ async function summarizeExploration() {
   padding: clamp(32px, 4vw, 64px);
 }
 .planning-preview .overview-hero h2 {
-  margin: 0 0 24px;
-  font-size: clamp(38px, 4vw, 58px);
-  line-height: 1.13;
-  letter-spacing: -0.035em;
+  margin: 0 0 28px;
+  font-size: clamp(38px, 4vw, 56px);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
 }
 .overview-hero-copy > p {
-  max-width: 30ch;
+  max-width: 34ch;
   font-size: 17px;
   color: var(--muted);
 }
@@ -765,7 +765,7 @@ async function summarizeExploration() {
   margin-left: 8px;
 }
 .overview-routes {
-  padding: 8px 4px 0;
+  padding: 12px 4px 0;
 }
 .overview-routes-heading {
   display: flex;
@@ -1124,6 +1124,9 @@ async function summarizeExploration() {
   .overview-hero-copy {
     min-height: 0;
     padding: 32px 24px 36px;
+  }
+  .preview-overview section + section {
+    margin-top: 28px;
   }
   .planning-preview .overview-hero h2 {
     font-size: clamp(34px, 9vw, 46px);

@@ -1,33 +1,33 @@
 ---
 name: NUTN 資工系課程理解與畢業規劃 Agent
-description: 灰白與炭黑雙主題的課程探索工作區
+description: 奶油米與深咖啡雙主題的課程探索工作區
 colors:
-  primary: "#343b46"
-  primary-hover: "#343b46"
-  primary-soft: "#eceff2"
-  background: "#f6f7f8"
-  surface: "#ffffff"
-  text: "#202329"
-  text-secondary: "#5c6470"
-  border: "#e0e4e8"
-  success: "#425b3b"
-  success-soft: "#eaf0df"
-  query-success: "#34744c"
-  query-error: "#b23c39"
-  warning: "#8a4827"
-  warning-soft: "#f7e6d6"
-  dark-background: "#1b1e22"
-  dark-surface: "#25292e"
-  dark-text: "#f0f1f2"
-  dark-secondary: "#b0b7c0"
-  dark-border: "#3b4148"
-  dark-primary: "#f0f1f2"
-  dark-primary-hover: "#ffffff"
-  dark-primary-soft: "#30363d"
-  dark-success: "#c0d3a7"
-  dark-success-soft: "#263d2a"
-  dark-warning: "#edbb91"
-  dark-warning-soft: "#413023"
+  primary: "#526a4d"
+  primary-hover: "#3f573b"
+  primary-soft: "#e8eadf"
+  background: "#f7f1e7"
+  surface: "#fffaf2"
+  text: "#382f28"
+  text-secondary: "#655b4f"
+  border: "#d9cdbb"
+  success: "#4c6545"
+  success-soft: "#e7eddd"
+  query-success: "#3f6b47"
+  query-error: "#a53730"
+  warning: "#81502b"
+  warning-soft: "#f4e5d2"
+  dark-background: "#211e19"
+  dark-surface: "#2d2822"
+  dark-text: "#f4eadc"
+  dark-secondary: "#c8baa7"
+  dark-border: "#52483c"
+  dark-primary: "#b9cda9"
+  dark-primary-hover: "#d0dfc1"
+  dark-primary-soft: "#3b4336"
+  dark-success: "#b9d0a8"
+  dark-success-soft: "#344634"
+  dark-warning: "#efc493"
+  dark-warning-soft: "#493827"
 typography:
   body:
     fontFamily: "Geist, LINE Seed TW, Microsoft JhengHei, sans-serif"
@@ -55,7 +55,7 @@ rounded:
   md: "12px"
 components:
   button-primary:
-    backgroundColor: "{colors.text}"
+    backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
     rounded: "{rounded.sm}"
     padding: "10px 16px"
@@ -67,6 +67,12 @@ components:
 ---
 
 # Design System: NUTN 資工系課程理解與畢業規劃 Agent
+
+## 2026-10-27：暖色課程工作區
+
+依使用者提供的奶油米、深咖啡與鼠尾草綠參考圖，將全站語意色票改為暖色；淺色以奶油米畫布、象牙白內容面及深咖啡文字承載資料，鼠尾草綠只標示主要操作、目前導覽、選取與焦點。深色以暖棕黑畫布、深咖啡內容面與明亮鼠尾草綠操作色獨立配置，不做機械反相。成功、待核對和錯誤仍各有文字與色彩雙重提示。
+
+保留 Geist 與現有思源黑體、五頁導覽及所有事實文案。總覽的主標以 38–56px、較舒展行高和 34ch 說明建立入口層次，其他頁面仍採可掃讀的工作介面字級；桌面主要區留白增加，手機維持單欄與原順序。互動僅沿用短促的狀態轉場及主要操作箭頭的方向回饋；減少動態偏好取消位移。瀏覽器主題色、焦點、選取色和捲軸跟隨色票。
 
 ## 2026-10-15：工作介面的字級與密度
 
@@ -88,13 +94,13 @@ components:
 
 **Creative North Star: "可操作的修課筆記"**
 
-淺色使用灰白與炭灰文字；深色使用炭黑與淺灰文字。介面以課程資訊、提問、答案和來源為中心，字體使用 Geist 與 LINE Seed TW。表面平整，利用線條和留白分隔工作區。
+淺色使用奶油米與深咖啡文字；深色使用暖棕黑與象牙白文字。介面以課程資訊、提問、答案和來源為中心，字體使用 Geist 與現有思源黑體。表面平整，利用線條和留白分隔工作區。
 
-**Key Characteristics:** 灰白與炭黑雙主題、可比較的課程索引、平面導覽、直接提問、來源可追溯、漸進展開的進階資訊。
+**Key Characteristics:** 奶油米與暖棕黑雙主題、鼠尾草綠操作、可比較的課程索引、平面導覽、直接提問、來源可追溯、漸進展開的進階資訊。
 
 ## Colors
 
-淺色主要按鈕使用深炭灰，深色主要按鈕使用淺灰。成功與失敗各有獨立的前景／背景組合，狀態也以文字表達。
+淺色主要按鈕使用深鼠尾草綠，深色主要按鈕使用亮鼠尾草綠。成功與失敗各有獨立的前景／背景組合，狀態也以文字表達。
 
 ### Obsidian UI 元件參考
 

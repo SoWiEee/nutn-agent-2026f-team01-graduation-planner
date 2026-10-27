@@ -13,6 +13,9 @@ body {
   font: 16px/1.7 var(--font-body);
   scrollbar-color: var(--rule) var(--paper);
 }
+p {
+  text-wrap: pretty;
+}
 input,
 button,
 textarea,
@@ -154,7 +157,7 @@ h3 {
   bottom: 12px;
   width: 3px;
   border-radius: 3px;
-  background: var(--ink);
+  background: var(--accent);
 }
 .navigation a[aria-current="page"] svg {
   color: inherit;
@@ -249,6 +252,7 @@ h3 {
 .page-identity svg {
   width: 26px;
   height: 26px;
+  color: var(--accent);
 }
 .page-identity h1 {
   font: 700 20px/1.4 var(--font-page-title);
@@ -508,7 +512,7 @@ h3 {
 main {
   width: min(1320px, 100%);
   margin: 0 auto;
-  padding: 32px 28px 0;
+  padding: 40px 36px 0;
 }
 .source-button {
   min-height: 44px;

@@ -210,7 +210,7 @@ function selectTab(tab: DevTab) {
 }
 .dev-tools-tabs button[aria-pressed="true"] {
   background: var(--accent);
-  color: white;
+  color: var(--action-ink);
 }
 .dev-route-form {
   display: grid;

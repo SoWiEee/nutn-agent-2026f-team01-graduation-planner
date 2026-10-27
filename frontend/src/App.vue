@@ -385,7 +385,7 @@ function syncTheme(nextTheme: "light" | "dark") {
   document.documentElement.dataset.theme = nextTheme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", nextTheme === "dark" ? "#1b1e22" : "#f6f7f8");
+    ?.setAttribute("content", nextTheme === "dark" ? "#211e19" : "#f7f1e7");
   try {
     localStorage.setItem("nutn-color-theme", nextTheme);
   } catch {
