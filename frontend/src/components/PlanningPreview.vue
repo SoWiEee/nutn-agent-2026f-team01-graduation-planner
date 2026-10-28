@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
-import { findInterestMatches, routeAgentRequest } from "../api";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import {
+  decideAgentMemoryProposal,
+  findInterestMatches,
+  getAgentMemory,
+  proposeAgentMemory,
+  routeAgentRequest,
+} from "../api";
 import type {
+  AgentMemoryResult,
   AgentRouteChoice,
   AgentRouteResponse,
   Course,
   InterestMatchesResponse,
   StudentRecordsResponse,
 } from "../types";
-import { usePreferencesStore } from "../stores/preferences";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 import RecordManager from "./RecordManager.vue";
@@ -35,37 +41,34 @@ const emit = defineEmits<{
   ];
 }>();
 
-const preferencesStore = usePreferencesStore();
 const recordRevision = ref(0);
-const savedInterestError = ref("");
-const savedInterestNotice = ref("");
+const memoryActionError = ref("");
+const memoryActionNotice = ref("");
+const agentMemory = ref<AgentMemoryResult | null>(null);
+const agentMemoryError = ref("");
+const agentMemoryLoading = ref(false);
+const memoryDecisionLoading = ref(false);
+const pendingMemoryProposal = ref<AgentMemoryResult | null>(null);
 function recordsChanged() {
   recordRevision.value += 1;
   emit("recordsChanged");
 }
-async function seedSavedInterest() {
-  savedInterestError.value = "";
-  savedInterestNotice.value = "";
+async function refreshAgentMemory() {
+  agentMemoryLoading.value = true;
+  agentMemoryError.value = "";
   try {
-    await preferencesStore.load();
-    explorationText.value = preferencesStore.preferences?.interest ?? "";
-    topic.value = "interest";
+    agentMemory.value = await getAgentMemory();
   } catch (cause) {
-    savedInterestError.value = cause instanceof Error ? cause.message : "無法載入已保存的興趣。";
+    agentMemoryError.value = cause instanceof Error ? cause.message : "無法讀取偏好記憶。";
+  } finally {
+    agentMemoryLoading.value = false;
   }
 }
 
-async function rememberInterest() {
-  const interest = explorationText.value.trim();
-  if (topic.value !== "interest" || !interest || preferencesStore.loading) return;
-  savedInterestError.value = "";
-  savedInterestNotice.value = "";
-  try {
-    await preferencesStore.saveInterest(interest);
-    savedInterestNotice.value = "已保存為日後探索偏好；可在「畢業進度」的規劃偏好中修改或清除。";
-  } catch (cause) {
-    savedInterestError.value = cause instanceof Error ? cause.message : "無法保存這項探索偏好。";
-  }
+function formatProposalExpiry(value: number | string | null | undefined) {
+  if (value === null || value === undefined) return "";
+  const date = new Date(typeof value === "number" ? value * 1000 : value);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("zh-TW");
 }
 
 const topics = [
@@ -74,9 +77,9 @@ const topics = [
   { value: "coursecomparison", label: "課程內容" },
 ] as const;
 type Topic = (typeof topics)[number]["value"];
-const topic = ref<Topic | "">("");
+const topic = ref<Topic | "">("interest");
 const explorationText = ref("");
-const explorationSummary = ref<{ topic: string; text: string } | null>(null);
+const explorationSummary = ref<{ topic: string; text: string; memory: string } | null>(null);
 const explorationMatches = ref<InterestMatchesResponse | null>(null);
 const explorationLoading = ref(false);
 const explorationError = ref("");
@@ -89,9 +92,18 @@ const pendingExploration = ref("");
 const canSummarize = computed(
   () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
 );
+onMounted(() => {
+  if (props.page === "advisor") void refreshAgentMemory();
+});
+watch(
+  () => props.page,
+  (page) => {
+    if (page === "advisor") void refreshAgentMemory();
+  },
+);
 watch([topic, explorationText], () => {
-  savedInterestError.value = "";
-  savedInterestNotice.value = "";
+  memoryActionError.value = "";
+  memoryActionNotice.value = "";
 });
 
 watch(
@@ -142,23 +154,85 @@ function continueAgentRoute(choice: AgentRouteChoice) {
 }
 
 async function summarizeExploration() {
-  if (!canSummarize.value || explorationLoading.value) return;
-  explorationSummary.value = {
-    topic: topics.find((item) => item.value === topic.value)?.label || "",
-    text: explorationText.value,
-  };
+  if (!canSummarize.value || explorationLoading.value || pendingMemoryProposal.value) return;
   explorationLoading.value = true;
   explorationError.value = "";
+  explorationSummary.value = null;
+  memoryActionError.value = "";
+  memoryActionNotice.value = "";
   explorationMatches.value = null;
+  pendingMemoryProposal.value = null;
   try {
+    let rankingQuery = explorationText.value.trim();
+    let savedInterest = "";
+    if (topic.value === "interest") {
+      const memory = geminiInterestEnabled.value
+        ? await proposeAgentMemory(rankingQuery)
+        : await getAgentMemory();
+      agentMemory.value = memory;
+
+      if (memory.status === "pending_approval" && memory.proposal_id) {
+        pendingMemoryProposal.value = memory;
+        return;
+      }
+      if (
+        memory.action === "declined" ||
+        memory.action === "clarify" ||
+        memory.action === "update" ||
+        memory.action === "revoke" ||
+        memory.status === "failed" ||
+        memory.status === "needs_clarification" ||
+        memory.status === "declined"
+      ) {
+        memoryActionNotice.value = memory.message || "這次沒有變更偏好記憶。";
+        void refreshAgentMemory();
+        return;
+      }
+      savedInterest = memory.interest?.trim() ?? "";
+      if (savedInterest && !rankingQuery.includes(savedInterest)) {
+        rankingQuery = `${rankingQuery}\n${savedInterest}`;
+      }
+    }
+    explorationSummary.value = {
+      topic: topics.find((item) => item.value === topic.value)?.label || "",
+      text: explorationText.value,
+      memory: savedInterest,
+    };
     explorationMatches.value = await findInterestMatches(
-      explorationText.value.trim(),
+      rankingQuery,
       geminiInterestEnabled.value ? "gemini_enterprise" : "offline",
     );
   } catch (error) {
     explorationError.value = error instanceof Error ? error.message : "課程比對暫時無法載入。";
   } finally {
     explorationLoading.value = false;
+  }
+}
+
+async function decideMemoryProposal(approved: boolean) {
+  const proposal = pendingMemoryProposal.value;
+  if (!proposal?.proposal_id || memoryDecisionLoading.value) return;
+  memoryDecisionLoading.value = true;
+  memoryActionError.value = "";
+  try {
+    const result = await decideAgentMemoryProposal(proposal.proposal_id, approved);
+    agentMemory.value = result;
+    pendingMemoryProposal.value = null;
+    memoryActionNotice.value = approved
+      ? proposal.action === "revoke"
+        ? "已批准撤回；新一輪 Agent 對話將讀不到這項興趣。"
+        : proposal.interest
+          ? "已批准更正；新一輪 Agent 對話會使用更新後的興趣。"
+          : "已批准新增；新一輪 Agent 對話會使用這項興趣。"
+      : "已拒絕提案，偏好記憶沒有變更。";
+    if (!approved) void refreshAgentMemory();
+  } catch (cause) {
+    pendingMemoryProposal.value = null;
+    memoryActionError.value =
+      cause instanceof Error ? cause.message : "偏好記憶未更新。請重新讀取後再試。";
+    void refreshAgentMemory();
+  } finally {
+    memoryDecisionLoading.value = false;
   }
 }
 </script>
@@ -308,10 +382,10 @@ async function summarizeExploration() {
 
     <template v-else>
       <section aria-labelledby="advisor-heading">
-        <h2 id="advisor-heading">整理你的探索條件</h2>
+        <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
         <p class="intro">
-          以本機詞彙比對已收錄課綱，列出有文字證據的課程。可選擇用 Gemini
-          排序；不會附帶修課紀錄或成績，也不保存探索內容。
+          用自然語句和 Gemini Agent 討論興趣或尋找課程。Agent
+          可提議新增、更正或撤回興趣；只有你批准後才會更新本機記憶，並以公開課綱作為課程依據。
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
@@ -340,14 +414,6 @@ async function summarizeExploration() {
               </label>
             </div>
           </fieldset>
-          <button
-            class="secondary-button"
-            type="button"
-            :disabled="explorationLoading"
-            @click="seedSavedInterest"
-          >
-            載入已保存的興趣
-          </button>
           <label for="exploration-text">你的想法</label>
           <ExpandableTextarea
             id="exploration-text"
@@ -362,45 +428,30 @@ async function summarizeExploration() {
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
-          <div v-if="topic === 'interest' && explorationText.trim()" class="interest-memory">
-            <button
-              class="secondary-button"
-              type="button"
-              :disabled="preferencesStore.loading || explorationLoading"
-              @click="rememberInterest"
-            >
-              {{ preferencesStore.loading ? "正在保存…" : "保存為日後課程探索偏好" }}
-            </button>
-            <p class="field-hint">
-              只有按下保存才會留到下次探索；你可以在「畢業進度」的規劃偏好中修改或清除。
-            </p>
-          </div>
-          <p v-if="savedInterestNotice" role="status">{{ savedInterestNotice }}</p>
-          <p v-if="savedInterestError" role="alert">{{ savedInterestError }}</p>
           <div class="exploration-mode">
             <GeminiModeSwitch
               :enabled="geminiInterestEnabled"
-              :disabled="explorationLoading"
+              :disabled="explorationLoading || !!pendingMemoryProposal"
               @toggle="geminiInterestEnabled = !geminiInterestEnabled"
             />
             <p id="mode-help" class="field-hint">
               {{
                 geminiInterestEnabled
-                  ? "按下搜尋時，會將你的輸入和候選公開課綱片段送至 Google Cloud Gemini Enterprise；不會附帶修課紀錄或成績。"
-                  : "本機模式只用詞彙比對，不會把探索文字送出。"
+                  ? "Gemini Agent 會讀回已確認興趣並判斷你的意圖。新增、更正、撤回都先顯示提案，需你批准；課程排序會把問題、興趣與公開課綱片段送至 Gemini，不含修課紀錄或成績。"
+                  : "本機模式只用詞彙比對，不會送出探索文字；若要讓 Agent 提議新增、更正或撤回記憶，請開啟 Gemini。"
               }}
             </p>
           </div>
           <button
             class="primary-button"
             type="submit"
-            :disabled="!canSummarize || explorationLoading"
+            :disabled="!canSummarize || explorationLoading || !!pendingMemoryProposal"
           >
             {{
               explorationLoading
-                ? "正在比對課綱…"
+                ? "Agent 正在處理…"
                 : geminiInterestEnabled
-                  ? "用 Gemini 排序課程"
+                  ? "送給 Gemini Agent"
                   : "尋找相關課程"
             }}
           </button>
@@ -421,12 +472,18 @@ async function summarizeExploration() {
           找到 {{ explorationMatches.matches.length }} 門有課綱文字證據的課程。
         </p>
         <p v-if="explorationLoading" role="status">正在搜尋本機課綱索引…</p>
+        <p v-else-if="pendingMemoryProposal" role="status">
+          Agent 已整理出記憶變更提案，請在本頁下方檢視並批准或拒絕。
+        </p>
         <p v-else-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
           <details class="exploration-input-summary">
             <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
             <p class="verbatim">{{ explorationSummary.text }}</p>
           </details>
+          <p v-if="explorationSummary.memory" class="memory-ranking-note">
+            本次排序已納入 Agent 讀回的偏好：{{ explorationSummary.memory }}
+          </p>
           <p v-if="explorationMatches">
             {{ explorationMatches.notice }} 課綱學期：{{
               explorationMatches.catalog_terms.join("、") || "無"
@@ -470,6 +527,114 @@ async function summarizeExploration() {
         <p v-else-if="!explorationLoading && !explorationError">
           選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。
         </p>
+      </section>
+
+      <section class="advisor-memory" aria-labelledby="advisor-memory-heading">
+        <div class="advisor-memory-header">
+          <div>
+            <p class="eyebrow">方向探索 · Agent 記憶</p>
+            <h3 id="advisor-memory-heading">已確認的課程興趣</h3>
+          </div>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="agentMemoryLoading || memoryDecisionLoading"
+            @click="refreshAgentMemory"
+          >
+            {{ agentMemoryLoading ? "正在讀取…" : "重新讀取" }}
+          </button>
+        </div>
+        <p class="field-hint">
+          每次進入方向探索，Agent
+          都會透過受限記憶工具讀回這項偏好；課程查詢會用它輔助排序。記憶留在本機，沒有自動到期日，可隨時更正或撤回。
+        </p>
+        <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
+        <p v-if="memoryActionNotice" role="status" class="memory-notice">
+          {{ memoryActionNotice }}
+        </p>
+        <p v-if="memoryActionError" role="alert" class="memory-error">
+          {{ memoryActionError }}
+        </p>
+        <dl v-if="agentMemory" class="advisor-memory-record">
+          <div>
+            <dt>目前偏好</dt>
+            <dd>{{ agentMemory.interest || "尚未保存課程興趣" }}</dd>
+          </div>
+          <div v-if="agentMemory.memory">
+            <dt>記憶資料</dt>
+            <dd>
+              {{ agentMemory.memory.type }} ·
+              {{ agentMemory.memory.source === "agent_confirmed" ? "Agent 核准保存" : "偏好設定" }}
+              · {{ agentMemory.memory.owner }} · v{{ agentMemory.memory.version }} ·
+              {{ agentMemory.memory.expires_at ?? "無自動期限" }}
+            </dd>
+          </div>
+        </dl>
+        <p v-else-if="agentMemoryLoading" role="status">Agent 正在讀取已確認的興趣…</p>
+
+        <div
+          v-if="pendingMemoryProposal"
+          class="memory-proposal"
+          role="group"
+          aria-labelledby="memory-proposal-heading"
+        >
+          <h4 id="memory-proposal-heading">
+            {{
+              pendingMemoryProposal.action === "revoke"
+                ? "撤回偏好提案"
+                : pendingMemoryProposal.interest
+                  ? "更正偏好提案"
+                  : "新增偏好提案"
+            }}
+          </h4>
+          <p>{{ pendingMemoryProposal.message }}</p>
+          <dl class="advisor-memory-record">
+            <div>
+              <dt>目前保存</dt>
+              <dd>{{ pendingMemoryProposal.interest || "尚無偏好" }}</dd>
+            </div>
+            <div>
+              <dt>提案內容</dt>
+              <dd>
+                {{
+                  pendingMemoryProposal.action === "revoke"
+                    ? "批准後刪除這項偏好"
+                    : pendingMemoryProposal.candidate_interest
+                }}
+              </dd>
+            </div>
+            <div v-if="pendingMemoryProposal.expires_at">
+              <dt>提案期限</dt>
+              <dd>{{ formatProposalExpiry(pendingMemoryProposal.expires_at) }}</dd>
+            </div>
+          </dl>
+          <div class="memory-proposal-actions">
+            <button
+              class="primary-button"
+              type="button"
+              :disabled="memoryDecisionLoading"
+              @click="decideMemoryProposal(true)"
+            >
+              {{
+                memoryDecisionLoading
+                  ? "處理中…"
+                  : pendingMemoryProposal.action === "revoke"
+                    ? "批准並刪除記憶"
+                    : pendingMemoryProposal.interest
+                      ? "批准並更新記憶"
+                      : "批准並新增記憶"
+              }}
+            </button>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="memoryDecisionLoading"
+              @click="decideMemoryProposal(false)"
+            >
+              拒絕提案
+            </button>
+          </div>
+        </div>
       </section>
     </template>
   </div>
@@ -1007,6 +1172,96 @@ async function summarizeExploration() {
 .advisor-result > h3 {
   margin-bottom: 16px;
 }
+.advisor-memory {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+.advisor-memory-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.advisor-memory-header .eyebrow {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.advisor-memory-header h3 {
+  margin: 0;
+  font: 700 20px/1.35 var(--font-title);
+}
+.advisor-memory > .field-hint {
+  max-width: 76ch;
+  margin: 12px 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+.advisor-memory-record {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.advisor-memory-record > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.3fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.advisor-memory-record dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.advisor-memory-record dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.memory-proposal {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--accent);
+  border-inline-start-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+}
+.memory-proposal h4 {
+  margin: 0 0 8px;
+  font: 700 18px/1.4 var(--font-title);
+}
+.memory-proposal > p {
+  margin: 0 0 16px;
+}
+.memory-proposal .advisor-memory-record {
+  margin-top: 16px;
+  padding-block: 12px;
+  border-block: 1px solid var(--rule);
+}
+.memory-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.memory-proposal-actions button,
+.advisor-memory-header button {
+  min-height: 44px;
+}
+.memory-error {
+  color: var(--query-error);
+}
+.memory-ranking-note {
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--accent-soft);
+}
 .exploration-input-summary,
 .interest-evidence {
   color: var(--muted);
@@ -1127,6 +1382,22 @@ async function summarizeExploration() {
   }
   .preview-overview section + section {
     margin-top: 28px;
+  }
+  .advisor-memory {
+    padding: 18px;
+  }
+  .advisor-memory-header {
+    align-items: flex-start;
+  }
+  .advisor-memory-record > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .memory-proposal-actions {
+    flex-direction: column;
+  }
+  .memory-proposal-actions button {
+    width: 100%;
   }
   .planning-preview .overview-hero h2 {
     font-size: clamp(34px, 9vw, 46px);

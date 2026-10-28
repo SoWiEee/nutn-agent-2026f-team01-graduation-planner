@@ -1,0 +1,38 @@
+{
+  "verified_on": "2026-10-28",
+  "check": "gemini_live_semantic_interest_revocation",
+  "synthetic_only": true,
+  "scenario": {
+    "saved_interest": "我喜歡 3D 圖學相關的課程",
+    "withdrawal_message": "我現在對 3D 圖學的東西又沒興趣了"
+  },
+  "result": {
+    "proposal_action": "revoke",
+    "approval_required": true,
+    "memory_unchanged_before_approval": true,
+    "approval_applied": true,
+    "interest_read_after_approval": null,
+    "other_planning_preferences_preserved": true
+  },
+  "browser_flow": {
+    "memory_read_on_advisor_entry": true,
+    "saved_interest_used_for_course_ranking": true,
+    "write_waited_for_approval_click": true,
+    "revoked_interest_unreadable_after_approval": true,
+    "memory_panel_below_exploration_answers": true,
+    "page_errors": 0,
+    "api_responses": "synthetic and intercepted"
+  },
+  "automated_checks": {
+    "python_tests_passed": 132,
+    "frontend_tests_passed": 34,
+    "frontend_files_checked": 55,
+    "frontend_lint_files_checked": 42,
+    "production_build": "passed"
+  },
+  "privacy": {
+    "student_records_read_or_sent": false,
+    "real_saved_preferences_used": false,
+    "raw_model_response_persisted": false
+  }
+}

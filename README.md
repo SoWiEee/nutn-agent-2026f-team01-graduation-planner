@@ -25,7 +25,7 @@
 | 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
 | Tool Call／MCP：工具與寫入確認 | [操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)；讀取與寫入各有檢查，不代表正式選課。 |
-| Week 8：偏好記憶與 Dev 檢視 | [設計與驗收說明](docs/week08-agent-memory.md) | [Gemini Live 證據](artifacts/week08-agent-memory-live.json)；涵蓋明確保存、讀回、修改、清除與 Dev 工具。 |
+| Week 8：偏好記憶與 Dev 檢視 | [設計與驗收說明](docs/week08-agent-memory.md) | [Gemini 課程排序](artifacts/week08-agent-memory-live.json)；[Gemini 記憶批准流程](artifacts/week08-agent-memory-approval-live.json)，涵蓋讀回、排序、更正／撤回提案與批准。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [Demo 影片](assets/week06-acceptance-demo-2026-10-14.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
@@ -35,11 +35,11 @@ HTML 架構圖請下載後用瀏覽器開啟；GitHub 原始碼頁面不會直�
 
 ## 🛠️ Week 8 實作：偏好記憶與 Dev 驗收工具
 
-偏好記憶沿用本機版本化設定。學生在方向探索中按下「保存為日後課程探索偏好」後，文字才會寫入本機；之後可載入到新的探索、在「畢業進度」頁修改或清除。一次性的提問不會自動成為長期記憶，修課紀錄也與偏好分開保存。
+偏好記憶沿用本機版本化設定。每次開啟「方向探索」，Agent 會受限讀回已確認興趣，供新一輪課程查詢與排序使用。Gemini 可依對話提出新增、更正或撤回提案；使用者在問答結果下方批准後才會寫入，拒絕、模糊或逾期提案都不會改動偏好。「畢業進度」只可編輯計畫預設值，課程興趣不能從設定表單直接改寫或清除。
 
 切換 Dev 模式會在原工作台顯示三項檢視：本機 Routing 測試及 trace、已保存偏好、可用 Tool／MCP 欄位與寫入確認規則。這些診斷不讀取修課內容、不保存測試文字，也不觸發 Gemini 或寫入操作。
 
-Gemini 驗證使用合成興趣與公開課綱，成功取得附課綱依據的候選課程；沒有讀取或傳送學生修課紀錄。記憶 CRUD、前後端檢查與 Dev 模式操作結果見[Week 8 設計與驗收說明](docs/week08-agent-memory.md)。
+Gemini 課程排序只使用探索文字、已讀回興趣與公開課綱；不讀取或傳送學生修課紀錄。記憶新 session 讀取、更正／撤回提案與使用者批准流程，見[Week 8 設計與驗收說明](docs/week08-agent-memory.md)。
 
 ## 📌 Problem
 

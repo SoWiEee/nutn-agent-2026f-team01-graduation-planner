@@ -4,8 +4,23 @@ import { renderToString } from "vue/server-renderer";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { expect, test } from "vite-plus/test";
 import PlanningPreview from "./PlanningPreview.vue";
+import { usePreferencesStore } from "../stores/preferences";
 
-async function renderPage(page: "overview" | "graduation" | "advisor") {
+async function renderPage(
+  page: "overview" | "graduation" | "advisor",
+  withSavedPreferences = false,
+) {
+  const pinia = createPinia();
+  if (page === "graduation" && withSavedPreferences) {
+    usePreferencesStore(pinia).preferences = {
+      version: 1,
+      entry_year: 112,
+      interest: "只由 Agent 管理的興趣",
+      max_credits: 18,
+      term_count: 4,
+      start_term: null,
+    };
+  }
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: "/:pathMatch(.*)*", component: { render: () => null } }],
@@ -20,7 +35,7 @@ async function renderPage(page: "overview" | "graduation" | "advisor") {
       studentRecordsLoading: false,
       studentRecordsError: "",
     })
-      .use(createPinia())
+      .use(pinia)
       .use(router),
   );
 }
@@ -42,16 +57,21 @@ test("overview presents graduation planning as the goal and keeps each supportin
 });
 
 test("graduation presents the scoped rule, local record, and preference sections", async () => {
-  const html = await renderPage("graduation");
+  const html = await renderPage("graduation", true);
   expect(html).toContain('href="#gaps-heading"');
   expect(html).toContain('href="#record-manager-heading"');
   expect(html).toContain('href="#preferences-heading"');
   expect(html).toContain("目前只支援 112 學年度入學的部分規則");
   expect(html).toContain("通過學分採你提供的狀態");
-  expect(html).toContain("載入偏好後顯示適用年度的待確認項目");
   expect(html).toContain("僅從本機匯入並保存");
   expect(html).toContain("課程問答與 Gemini 不會收到修課明細");
-  expect(html).toContain("保存後供後續候選計畫填入預設值");
+  expect(html).toContain("這裡只保存畢業規劃預設值");
+  expect(html).toContain("課程興趣由「方向探索」中的 Agent 提案管理");
+  expect(html).toContain("保存規劃預設值");
+  expect(html).toContain("恢復規劃預設值");
+  expect(html).not.toContain("興趣與方向");
+  expect(html).not.toContain("只由 Agent 管理的興趣");
+  expect(html).not.toContain("textarea");
 });
 
 test("graduation reads gaps before records and preferences", async () => {
@@ -76,9 +96,20 @@ test("advisor keeps a native topic choice and labels its local preview honestly"
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');
   expect(html).toContain('aria-labelledby="exploration-text-dialog-title"');
-  expect(html).toContain("本機詞彙比對");
-  expect(html).toContain("不會附帶修課紀錄或成績");
+  expect(html).toContain("本機模式只用詞彙比對");
   expect(html).toContain("Gemini 關閉");
   expect(html).toContain("僅在本頁暫存，重新整理後清除");
   expect(html).toContain("課綱證據");
+});
+
+test("advisor memory controls sit below exploration results and outside the overview", async () => {
+  const html = await renderPage("advisor");
+  expect(html.indexOf('id="advisor-result-heading"')).toBeLessThan(
+    html.indexOf('id="advisor-memory-heading"'),
+  );
+  expect(html).toContain("已確認的課程興趣");
+  expect(html).not.toContain("保存為日後課程探索偏好");
+
+  const overview = await renderPage("overview");
+  expect(overview).not.toContain('id="advisor-memory-heading"');
 });

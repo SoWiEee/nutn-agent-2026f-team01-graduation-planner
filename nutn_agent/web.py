@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from .generation import GenerationError, generate
+from .agent_memory import MemoryAgent
 from .agent_routing import route_request
 from .mcp import McpServer
 from .orchestration import execute
@@ -42,6 +43,7 @@ ASPECT_LABELS = {
     "prerequisites": "先備知識",
     "weekly_sequence": "每週學習順序",
 }
+memory_agent = MemoryAgent()
 
 
 def load_data() -> tuple[dict, dict, dict]:
@@ -464,7 +466,7 @@ async def save_preferences(request: Request):
     if set(data) != {"values", "expected_version"}:
         raise ValueError("偏好資料欄位不正確。")
     try:
-        return await run_in_threadpool(preferences.save_preferences, data["values"], expected_version=data["expected_version"])
+        return await run_in_threadpool(preferences.save_planning_preferences, data["values"], expected_version=data["expected_version"])
     except record_manager.RecordConflict:
         raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
 
@@ -476,7 +478,43 @@ async def clear_preferences(request: Request):
     if set(data) != {"expected_version"}:
         raise ValueError("請提供目前偏好版本。")
     try:
-        return await run_in_threadpool(preferences.clear_preferences, expected_version=data["expected_version"])
+        return await run_in_threadpool(preferences.reset_planning_preferences, expected_version=data["expected_version"])
+    except record_manager.RecordConflict:
+        raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
+
+
+@app.get("/api/agent/memory")
+async def get_agent_memory(request: Request):
+    _private_plan_request(request)
+    return await run_in_threadpool(memory_agent.read)
+
+
+@app.post("/api/agent/memory")
+async def propose_agent_memory(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) not in ({"message"}, {"message", "expected_version"}):
+        raise ValueError("偏好訊息欄位不正確。")
+    if type(data["message"]) is not str or ("expected_version" in data and
+            (type(data["expected_version"]) is not int or data["expected_version"] < 0)):
+        raise ValueError("偏好訊息欄位不正確。")
+    try:
+        return await run_in_threadpool(memory_agent.propose, data["message"],
+                                       expected_version=data.get("expected_version"))
+    except record_manager.RecordConflict:
+        raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
+
+
+@app.post("/api/agent/memory/decide")
+async def decide_agent_memory(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if (set(data) != {"proposal_id", "approved"} or type(data["proposal_id"]) is not str
+            or type(data["approved"]) is not bool):
+        raise ValueError("偏好核准欄位不正確。")
+    try:
+        return await run_in_threadpool(memory_agent.decide, data["proposal_id"],
+                                       approved=data["approved"])
     except record_manager.RecordConflict:
         raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
 

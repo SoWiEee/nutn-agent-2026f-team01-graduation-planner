@@ -2,7 +2,7 @@
 
 建議先用 5–10 分鐘看下列三項，再視問題讀細節：
 
-1. [Week 8 Memory 設計與驗收](week08-agent-memory.md)：偏好記憶的確認、讀回、修改、清除，以及 Dev 模式檢視工具。
+1. [Week 8 Memory 設計與驗收](week08-agent-memory.md)：Agent 提出興趣記憶的新增、修改、撤回，使用者批准後才寫入，以及 Dev 模式檢視工具。
 2. [系統架構圖](diagrams/system-architecture/system-architecture.html)：整合 RAG、Tool Call、Routing／Chaining、Memory 與本機個人資料界線。
 3. [資料與功能狀態](data-readiness.md)：五個產品情境做到哪裡，哪些仍需官方資料或學生驗證。
 4. [固定案例評估結果](../artifacts/domain-evaluation-live.json)：10 題課程問答、5 個合成檢查與 4 次公開資料 Gemini 呼叫的實際結果。

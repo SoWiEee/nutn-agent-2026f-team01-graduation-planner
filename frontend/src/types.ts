@@ -507,6 +507,34 @@ export interface UserPreferences {
   term_count: number;
   start_term: string | null;
 }
+export type PlanningPreferences = Pick<
+  UserPreferences,
+  "entry_year" | "max_credits" | "term_count" | "start_term"
+>;
+export interface AgentMemoryResult {
+  status?:
+    | "completed"
+    | "pending_approval"
+    | "unchanged"
+    | "dismissed"
+    | "declined"
+    | "needs_clarification"
+    | "failed";
+  action: "read" | "update" | "revoke" | "declined" | "clarify" | "failed";
+  version: number;
+  interest: string | null;
+  candidate_interest?: string | null;
+  proposal_id?: string | null;
+  expires_at?: number | string | null;
+  message?: string;
+  memory?: {
+    type: "interest";
+    source: "preferences" | "agent_confirmed";
+    owner: "local_user";
+    version: number;
+    expires_at: string | null;
+  };
+}
 export interface GraduationGapsResponse {
   status: "ready" | "unsupported_cohort";
   categories: {

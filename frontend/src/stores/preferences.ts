@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import { clearPreferences, getPreferences, savePreferences } from "../api";
-import type { UserPreferences } from "../types";
+import type { PlanningPreferences, UserPreferences } from "../types";
 
 export const usePreferencesStore = defineStore("preferences", () => {
   const preferences = ref<UserPreferences | null>(null);
@@ -21,7 +21,7 @@ export const usePreferencesStore = defineStore("preferences", () => {
     }
   }
 
-  async function save(values: Omit<UserPreferences, "version">) {
+  async function save(values: PlanningPreferences) {
     if (!preferences.value) return;
     loading.value = true;
     error.value = "";
@@ -33,19 +33,6 @@ export const usePreferencesStore = defineStore("preferences", () => {
     } finally {
       loading.value = false;
     }
-  }
-
-  async function saveInterest(interest: string) {
-    await load();
-    const current = preferences.value;
-    if (!current) return;
-    await save({
-      entry_year: current.entry_year,
-      interest,
-      max_credits: current.max_credits,
-      term_count: current.term_count,
-      start_term: current.start_term,
-    });
   }
 
   async function clear() {
@@ -62,5 +49,5 @@ export const usePreferencesStore = defineStore("preferences", () => {
     }
   }
 
-  return { preferences, loading, error, load, save, saveInterest, clear };
+  return { preferences, loading, error, load, save, clear };
 });

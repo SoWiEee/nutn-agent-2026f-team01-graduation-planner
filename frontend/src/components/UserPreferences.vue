@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from "vue";
 import { usePreferencesStore } from "../stores/preferences";
-import type { UserPreferences } from "../types";
+import type { PlanningPreferences } from "../types";
 
 const emit = defineEmits<{ changed: [] }>();
 const store = usePreferencesStore();
-const form = reactive<Omit<UserPreferences, "version">>({
+const form = reactive<PlanningPreferences>({
   entry_year: 112,
-  interest: "",
   max_credits: 18,
   term_count: 4,
   start_term: null,
@@ -20,7 +19,6 @@ function copySaved() {
   if (!store.preferences) return;
   Object.assign(form, {
     entry_year: store.preferences.entry_year,
-    interest: store.preferences.interest,
     max_credits: store.preferences.max_credits,
     term_count: store.preferences.term_count,
     start_term: store.preferences.start_term,
@@ -83,7 +81,10 @@ onMounted(reload);
         ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
       </summary>
       <div class="preferences-content">
-        <p>保存後供後續候選計畫填入預設值；不會自動建立計畫或傳送到 Gemini。</p>
+        <p>
+          這裡只保存畢業規劃預設值，不會自動建立計畫或傳送到 Gemini。課程興趣由「方向探索」中的
+          Agent 提案管理，須經你批准才會變更。
+        </p>
         <p v-if="store.loading && !store.preferences" role="status">正在載入偏好…</p>
         <p v-if="store.error" class="error" role="alert">
           {{ store.error }} <button type="button" @click="reload">重新載入</button>
@@ -98,14 +99,6 @@ onMounted(reload);
               required
               :disabled="store.loading"
           /></label>
-          <label
-            >興趣與方向<textarea
-              v-model="form.interest"
-              maxlength="500"
-              rows="3"
-              :disabled="store.loading"
-            />
-          </label>
           <div class="preferences-row">
             <label
               >每學期學分上限<input
@@ -135,13 +128,17 @@ onMounted(reload);
             /></label>
           </div>
           <div class="preferences-actions">
-            <button class="primary-button" type="submit" :disabled="store.loading">保存偏好</button>
+            <button class="primary-button" type="submit" :disabled="store.loading">
+              保存規劃預設值
+            </button>
             <button type="button" :disabled="store.loading" @click="clear">
-              {{ clearPending ? "確認清除偏好" : "清除保存的偏好" }}
+              {{ clearPending ? "確認恢復規劃預設值" : "恢復規劃預設值" }}
             </button>
             <button v-if="clearPending" type="button" @click="clearPending = false">取消</button>
           </div>
-          <p v-if="clearPending">這會清除已保存的興趣和規劃預設值，並回到系統預設值。</p>
+          <p v-if="clearPending">
+            只會恢復入學年度、學分上限、規劃學期數與起始學期；不會更動 Agent 保存的課程興趣。
+          </p>
         </form>
         <p v-if="notice" role="status" class="preferences-notice">{{ notice }}</p>
       </div>

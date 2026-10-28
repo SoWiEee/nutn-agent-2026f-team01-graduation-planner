@@ -2,6 +2,7 @@ import type {
   RecordEditor,
   RecordImportPreview,
   UserPreferences,
+  PlanningPreferences,
   GraduationGapsResponse,
   AskExecutor,
   AskResponse,
@@ -18,6 +19,7 @@ import type {
   SourcesResponse,
   StudentRecordsResponse,
   ToolCallResponse,
+  AgentMemoryResult,
 } from "./types";
 
 export class ApiError extends Error {
@@ -258,7 +260,7 @@ export function clearStudentRecords(expectedVersion: number) {
 export function getPreferences() {
   return request<UserPreferences>("/api/preferences", { cache: "no-store" });
 }
-export function savePreferences(values: Omit<UserPreferences, "version">, expectedVersion: number) {
+export function savePreferences(values: PlanningPreferences, expectedVersion: number) {
   return privateWrite<UserPreferences>("/api/preferences", "PUT", {
     values,
     expected_version: expectedVersion,
@@ -267,6 +269,18 @@ export function savePreferences(values: Omit<UserPreferences, "version">, expect
 export function clearPreferences(expectedVersion: number) {
   return privateWrite<UserPreferences>("/api/preferences", "DELETE", {
     expected_version: expectedVersion,
+  });
+}
+export function getAgentMemory() {
+  return request<AgentMemoryResult>("/api/agent/memory", { cache: "no-store" });
+}
+export function proposeAgentMemory(message: string) {
+  return privateWrite<AgentMemoryResult>("/api/agent/memory", "POST", { message });
+}
+export function decideAgentMemoryProposal(proposalId: string, approved: boolean) {
+  return privateWrite<AgentMemoryResult>("/api/agent/memory/decide", "POST", {
+    proposal_id: proposalId,
+    approved,
   });
 }
 export function getGraduationGaps(entryYear = 112) {

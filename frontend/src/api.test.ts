@@ -4,6 +4,11 @@ import {
   buildSemesterPlan,
   compareCourses,
   findInterestMatches,
+  getAgentMemory,
+  proposeAgentMemory,
+  decideAgentMemoryProposal,
+  savePreferences,
+  clearPreferences,
   getStudentRecords,
   planningWorkflow,
   routeAgentRequest,
@@ -13,6 +18,21 @@ import {
   listSemesterPlans,
   updateSemesterPlan,
 } from "./api";
+
+test("planning preference writes contain planning defaults only", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+  vi.stubGlobal("fetch", fetchMock);
+  const planning = { entry_year: 112, max_credits: 18, term_count: 4, start_term: "115-1" };
+
+  await savePreferences(planning, 3);
+  await clearPreferences(4);
+
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    values: planning,
+    expected_version: 3,
+  });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ expected_version: 4 });
+});
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -120,6 +140,29 @@ test("overview agent routing posts only the user's request locally", async () =>
   expect(fetchMock.mock.calls[0][0]).toBe("/api/agent/route");
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
     question: "計算機圖學課綱有哪些主題？",
+  });
+});
+
+test("agent memory reads are scoped, and proposed changes require an explicit decision", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ status: "completed", action: "read", interest: "3D 圖學" }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await getAgentMemory();
+  await proposeAgentMemory("我對 3D 圖學沒興趣了");
+  await decideAgentMemoryProposal("0123456789abcdef0123456789abcdef", true);
+
+  expect(fetchMock.mock.calls[0]).toEqual(["/api/agent/memory", { cache: "no-store" }]);
+  expect(fetchMock.mock.calls[1][0]).toBe("/api/agent/memory");
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+    message: "我對 3D 圖學沒興趣了",
+  });
+  expect(fetchMock.mock.calls[2][0]).toBe("/api/agent/memory/decide");
+  expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
+    proposal_id: "0123456789abcdef0123456789abcdef",
+    approved: true,
   });
 });
 
