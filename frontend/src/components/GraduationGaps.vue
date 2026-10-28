@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { getGraduationGaps } from "../api";
 import { usePreferencesStore } from "../stores/preferences";
-import type { Course, GraduationGapsResponse } from "../types";
+import type { Course, GraduationGapsResponse, StudentRecordsResponse } from "../types";
 
-const props = defineProps<{ refreshKey: number; courses: Course[] }>();
+const props = defineProps<{
+  refreshKey: number;
+  courses: Course[];
+  records?: StudentRecordsResponse | null;
+}>();
 const emit = defineEmits<{ addCourse: [courseID: string] }>();
 const preferences = usePreferencesStore();
 const gaps = ref<GraduationGapsResponse | null>(null);
 const loading = ref(false);
+const recordsConfirmed = computed(
+  () =>
+    props.records?.status === "imported" &&
+    props.records.summary.record_count > 0 &&
+    props.records.summary.pending_status_count === 0,
+);
 const error = ref("");
 const categoryNames: Record<string, string> = {
   professional_required: "專業必修",
@@ -57,7 +67,9 @@ async function load() {
   }
 }
 
-watch(() => [preferences.preferences?.entry_year, props.refreshKey], load, { immediate: true });
+watch(() => [preferences.preferences?.entry_year, props.refreshKey, props.records], load, {
+  immediate: true,
+});
 onMounted(async () => {
   if (!preferences.preferences) {
     try {
@@ -89,12 +101,20 @@ onMounted(async () => {
           <section v-for="category in gaps.categories" :key="category.category">
             <div class="gap-category-heading">
               <h4>{{ categoryNames[category.category] ?? category.category }}</h4>
-              <p>
+              <p v-if="recordsConfirmed">
                 使用者標示通過 {{ category.reported_passed_credits }} /
                 {{ category.required_credits }} 學分；依目前紀錄尚差
                 {{ category.remaining_credits }} 學分。
               </p>
-              <span class="gap-state" :class="{ 'is-complete': category.remaining_credits === 0 }">
+              <p v-else>
+                規則門檻
+                {{ category.required_credits }} 學分。修課狀態尚未確認完整，暫不估算剩餘學分。
+              </p>
+              <span
+                v-if="recordsConfirmed"
+                class="gap-state"
+                :class="{ 'is-complete': category.remaining_credits === 0 }"
+              >
                 {{
                   category.remaining_credits === 0
                     ? "自述學分已達門檻，仍需正式核對"
@@ -121,7 +141,7 @@ onMounted(async () => {
                         emit('addCourse', matchingCourse(item.title, item.credits)!.course_id)
                       "
                     >
-                      加入候選計畫
+                      帶到修課計畫
                     </button>
                     <span v-else class="missing-course">尚無收錄課綱，請核對官方開課資訊。</span>
                   </template>

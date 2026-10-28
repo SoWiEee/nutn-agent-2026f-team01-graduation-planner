@@ -28,10 +28,13 @@ test("course comparison offers public offerings and bounds selection instruction
           url: "https://example.test/data-mining",
         },
       ],
+      initialCourseIds: ["computer-graphics", "data-mining"],
     }),
   );
   expect(html).toContain("並排比較官方課綱");
   expect(html).toContain("最多選 4 門");
   expect(html).toContain("計算機圖學");
   expect(html).toContain("資料探勘");
+  expect(html).toContain("已選 2 / 4 門");
+  expect(html).toContain("不影響上方的單門課提問");
 });

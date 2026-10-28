@@ -74,20 +74,25 @@ test("graduation presents the scoped rule, local record, and preference sections
   expect(html).not.toContain("textarea");
 });
 
-test("graduation reads gaps before records and preferences", async () => {
+test("graduation asks for record confirmation before presenting rule gaps", async () => {
   const html = await renderPage("graduation");
   const gaps = html.indexOf('id="gaps-heading"');
   const records = html.indexOf('id="record-manager-heading"');
   const preferences = html.indexOf('id="preferences-heading"');
   expect(gaps).toBeGreaterThan(-1);
-  expect(records).toBeGreaterThan(gaps);
-  expect(preferences).toBeGreaterThan(records);
+  expect(records).toBeGreaterThan(-1);
+  expect(gaps).toBeGreaterThan(records);
+  expect(preferences).toBeGreaterThan(gaps);
 });
 
 test("graduation waits for local data before showing personal credit totals", async () => {
   const html = await renderPage("graduation");
   expect(html).toContain("載入偏好後顯示適用年度的待確認項目");
   expect(html).not.toContain("3 / 70 學分");
+  expect(html).toContain("尚無可用的修課紀錄");
+  expect(html.indexOf('id="record-readiness-heading"')).toBeLessThan(
+    html.indexOf('id="gaps-heading"'),
+  );
 });
 
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {

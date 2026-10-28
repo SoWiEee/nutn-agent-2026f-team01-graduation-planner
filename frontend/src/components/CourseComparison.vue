@@ -23,6 +23,7 @@ watch(
     }
     applyInitialCourses(ids);
   },
+  { immediate: true },
 );
 
 function applyInitialCourses(ids: string[]) {
@@ -90,10 +91,12 @@ function requirementLabel(requirement?: string) {
 
 <template>
   <section class="course-comparison" aria-labelledby="course-comparison-heading">
-    <h3 id="course-comparison-heading">並排比較官方課綱</h3>
-    <p class="comparison-intro">選 2–4 門課，比較學分、112 規則對照、歷年開課與課綱證據。</p>
+    <h3 id="course-comparison-heading" tabindex="-1">並排比較官方課綱</h3>
+    <p class="comparison-intro">
+      在這裡另選 2–4 門課，比較學分、112 規則對照、歷年開課與課綱證據；不影響上方的單門課提問。
+    </p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
-      <p>總覽帶入了新的比較選擇；目前選取與結果先保留。</p>
+      <p>其他頁面帶入了新的比較選擇；目前選取與結果先保留。</p>
       <button class="secondary-button" type="button" @click="usePendingCourses">載入新選擇</button>
     </div>
     <button
@@ -159,7 +162,7 @@ function requirementLabel(requirement?: string) {
                 class="comparison-add"
                 @click="emit('addCourse', course.course_id)"
               >
-                加入修課計畫
+                帶到修課計畫
               </button>
             </th>
           </tr>

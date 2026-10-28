@@ -20,6 +20,8 @@ import ExpandableTextarea from "./ExpandableTextarea.vue";
 import RecordManager from "./RecordManager.vue";
 import UserPreferences from "./UserPreferences.vue";
 import GraduationGaps from "./GraduationGaps.vue";
+import { useDisplayModeStore } from "../stores/displayMode";
+const displayMode = useDisplayModeStore();
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
@@ -33,6 +35,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  compareCourses: [courseIDs: string[]];
   retry: [];
   recordsChanged: [];
   addCourse: [courseID: string];
@@ -74,13 +77,14 @@ function formatProposalExpiry(value: number | string | null | undefined) {
 const topics = [
   { value: "interest", label: "興趣" },
   { value: "skills", label: "想培養的能力" },
-  { value: "coursecomparison", label: "課程內容" },
+  { value: "coursecomparison", label: "課綱主題" },
 ] as const;
 type Topic = (typeof topics)[number]["value"];
 const topic = ref<Topic | "">("interest");
 const explorationText = ref("");
 const explorationSummary = ref<{ topic: string; text: string; memory: string } | null>(null);
 const explorationMatches = ref<InterestMatchesResponse | null>(null);
+const comparisonSelection = ref<string[]>([]);
 const explorationLoading = ref(false);
 const explorationError = ref("");
 const geminiInterestEnabled = ref(false);
@@ -119,6 +123,7 @@ function applyExploration(value: string) {
   topic.value = "interest";
   explorationText.value = value;
   explorationMatches.value = null;
+  comparisonSelection.value = [];
   explorationSummary.value = null;
   explorationError.value = "";
 }
@@ -161,6 +166,7 @@ async function summarizeExploration() {
   memoryActionError.value = "";
   memoryActionNotice.value = "";
   explorationMatches.value = null;
+  comparisonSelection.value = [];
   pendingMemoryProposal.value = null;
   try {
     let rankingQuery = explorationText.value.trim();
@@ -298,7 +304,7 @@ async function decideMemoryProposal(approved: boolean) {
         <p v-if="agentRouteError" role="alert">{{ agentRouteError }}</p>
         <div v-if="agentRoute" class="overview-agent-result" role="status" aria-live="polite">
           <p>{{ agentRoute.message }}</p>
-          <p class="agent-route-trace">
+          <p v-if="displayMode.developerMode" class="agent-route-trace">
             流程：{{ agentRoute.trace.phase }} · 結果：{{ agentRoute.trace.result }} ·
             {{
               agentRoute.trace.stop_origin === "router"
@@ -367,16 +373,31 @@ async function decideMemoryProposal(approved: boolean) {
         </p>
       </section>
       <nav class="graduation-sections" aria-label="畢業進度頁內導覽">
-        <a href="#gaps-heading">待確認要求</a>
-        <a href="#record-manager-heading">修課紀錄</a>
+        <a href="#record-manager-heading">確認修課紀錄</a>
+        <a href="#gaps-heading">查看要求對照</a>
         <a href="#preferences-heading">規劃偏好</a>
       </nav>
+      <section class="record-readiness" aria-labelledby="record-readiness-heading">
+        <h3 id="record-readiness-heading">先確認資料，再看畢業要求</h3>
+        <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
+        <p v-else-if="studentRecordsError" role="alert">
+          {{ studentRecordsError }} 請在下方重新載入修課紀錄。
+        </p>
+        <p v-else-if="studentRecords?.status === 'imported'">
+          已匯入 {{ studentRecords.summary.record_count }} 筆，其中
+          {{ studentRecords.summary.pending_status_count }} 筆通過狀態待確認。 iSTU
+          清單包含課名與學分，未提供通過狀態；待確認的課程不會計入已通過學分。
+        </p>
+        <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
+        <a href="#record-manager-heading">前往確認修課紀錄</a>
+      </section>
+      <RecordManager @records-changed="recordsChanged" />
       <GraduationGaps
         :refresh-key="recordRevision"
         :courses="courses"
+        :records="studentRecords"
         @add-course="emit('addCourse', $event)"
       />
-      <RecordManager @records-changed="recordsChanged" />
       <UserPreferences @changed="recordRevision += 1" />
     </template>
 
@@ -384,8 +405,7 @@ async function decideMemoryProposal(approved: boolean) {
       <section aria-labelledby="advisor-heading">
         <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
         <p class="intro">
-          用自然語句和 Gemini Agent 討論興趣或尋找課程。Agent
-          可提議新增、更正或撤回興趣；只有你批准後才會更新本機記憶，並以公開課綱作為課程依據。
+          聊聊你的興趣與想學的能力，從公開課綱找方向。Agent 提出的記憶變更，由你決定是否批准。
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
@@ -420,41 +440,54 @@ async function decideMemoryProposal(approved: boolean) {
             v-model="explorationText"
             label="你的想法"
             :maxlength="500"
-            :rows="5"
+            :rows="3"
             required
             aria-describedby="exploration-hint"
-            placeholder="例如：想比較兩門課的內容與評量方式"
+            :placeholder="
+              topic === 'interest'
+                ? '例如：我喜歡 3D 圖學，想找能做出互動作品的課程'
+                : '例如：哪些課程會教 OpenGL 或互動作品？'
+            "
           />
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
-          <div class="exploration-mode">
-            <GeminiModeSwitch
-              :enabled="geminiInterestEnabled"
-              :disabled="explorationLoading || !!pendingMemoryProposal"
-              @toggle="geminiInterestEnabled = !geminiInterestEnabled"
-            />
-            <p id="mode-help" class="field-hint">
+          <div class="advisor-submit-row">
+            <div class="exploration-mode">
+              <GeminiModeSwitch
+                :enabled="geminiInterestEnabled"
+                :disabled="explorationLoading || !!pendingMemoryProposal"
+                @toggle="geminiInterestEnabled = !geminiInterestEnabled"
+              />
+              <p id="mode-help" class="field-hint">
+                {{
+                  geminiInterestEnabled
+                    ? "可理解興趣與記憶變更；新增、更正、撤回都需你批准。"
+                    : "本機模式只用詞彙比對。開啟 Gemini，可討論興趣與記憶變更。"
+                }}
+              </p>
+            </div>
+            <button
+              class="primary-button"
+              type="submit"
+              :disabled="!canSummarize || explorationLoading || !!pendingMemoryProposal"
+            >
               {{
-                geminiInterestEnabled
-                  ? "Gemini Agent 會讀回已確認興趣並判斷你的意圖。新增、更正、撤回都先顯示提案，需你批准；課程排序會把問題、興趣與公開課綱片段送至 Gemini，不含修課紀錄或成績。"
-                  : "本機模式只用詞彙比對，不會送出探索文字；若要讓 Agent 提議新增、更正或撤回記憶，請開啟 Gemini。"
+                explorationLoading
+                  ? "Agent 正在處理…"
+                  : geminiInterestEnabled
+                    ? "送給 Gemini Agent"
+                    : "尋找相關課程"
               }}
-            </p>
+            </button>
           </div>
-          <button
-            class="primary-button"
-            type="submit"
-            :disabled="!canSummarize || explorationLoading || !!pendingMemoryProposal"
-          >
-            {{
-              explorationLoading
-                ? "Agent 正在處理…"
-                : geminiInterestEnabled
-                  ? "送給 Gemini Agent"
-                  : "尋找相關課程"
-            }}
-          </button>
+          <details class="advisor-privacy">
+            <summary>資料如何使用？</summary>
+            <p>
+              開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
+              Gemini；修課紀錄與成績不會附帶。記憶變更須另行批准。
+            </p>
+          </details>
         </form>
       </section>
 
@@ -473,7 +506,7 @@ async function decideMemoryProposal(approved: boolean) {
         </p>
         <p v-if="explorationLoading" role="status">正在搜尋本機課綱索引…</p>
         <p v-else-if="pendingMemoryProposal" role="status">
-          Agent 已整理出記憶變更提案，請在本頁下方檢視並批准或拒絕。
+          Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
         <p v-else-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
@@ -498,6 +531,18 @@ async function decideMemoryProposal(approved: boolean) {
             class="interest-match"
           >
             <h4>{{ match.title }}</h4>
+            <label class="comparison-choice">
+              <input
+                v-model="comparisonSelection"
+                type="checkbox"
+                :aria-label="`將${match.title}選入並排比較`"
+                :value="match.course_id"
+                :disabled="
+                  comparisonSelection.length >= 4 && !comparisonSelection.includes(match.course_id)
+                "
+              />
+              選入並排比較
+            </label>
             <p class="interest-meta">
               {{ match.credits }} 學分 · {{ match.category }} · 課綱學期 {{ match.term }}
             </p>
@@ -511,7 +556,7 @@ async function decideMemoryProposal(approved: boolean) {
               type="button"
               @click="emit('addCourse', match.course_id)"
             >
-              加入候選計畫
+              帶到修課計畫
             </button>
             <details class="interest-evidence">
               <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
@@ -522,9 +567,22 @@ async function decideMemoryProposal(approved: boolean) {
               </ul>
             </details>
           </article>
-          <RouterLink v-if="explorationMatches" to="/courses">前往並排比較課程</RouterLink>
+          <div
+            v-if="explorationMatches && explorationMatches.matches.length"
+            class="comparison-handoff"
+          >
+            <p>選擇 2–4 門結果帶到比較頁；已選 {{ comparisonSelection.length }} / 4 門。</p>
+            <button
+              class="secondary-button"
+              type="button"
+              :disabled="comparisonSelection.length < 2"
+              @click="emit('compareCourses', [...comparisonSelection])"
+            >
+              帶入所選課程並比較
+            </button>
+          </div>
         </div>
-        <p v-else-if="!explorationLoading && !explorationError">
+        <p v-else-if="!explorationLoading && !explorationError && !pendingMemoryProposal">
           選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。
         </p>
       </section>
@@ -532,7 +590,6 @@ async function decideMemoryProposal(approved: boolean) {
       <section class="advisor-memory" aria-labelledby="advisor-memory-heading">
         <div class="advisor-memory-header">
           <div>
-            <p class="eyebrow">方向探索 · Agent 記憶</p>
             <h3 id="advisor-memory-heading">已確認的課程興趣</h3>
           </div>
           <button
@@ -545,8 +602,8 @@ async function decideMemoryProposal(approved: boolean) {
           </button>
         </div>
         <p class="field-hint">
-          每次進入方向探索，Agent
-          都會透過受限記憶工具讀回這項偏好；課程查詢會用它輔助排序。記憶留在本機，沒有自動到期日，可隨時更正或撤回。
+          新對話會讀回這項興趣，協助課程排序。記憶保存在本機、不會自動到期；想更正或撤回，直接告訴
+          Gemini Agent。
         </p>
         <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
         <p v-if="memoryActionNotice" role="status" class="memory-notice">
@@ -563,78 +620,88 @@ async function decideMemoryProposal(approved: boolean) {
           <div v-if="agentMemory.memory">
             <dt>記憶資料</dt>
             <dd>
-              {{ agentMemory.memory.type }} ·
-              {{ agentMemory.memory.source === "agent_confirmed" ? "Agent 核准保存" : "偏好設定" }}
-              · {{ agentMemory.memory.owner }} · v{{ agentMemory.memory.version }} ·
-              {{ agentMemory.memory.expires_at ?? "無自動期限" }}
+              <details class="memory-metadata">
+                <summary>查看來源與版本</summary>
+                <p>
+                  {{ agentMemory.memory.type }} ·
+                  {{
+                    agentMemory.memory.source === "agent_confirmed" ? "Agent 核准保存" : "偏好設定"
+                  }}
+                  · {{ agentMemory.memory.owner }} · v{{ agentMemory.memory.version }} ·
+                  {{ agentMemory.memory.expires_at ?? "無自動期限" }}
+                </p>
+              </details>
             </dd>
           </div>
         </dl>
         <p v-else-if="agentMemoryLoading" role="status">Agent 正在讀取已確認的興趣…</p>
 
-        <div
-          v-if="pendingMemoryProposal"
-          class="memory-proposal"
-          role="group"
-          aria-labelledby="memory-proposal-heading"
-        >
-          <h4 id="memory-proposal-heading">
-            {{
-              pendingMemoryProposal.action === "revoke"
-                ? "撤回偏好提案"
-                : pendingMemoryProposal.interest
-                  ? "更正偏好提案"
-                  : "新增偏好提案"
-            }}
-          </h4>
-          <p>{{ pendingMemoryProposal.message }}</p>
-          <dl class="advisor-memory-record">
-            <div>
-              <dt>目前保存</dt>
-              <dd>{{ pendingMemoryProposal.interest || "尚無偏好" }}</dd>
-            </div>
-            <div>
-              <dt>提案內容</dt>
-              <dd>
-                {{
-                  pendingMemoryProposal.action === "revoke"
-                    ? "批准後刪除這項偏好"
-                    : pendingMemoryProposal.candidate_interest
-                }}
-              </dd>
-            </div>
-            <div v-if="pendingMemoryProposal.expires_at">
-              <dt>提案期限</dt>
-              <dd>{{ formatProposalExpiry(pendingMemoryProposal.expires_at) }}</dd>
-            </div>
-          </dl>
-          <div class="memory-proposal-actions">
-            <button
-              class="primary-button"
-              type="button"
-              :disabled="memoryDecisionLoading"
-              @click="decideMemoryProposal(true)"
-            >
+        <Transition name="memory-decision">
+          <div
+            v-if="pendingMemoryProposal"
+            class="memory-proposal"
+            role="group"
+            aria-labelledby="memory-proposal-heading"
+          >
+            <p class="proposal-status">等待你的決定 · 批准前不會更動記憶</p>
+            <h4 id="memory-proposal-heading" tabindex="-1">
               {{
-                memoryDecisionLoading
-                  ? "處理中…"
-                  : pendingMemoryProposal.action === "revoke"
-                    ? "批准並刪除記憶"
-                    : pendingMemoryProposal.interest
-                      ? "批准並更新記憶"
-                      : "批准並新增記憶"
+                pendingMemoryProposal.action === "revoke"
+                  ? "撤回偏好提案"
+                  : pendingMemoryProposal.interest
+                    ? "更正偏好提案"
+                    : "新增偏好提案"
               }}
-            </button>
-            <button
-              class="secondary-button"
-              type="button"
-              :disabled="memoryDecisionLoading"
-              @click="decideMemoryProposal(false)"
-            >
-              拒絕提案
-            </button>
+            </h4>
+            <p>{{ pendingMemoryProposal.message }}</p>
+            <dl class="advisor-memory-record">
+              <div>
+                <dt>變更前</dt>
+                <dd>{{ pendingMemoryProposal.interest || "尚無偏好" }}</dd>
+              </div>
+              <div>
+                <dt>批准後</dt>
+                <dd>
+                  {{
+                    pendingMemoryProposal.action === "revoke"
+                      ? "批准後刪除這項偏好"
+                      : pendingMemoryProposal.candidate_interest
+                  }}
+                </dd>
+              </div>
+              <div v-if="pendingMemoryProposal.expires_at">
+                <dt>提案期限</dt>
+                <dd>{{ formatProposalExpiry(pendingMemoryProposal.expires_at) }}</dd>
+              </div>
+            </dl>
+            <div class="memory-proposal-actions">
+              <button
+                class="primary-button"
+                type="button"
+                :disabled="memoryDecisionLoading"
+                @click="decideMemoryProposal(true)"
+              >
+                {{
+                  memoryDecisionLoading
+                    ? "處理中…"
+                    : pendingMemoryProposal.action === "revoke"
+                      ? "批准並刪除記憶"
+                      : pendingMemoryProposal.interest
+                        ? "批准並更新記憶"
+                        : "批准並新增記憶"
+                }}
+              </button>
+              <button
+                class="secondary-button"
+                type="button"
+                :disabled="memoryDecisionLoading"
+                @click="decideMemoryProposal(false)"
+              >
+                拒絕提案
+              </button>
+            </div>
           </div>
-        </div>
+        </Transition>
       </section>
     </template>
   </div>
@@ -1117,6 +1184,44 @@ async function decideMemoryProposal(approved: boolean) {
 .readiness .scope-note {
   margin-top: 16px;
 }
+.record-readiness {
+  padding: 20px 24px;
+  margin-bottom: 28px;
+  background: var(--warning-soft);
+  border-radius: var(--radius-md);
+}
+.record-readiness h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.record-readiness p {
+  max-width: 72ch;
+  margin-bottom: 12px;
+}
+.record-readiness a {
+  color: var(--accent);
+  font-weight: 700;
+}
+.comparison-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.comparison-choice input {
+  accent-color: var(--accent);
+}
+.comparison-handoff {
+  margin-top: 20px;
+  padding-block: 16px;
+  border-block: 1px solid var(--rule);
+}
+.comparison-handoff p {
+  margin-bottom: 12px;
+}
 .advisor-form {
   max-width: 72ch;
 }
@@ -1174,24 +1279,14 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-memory {
   margin-top: 32px;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  padding: 24px 0;
+  border-top: 1px solid var(--rule);
 }
 .advisor-memory-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-.advisor-memory-header .eyebrow {
-  margin: 0 0 4px;
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .advisor-memory-header h3 {
   margin: 0;
@@ -1227,10 +1322,9 @@ async function decideMemoryProposal(approved: boolean) {
 .memory-proposal {
   margin-top: 20px;
   padding: 18px;
-  border: 1px solid var(--accent);
-  border-inline-start-width: 4px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
 }
 .memory-proposal h4 {
   margin: 0 0 8px;
@@ -1259,7 +1353,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .memory-ranking-note {
   padding: 10px 12px;
-  border-inline-start: 3px solid var(--accent);
+  border: 1px solid var(--rule);
   background: var(--accent-soft);
 }
 .exploration-input-summary,
@@ -1323,6 +1417,92 @@ async function decideMemoryProposal(approved: boolean) {
 .interest-evidence small {
   color: var(--muted);
 }
+
+.advisor-submit-row {
+  width: 100%;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.advisor-submit-row > .primary-button {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 0;
+}
+.advisor-submit-row .exploration-mode {
+  min-width: 0;
+}
+.advisor-submit-row .field-hint {
+  max-width: 56ch;
+  margin: 8px 0 0;
+}
+.advisor-privacy {
+  width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.advisor-privacy summary,
+.memory-metadata summary {
+  cursor: pointer;
+  width: fit-content;
+  text-underline-offset: 4px;
+}
+.advisor-privacy p {
+  max-width: 70ch;
+  margin: 8px 0 0;
+}
+.memory-metadata {
+  font-size: 13px;
+  color: var(--muted);
+}
+.memory-metadata p {
+  margin: 8px 0 0;
+}
+.memory-proposal .proposal-status {
+  color: var(--warning);
+  font-size: 13px;
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+.memory-proposal h4 {
+  font-size: 22px;
+}
+.memory-proposal .advisor-memory-record dd {
+  font-weight: 600;
+}
+.memory-proposal .advisor-memory-record > div {
+  padding-block: 4px;
+}
+.memory-decision-enter-active {
+  transition:
+    opacity 180ms var(--ease-out),
+    clip-path 220ms var(--ease-out);
+}
+.memory-decision-enter-from {
+  opacity: 0;
+  clip-path: inset(0 0 12% 0);
+}
+.memory-decision-enter-to {
+  opacity: 1;
+  clip-path: inset(0);
+}
+.preview-advisor :is(textarea, input) {
+  caret-color: var(--accent);
+}
+.preview-advisor ::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .memory-decision-enter-active {
+    transition: none;
+  }
+}
+
 @media (min-width: 961px) {
   .preview-graduation .split-section {
     max-width: 960px;

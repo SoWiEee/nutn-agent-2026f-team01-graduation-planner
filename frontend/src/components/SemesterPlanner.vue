@@ -384,7 +384,9 @@ function recordStatusLabel(status: string) {
     <p class="planner-intro">依本機修課狀態、112 規則清單與歷年開課紀錄，排出可檢查的學期候選。</p>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
       <h3>從探索加入的課程</h3>
-      <p>建立候選時一併納入。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。</p>
+      <p>
+        這些課程正在等待納入候選；請建立或更新候選、確認安排後保存計畫。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。
+      </p>
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
           {{ course.title }} · {{ course.credits }} 學分

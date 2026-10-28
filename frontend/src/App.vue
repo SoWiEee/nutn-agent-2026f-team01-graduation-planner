@@ -11,7 +11,6 @@ import { useDisplayModeStore } from "./stores/displayMode";
 import PlanningPreview from "./components/PlanningPreview.vue";
 import PlanningAssistant from "./components/PlanningAssistant.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
-import DevToolsPanel from "./components/DevToolsPanel.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import OrchestrationPanel from "./components/OrchestrationPanel.vue";
@@ -94,6 +93,9 @@ const route = useRoute();
 const router = useRouter();
 function addCourseToPlan(id: string) {
   queuePlanCourse(id);
+  const title = courses.value.find((course) => course.course_id === id)?.title || "選取的課程";
+  agentHandoffMessage.value = `「${title}」已帶到修課計畫，等待納入候選。請建立或更新候選、確認安排後保存計畫。`;
+  agentHandoffPage.value = "plan";
   void router.push("/plan");
 }
 const agentPlanningQuestion = ref("");
@@ -101,6 +103,19 @@ const agentExplorationQuestion = ref("");
 const agentComparisonCourseIds = ref<string[]>([]);
 const agentHandoffMessage = ref("");
 const agentHandoffPage = ref<Page | null>(null);
+const planningHelpDetails = ref<HTMLDetailsElement | null>(null);
+const singleCourseNotesDetails = ref<HTMLDetailsElement | null>(null);
+async function compareCoursesFromAdvisor(ids: string[]) {
+  agentComparisonCourseIds.value = [];
+  await nextTick();
+  agentComparisonCourseIds.value = [...ids];
+  agentHandoffMessage.value = `已帶入 ${ids.length} 門探索課程，請確認比較選擇後按「比較所選課程」。`;
+  agentHandoffPage.value = "courses";
+  await router.push("/courses");
+  await nextTick();
+  document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
+  document.getElementById("course-comparison-heading")?.scrollIntoView({ block: "center" });
+}
 async function followAgentRoute(handoff: {
   choice: AgentRouteChoice;
   question: string;
@@ -144,6 +159,9 @@ async function followAgentRoute(handoff: {
     agentExplorationQuestion.value = routedQuestion;
   }
   await router.push(choice.destination);
+  await nextTick();
+  if (choice.intent === "semester_plan" && planningHelpDetails.value)
+    planningHelpDetails.value.open = true;
   await nextTick();
   const focusTarget =
     choice.intent === "course_question"
@@ -358,6 +376,8 @@ function onMenuToggle() {
 }
 
 function scrollToEvidence(id: string) {
+  if (id === "tool-evidence-heading" && singleCourseNotesDetails.value)
+    singleCourseNotesDetails.value.open = true;
   document.getElementById(id)?.scrollIntoView({ block: "start" });
 }
 
@@ -794,7 +814,6 @@ onUnmounted(() => {
             >查看保存紀錄</a
           ><span>顯示模式不改變權限，不累積歷史稽核紀錄。</span>
         </div>
-        <DevToolsPanel />
       </section>
 
       <PlanningPreview
@@ -812,6 +831,7 @@ onUnmounted(() => {
         @retry="catalog.load"
         @records-changed="recordsChanged"
         @add-course="addCourseToPlan"
+        @compare-courses="compareCoursesFromAdvisor"
         @route-agent="followAgentRoute"
       />
 
@@ -824,7 +844,7 @@ onUnmounted(() => {
       >
         <p class="sr-only" role="status" aria-live="polite">{{ courseNotice }}</p>
         <fieldset class="course-picker">
-          <legend>選擇一門課，開始了解</legend>
+          <legend>選擇單門課提問（與下方比較選課分開）</legend>
           <div class="course-toolbar">
             <CourseFilter v-model="courseFilter" :disabled="asking" />
             <span role="status">{{ filteredCourses.length }} 門課</span>
@@ -1284,171 +1304,181 @@ onUnmounted(() => {
         </div>
       </section>
 
-      <section v-show="currentPage === 'plan'" class="plan-page" aria-labelledby="plan-heading">
+      <section
+        v-show="currentPage === 'plan'"
+        class="plan-page"
+        aria-labelledby="semester-planner-heading"
+      >
         <SemesterPlanner :courses="courses" />
-        <PlanningAssistant
-          :developer-mode="developerMode"
-          :courses="courses"
-          :initial-question="agentPlanningQuestion"
-        />
-        <section class="semester-overview" aria-label="學期計畫預覽">
-          <div>
-            <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 學期計畫</h2>
-            <p>
-              {{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} ·
-              單門課草稿獨立於上方多學期候選計畫
-            </p>
-          </div>
-          <dl>
+        <details ref="planningHelpDetails" class="plan-secondary">
+          <summary>查詢規則與規劃問題</summary>
+          <PlanningAssistant
+            :developer-mode="developerMode"
+            :courses="courses"
+            :initial-question="agentPlanningQuestion"
+          />
+        </details>
+        <details ref="singleCourseNotesDetails" class="plan-secondary">
+          <summary>單門課規劃筆記（獨立保存）</summary>
+          <section class="semester-overview" aria-label="單門課筆記預覽">
             <div>
-              <dt>必修</dt>
-              <dd>
-                {{
-                  draftCourse ? (draftCourse.category === "必修" ? draftCourse.credits : 0) : "—"
-                }}
-                學分
-              </dd>
+              <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 單門課筆記</h2>
+              <p>
+                {{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} ·
+                單門課草稿獨立於上方多學期候選計畫
+              </p>
             </div>
-            <div>
-              <dt>選修</dt>
-              <dd>
-                {{
-                  draftCourse ? (draftCourse.category !== "必修" ? draftCourse.credits : 0) : "—"
-                }}
-                學分
-              </dd>
-            </div>
-            <div>
-              <dt>合計</dt>
-              <dd>{{ draftCourse?.credits ?? "—" }} 學分</dd>
-            </div>
-          </dl>
-          <p class="semester-course">
-            {{ draftCourse?.title || "課程資料尚未載入"
-            }}<span>{{ draftCourse?.category || "待確認" }}</span>
-          </p>
-          <p class="composer-note">以上只計算這份單門課草稿，不代表整學期課表或已確認開課。</p>
-        </section>
-        <section class="qa-panel" aria-labelledby="plan-heading">
-          <div class="qa-header">
-            <div>
-              <h2 id="plan-heading">保存修課規劃</h2>
-              <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
-            </div>
-            <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
-          </div>
-          <form class="plan-form" @submit.prevent="submitPlan">
-            <p>
-              規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
-            </p>
-            <label for="plan-semester">規劃學期</label>
-            <input
-              id="plan-semester"
-              v-model="semester"
-              name="semester"
-              pattern="[0-9]{3}-[12]"
-              maxlength="5"
-              required
-              aria-describedby="plan-semester-help"
-              :disabled="savingDraft"
-            />
-            <p id="plan-semester-help" class="composer-note">
-              例如 116-1：116 學年度第 1 學期。格式為 3 位數學年度－1 或 2。
-            </p>
-            <label for="plan-note">規劃備註（選填）</label>
-            <ExpandableTextarea
-              id="plan-note"
-              v-model="planNote"
-              label="規劃備註"
-              name="plan-note"
-              :maxlength="1000"
-              :rows="4"
-              placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
-              :disabled="savingDraft"
-            />
-            <button type="submit" :disabled="!canSaveDraft">
-              {{ savingDraft ? "正在保存…" : "保存草稿" }}
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
-            </button>
-            <p class="composer-note">
-              草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
-            </p>
-            <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
-          </form>
-          <section class="plan-summary" aria-labelledby="draft-summary-heading">
-            <h3 id="draft-summary-heading">
-              {{ savedDraft ? "本次已保存的修課規劃" : "修課規劃預覽" }}
-            </h3>
             <dl>
-              <dt>規劃課程</dt>
-              <dd>
-                {{ draftCourse?.title || draft.courseId
-                }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
-              </dd>
-              <dt>規劃學期</dt>
-              <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
-              <dt>規劃備註</dt>
-              <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
-              <template v-if="savedDraft">
-                <dt>草稿編號</dt>
-                <dd>{{ savedDraft.draft_id }}</dd>
-              </template>
-            </dl>
-            <p class="composer-note">
-              {{
-                savedDraft
-                  ? "此處顯示本次最近保存的一份修課規劃。"
-                  : "這份草稿尚未保存；按「保存草稿」才會寫入，備註可留空。"
-              }}
-            </p>
-          </section>
-          <p
-            v-if="draftToolCallStatus"
-            class="tool-call-status"
-            :data-state="draftToolCallState"
-            role="status"
-            aria-live="polite"
-          >
-            {{ developerMode ? draftToolCallStatus : userDraftToolStatus }}
-          </p>
-          <section
-            v-if="developerMode"
-            class="tool-evidence"
-            aria-labelledby="tool-evidence-heading"
-          >
-            <div class="tool-evidence-header">
               <div>
-                <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
-                <p>
-                  按下「保存草稿」即確認寫入。執行細節包含參數驗證、保存結果與
-                  <code>functionResponse</code>。
-                </p>
+                <dt>必修</dt>
+                <dd>
+                  {{
+                    draftCourse ? (draftCourse.category === "必修" ? draftCourse.credits : 0) : "—"
+                  }}
+                  學分
+                </dd>
               </div>
-            </div>
-            <div class="tool-evidence-list">
-              <article class="tool-evidence-row">
-                <div class="tool-evidence-meta">
-                  <div>
-                    <span class="tool-evidence-kind">WRITE · 確認後寫入</span>
-                    <strong>save_plan_draft</strong>
-                  </div>
-                </div>
-                <p class="tool-evidence-status" :data-state="draftEvidenceState">
-                  {{ draftEvidenceStatus }}
-                </p>
-                <details
-                  v-if="draftToolTrace"
-                  class="tool-trace"
-                  :open="draftTraceOpen"
-                  @toggle="syncPlanTrace"
-                >
-                  <summary>查看保存工具的執行細節</summary>
-                  <pre class="tool-trace-code">{{ renderTrace(draftToolTrace) }}</pre>
-                </details>
-              </article>
-            </div>
+              <div>
+                <dt>選修</dt>
+                <dd>
+                  {{
+                    draftCourse ? (draftCourse.category !== "必修" ? draftCourse.credits : 0) : "—"
+                  }}
+                  學分
+                </dd>
+              </div>
+              <div>
+                <dt>合計</dt>
+                <dd>{{ draftCourse?.credits ?? "—" }} 學分</dd>
+              </div>
+            </dl>
+            <p class="semester-course">
+              {{ draftCourse?.title || "課程資料尚未載入"
+              }}<span>{{ draftCourse?.category || "待確認" }}</span>
+            </p>
+            <p class="composer-note">以上只計算這份單門課草稿，不代表整學期課表或已確認開課。</p>
           </section>
-        </section>
+          <section class="qa-panel" aria-labelledby="single-course-note-heading">
+            <div class="qa-header">
+              <div>
+                <h2 id="single-course-note-heading">保存單門課規劃筆記</h2>
+                <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
+              </div>
+              <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
+            </div>
+            <form class="plan-form" @submit.prevent="submitPlan">
+              <p>
+                規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
+              </p>
+              <label for="plan-semester">規劃學期</label>
+              <input
+                id="plan-semester"
+                v-model="semester"
+                name="semester"
+                pattern="[0-9]{3}-[12]"
+                maxlength="5"
+                required
+                aria-describedby="plan-semester-help"
+                :disabled="savingDraft"
+              />
+              <p id="plan-semester-help" class="composer-note">
+                例如 116-1：116 學年度第 1 學期。格式為 3 位數學年度－1 或 2。
+              </p>
+              <label for="plan-note">規劃備註（選填）</label>
+              <ExpandableTextarea
+                id="plan-note"
+                v-model="planNote"
+                label="規劃備註"
+                name="plan-note"
+                :maxlength="1000"
+                :rows="4"
+                placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
+                :disabled="savingDraft"
+              />
+              <button type="submit" :disabled="!canSaveDraft">
+                {{ savingDraft ? "正在保存…" : "保存草稿" }}
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
+              </button>
+              <p class="composer-note">
+                草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
+              </p>
+              <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
+            </form>
+            <section class="plan-summary" aria-labelledby="draft-summary-heading">
+              <h3 id="draft-summary-heading">
+                {{ savedDraft ? "本次已保存的單門課筆記" : "單門課筆記預覽" }}
+              </h3>
+              <dl>
+                <dt>規劃課程</dt>
+                <dd>
+                  {{ draftCourse?.title || draft.courseId
+                  }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
+                </dd>
+                <dt>規劃學期</dt>
+                <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
+                <dt>規劃備註</dt>
+                <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
+                <template v-if="savedDraft">
+                  <dt>草稿編號</dt>
+                  <dd>{{ savedDraft.draft_id }}</dd>
+                </template>
+              </dl>
+              <p class="composer-note">
+                {{
+                  savedDraft
+                    ? "此處顯示本次最近保存的一份單門課筆記。"
+                    : "這份草稿尚未保存；按「保存草稿」才會寫入，備註可留空。"
+                }}
+              </p>
+            </section>
+            <p
+              v-if="draftToolCallStatus"
+              class="tool-call-status"
+              :data-state="draftToolCallState"
+              role="status"
+              aria-live="polite"
+            >
+              {{ developerMode ? draftToolCallStatus : userDraftToolStatus }}
+            </p>
+            <section
+              v-if="developerMode"
+              class="tool-evidence"
+              aria-labelledby="tool-evidence-heading"
+            >
+              <div class="tool-evidence-header">
+                <div>
+                  <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
+                  <p>
+                    按下「保存草稿」即確認寫入。執行細節包含參數驗證、保存結果與
+                    <code>functionResponse</code>。
+                  </p>
+                </div>
+              </div>
+              <div class="tool-evidence-list">
+                <article class="tool-evidence-row">
+                  <div class="tool-evidence-meta">
+                    <div>
+                      <span class="tool-evidence-kind">WRITE · 確認後寫入</span>
+                      <strong>save_plan_draft</strong>
+                    </div>
+                  </div>
+                  <p class="tool-evidence-status" :data-state="draftEvidenceState">
+                    {{ draftEvidenceStatus }}
+                  </p>
+                  <details
+                    v-if="draftToolTrace"
+                    class="tool-trace"
+                    :open="draftTraceOpen"
+                    @toggle="syncPlanTrace"
+                  >
+                    <summary>查看保存工具的執行細節</summary>
+                    <pre class="tool-trace-code">{{ renderTrace(draftToolTrace) }}</pre>
+                  </details>
+                </article>
+              </div>
+            </section>
+          </section>
+        </details>
       </section>
 
       <SourcesPanel v-if="currentPage === 'sources'" />
@@ -1458,3 +1488,42 @@ onUnmounted(() => {
     </main>
   </div>
 </template>
+
+<style scoped>
+.plan-secondary {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.plan-secondary > summary {
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.plan-secondary[open] > summary {
+  margin-bottom: 20px;
+}
+
+.plan-secondary > .qa-panel {
+  max-width: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.plan-secondary > .qa-panel > .qa-header,
+.plan-secondary > .qa-panel > .tool-evidence,
+.plan-secondary > .qa-panel > .tool-call-status {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .plan-secondary > .qa-panel {
+    display: block;
+  }
+}
+</style>
