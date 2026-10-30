@@ -1,0 +1,51 @@
+{
+  "synthetic_only": true,
+  "private_records_accessed": false,
+  "real_saved_preferences_used": false,
+  "checks": {
+    "add_preserves_existing": true,
+    "contextual_update_and_partial_withdrawal": true,
+    "rejection_does_not_write": true,
+    "new_session_does_not_reuse_old_referent": true,
+    "bounded_rewrite_and_safe_ranking": true,
+    "answer_semantic_gate": true,
+    "simple_supported_answer": true,
+    "colloquial_question_rewrite": true
+  },
+  "ranking": {
+    "course_ids": [
+      "computer-graphics",
+      "object-oriented-programming",
+      "blockchain-principles",
+      "data-structures",
+      "algorithms"
+    ],
+    "status": "fallback_lexical",
+    "verification": null
+  },
+  "answer_status": "answered",
+  "answer_completion": {
+    "applied": true,
+    "completed_aspects": [
+      "course_approach",
+      "course_topics",
+      "final_outcome"
+    ],
+    "source_chunk_ids": [
+      "cg-overview",
+      "cg-topics",
+      "cg-final-project"
+    ],
+    "raw_generation_support": {
+      "status": "supported",
+      "claim_count": 3,
+      "scope": "raw_model_output"
+    },
+    "host_supplements_semantically_checked": false
+  },
+  "colloquial_status": "insufficient_evidence",
+  "colloquial_missing_aspects": [
+    "project_format"
+  ],
+  "sdk_generate_calls": 14
+}

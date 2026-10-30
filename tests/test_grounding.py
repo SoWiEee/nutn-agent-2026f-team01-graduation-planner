@@ -2,8 +2,11 @@ import copy
 import json
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 from nutn_agent.generation import GenerationError, _validate_generated_answer
+from nutn_agent.grounding import SupportError, claims_with_citations, verify_support
 from nutn_agent.service import run_query
 
 
@@ -15,6 +18,31 @@ def load(path: str) -> dict:
 
 
 class GroundingTests(unittest.TestCase):
+    def test_uncertain_malformed_and_provider_failure_never_verify_claim(self):
+        for outcome in (
+            SimpleNamespace(text='{"claims":[{"id":0,"status":"uncertain","evidence_ids":["cg-overview"]}]}'),
+            SimpleNamespace(text='{"claims":[{"id":0,"status":"supported","evidence_ids":[]}]}'),
+            RuntimeError("provider failed"),
+        ):
+            client = Mock()
+            client.models.generate_content.side_effect = outcome if isinstance(outcome, Exception) else None
+            if not isinstance(outcome, Exception):
+                client.models.generate_content.return_value = outcome
+            with self.subTest(outcome=outcome), self.assertRaises((SupportError, RuntimeError)):
+                verify_support(client, "fixture", ["保證就業。"], {"cg-overview": "OpenGL 是課程目標之一。"}, [{"cg-overview"}])
+
+    def test_only_source_named_nonfactual_intro_is_excluded_from_claims(self):
+        answer = ("根據提供的課綱證據，計算機圖學的相關資訊如下：\n\n"
+                  "OpenGL 是課程目標之一。[cg-overview]")
+        claims, cited = claims_with_citations(answer, ["計算機圖學以 OpenGL 為課程內容。"])
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(cited, [{"cg-overview"}])
+        claims, cited = claims_with_citations(
+            "根據提供的課綱證據，保證就業的相關資訊如下：\nOpenGL。[cg-overview]",
+            ["計算機圖學以 OpenGL 為課程內容。"])
+        self.assertEqual(len(claims), 2)
+        self.assertEqual(cited[0], set())
+
     @classmethod
     def setUpClass(cls) -> None:
         cls.corpus = load("data/corpus.json")

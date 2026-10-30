@@ -5,7 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from nutn_agent.generation import generate
+from nutn_agent.generation import GenerationError, generate
+from nutn_agent.grounding import claims_from_text
 from nutn_agent.retrieval import retrieve
 from nutn_agent.service import run_query
 
@@ -15,6 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def load(name: str) -> dict:
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+def support_response(answer: str, evidence_ids: str | list[str]) -> SimpleNamespace:
+    ids = [evidence_ids] * len(claims_from_text(answer)) if isinstance(evidence_ids, str) else evidence_ids
+    return SimpleNamespace(text=json.dumps({"claims": [
+        {"id": index, "status": "supported", "evidence_ids": [ids[index]]}
+        for index, _ in enumerate(claims_from_text(answer))
+    ]}))
 
 
 class Week4RagTests(unittest.TestCase):
@@ -101,7 +110,7 @@ class Week4RagTests(unittest.TestCase):
             ),
         )
         client = Mock()
-        client.models.generate_content.return_value = response
+        client.models.generate_content.side_effect = [response, support_response(response.text, "cg-overview")]
         with (
             patch.dict(os.environ, {
                 "GEMINI_API_KEY": "must-not-be-used",
@@ -117,8 +126,8 @@ class Week4RagTests(unittest.TestCase):
             response = generate(result, self.corpus, "gemini_live")
 
         create_client.assert_called_once_with("test-project", "global")
-        client.models.generate_content.assert_called_once()
-        self.assertEqual("gemini-3.5-flash-lite", client.models.generate_content.call_args.kwargs["model"])
+        self.assertEqual(client.models.generate_content.call_count, 2)
+        self.assertEqual("gemini-3.5-flash-lite", client.models.generate_content.call_args_list[0].kwargs["model"])
         client.close.assert_called_once()
         self.assertTrue(response["llm_actually_called"])
         self.assertEqual("Google Gemini Enterprise Agent Platform", response["provider"])
@@ -126,6 +135,41 @@ class Week4RagTests(unittest.TestCase):
         self.assertEqual([], response["citation_validation"]["unsupported_citation_ids"])
         self.assertEqual(20, response["usage"]["total_tokens"])
         self.assertEqual("3/3", response["fact_coverage"])
+        self.assertEqual("supported", response["semantic_verification"]["status"])
+        self.assertEqual(response["model_requests"], 2)
+
+    def test_live_answer_with_valid_citation_but_unsupported_claim_is_rejected(self) -> None:
+        result = self.results["RAG-Q01-normal"]
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            SimpleNamespace(text="這門課保證取得證照。[cg-overview]", usage_metadata=None),
+            SimpleNamespace(text='{"claims":[{"id":0,"status":"unsupported","evidence_ids":[]}]}'),
+        ]
+        with (
+            patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project", "GEMINI_MODEL": "fixture"}),
+            patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+            self.assertRaises(GenerationError) as caught,
+        ):
+            generate(result, self.corpus, "gemini_live")
+        self.assertTrue(caught.exception.request_sent)
+        self.assertEqual(caught.exception.model_requests, 2)
+        self.assertEqual(client.models.generate_content.call_count, 2)
+
+    def test_source_named_intro_does_not_block_supported_answer(self) -> None:
+        result = self.results["RAG-Q01-normal"]
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            SimpleNamespace(text=("根據提供的課綱證據，計算機圖學的相關資訊如下：\n\n"
+                                  "OpenGL 是課程目標之一。[cg-overview]"), usage_metadata=None),
+            SimpleNamespace(text='{"claims":[{"id":0,"status":"supported","evidence_ids":["cg-overview"]}]}'),
+        ]
+        with (
+            patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project", "GEMINI_MODEL": "fixture"}),
+            patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+        ):
+            response = generate(result, self.corpus, "gemini_live")
+        self.assertEqual(response["semantic_verification"]["claim_count"], 1)
+        self.assertEqual(response["model_requests"], 2)
 
     def test_live_answer_completes_missing_required_fact_from_evidence(self) -> None:
         result = self.results["RAG-Q01-normal"]
@@ -146,7 +190,8 @@ class Week4RagTests(unittest.TestCase):
             ),
         )
         client = Mock()
-        client.models.generate_content.return_value = response
+        client.models.generate_content.side_effect = [response, support_response(
+            response.text, ["cg-topics", "cg-topics", "cg-final-project"])]
         with (
             patch.dict(os.environ, {
                 "GOOGLE_CLOUD_PROJECT": "test-project",
@@ -175,6 +220,7 @@ class Week4RagTests(unittest.TestCase):
         self.assertIn("[cg-overview]", response["answer"])
         self.assertTrue(response["citation_validation"]["all_cited_ids_are_selected_evidence"])
         self.assertEqual([], response["unsupported_numeric_claims"])
+        self.assertFalse(response["answer_completion"]["host_supplements_semantically_checked"])
 
     def test_no_answer_does_not_load_or_call_gemini(self) -> None:
         result = self.results["RAG-Q03-no-answer"]

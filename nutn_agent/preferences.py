@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from uuid import uuid4
 
 from .record_manager import RecordConflict, _atomic_json, _locked, _safe
 from .student_records import TERM, _json_bytes
@@ -11,7 +12,53 @@ PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "pre
 DEFAULTS = {"entry_year": 112, "interest": "", "max_credits": 18,
             "term_count": 4, "start_term": None}
 PLANNING_DEFAULTS = {key: value for key, value in DEFAULTS.items() if key != "interest"}
-MAX_BYTES = 4096
+MAX_BYTES = 16384
+MAX_INTERESTS = 8
+ITEM_FIELDS = {"id", "value", "type", "source", "owner", "version", "expires_at"}
+
+
+def _aggregate(items: list[dict]) -> str:
+    result = "、".join(item["value"] for item in items)
+    if len(result) > 500:
+        raise ValueError("Interests are too long.")
+    return result
+
+
+def _legacy_items(saved: dict | None) -> list[dict]:
+    if not saved:
+        return []
+    if "interest_items" in saved:
+        return [dict(item) for item in saved["interest_items"]]
+    value = saved["preferences"]["interest"] if saved["preferences"] else ""
+    if not value:
+        return []
+    return [{"id": "legacy", "value": value, "type": "interest",
+             "source": "agent_confirmed" if "interest_memory" in saved else "preferences",
+             "owner": "local_user",
+             "version": saved["version"], "expires_at": None}]
+
+
+def _validated_items(items: object, version: int) -> list[dict]:
+    if not isinstance(items, list) or len(items) > MAX_INTERESTS:
+        raise ValueError("Invalid saved interests.")
+    ids = set()
+    for item in items:
+        if (not isinstance(item, dict) or set(item) != ITEM_FIELDS
+                or type(item["id"]) is not str
+                or not (item["id"] == "legacy" or len(item["id"]) == 32 and
+                        all(char in "0123456789abcdef" for char in item["id"]))
+                or item["id"] in ids or type(item["value"]) is not str
+                or not item["value"].strip() or item["value"] != item["value"].strip()
+                or any(ord(char) < 32 or ord(char) == 127 for char in item["value"])
+                or item["type"] != "interest"
+                or item["source"] not in ("preferences", "agent_confirmed")
+                or item["owner"] != "local_user"
+                or type(item["version"]) is not int or not 1 <= item["version"] <= version
+                or item["expires_at"] is not None):
+            raise ValueError("Invalid saved interests.")
+        ids.add(item["id"])
+    _aggregate(items)
+    return [dict(item) for item in items]
 
 
 def _validated(value: object) -> dict:
@@ -42,12 +89,16 @@ def _read(storage: Path) -> dict | None:
     if len(data) > MAX_BYTES:
         raise ValueError("Preferences are too large.")
     parsed = _json_bytes(data)
-    if (not isinstance(parsed, dict) or set(parsed) not in ({"version", "preferences"},
-            {"version", "preferences", "interest_memory"})
+    if (not isinstance(parsed, dict) or not {"version", "preferences"} <= set(parsed)
+            or not set(parsed) <= {"version", "preferences", "interest_memory", "interest_items"}
             or type(parsed["version"]) is not int or parsed["version"] < 1):
         raise ValueError("Invalid saved preferences.")
     if parsed["preferences"] is not None:
         _validated(parsed["preferences"])
+    if "interest_items" in parsed:
+        items = _validated_items(parsed["interest_items"], parsed["version"])
+        if parsed["preferences"] is None or parsed["preferences"]["interest"] != _aggregate(items):
+            raise ValueError("Saved interest aggregate does not match items.")
     if "interest_memory" in parsed:
         metadata = parsed["interest_memory"]
         if (not isinstance(metadata, dict) or set(metadata) !=
@@ -84,7 +135,8 @@ def read_interest(*, storage: Path = PRIVATE_FILE) -> dict:
             "type": "interest", "source": "preferences", "owner": "local_user",
             "version": version, "expires_at": None,
         }
-        return {"version": version, "interest": value or None, "memory": metadata}
+        return {"version": version, "interest": value or None, "memory": metadata,
+                "interests": _legacy_items(saved)}
 
 
 def _version(saved: dict | None, expected_version: int) -> int:
@@ -100,8 +152,16 @@ def save_preferences(payload: dict, *, expected_version: int,
                      storage: Path = PRIVATE_FILE) -> dict:
     values = _validated(payload)
     with _locked(storage):
-        version = _version(_read(storage), expected_version) + 1
-        _atomic_json(storage, {"version": version, "preferences": values}, limit=MAX_BYTES)
+        saved = _read(storage)
+        version = _version(saved, expected_version) + 1
+        updated = {"version": version, "preferences": values}
+        if saved and "interest_items" in saved:
+            if values["interest"] != saved["preferences"]["interest"]:
+                raise ValueError("Interest entries require an approved mutation.")
+            updated["interest_items"] = saved["interest_items"]
+            if "interest_memory" in saved:
+                updated["interest_memory"] = {**saved["interest_memory"], "version": version}
+        _atomic_json(storage, updated, limit=MAX_BYTES)
         return {"version": version, **values}
 
 
@@ -119,6 +179,8 @@ def _change_planning_preferences(changes: dict, *, expected_version: int,
         updated = {"version": updated_version, "preferences": values}
         if saved and "interest_memory" in saved:
             updated["interest_memory"] = {**saved["interest_memory"], "version": updated_version}
+        if saved and "interest_items" in saved:
+            updated["interest_items"] = saved["interest_items"]
         _atomic_json(storage, updated, limit=MAX_BYTES)
         return {"version": updated_version, **values}
 
@@ -142,17 +204,74 @@ def update_interest(interest: str | None, *, expected_version: int,
     with _locked(storage):
         saved = _read(storage)
         version = _version(saved, expected_version)
-        values = dict(saved["preferences"] if saved and saved["preferences"] is not None else DEFAULTS)
-        current = values["interest"] or None
-        if current == interest:
-            return {"version": version, "interest": current, "changed": False}
-        values["interest"] = interest or ""
-        _validated(values)
-        _atomic_json(storage, {"version": version + 1, "preferences": values,
-                               "interest_memory": {"type": "interest", "source": "agent_confirmed",
-                                                   "owner": "local_user", "version": version + 1,
-                                                   "expires_at": None}}, limit=MAX_BYTES)
-        return {"version": version + 1, "interest": interest, "changed": True}
+        items = _legacy_items(saved)
+        if len(items) > 1:
+            raise ValueError("Use a specific interest ID for this change.")
+        if not items and interest is None:
+            return {"version": version, "interest": None, "changed": False}
+        operation = "update" if items else "add"
+        return _change_interest_locked(saved, version, operation if interest else "remove",
+                                       items[0]["id"] if items else None, interest, storage)
+
+
+def change_interest(operation: str, *, target_id: str | None, value: str | None,
+                    expected_version: int, storage: Path = PRIVATE_FILE,
+                    new_id: str | None = None) -> dict:
+    if operation not in ("add", "update", "remove"):
+        raise ValueError("Invalid interest operation.")
+    if operation == "add" and target_id is not None or operation != "add" and type(target_id) is not str:
+        raise ValueError("Invalid interest target.")
+    if operation == "remove" and value is not None or operation != "remove" and (
+            type(value) is not str or not value.strip() or value != value.strip()):
+        raise ValueError("Invalid interest value.")
+    if ((operation != "add" and new_id is not None) or
+            (new_id is not None and (type(new_id) is not str or len(new_id) != 32 or
+             any(char not in "0123456789abcdef" for char in new_id)))):
+        raise ValueError("Invalid new interest ID.")
+    with _locked(storage):
+        saved = _read(storage)
+        version = _version(saved, expected_version)
+        return _change_interest_locked(saved, version, operation, target_id, value, storage,
+                                       new_id=new_id)
+
+
+def _change_interest_locked(saved: dict | None, version: int, operation: str,
+                            target_id: str | None, value: str | None, storage: Path,
+                            new_id: str | None = None) -> dict:
+    items = _legacy_items(saved)
+    positions = [index for index, item in enumerate(items) if item["id"] == target_id]
+    if operation != "add" and len(positions) != 1:
+        raise RecordConflict("Interest target changed.")
+    if operation == "add":
+        if len(items) >= MAX_INTERESTS:
+            raise ValueError("Too many saved interests.")
+        if new_id is not None and any(item["id"] == new_id for item in items):
+            raise RecordConflict("Interest ID changed.")
+        if any(item["value"] == value for item in items):
+            return {"version": version, "interest": _aggregate(items) or None,
+                    "interests": items, "changed": False}
+        items.append({"id": new_id or uuid4().hex, "value": value, "type": "interest",
+                      "source": "agent_confirmed", "owner": "local_user",
+                      "version": version + 1, "expires_at": None})
+    elif operation == "update":
+        if items[positions[0]]["value"] == value:
+            return {"version": version, "interest": _aggregate(items) or None,
+                    "interests": items, "changed": False}
+        items[positions[0]] = {**items[positions[0]], "value": value,
+                               "source": "agent_confirmed", "version": version + 1}
+    else:
+        items.pop(positions[0])
+    aggregate = _aggregate(items)
+    values = dict(saved["preferences"] if saved and saved["preferences"] is not None else DEFAULTS)
+    values["interest"] = aggregate
+    _validated(values)
+    updated = {"version": version + 1, "preferences": values, "interest_items": items,
+               "interest_memory": {"type": "interest", "source": "agent_confirmed",
+                                   "owner": "local_user", "version": version + 1,
+                                   "expires_at": None}}
+    _atomic_json(storage, updated, limit=MAX_BYTES)
+    return {"version": version + 1, "interest": aggregate or None,
+            "interests": items, "changed": True}
 
 
 def clear_preferences(*, expected_version: int, storage: Path = PRIVATE_FILE) -> dict:

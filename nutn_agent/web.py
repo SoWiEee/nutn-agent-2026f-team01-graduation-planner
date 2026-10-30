@@ -13,7 +13,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from .generation import GenerationError, generate
+from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
 from .agent_routing import route_request
 from .mcp import McpServer
@@ -162,6 +162,10 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         raise ValueError("course_id 必須是非空文字。")
 
     def stopped(status, reason, state, generation=None):
+        rewrite_requests = state.get("rewrite_requests", 0)
+        if generation is not None or rewrite_requests:
+            generation = {**(generation or {}), "model_requests": (generation or {}).get("model_requests", int(bool((generation or {}).get("llm_actually_called")))) + rewrite_requests,
+                          "llm_actually_called": bool(rewrite_requests or (generation or {}).get("llm_actually_called"))}
         return {"response": {
             "status": status, "reason": reason, "answer": None,
             "retrieval": state.get("retrieval"), "generation": generation,
@@ -171,13 +175,26 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
     def prepare(state):
         corpus, registry, fixtures = load_data()
         case = classify_question(question.strip(), fixtures)
+        rewrite_requests = 0
+        rewrite = None
+        if case is None and mode == "gemini_enterprise":
+            source_ids = {source["source_id"] for source in registry["sources"]
+                          if source.get("course_id") == course_id and source.get("status") == "active_for_fixture"}
+            public_texts = [chunk["text"] for chunk in corpus["chunks"] if chunk["source_id"] in source_ids]
+            if public_texts:
+                rewrite = rewrite_question(question.strip(), public_texts)
+                rewrite_requests = (rewrite or {}).get("model_requests", int(bool(rewrite)))
+                if rewrite and rewrite.get("aspects"):
+                    case = {"case_id": "web-semantic", "query": question.strip() + " " + " ".join(rewrite["phrases"]),
+                            "required_aspects": rewrite["aspects"]}
         if case is None:
             return stopped(
                 "unsupported",
                 "目前只支援已收錄課程的內容、期末成果、評量、學分與先備知識等問題；無法從問題判定需要查哪個面向。",
-                state,
+                {**state, "rewrite_requests": rewrite_requests},
             )
-        return {"case": case, "corpus": corpus, "registry": registry, "fixtures": fixtures}
+        return {"case": case, "corpus": corpus, "registry": registry, "fixtures": fixtures,
+                "rewrite_requests": rewrite_requests, "semantic_rewrite": rewrite}
 
     def read(state):
         read_tool = tool_use_result("read_course_data", {"course_id": course_id})
@@ -189,7 +206,11 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 
     def retrieve(state):
         result = run_query(state["case"], state["corpus"], state["registry"], top_k=state["fixtures"]["top_k"])
-        return {"result": result, "retrieval": _retrieval_details(state, result)}
+        result["query"] = question.strip()
+        retrieval = _retrieval_details(state, result)
+        if state.get("semantic_rewrite"):
+            retrieval["semantic_rewrite"] = state["semantic_rewrite"]
+        return {"result": result, "retrieval": retrieval}
 
     def gate(state):
         if not state["result"]["can_answer"]:
@@ -202,14 +223,16 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
             generated = generate(state["result"], state["corpus"], mode=mode)
         except RuntimeError as exc:
             return stopped("generation_failed", str(exc), state,
-                           {"mode": mode, "llm_actually_called": getattr(exc, "request_sent", False)})
+                           {"mode": mode, "llm_actually_called": getattr(exc, "request_sent", False), "model_requests": getattr(exc, "model_requests", int(getattr(exc, "request_sent", False)))})
+        generated["model_requests"] = generated.get("model_requests", int(bool(generated.get("llm_actually_called")))) + state.get("rewrite_requests", 0)
+        generated["llm_actually_called"] = bool(generated.get("llm_actually_called") or state.get("rewrite_requests"))
         return {"response": {
             "status": "answered",
             "reason": "必要面向都有檢索證據。" + ("已完成 Gemini Enterprise 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
             "answer": generated["answer"], "retrieval": state["retrieval"], "tool_use": state["read_tool"],
             "generation": {key: generated.get(key) for key in (
                 "mode", "provider", "model", "llm_actually_called", "usage", "provider_call_state",
-                "fact_coverage", "citation_validation", "answer_completion", "unsupported_numeric_claims",
+                "fact_coverage", "citation_validation", "answer_completion", "unsupported_numeric_claims", "semantic_verification", "model_requests",
             )},
         }}
 
@@ -493,13 +516,15 @@ async def get_agent_memory(request: Request):
 async def propose_agent_memory(request: Request):
     _private_plan_request(request)
     data = await _read_plan_json(request)
-    if set(data) not in ({"message"}, {"message", "expected_version"}):
+    if not {"message"} <= set(data) or not set(data) <= {"message", "expected_version", "session_id"}:
         raise ValueError("偏好訊息欄位不正確。")
     if type(data["message"]) is not str or ("expected_version" in data and
-            (type(data["expected_version"]) is not int or data["expected_version"] < 0)):
+            (type(data["expected_version"]) is not int or data["expected_version"] < 0)) or (
+            "session_id" in data and type(data["session_id"]) is not str):
         raise ValueError("偏好訊息欄位不正確。")
     try:
         return await run_in_threadpool(memory_agent.propose, data["message"],
+                                       session_id=data.get("session_id"),
                                        expected_version=data.get("expected_version"))
     except record_manager.RecordConflict:
         raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None

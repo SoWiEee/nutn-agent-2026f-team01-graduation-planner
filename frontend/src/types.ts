@@ -191,6 +191,8 @@ export interface CourseComparisonResponse {
 }
 
 export interface InterestMatchesResponse {
+  semantic_rewrite?: { status: "validated" | "fallback_lexical" | "failed"; phrases: string[] };
+  semantic_verification?: { status: "supported"; claim_count: number; scope: string };
   mode: "offline" | "gemini_enterprise";
   method: string;
   catalog_terms: string[];
@@ -511,7 +513,20 @@ export type PlanningPreferences = Pick<
   UserPreferences,
   "entry_year" | "max_credits" | "term_count" | "start_term"
 >;
+export interface InterestMemoryItem {
+  id: string;
+  value: string;
+  type: "interest";
+  source: "preferences" | "agent_confirmed";
+  owner: "local_user";
+  version: number;
+  expires_at: string | null;
+}
 export interface AgentMemoryResult {
+  session_id?: string;
+  interests?: InterestMemoryItem[];
+  candidate_interests?: InterestMemoryItem[] | null;
+  target_id?: string | null;
   status?:
     | "completed"
     | "pending_approval"
@@ -520,7 +535,7 @@ export interface AgentMemoryResult {
     | "declined"
     | "needs_clarification"
     | "failed";
-  action: "read" | "update" | "revoke" | "declined" | "clarify" | "failed";
+  action: "read" | "add" | "update" | "revoke" | "declined" | "clarify" | "failed";
   version: number;
   interest: string | null;
   candidate_interest?: string | null;

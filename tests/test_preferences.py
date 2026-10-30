@@ -1,10 +1,11 @@
 import tempfile
+import json
 import unittest
 from pathlib import Path
 
 from nutn_agent.preferences import (clear_preferences, get_preferences, get_saved_preferences,
                                    read_interest, reset_planning_preferences, save_planning_preferences,
-                                   save_preferences, update_interest)
+                                   save_preferences, update_interest, change_interest)
 from nutn_agent.record_manager import RecordConflict
 
 
@@ -79,6 +80,58 @@ class PreferenceMemoryTests(unittest.TestCase):
         self.assertEqual((reset["entry_year"], reset["max_credits"], reset["term_count"],
                           reset["start_term"]), (112, 18, 4, None))
         self.assertEqual(read_interest(storage=self.storage)["memory"]["version"], reset["version"])
+
+    def test_legacy_read_is_stable_and_does_not_migrate(self):
+        save_preferences(self.preferences, expected_version=0, storage=self.storage)
+        before = self.storage.read_bytes()
+        first = read_interest(storage=self.storage)
+        second = read_interest(storage=self.storage)
+        self.assertEqual(self.storage.read_bytes(), before)
+        self.assertEqual(first["interests"], second["interests"])
+        self.assertEqual(first["interests"][0]["id"], "legacy")
+        historical = json.loads(before)
+        historical["interest_memory"] = {"type": "interest", "source": "agent_confirmed",
+                                         "owner": "local_user", "version": 1,
+                                         "expires_at": None}
+        self.storage.write_text(json.dumps(historical, ensure_ascii=False), encoding="utf-8")
+        confirmed_bytes = self.storage.read_bytes()
+        self.assertEqual(read_interest(storage=self.storage)["interests"][0]["source"],
+                         "agent_confirmed")
+        self.assertEqual(self.storage.read_bytes(), confirmed_bytes)
+
+    def test_planning_changes_preserve_items_and_full_clear_removes_them(self):
+        save_preferences({**self.preferences, "interest": ""}, expected_version=0,
+                         storage=self.storage)
+        first = change_interest("add", target_id=None, value="圖學", expected_version=1,
+                                storage=self.storage)
+        second = change_interest("add", target_id=None, value="資料分析",
+                                 expected_version=2, storage=self.storage)
+        original_items = second["interests"]
+        planning = {key: self.preferences[key] for key in
+                    ("entry_year", "max_credits", "term_count", "start_term")}
+        changed = save_planning_preferences(planning, expected_version=3, storage=self.storage)
+        self.assertEqual(changed["interest"], "圖學、資料分析")
+        reset_planning_preferences(expected_version=4, storage=self.storage)
+        self.assertEqual(read_interest(storage=self.storage)["interests"], original_items)
+        with self.assertRaises(ValueError):
+            save_preferences({**self.preferences, "interest": "bypass"}, expected_version=5,
+                             storage=self.storage)
+        with self.assertRaises(RecordConflict):
+            change_interest("remove", target_id=original_items[0]["id"], value=None,
+                            expected_version=4, storage=self.storage)
+        clear_preferences(expected_version=5, storage=self.storage)
+        self.assertEqual(read_interest(storage=self.storage)["interests"], [])
+
+    def test_tampered_items_or_aggregate_fail_closed(self):
+        save_preferences({**self.preferences, "interest": ""}, expected_version=0,
+                         storage=self.storage)
+        change_interest("add", target_id=None, value="資料分析", expected_version=1,
+                        storage=self.storage)
+        data = json.loads(self.storage.read_text(encoding="utf-8"))
+        data["preferences"]["interest"] = "不一致"
+        self.storage.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            read_interest(storage=self.storage)
 
 
 if __name__ == "__main__":

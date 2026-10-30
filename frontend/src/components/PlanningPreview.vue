@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import {
-  decideAgentMemoryProposal,
-  findInterestMatches,
-  getAgentMemory,
-  proposeAgentMemory,
-  routeAgentRequest,
-} from "../api";
+import { decideAgentMemoryProposal, getAgentMemory, routeAgentRequest } from "../api";
 import type {
   AgentMemoryResult,
   AgentRouteChoice,
@@ -15,6 +9,7 @@ import type {
   InterestMatchesResponse,
   StudentRecordsResponse,
 } from "../types";
+import { runAdvisorTurn } from "../advisorWorkflow";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 import RecordManager from "./RecordManager.vue";
@@ -52,6 +47,31 @@ const agentMemoryError = ref("");
 const agentMemoryLoading = ref(false);
 const memoryDecisionLoading = ref(false);
 const pendingMemoryProposal = ref<AgentMemoryResult | null>(null);
+const memorySessionId = ref<string>();
+const memoryInterpretLoading = ref(false);
+const advisorTurns = ref<{ role: string; text: string }[]>([]);
+function rememberTurn(role: string, text: string) {
+  advisorTurns.value = [...advisorTurns.value, { role, text }].slice(-6);
+}
+function startNewConversation() {
+  if (
+    explorationLoading.value ||
+    memoryInterpretLoading.value ||
+    pendingMemoryProposal.value ||
+    memoryDecisionLoading.value
+  )
+    return;
+  memorySessionId.value = undefined;
+  advisorTurns.value = [];
+  comparisonSelection.value = [];
+  explorationError.value = "";
+  memoryActionError.value = "";
+  explorationText.value = "";
+  explorationMatches.value = null;
+  explorationSummary.value = null;
+  memoryActionNotice.value = "已開始新對話；保留已批准的興趣，不沿用上一輪對話。";
+  void refreshAgentMemory();
+}
 function recordsChanged() {
   recordRevision.value += 1;
   emit("recordsChanged");
@@ -159,60 +179,53 @@ function continueAgentRoute(choice: AgentRouteChoice) {
 }
 
 async function summarizeExploration() {
-  if (!canSummarize.value || explorationLoading.value || pendingMemoryProposal.value) return;
+  if (!canSummarize.value || explorationLoading.value) return;
+  const message = explorationText.value.trim();
+  const currentTopic = topics.find((item) => item.value === topic.value)?.label || "";
   explorationLoading.value = true;
+  const manageMemory =
+    geminiInterestEnabled.value &&
+    topic.value === "interest" &&
+    !memoryInterpretLoading.value &&
+    !pendingMemoryProposal.value;
+  if (manageMemory) memoryInterpretLoading.value = true;
   explorationError.value = "";
-  explorationSummary.value = null;
   memoryActionError.value = "";
   memoryActionNotice.value = "";
+  explorationSummary.value = null;
   explorationMatches.value = null;
   comparisonSelection.value = [];
-  pendingMemoryProposal.value = null;
-  try {
-    let rankingQuery = explorationText.value.trim();
-    let savedInterest = "";
-    if (topic.value === "interest") {
-      const memory = geminiInterestEnabled.value
-        ? await proposeAgentMemory(rankingQuery)
-        : await getAgentMemory();
-      agentMemory.value = memory;
-
-      if (memory.status === "pending_approval" && memory.proposal_id) {
-        pendingMemoryProposal.value = memory;
-        return;
+  rememberTurn("你", message);
+  await runAdvisorTurn(message, geminiInterestEnabled.value, manageMemory, memorySessionId.value, {
+    memory(result) {
+      agentMemory.value = result;
+      memorySessionId.value = result.session_id;
+      memoryInterpretLoading.value = false;
+      if (result.status === "pending_approval" && result.proposal_id) {
+        pendingMemoryProposal.value = result;
+        rememberTurn("Agent", "已提出記憶變更，等待你批准或拒絕。找課結果可先查看。");
+      } else {
+        memoryActionNotice.value = result.message || "這次未變更記憶，課程探索照常進行。";
+        rememberTurn("Agent", memoryActionNotice.value);
       }
-      if (
-        memory.action === "declined" ||
-        memory.action === "clarify" ||
-        memory.action === "update" ||
-        memory.action === "revoke" ||
-        memory.status === "failed" ||
-        memory.status === "needs_clarification" ||
-        memory.status === "declined"
-      ) {
-        memoryActionNotice.value = memory.message || "這次沒有變更偏好記憶。";
-        void refreshAgentMemory();
-        return;
-      }
-      savedInterest = memory.interest?.trim() ?? "";
-      if (savedInterest && !rankingQuery.includes(savedInterest)) {
-        rankingQuery = `${rankingQuery}\n${savedInterest}`;
-      }
-    }
-    explorationSummary.value = {
-      topic: topics.find((item) => item.value === topic.value)?.label || "",
-      text: explorationText.value,
-      memory: savedInterest,
-    };
-    explorationMatches.value = await findInterestMatches(
-      rankingQuery,
-      geminiInterestEnabled.value ? "gemini_enterprise" : "offline",
-    );
-  } catch (error) {
-    explorationError.value = error instanceof Error ? error.message : "課程比對暫時無法載入。";
-  } finally {
-    explorationLoading.value = false;
-  }
+    },
+    memoryError(cause) {
+      memoryInterpretLoading.value = false;
+      memoryActionError.value =
+        cause instanceof Error ? cause.message : "記憶判讀暫時無法使用，課程探索照常進行。";
+    },
+    matches(result, interest) {
+      explorationSummary.value = { topic: currentTopic, text: message, memory: interest };
+      explorationMatches.value = result;
+      explorationLoading.value = false;
+      rememberTurn("課程探索", `找到 ${result.matches.length} 門候選課程。`);
+    },
+    searchError(cause) {
+      explorationLoading.value = false;
+      explorationError.value =
+        cause instanceof Error ? cause.message : "課程比對暫時無法載入。記憶提案仍可另行處理。";
+    },
+  });
 }
 
 async function decideMemoryProposal(approved: boolean) {
@@ -223,14 +236,16 @@ async function decideMemoryProposal(approved: boolean) {
   try {
     const result = await decideAgentMemoryProposal(proposal.proposal_id, approved);
     agentMemory.value = result;
+    if (result.session_id) memorySessionId.value = result.session_id;
     pendingMemoryProposal.value = null;
     memoryActionNotice.value = approved
       ? proposal.action === "revoke"
         ? "已批准撤回；新一輪 Agent 對話將讀不到這項興趣。"
-        : proposal.interest
+        : proposal.action === "update"
           ? "已批准更正；新一輪 Agent 對話會使用更新後的興趣。"
           : "已批准新增；新一輪 Agent 對話會使用這項興趣。"
       : "已拒絕提案，偏好記憶沒有變更。";
+    rememberTurn("Agent", memoryActionNotice.value);
     if (!approved) void refreshAgentMemory();
   } catch (cause) {
     pendingMemoryProposal.value = null;
@@ -403,7 +418,22 @@ async function decideMemoryProposal(approved: boolean) {
 
     <template v-else>
       <section aria-labelledby="advisor-heading">
-        <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
+        <div class="advisor-conversation-header">
+          <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
+          <button
+            class="secondary-button"
+            type="button"
+            :disabled="
+              explorationLoading ||
+              memoryInterpretLoading ||
+              !!pendingMemoryProposal ||
+              memoryDecisionLoading
+            "
+            @click="startNewConversation"
+          >
+            新對話
+          </button>
+        </div>
         <p class="intro">
           聊聊你的興趣與想學的能力，從公開課綱找方向。Agent 提出的記憶變更，由你決定是否批准。
         </p>
@@ -456,7 +486,7 @@ async function decideMemoryProposal(approved: boolean) {
             <div class="exploration-mode">
               <GeminiModeSwitch
                 :enabled="geminiInterestEnabled"
-                :disabled="explorationLoading || !!pendingMemoryProposal"
+                :disabled="explorationLoading || memoryInterpretLoading || !!pendingMemoryProposal"
                 @toggle="geminiInterestEnabled = !geminiInterestEnabled"
               />
               <p id="mode-help" class="field-hint">
@@ -470,7 +500,7 @@ async function decideMemoryProposal(approved: boolean) {
             <button
               class="primary-button"
               type="submit"
-              :disabled="!canSummarize || explorationLoading || !!pendingMemoryProposal"
+              :disabled="!canSummarize || explorationLoading"
             >
               {{
                 explorationLoading
@@ -481,16 +511,29 @@ async function decideMemoryProposal(approved: boolean) {
               }}
             </button>
           </div>
+          <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
+            記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
+          </p>
           <details class="advisor-privacy">
             <summary>資料如何使用？</summary>
             <p>
               開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
-              Gemini；修課紀錄與成績不會附帶。記憶變更須另行批准。
+              Gemini；興趣記憶判讀也會使用已保存興趣與最多六則近期對話。短期對話只留在本機服務記憶體，15
+              分鐘後到期；修課紀錄與成績不會附帶。記憶變更須另行批准。
             </p>
           </details>
         </form>
       </section>
 
+      <details v-if="advisorTurns.length" class="advisor-conversation">
+        <summary>這輪對話 · {{ advisorTurns.length }} 則近期訊息</summary>
+        <ol>
+          <li v-for="(turn, index) in advisorTurns" :key="index">
+            <strong>{{ turn.role }}</strong>
+            <p>{{ turn.text }}</p>
+          </li>
+        </ol>
+      </details>
       <section
         class="advisor-result"
         aria-labelledby="advisor-result-heading"
@@ -602,10 +645,13 @@ async function decideMemoryProposal(approved: boolean) {
           </button>
         </div>
         <p class="field-hint">
-          新對話會讀回這項興趣，協助課程排序。記憶保存在本機、不會自動到期；想更正或撤回，直接告訴
+          新對話會讀回已確認的興趣，協助課程排序。記憶保存在本機、不會自動到期；想更正或撤回，直接告訴
           Gemini Agent。
         </p>
         <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
+        <p v-if="memoryInterpretLoading" role="status">
+          Agent 正在判讀記憶意圖；課程探索會獨立完成。
+        </p>
         <p v-if="memoryActionNotice" role="status" class="memory-notice">
           {{ memoryActionNotice }}
         </p>
@@ -615,7 +661,12 @@ async function decideMemoryProposal(approved: boolean) {
         <dl v-if="agentMemory" class="advisor-memory-record">
           <div>
             <dt>目前偏好</dt>
-            <dd>{{ agentMemory.interest || "尚未保存課程興趣" }}</dd>
+            <dd>
+              <ul v-if="agentMemory.interests?.length" class="memory-interest-list">
+                <li v-for="item in agentMemory.interests" :key="item.id">{{ item.value }}</li>
+              </ul>
+              <template v-else>{{ agentMemory.interest || "尚未保存課程興趣" }}</template>
+            </dd>
           </div>
           <div v-if="agentMemory.memory">
             <dt>記憶資料</dt>
@@ -648,12 +699,19 @@ async function decideMemoryProposal(approved: boolean) {
               {{
                 pendingMemoryProposal.action === "revoke"
                   ? "撤回偏好提案"
-                  : pendingMemoryProposal.interest
+                  : pendingMemoryProposal.action === "update"
                     ? "更正偏好提案"
                     : "新增偏好提案"
               }}
             </h4>
             <p>{{ pendingMemoryProposal.message }}</p>
+            <p v-if="pendingMemoryProposal.target_id">
+              本次針對：{{
+                pendingMemoryProposal.interests?.find(
+                  (item) => item.id === pendingMemoryProposal?.target_id,
+                )?.value || "既有興趣"
+              }}
+            </p>
             <dl class="advisor-memory-record">
               <div>
                 <dt>變更前</dt>
@@ -663,9 +721,11 @@ async function decideMemoryProposal(approved: boolean) {
                 <dt>批准後</dt>
                 <dd>
                   {{
-                    pendingMemoryProposal.action === "revoke"
-                      ? "批准後刪除這項偏好"
-                      : pendingMemoryProposal.candidate_interest
+                    pendingMemoryProposal.candidate_interests
+                      ? pendingMemoryProposal.candidate_interests
+                          .map((item) => item.value)
+                          .join("、") || "沒有已保存興趣"
+                      : pendingMemoryProposal.candidate_interest || "沒有已保存興趣"
                   }}
                 </dd>
               </div>
@@ -686,7 +746,7 @@ async function decideMemoryProposal(approved: boolean) {
                     ? "處理中…"
                     : pendingMemoryProposal.action === "revoke"
                       ? "批准並刪除記憶"
-                      : pendingMemoryProposal.interest
+                      : pendingMemoryProposal.action === "update"
                         ? "批准並更新記憶"
                         : "批准並新增記憶"
                 }}
@@ -1221,6 +1281,35 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .comparison-handoff p {
   margin-bottom: 12px;
+}
+.advisor-conversation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.advisor-conversation {
+  padding-block: 16px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 14px;
+}
+.advisor-conversation summary {
+  cursor: pointer;
+}
+.advisor-conversation ol {
+  padding-left: 24px;
+}
+.advisor-conversation li {
+  margin-top: 12px;
+}
+.advisor-conversation p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.memory-interest-list {
+  margin: 0;
+  padding-left: 18px;
 }
 .advisor-form {
   max-width: 72ch;

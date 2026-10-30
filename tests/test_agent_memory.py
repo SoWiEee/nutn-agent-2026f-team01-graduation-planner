@@ -127,7 +127,7 @@ class AgentMemoryTests(unittest.TestCase):
         save_preferences(self.values, expected_version=0, storage=self.storage)
         agent, _ = self.agent(("set_saved_interest", {"interest": "資料分析"}),
                               ("set_saved_interest", {"interest": "資料分析"}))
-        first = agent.propose("我現在偏好資料分析")
+        first = agent.propose("把 3D 圖學改成資料分析")
         self.assertEqual(first["status"], "pending_approval")
         self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
         approved = agent.decide(first["proposal_id"], approved=True)
@@ -135,7 +135,7 @@ class AgentMemoryTests(unittest.TestCase):
         self.assertEqual(get_saved_preferences(storage=self.storage)["entry_year"], 112)
         self.assertEqual(get_saved_preferences(storage=self.storage)["max_credits"], 18)
         repeated = agent.propose("我現在偏好資料分析")
-        self.assertEqual(repeated["status"], "unchanged")
+        self.assertEqual(repeated["status"], "needs_clarification")
         self.assertIsNone(repeated["proposal_id"])
         self.assertEqual(agent.read()["version"], 2)
 
@@ -151,12 +151,96 @@ class AgentMemoryTests(unittest.TestCase):
             self.assertIsNone(result["proposal_id"])
         self.assertEqual(agent.read()["version"], 1)
 
-    def test_read_tool_does_not_send_saved_interest_to_gemini(self):
+    def test_read_tool_sends_only_interest_context_to_gemini(self):
         save_preferences(self.values, expected_version=0, storage=self.storage)
         agent, client = self.agent(("read_saved_interest", {}))
         result = agent.propose("請讀取我儲存的興趣")
         self.assertEqual((result["action"], result["interest"]), ("read", "3D 圖學"))
-        self.assertNotIn("3D 圖學", repr(client.calls[0]))
+        self.assertIn("3D 圖學", repr(client.calls[0]))
+        self.assertNotIn("entry_year", repr(client.calls[0]))
+        self.assertNotIn("max_credits", repr(client.calls[0]))
+
+    def test_multiple_interests_update_and_remove_only_target(self):
+        save_preferences(self.values, expected_version=0, storage=self.storage)
+        agent, _ = self.agent(("add_saved_interest", {"value": "資料分析"}),
+                              ("update_saved_interest", {"id": "legacy", "value": "電腦圖學"}),
+                              ("remove_saved_interest", {"id": "legacy"}))
+        added = agent.propose("我也喜歡資料分析")
+        self.assertEqual((added["action"], added["candidate_interest"]),
+                         ("add", "3D 圖學、資料分析"))
+        self.assertEqual(agent.read()["interest"], "3D 圖學")
+        saved = agent.decide(added["proposal_id"], approved=True)
+        self.assertEqual(saved["interests"], added["candidate_interests"])
+        other_id = saved["interests"][1]["id"]
+        self.assertEqual([item["value"] for item in saved["interests"]], ["3D 圖學", "資料分析"])
+        updated = agent.propose("把 3D 圖學改成電腦圖學", session_id=added["session_id"])
+        self.assertEqual(updated["candidate_interest"], "電腦圖學、資料分析")
+        agent.decide(updated["proposal_id"], approved=True)
+        removed = agent.propose("刪除電腦圖學", session_id=added["session_id"])
+        self.assertEqual(removed["candidate_interest"], "資料分析")
+        final = agent.decide(removed["proposal_id"], approved=True)
+        self.assertEqual([(item["id"], item["value"]) for item in final["interests"]],
+                         [(other_id, "資料分析")])
+        self.assertEqual(get_saved_preferences(storage=self.storage)["entry_year"], 112)
+
+    def test_confirmed_reference_works_but_rejected_context_cannot_mutate(self):
+        agent, _ = self.agent(("add_saved_interest", {"value": "資料分析"}),
+                              ("update_saved_interest", {"id": "wrong", "value": "資料科學"}),
+                              ("update_saved_interest", {"id": "wrong", "value": "資料科學"}),
+                              ("remove_saved_interest", {"id": "wrong"}))
+        pending = agent.propose("我喜歡資料分析")
+        added = agent.decide(pending["proposal_id"], approved=True)
+        item_id = added["interests"][0]["id"]
+        agent.client_factory().actions[0] = ("update_saved_interest", {"id": item_id, "value": "資料科學"})
+        correction = agent.propose("把剛才那個改成資料科學", session_id=pending["session_id"])
+        self.assertEqual(correction["status"], "pending_approval")
+        agent.decide(correction["proposal_id"], approved=False)
+        agent.client_factory().actions[0] = ("update_saved_interest", {"id": item_id, "value": "資料科學"})
+        stale = agent.propose("把剛才那個改成資料科學", session_id=pending["session_id"])
+        self.assertEqual(stale["status"], "needs_clarification")
+        self.assertEqual(agent.read()["interest"], "資料分析")
+
+    def test_unknown_session_and_replayed_old_instruction_are_rejected(self):
+        agent, _ = self.agent(("add_saved_interest", {"value": "資料分析"}),
+                              ("add_saved_interest", {"value": "資料分析"}))
+        pending = agent.propose("我喜歡資料分析")
+        agent.decide(pending["proposal_id"], approved=False)
+        replay = agent.propose("幫我找課程", session_id=pending["session_id"])
+        self.assertEqual(replay["status"], "needs_clarification")
+        with self.assertRaises(ValueError):
+            agent.propose("我喜歡資料分析", session_id="0" * 32)
+        with patch("nutn_agent.agent_memory.monotonic",
+                   return_value=agent._sessions[pending["session_id"]]["deadline"] + 1):
+            with self.assertRaises(ValueError):
+                agent.propose("我喜歡資料分析", session_id=pending["session_id"])
+        self.assertIsNone(agent.read()["interest"])
+
+    def test_confirmed_correction_can_be_revoked_by_session_reference(self):
+        agent, client = self.agent(("add_saved_interest", {"value": "3D 圖學"}))
+        first = agent.propose("我喜歡 3D 圖學")
+        agent.decide(first["proposal_id"], approved=True)
+        first_id = agent.read()["interests"][0]["id"]
+        client.actions.append(("add_saved_interest", {"value": "資料分析"}))
+        second = agent.propose("我也喜歡資料分析", session_id=first["session_id"])
+        agent.decide(second["proposal_id"], approved=True)
+        client.actions.append(("update_saved_interest", {"id": first_id, "value": "互動設計"}))
+        corrected = agent.propose("把 3D 圖學改成互動設計", session_id=first["session_id"])
+        self.assertEqual(corrected["candidate_interest"], "互動設計、資料分析")
+        agent.decide(corrected["proposal_id"], approved=True)
+        client.actions.append(("remove_saved_interest", {"id": first_id}))
+        removed = agent.propose("撤回剛才更正的那個興趣", session_id=first["session_id"])
+        self.assertEqual((removed["status"], removed["target_id"], removed["candidate_interest"]),
+                         ("pending_approval", first_id, "資料分析"))
+        agent.decide(removed["proposal_id"], approved=True)
+        self.assertEqual(agent.read()["interest"], "資料分析")
+
+    def test_course_search_cannot_become_memory_write(self):
+        agent, _ = self.agent(("add_saved_interest", {"value": "3D 圖學"}),
+                              ("add_saved_interest", {"value": "3D 圖學"}))
+        for message in ("我想學 3D 圖學，有哪些課程", "我喜歡 3D 圖學，推薦課程"):
+            result = agent.propose(message)
+            self.assertIsNone(result["proposal_id"])
+        self.assertIsNone(agent.read()["interest"])
 
     def test_concurrent_approval_consumes_proposal_once(self):
         save_preferences(self.values, expected_version=0, storage=self.storage)
@@ -217,6 +301,7 @@ class AgentMemoryTests(unittest.TestCase):
                 self.assertEqual(client.get("/api/agent/memory", headers=headers).json()["interest"], "3D 圖學")
                 pending = client.post("/api/agent/memory", json={"message": "我對 3D 圖學沒興趣了"}, headers=headers)
                 self.assertEqual(pending.status_code, 200)
+                self.assertRegex(pending.json()["session_id"], r"^[0-9a-f]{32}$")
                 proposal_id = pending.json()["proposal_id"]
                 self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
                 approved = client.post("/api/agent/memory/decide", json={"proposal_id": proposal_id, "approved": True}, headers=headers)

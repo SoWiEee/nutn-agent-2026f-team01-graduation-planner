@@ -15,6 +15,8 @@ class QuestionState(TypedDict, total=False):
     result: dict
     retrieval: dict
     response: dict
+    rewrite_requests: int
+    semantic_rewrite: dict
 
 
 def execute(nodes: dict, executor: str) -> dict:
@@ -56,7 +58,7 @@ def execute(nodes: dict, executor: str) -> dict:
         "executor": executor, "run_id": str(uuid4()), "framework_version": framework_version,
         "elapsed_ms": round((perf_counter() - started) * 1000, 3), "nodes": trace,
         "stop_reason": response["status"],
-        "model_requests": int(bool((response.get("generation") or {}).get("llm_actually_called"))),
+        "model_requests": (response.get("generation") or {}).get("model_requests", int(bool((response.get("generation") or {}).get("llm_actually_called")))),
         "retries": 0,
     }
     return response

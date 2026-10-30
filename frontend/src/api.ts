@@ -274,8 +274,11 @@ export function clearPreferences(expectedVersion: number) {
 export function getAgentMemory() {
   return request<AgentMemoryResult>("/api/agent/memory", { cache: "no-store" });
 }
-export function proposeAgentMemory(message: string) {
-  return privateWrite<AgentMemoryResult>("/api/agent/memory", "POST", { message });
+export function proposeAgentMemory(message: string, sessionId?: string) {
+  return privateWrite<AgentMemoryResult>("/api/agent/memory", "POST", {
+    message,
+    ...(sessionId ? { session_id: sessionId } : {}),
+  });
 }
 export function decideAgentMemoryProposal(proposalId: string, approved: boolean) {
   return privateWrite<AgentMemoryResult>("/api/agent/memory/decide", "POST", {
