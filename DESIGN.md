@@ -30,26 +30,26 @@ colors:
   dark-warning-soft: "#493827"
 typography:
   body:
-    fontFamily: "Geist, LINE Seed TW, Microsoft JhengHei, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, Microsoft JhengHei, sans-serif"
     fontSize: "16px"
     lineHeight: 1.7
   headline:
-    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, sans-serif"
     fontSize: "20px"
     fontWeight: 700
   course-title:
-    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, sans-serif"
     fontSize: "20px"
     fontWeight: 700
   logo:
-    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, sans-serif"
     fontSize: "26px"
     fontWeight: 700
   label:
-    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, sans-serif"
     fontSize: "12px"
   data:
-    fontFamily: "Geist, LINE Seed TW, sans-serif"
+    fontFamily: "Inter, Source Han Sans TW, sans-serif"
 rounded:
   sm: "8px"
   md: "12px"
@@ -94,7 +94,7 @@ components:
 
 **Creative North Star: "可操作的修課筆記"**
 
-淺色使用奶油米與深咖啡文字；深色使用暖棕黑與象牙白文字。介面以課程資訊、提問、答案和來源為中心，字體使用 Geist 與現有思源黑體。表面平整，利用線條和留白分隔工作區。
+淺色使用奶油米與深咖啡文字；深色使用暖棕黑與象牙白文字。介面以課程資訊、提問、答案和來源為中心，字體使用 Inter 與現有思源黑體。表面平整，利用線條和留白分隔工作區。
 
 **Key Characteristics:** 奶油米與暖棕黑雙主題、鼠尾草綠操作、可比較的課程索引、平面導覽、直接提問、來源可追溯、漸進展開的進階資訊。
 
@@ -114,7 +114,7 @@ components:
 
 ## Typography
 
-內文英文字母、數字使用 Geist，繁體中文使用 LINE Seed TW。Topbar 頁面圖示與標題桌面 20px、手機標題維持 17px；桌面品牌「NUTN 畢業規劃」置中於 Topbar，手機品牌保留在側欄。自帶 WOFF2 僅包含 Geist variable 與 LINE Seed TW Regular／Bold，來源與授權保存在 `frontend/public/fonts/`。
+內文英文字母、數字使用 Inter，繁體中文使用 Source Han Sans TW。Topbar 頁面圖示與標題桌面 20px、手機標題維持 17px；桌面品牌「NUTN 畢業規劃」置中於 Topbar，手機品牌保留在側欄。自帶 WOFF2 僅包含 Inter variable 與 Source Han Sans TW variable，來源與授權保存在 `frontend/public/fonts/`。
 
 分頁名稱只在 Topbar 顯示，不在內容區重複大標題；課名桌面 20px、手機 18px，課程問答區標題為 18px。內文、回答與輸入文字為 16px，說明及操作文字 12–14px。學分、學期與 RAG 分數使用 tabular numerals。回答行高 1.95、最大寬度 72ch。
 
@@ -168,7 +168,7 @@ components:
 - 未實作能力保持明確的開發中狀態。
 - 官方事實附來源及適用學期。
 - 讓檢索技術細節與讀寫工具軌跡只在開發展示模式顯示；一般引用來源維持可見。
-- 內文中文維持 LINE Seed TW、英數維持 Geist；配色切換不更換字型。
+- 內文中文維持 Source Han Sans TW、英數維持 Inter；配色切換不更換字型。
 - 先讓使用者看見課程及提問，不用大圖或空白展示區推遲操作。
 - 不顯示虛構的學生身分、已修學分或畢業完成率。
 
@@ -196,3 +196,7 @@ Dev 模式上方獨立 Debug／Dev tools 面板已移除；記憶檢視與提案
 ## 2026-10-30：獨立的找課與記憶提案
 
 方向探索即使有待批准記憶，也保留課程結果與比較操作。新對話按鈕重置短期上下文而保留已批准興趣；近期訊息以可展開摘要呈現。記憶清單逐項顯示，提案標示目標與完整變更後內容。資料使用說明明示近期對話與興趣會送往 Gemini，修課紀錄不附帶。
+
+## 2026-10-31：桌面規劃結果與字型
+
+沿用奶油米、咖啡文字與鼠尾草綠。英數改用自帶 Inter variable，繁體中文沿用 Source Han Sans TW；來源與授權見 `frontend/public/fonts/README.md`。多學期規劃先顯示候選數量、條件式限制及學期安排，完整警示與核對紀錄可展開，編輯與保存接在結果後。課程比較將建立比較的主要操作固定在選擇列，帶往規劃的課程操作放在表格前。一般介面顯示結論、官方來源與限制；Dev 顯示課程代碼、核對識別名稱及版本。跨頁提示只說明已帶入內容與下一步，並不暗示自動比較或保存。

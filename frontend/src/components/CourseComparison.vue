@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
+import { useDisplayModeStore } from "../stores/displayMode";
 import type { Course, CourseComparisonResponse } from "../types";
 
 const emit = defineEmits<{ addCourse: [courseId: string] }>();
 const props = defineProps<{ courses: Course[]; initialCourseIds?: string[] }>();
+const displayMode = useDisplayModeStore();
 const selected = ref<string[]>([]);
 const result = ref<CourseComparisonResponse | null>(null);
 const loading = ref(false);
@@ -12,6 +14,9 @@ const error = ref("");
 const optionsOpen = ref(false);
 const pendingCourseIds = ref<string[]>([]);
 const canCompare = computed(() => selected.value.length >= 2 && selected.value.length <= 4);
+const selectedNames = computed(() =>
+  selected.value.map((id) => props.courses.find((course) => course.course_id === id)?.title ?? id),
+);
 
 watch(
   () => props.initialCourseIds,
@@ -92,24 +97,35 @@ function requirementLabel(requirement?: string) {
 <template>
   <section class="course-comparison" aria-labelledby="course-comparison-heading">
     <h3 id="course-comparison-heading" tabindex="-1">並排比較官方課綱</h3>
-    <p class="comparison-intro">
-      在這裡另選 2–4 門課，比較學分、112 規則對照、歷年開課與課綱證據；不影響上方的單門課提問。
-    </p>
+    <p class="comparison-intro">並排核對課綱、學分、112 規則與歷年開課。</p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
-      <p>其他頁面帶入了新的比較選擇；目前選取與結果先保留。</p>
-      <button class="secondary-button" type="button" @click="usePendingCourses">載入新選擇</button>
+      <p>方向探索帶來新的課程選擇。目前的比較結果仍保留；改用新選擇後，需重新建立比較。</p>
+      <button class="secondary-button" type="button" @click="usePendingCourses">改用新選擇</button>
     </div>
-    <button
-      class="comparison-toggle"
-      type="button"
-      :aria-expanded="optionsOpen"
-      aria-controls="comparison-picker"
-      @click="optionsOpen = !optionsOpen"
-    >
-      <span>{{ optionsOpen ? "收合課程清單" : "選擇比較課程" }}</span>
-      <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-    </button>
+    <div class="comparison-actions">
+      <button
+        class="comparison-toggle"
+        type="button"
+        :aria-expanded="optionsOpen"
+        aria-controls="comparison-picker"
+        @click="optionsOpen = !optionsOpen"
+      >
+        <span>{{ optionsOpen ? "收合課程清單" : "選擇比較課程" }}</span>
+        <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        <span v-if="!optionsOpen && selectedNames.length" class="comparison-selected-names">
+          已選：{{ selectedNames.join("、") }}
+        </span>
+      </button>
+      <button
+        class="primary-button comparison-submit"
+        type="button"
+        :disabled="!canCompare || loading"
+        @click="runComparison"
+      >
+        {{ loading ? "正在整理比較資料…" : result ? "更新課程比較" : "建立課程比較" }}
+      </button>
+    </div>
     <div
       id="comparison-picker"
       class="comparison-picker"
@@ -117,7 +133,7 @@ function requirementLabel(requirement?: string) {
       :inert="!optionsOpen"
     >
       <div class="comparison-picker-inner">
-        <p class="comparison-hint">至少選 2 門，最多選 4 門。本次選取僅在此頁有效。</p>
+        <p class="comparison-hint">選 2–4 門課；不影響單門課提問。</p>
         <div class="comparison-options">
           <label v-for="course in courses" :key="course.course_id">
             <input
@@ -132,16 +148,22 @@ function requirementLabel(requirement?: string) {
         </div>
       </div>
     </div>
-    <button
-      class="primary-button comparison-submit"
-      type="button"
-      :disabled="!canCompare || loading"
-      @click="runComparison"
-    >
-      {{ loading ? "正在整理比較資料…" : `比較所選課程（${selected.length}/4）` }}
-    </button>
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
     <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
+    <div v-if="result" class="comparison-next">
+      <p>要排進學期？帶入一門課，再到修課計畫確認並保存。</p>
+      <div>
+        <button
+          v-for="course in result.courses"
+          :key="course.course_id"
+          type="button"
+          class="comparison-add"
+          @click="emit('addCourse', course.course_id)"
+        >
+          帶入 {{ course.title }}
+        </button>
+      </div>
+    </div>
     <div v-if="result" class="comparison-table-scroll">
       <p class="comparison-scroll-hint">表格可左右捲動，查看各門課程。</p>
       <table :style="{ minWidth: `${112 + result.courses.length * 220}px` }">
@@ -157,13 +179,6 @@ function requirementLabel(requirement?: string) {
             <th scope="col">比較項目</th>
             <th v-for="course in result.courses" :key="course.course_id" scope="col">
               {{ course.title }}
-              <button
-                type="button"
-                class="comparison-add"
-                @click="emit('addCourse', course.course_id)"
-              >
-                帶到修課計畫
-              </button>
             </th>
           </tr>
         </thead>
@@ -181,9 +196,11 @@ function requirementLabel(requirement?: string) {
             <th scope="row">112 規則對照</th>
             <td v-for="course in result.courses" :key="course.course_id">
               <template v-if="course.rule_mapping.status === 'verified'">
-                {{ course.rule_mapping.curriculum_code }}
                 {{ course.rule_mapping.curriculum_title }} ·
                 {{ requirementLabel(course.rule_mapping.requirement) }}
+                <small v-if="displayMode.developerMode"
+                  >代碼 {{ course.rule_mapping.curriculum_code }}</small
+                >
                 <p>
                   <a
                     :href="course.rule_mapping.citation?.url"
@@ -206,10 +223,15 @@ function requirementLabel(requirement?: string) {
                   :key="`${offering.term}-${offering.course_code}`"
                 >
                   <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer">
-                    {{ offering.term }} · {{ offering.course_code }}
+                    {{ offering.term
+                    }}<template v-if="displayMode.developerMode">
+                      · {{ offering.course_code }}</template
+                    >
                   </a>
                   <span>{{
-                    offering.same_code_as_current ? "同代碼" : "名稱/學分相同，代碼不同"
+                    offering.same_code_as_current
+                      ? "與目前課程代碼相同"
+                      : "名稱與學分相同，課程代碼不同"
                   }}</span>
                 </li>
               </ul>
@@ -267,11 +289,11 @@ function requirementLabel(requirement?: string) {
 }
 .comparison-toggle {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  width: 100%;
+  flex: 1 1 300px;
   min-height: 48px;
   gap: 12px;
-  margin-top: 20px;
   padding: 9px 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -280,6 +302,13 @@ function requirementLabel(requirement?: string) {
   font: 700 14px var(--font-body);
   text-align: left;
   cursor: pointer;
+}
+.comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 20px;
 }
 .comparison-toggle:hover,
 .comparison-toggle[aria-expanded="true"] {
@@ -297,6 +326,12 @@ function requirementLabel(requirement?: string) {
   color: var(--muted);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+}
+.comparison-selected-names {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.5;
 }
 .comparison-toggle svg {
   width: 18px;
@@ -360,9 +395,22 @@ function requirementLabel(requirement?: string) {
   overflow-wrap: anywhere;
 }
 .comparison-submit {
-  margin-top: 16px;
   min-height: 44px;
   padding: 10px 16px;
+  border: 1px solid var(--action);
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  color: var(--action-ink);
+  font: 700 14px var(--font-body);
+  cursor: pointer;
+}
+.comparison-submit:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.comparison-submit:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 .comparison-hint,
 .course-comparison small {
@@ -466,6 +514,8 @@ function requirementLabel(requirement?: string) {
   z-index: 2;
 }
 .comparison-add {
+  min-height: 44px;
+  padding: 9px 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -474,6 +524,23 @@ function requirementLabel(requirement?: string) {
   transition:
     border-color var(--dur-fast) var(--ease-out),
     background var(--dur-fast) var(--ease-out);
+}
+.comparison-next {
+  padding-top: 20px;
+}
+.comparison-next p {
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.comparison-next > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .comparison-submit {
+    width: 100%;
+  }
 }
 .comparison-add:hover {
   border-color: var(--accent);

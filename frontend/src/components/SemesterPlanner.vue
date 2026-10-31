@@ -15,6 +15,8 @@ import {
   studentDataRevision,
 } from "../stores/planSelection";
 import { usePreferencesStore } from "../stores/preferences";
+import { useDisplayModeStore } from "../stores/displayMode";
+import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import type {
   Course,
   SavedSemesterPlan,
@@ -25,6 +27,7 @@ import type {
 
 const props = defineProps<{ courses: Course[] }>();
 const preferencesStore = usePreferencesStore();
+const displayMode = useDisplayModeStore();
 const comparison = ref<SemesterPlanDiff | null>(null);
 const extraIds = ref<string[]>([]);
 const completedIds = ref<string[]>([]);
@@ -46,10 +49,35 @@ const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
 const dirty = ref(false);
+const assignmentDetails = ref<HTMLDetailsElement | null>(null);
+const planEditorHeading = ref<HTMLElement | null>(null);
+const saveButton = ref<HTMLButtonElement | null>(null);
 const candidates = computed(() =>
   plan.value
     ? [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled]
     : [],
+);
+const noMatchingRecordCount = computed(() => countCandidatesWithoutRecords(candidates.value));
+const noImportedRecords = computed(
+  () => plan.value?.warnings.some((warning) => warning.includes("目前沒有已匯入修課紀錄")) ?? false,
+);
+const istuRecordsUnconfirmed = computed(
+  () => plan.value?.warnings.some((warning) => warning.includes("iSTU 課程清單")) ?? false,
+);
+const unknownConditions = computed(
+  () =>
+    plan.value?.verification?.checks
+      .filter((check) => check.status === "unknown")
+      .map(
+        (check) =>
+          (
+            {
+              prerequisite: "先修關係",
+              timetable: "未來課表與時段",
+              future_offering: "未來開課",
+            } as Record<string, string>
+          )[check.name] ?? check.message,
+      ) ?? [],
 );
 const arrangedTerms = computed(
   () =>
@@ -374,14 +402,29 @@ function categoryLabel(category: string) {
 }
 
 function recordStatusLabel(status: string) {
-  return status === "reported_failed" ? "使用者標示未通過" : "沒有匹配紀錄，需先確認";
+  return status === "reported_failed"
+    ? "使用者回報未通過"
+    : status === "no_matching_record"
+      ? "無匹配修課紀錄"
+      : "修課狀態待核對";
+}
+
+function jumpToAssignments() {
+  if (!assignmentDetails.value) return;
+  assignmentDetails.value.open = true;
+  assignmentDetails.value.querySelector("summary")?.focus();
+}
+
+function jumpToSave() {
+  if (saveButton.value && !saveButton.value.disabled) saveButton.value.focus();
+  else planEditorHeading.value?.focus();
 }
 </script>
 
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
-    <p class="planner-intro">依本機修課狀態、112 規則清單與歷年開課紀錄，排出可檢查的學期候選。</p>
+    <p class="planner-intro">依 112 規則、修課紀錄與歷年開課整理候選學期。</p>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
       <h3>從探索加入的課程</h3>
       <p>
@@ -433,32 +476,44 @@ function recordStatusLabel(status: string) {
       </button>
     </form>
     <p class="planner-privacy">規劃與保存都在本機完成，不送至 Gemini。候選只在你按下保存後留下。</p>
-    <section class="saved-plans" aria-labelledby="saved-plans-heading">
-      <h3 id="saved-plans-heading">已保存的計畫</h3>
-      <p v-if="!savedPlans.length">尚未保存計畫。先建立候選，調整後即可保存。</p>
-      <ul v-else>
-        <li v-for="item in savedPlans" :key="item.id">
-          <button
-            type="button"
-            :disabled="loading"
-            :aria-current="saved?.id === item.id ? 'true' : undefined"
-            @click="loadPlan(item.id)"
-          >
-            {{ item.title }}
-          </button>
-          <span>{{ item.stale ? "需要重新核對" : "已保存" }} · 第 {{ item.revision }} 版</span>
-        </li>
-      </ul>
-    </section>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
     <p v-if="notice" role="status" class="planner-privacy">{{ notice }}</p>
     <div v-if="plan" class="planner-result">
-      <h3>候選學期</h3>
+      <h3>候選結果</h3>
       <p class="planner-context" role="status">
         {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 ·
         每學期最多 {{ plan.max_credits }} 學分
       </p>
+      <div class="planner-result-summary" aria-label="候選結果摘要">
+        <p>
+          安排：已排入
+          {{ arrangedTerms.reduce((total, term) => total + term.courses.length, 0) }} 門 · 未排入
+          {{ unarrangedCourses.length }} 門
+        </p>
+        <p>
+          修課紀錄：候選中無匹配紀錄 {{ noMatchingRecordCount }} 門 · 已匯入紀錄狀態待確認
+          {{ plan.pending_confirmation.length }} 門
+        </p>
+      </div>
+      <section class="planner-key-gaps" aria-labelledby="planner-key-gaps-heading">
+        <h4 id="planner-key-gaps-heading">先核對</h4>
+        <ul>
+          <li v-if="noMatchingRecordCount">無匹配紀錄不代表未修；請核對修課資料。</li>
+          <li v-if="noImportedRecords">未匯入修課紀錄；這不是個人剩餘課程清單。</li>
+          <li v-if="istuRecordsUnconfirmed">iSTU 清單不含通過狀態；請確認修課狀態。</li>
+          <li v-if="plan.unresolved_requirements.length">
+            {{ plan.unresolved_requirements.length }} 項畢業要求尚未逐門排課。
+          </li>
+          <li v-if="unknownConditions.length">仍待核對：{{ unknownConditions.join("、") }}。</li>
+        </ul>
+      </section>
+      <div class="planner-shortcuts">
+        <button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
+          調整課程安排
+        </button>
+        <button type="button" @click="jumpToSave">前往保存計畫</button>
+      </div>
       <p v-if="saved?.stale" class="planner-warnings" role="status">
         資料或規則已更新，這份計畫需要重新核對。原安排仍保留，可匯出；請建立新候選後另存，不會自動覆寫。
       </p>
@@ -495,7 +550,126 @@ function recordStatusLabel(status: string) {
           沿用有效安排，建立新版本候選
         </button>
       </section>
+      <p class="planner-caution">
+        這是條件式安排，不能作為畢業資格判定。
+        <template v-if="plan.selected_course_ids?.length"
+          >未對應規則的探索課程不計入畢業要求。</template
+        >
+      </p>
+      <div class="planned-terms">
+        <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
+          <h4>
+            {{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span>
+          </h4>
+          <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
+          <ul v-else>
+            <li
+              v-for="course in semester.courses"
+              :key="course.code || `${course.category}:${course.title}`"
+            >
+              <strong>{{ course.title }}</strong>
+              <small v-if="displayMode.developerMode && course.code"
+                >課程代碼 {{ course.code }}</small
+              >
+              <span class="course-meta"
+                >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
+                {{ recordStatusLabel(course.record_status) }}</span
+              >
+              <details class="offering-disclosure">
+                <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
+                <ul class="offering-evidence">
+                  <li
+                    v-for="offering in course.offerings"
+                    :key="`${offering.term}-${offering.course_code}`"
+                  >
+                    <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
+                      >{{ offering.term }} 歷年開課紀錄<template v-if="displayMode.developerMode">
+                        · 代碼 {{ offering.course_code }}</template
+                      ></a
+                    >
+                  </li>
+                </ul>
+              </details>
+            </li>
+          </ul>
+        </article>
+      </div>
+      <details class="planner-gaps">
+        <summary>資料限制 · {{ plan.warnings.length }} 項</summary>
+        <ul>
+          <li v-for="warning in plan.warnings" :key="warning">{{ warning }}</li>
+        </ul>
+      </details>
+      <details v-if="plan.verification" class="planner-gaps">
+        <summary>需要確認的規劃條件</summary>
+        <p v-if="dirty" class="planner-privacy">
+          安排已修改，以下為上次伺服器核對結果；保存時會重新核對目前安排。
+        </p>
+        <ul>
+          <li
+            v-for="check in plan.verification.checks.filter((item) => item.status !== 'passed')"
+            :key="check.name"
+          >
+            {{ check.status === "unknown" ? "待確認" : "未通過" }}：{{ check.message }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="displayMode.developerMode && plan.verification" class="planner-gaps">
+        <summary>Dev · 完整核對紀錄</summary>
+        <p>
+          資料版本：{{ plan.basis_version
+          }}<template v-if="saved"> · 保存版本：{{ saved.revision }}</template>
+        </p>
+        <ul>
+          <li v-for="check in plan.verification.checks" :key="check.name">
+            {{ check.name }} · {{ check.status }} · {{ check.message }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="plan.pending_confirmation.length" class="planner-gaps">
+        <summary>先確認修課狀態 · {{ plan.pending_confirmation.length }} 門</summary>
+        <ul>
+          <li
+            v-for="course in plan.pending_confirmation"
+            :key="course.code || `${course.category}:${course.title}`"
+          >
+            {{ course.title }} ·
+            {{ categoryLabel(course.category) }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="unarrangedCourses.length" class="planner-gaps">
+        <summary>未排入學期的候選課程 · {{ unarrangedCourses.length }} 門</summary>
+        <ul>
+          <li
+            v-for="course in unarrangedCourses"
+            :key="course.code || `${course.category}:${course.title}`"
+          >
+            {{ course.title }} · {{ course.credits }} 學分：{{ course.reason }}
+          </li>
+        </ul>
+      </details>
+      <details v-if="plan.unresolved_requirements.length" class="planner-gaps">
+        <summary>尚未納入逐門排課的畢業要求 · {{ plan.unresolved_requirements.length }} 項</summary>
+        <ul>
+          <li v-for="item in plan.unresolved_requirements" :key="item.category">
+            {{ categoryLabel(item.category)
+            }}<template v-if="item.required_credits !== null">
+              · {{ item.required_credits }} 學分</template
+            >：{{ item.reason }}
+          </li>
+        </ul>
+      </details>
+      <p class="planner-source">
+        歷史開課資料：<a
+          :href="plan.history_source.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ plan.history_source.title }}</a
+        >（{{ plan.history_terms.join("、") }}）。
+      </p>
       <div class="plan-editor">
+        <h4 ref="planEditorHeading" tabindex="-1">調整與保存</h4>
         <label for="semester-plan-title">計畫名稱</label>
         <input
           id="semester-plan-title"
@@ -506,6 +680,7 @@ function recordStatusLabel(status: string) {
         />
         <div class="plan-actions">
           <button
+            ref="saveButton"
             type="button"
             class="primary-button"
             :disabled="loading || !planTitle.trim() || !!editError || saved?.stale"
@@ -531,7 +706,7 @@ function recordStatusLabel(status: string) {
         <p v-if="deletePending">只刪除「{{ saved?.title }}」，不會刪除修課紀錄。</p>
         <p v-if="dirty" class="planner-privacy">有尚未保存的修改。</p>
         <p v-if="editError" class="planner-error" role="alert">{{ editError }}</p>
-        <details v-if="candidates.length">
+        <details v-if="candidates.length" ref="assignmentDetails">
           <summary>調整課程安排 · {{ candidates.length }} 門候選</summary>
           <p class="planner-privacy">
             僅能安排已核對的候選課程。歷史開課相同學期不代表未來保證開課。
@@ -556,103 +731,29 @@ function recordStatusLabel(status: string) {
           </label>
         </details>
       </div>
-      <details v-if="plan.verification" class="planner-gaps">
-        <summary>規劃核對結果</summary>
-        <p v-if="dirty" class="planner-privacy">
-          安排已修改，以下為上次伺服器核對結果；保存時會重新核對目前安排。
-        </p>
-        <ul>
-          <li v-for="check in plan.verification.checks" :key="check.name">
-            {{
-              check.status === "passed"
-                ? "已核對"
-                : check.status === "unknown"
-                  ? "待確認"
-                  : "未通過"
-            }}：{{ check.message }}
-          </li>
-        </ul>
-      </details>
-      <ul class="planner-warnings">
-        <li v-for="warning in plan.warnings" :key="warning">{{ warning }}</li>
-      </ul>
-      <div class="planned-terms">
-        <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
-          <h4>
-            {{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span>
-          </h4>
-          <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
-          <ul v-else>
-            <li
-              v-for="course in semester.courses"
-              :key="course.code || `${course.category}:${course.title}`"
-            >
-              <strong>{{ course.code ? `${course.code} ` : "" }}{{ course.title }}</strong>
-              <span class="course-meta"
-                >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
-                {{ recordStatusLabel(course.record_status) }}</span
-              >
-              <details class="offering-disclosure">
-                <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
-                <ul class="offering-evidence">
-                  <li
-                    v-for="offering in course.offerings"
-                    :key="`${offering.term}-${offering.course_code}`"
-                  >
-                    <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
-                      >{{ offering.term }} · 歷史代碼 {{ offering.course_code }}</a
-                    >
-                  </li>
-                </ul>
-              </details>
-            </li>
-          </ul>
-        </article>
-      </div>
-      <details v-if="plan.pending_confirmation.length" class="planner-gaps">
-        <summary>先確認修課狀態 · {{ plan.pending_confirmation.length }} 門</summary>
-        <ul>
-          <li
-            v-for="course in plan.pending_confirmation"
-            :key="course.code || `${course.category}:${course.title}`"
-          >
-            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} ·
-            {{ categoryLabel(course.category) }}
-          </li>
-        </ul>
-      </details>
-      <details v-if="unarrangedCourses.length" class="planner-gaps">
-        <summary>未排入學期的候選課程 · {{ unarrangedCourses.length }} 門</summary>
-        <ul>
-          <li
-            v-for="course in unarrangedCourses"
-            :key="course.code || `${course.category}:${course.title}`"
-          >
-            {{ course.code ? `${course.code} ` : "" }}{{ course.title }} ·
-            {{ course.credits }} 學分：{{ course.reason }}
-          </li>
-        </ul>
-      </details>
-      <details v-if="plan.unresolved_requirements.length" class="planner-gaps">
-        <summary>尚未納入逐門排課的畢業要求 · {{ plan.unresolved_requirements.length }} 項</summary>
-        <ul>
-          <li v-for="item in plan.unresolved_requirements" :key="item.category">
-            {{ categoryLabel(item.category)
-            }}<template v-if="item.required_credits !== null">
-              · {{ item.required_credits }} 學分</template
-            >：{{ item.reason }}
-          </li>
-        </ul>
-      </details>
-      <p class="planner-source">
-        歷史開課資料：<a
-          :href="plan.history_source.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          >{{ plan.history_source.title }}</a
-        >（{{ plan.history_terms.join("、") }}）。
-      </p>
     </div>
+    <section class="saved-plans" aria-labelledby="saved-plans-heading">
+      <h3 id="saved-plans-heading">已保存的計畫</h3>
+      <p v-if="!savedPlans.length">尚未保存計畫。先建立候選，調整後即可保存。</p>
+      <ul v-else>
+        <li v-for="item in savedPlans" :key="item.id">
+          <button
+            type="button"
+            :disabled="loading"
+            :aria-current="saved?.id === item.id ? 'true' : undefined"
+            @click="loadPlan(item.id)"
+          >
+            {{ item.title }}
+          </button>
+          <span
+            >{{ item.stale ? "需要重新核對" : "已保存"
+            }}<template v-if="displayMode.developerMode">
+              · 第 {{ item.revision }} 版</template
+            ></span
+          >
+        </li>
+      </ul>
+    </section>
   </section>
 </template>
 
@@ -742,7 +843,17 @@ function recordStatusLabel(status: string) {
   margin-top: 6px;
 }
 .plan-editor {
-  margin-top: 20px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.plan-editor > h4 {
+  margin: 0 0 16px;
+  font: 700 18px/1.4 var(--font-title);
+}
+.plan-editor > h4:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 .plan-editor > label {
   display: block;
@@ -828,8 +939,47 @@ function recordStatusLabel(status: string) {
   animation: plan-reveal var(--dur-fast) var(--ease-out);
 }
 .planner-result > h3 {
-  margin: 0 0 4px;
-  font: 700 18px/1.4 var(--font-title);
+  margin: 0 0 8px;
+  font: 700 24px/1.4 var(--font-title);
+}
+.planner-result-summary {
+  margin: 14px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.planner-result-summary p {
+  margin: 0;
+}
+.planner-result-summary p + p {
+  margin-top: 4px;
+}
+.planner-key-gaps {
+  margin-top: 18px;
+  padding: 16px 20px;
+  background: var(--warning-soft);
+}
+.planner-key-gaps h4 {
+  margin: 0 0 8px;
+  font: 700 15px/1.4 var(--font-title);
+}
+.planner-key-gaps ul {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.planner-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.planner-caution {
+  max-width: 72ch;
+  margin: 18px 0 0;
+  color: var(--warning);
+  font-size: 14px;
+  line-height: 1.7;
 }
 .planner-context {
   margin: 0;

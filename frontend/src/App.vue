@@ -94,7 +94,7 @@ const router = useRouter();
 function addCourseToPlan(id: string) {
   queuePlanCourse(id);
   const title = courses.value.find((course) => course.course_id === id)?.title || "選取的課程";
-  agentHandoffMessage.value = `「${title}」已帶到修課計畫，等待納入候選。請建立或更新候選、確認安排後保存計畫。`;
+  agentHandoffMessage.value = `已帶入「${title}」。建立候選、確認安排後再保存。`;
   agentHandoffPage.value = "plan";
   void router.push("/plan");
 }
@@ -109,7 +109,7 @@ async function compareCoursesFromAdvisor(ids: string[]) {
   agentComparisonCourseIds.value = [];
   await nextTick();
   agentComparisonCourseIds.value = [...ids];
-  agentHandoffMessage.value = `已帶入 ${ids.length} 門探索課程，請確認比較選擇後按「比較所選課程」。`;
+  agentHandoffMessage.value = `已帶入 ${ids.length} 門課程。確認選擇後按「建立課程比較」。`;
   agentHandoffPage.value = "courses";
   await router.push("/courses");
   await nextTick();
@@ -129,17 +129,17 @@ async function followAgentRoute(handoff: {
   await nextTick();
   const continuation =
     choice.intent === "course_question"
-      ? "原始問題已帶入課程問題欄，送出前可檢查。"
+      ? "問題已帶入課程問題欄，檢查課程與內容後再送出。"
       : choice.intent === "semester_plan"
-        ? "原始問題已帶入規劃欄，尚未開始查詢。"
+        ? "問題已帶入規劃欄，檢查內容後再查詢。"
         : choice.intent === "interest_exploration"
-          ? "原始問題已帶入探索欄，尚未開始搜尋。"
+          ? "問題已帶入探索欄，檢查內容後再搜尋。"
           : choice.intent === "course_compare"
             ? handoff.courses?.length
-              ? "已預選需求中提到的課程，請確認後再比較。"
+              ? "已預選需求中提到的課程，請確認後按「建立課程比較」。"
               : "請選擇要比較的課程。"
             : "可在此查看本機修課紀錄與已整理規則的對照。";
-  agentHandoffMessage.value = `已分流至「${choice.label}」。${continuation}`;
+  agentHandoffMessage.value = `已前往「${choice.label}」。${continuation}`;
   agentHandoffPage.value = choice.destination.slice(1) as Page;
   if (choice.intent === "course_question") {
     if (handoff.course) catalog.select(handoff.course);
@@ -786,7 +786,7 @@ onUnmounted(() => {
             </dd>
           </div>
           <div>
-            <dt>READ</dt>
+            <dt>課程問答 READ</dt>
             <dd>
               {{
                 asking
@@ -796,7 +796,7 @@ onUnmounted(() => {
             </dd>
           </div>
           <div>
-            <dt>WRITE</dt>
+            <dt>單門筆記 WRITE</dt>
             <dd>{{ draftEvidenceStatus }}</dd>
           </div>
         </dl>

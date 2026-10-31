@@ -1,6 +1,6 @@
 @font-face {
-  font-family: "Geist";
-  src: url("/fonts/geist-variable.woff2") format("woff2");
+  font-family: "Inter";
+  src: url("/fonts/inter-variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
@@ -28,12 +28,12 @@
   --success-soft: #e7eddd;
   --query-success: #3f6b47;
   --query-error: #a53730;
-  --font-page-title: "Geist", "Source Han Sans TW", sans-serif;
+  --font-page-title: "Inter", "Source Han Sans TW", sans-serif;
   --warning: #81502b;
   --warning-soft: #f4e5d2;
-  --font-title: "Geist", "Source Han Sans TW", sans-serif;
-  --font-body: "Geist", "Source Han Sans TW", "Microsoft JhengHei", sans-serif;
-  --font-data: "Geist", "Source Han Sans TW", sans-serif;
+  --font-title: "Inter", "Source Han Sans TW", sans-serif;
+  --font-body: "Inter", "Source Han Sans TW", "Microsoft JhengHei", sans-serif;
+  --font-data: "Inter", "Source Han Sans TW", sans-serif;
   --radius-sm: 8px;
   --radius-md: 12px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

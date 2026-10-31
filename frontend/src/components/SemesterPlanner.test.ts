@@ -3,6 +3,7 @@ import { renderToString } from "vue/server-renderer";
 import { createPinia } from "pinia";
 import { expect, test } from "vite-plus/test";
 import SemesterPlanner from "./SemesterPlanner.vue";
+import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 
 test("semester planner offers explicit local saving and a clear empty library", async () => {
   const html = await renderToString(
@@ -13,4 +14,14 @@ test("semester planner offers explicit local saving and a clear empty library", 
   expect(html).toContain("不送至 Gemini");
   expect(html).toContain("建立候選規劃");
   expect(html).not.toContain("確認刪除這份計畫");
+});
+
+test("candidate record gaps count both arranged and unarranged courses, not failed reports", () => {
+  expect(
+    countCandidatesWithoutRecords([
+      { record_status: "no_matching_record" },
+      { record_status: "reported_failed" },
+      { record_status: "no_matching_record" },
+    ]),
+  ).toBe(2);
 });

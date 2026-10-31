@@ -1,5 +1,6 @@
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
+import { createPinia } from "pinia";
 import { expect, test } from "vite-plus/test";
 import CourseComparison from "./CourseComparison.vue";
 
@@ -29,12 +30,12 @@ test("course comparison offers public offerings and bounds selection instruction
         },
       ],
       initialCourseIds: ["computer-graphics", "data-mining"],
-    }),
+    }).use(createPinia()),
   );
   expect(html).toContain("並排比較官方課綱");
-  expect(html).toContain("最多選 4 門");
+  expect(html).toContain("選 2–4 門課");
   expect(html).toContain("計算機圖學");
   expect(html).toContain("資料探勘");
   expect(html).toContain("已選 2 / 4 門");
-  expect(html).toContain("不影響上方的單門課提問");
+  expect(html).toContain("不影響單門課提問");
 });

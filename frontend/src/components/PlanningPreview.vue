@@ -614,14 +614,17 @@ async function decideMemoryProposal(approved: boolean) {
             v-if="explorationMatches && explorationMatches.matches.length"
             class="comparison-handoff"
           >
-            <p>選擇 2–4 門結果帶到比較頁；已選 {{ comparisonSelection.length }} / 4 門。</p>
+            <p>
+              選擇 2–4 門帶到比較頁，再確認並建立比較；已選 {{ comparisonSelection.length }} / 4
+              門。
+            </p>
             <button
               class="secondary-button"
               type="button"
               :disabled="comparisonSelection.length < 2"
               @click="emit('compareCourses', [...comparisonSelection])"
             >
-              帶入所選課程並比較
+              帶入比較頁
             </button>
           </div>
         </div>
