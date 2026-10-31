@@ -4,15 +4,17 @@
 
 **教授閱讀建議：** 先看 [功能與展示導覽](docs/README.md)，再開啟[系統架構圖](docs/diagrams/system-architecture/system-architecture.html)。圖與導覽以使用流程說明；下方保留專案問題、情境與操作方式。
 
+**11/4 期中報告：** [逐頁內容與口頭完稿／證據索引](assets/report.md)（簡報檔另行提供）。目前受測程式版本為 `62ce0a9`；[修正後 Gemini 實測](artifacts/midterm-live-write-fix-2026-10-31.json) 的讀取、寫入續答與 HTTP 問答均為 `LIVE_PASS`，另有[完整學生操作驗證](artifacts/midterm-student-flow-2026-10-31.json)。[淺色操作回放](assets/midterm/student-flow-light-2026-10-31.mp4) 是實際逐步截圖製成的 58 秒無聲影片，並非連續桌面錄影或速度測量。原 `feb6475` 的[寫入失敗紀錄](artifacts/midterm-live-2026-10-31.json) 保留作前後對照；畫面版本見 [assets/midterm](assets/midterm/README.md)。
+
 ## 專案資訊
 
 | 項目 | 內容 |
 | --- | --- |
 | 課程 | Semester Project: Making Life at NUTN Better with Agents |
 | 專案階段 | Week 8：Agent Memory Architectures（偏好記憶與 Dev 驗收工具） |
-| 組別 | 個人組，組別編號待補 |
-| 組員 | S11259043 鄭珽升 |
-| 專案分工 | 問題定義、需求研究、Agent 設計、實作與測試（aka 全部） |
+| 組別 | 兩人組 |
+| 組員 | S11259041 葉芢杰、S11259043 鄭珽升 |
+| 專案分工 | 目前問題定義、設計、實作與測試由鄭珽升完成；葉芢杰的已完成貢獻尚未提供，不將預定工作列為已完成。 |
 | 題目 | NUTN CS Course & Graduation Planner Agent |
 | Baseline Declaration | [Week 3 Baseline Declaration](docs/baseline-declaration.md) |
 
@@ -205,6 +207,18 @@ Agent／規劃介面的回覆預計包含以下內容。
 目前前端、RAG、Tool Use、MCP 與編排執行器的責任邊界，以及 Week 3／4、Week 5、Week 6 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
 
 後端以 FastAPI 提供本機 API 與正式靜態入口，由 Uvicorn 啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
+
+### 期中報告的環境與重現步驟
+
+使用 Python 3.10 以上、uv，以及支援本專案鎖檔的 Vite+／pnpm 環境。先在根目錄執行 `uv sync --locked`，在 `frontend/` 執行 `vp install --frozen-lockfile`、`vpr build`，回到根目錄執行 `uv run --locked python -m nutn_agent.web`。
+
+Gemini 透過後端 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入有權使用的 `GOOGLE_CLOUD_PROJECT`，依環境設定 `GOOGLE_CLOUD_LOCATION` 與 `GEMINI_MODEL`；本次模型為 `gemini-3.5-flash-lite`。電腦需已有適當權限的 ADC（例如依 [Google Cloud 官方說明](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 執行 `gcloud auth application-default login` 建立），不將憑證放入前端或 Git。
+
+操作時先開啟 `/courses`、選擇計算機圖學，開啟 Gemini 後問「計算機圖學是幾學分？」並查看回答與官方引用。關閉 Gemini、改問「期末專題一定要用 Unity 做 3D 遊戲嗎？」可重現證據不足的停止畫面。記憶提案的操作及四分鐘示範流程見 [報告完稿](assets/report.md)。
+
+同版工具閉環與 HTTP 驗收可用 `uv run --locked python -m scripts.verify_midterm` 重跑，會消耗真實額度並覆寫 `artifacts/midterm-live-write-fix-2026-10-31.json`；程式要求應用程式原始碼已 commit。`62ce0a9` 這次共 7 次 SDK 請求，所有驗收項目通過：寫入後只允許模型查詢同一 request ID 的保存狀態，再產生非空續答；不執行第二次寫入。若模型仍無法續答，系統會另標 Host 核實的保存結果，維持 `LIVE_FAIL`，不冒稱模型完成。合成寫入僅保存在暫存檔，不會改動個人偏好或修課紀錄。
+
+乾淨的展示服務可用 `uv run --locked python -m scripts.serve_midterm_demo` 啟動，入口為 `http://127.0.0.1:8767/overview`。它只把儲存位置換成暫存檔，初始沒有修課紀錄、偏好與計畫；公開資料、後端規則、參數驗證與 Gemini 都使用正式實作。服務結束後暫存資料清除。完整操作依序為需求導覽、圖學課綱解釋、圖學與資料探勘比較、帶入圖學、建立候選、人工調整、保存及重新載入；空白紀錄只表示一般規則規劃，不能當作個人剩餘畢業要求。
 
 前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，開發模式如下：
 
