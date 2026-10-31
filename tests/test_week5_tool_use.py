@@ -2,6 +2,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from nutn_agent.agent import (
     default_read_proposal,
@@ -33,6 +35,134 @@ class _FailingGeminiClient:
 
 
 class Week5ToolUseTests(unittest.TestCase):
+    def gemini_response(self, *, text="", calls=()):
+        return SimpleNamespace(
+            text=text,
+            function_calls=[SimpleNamespace(name=name, args=args) for name, args in calls],
+            candidates=[SimpleNamespace(content=SimpleNamespace(role="model", parts=[]))],
+        )
+
+    def scripted_client(self, *responses):
+        client = Mock()
+        client.models.generate_content.side_effect = responses
+        return client
+
+    def test_model_mixed_or_duplicate_write_batch_is_blocked_before_mutation(self):
+        write = default_write_proposal("week5-batch-write-001")
+        for calls in (
+            [(write["name"], write["arguments"]),
+             (write["name"], {**write["arguments"], "request_id": "week5-batch-write-002"})],
+            [(write["name"], write["arguments"]),
+             ("read_course_data", {"course_id": "computer-graphics"})],
+        ):
+            with self.subTest(calls=calls):
+                client = self.scripted_client(self.gemini_response(calls=calls))
+                result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                         client_factory=lambda: client)
+                self.assertEqual(result["status"], "blocked")
+                self.assertEqual(result["trace"]["stop_layer"], "host_preflight")
+                self.assertFalse(self.store.exists())
+                self.assertEqual(client.models.generate_content.call_count, 1)
+
+    def test_saved_write_with_empty_model_reply_reports_host_provenance(self):
+        write = default_write_proposal("week5-empty-final-001")
+        client = self.scripted_client(
+            self.gemini_response(calls=[(write["name"], write["arguments"])]),
+            self.gemini_response(),
+        )
+        result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                 client_factory=lambda: client)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
+        self.assertEqual(result["trace"]["stop_reason"], "empty_reply")
+        self.assertEqual(result["trace"]["answer_provenance"], "host_verified_status")
+        self.assertIsNone(result["trace"]["model_summary"])
+        self.assertIn("已保存", result["answer"])
+        self.assertEqual(len(json.loads(self.store.read_text(encoding="utf-8"))), 1)
+        self.assertEqual(client.models.generate_content.call_count, 2)
+
+    def test_exact_status_followup_completes_without_duplicate_write(self):
+        write = default_write_proposal("week5-status-followup-001")
+        client = self.scripted_client(
+            self.gemini_response(calls=[(write["name"], write["arguments"])]),
+            self.gemini_response(calls=[("get_plan_draft_status",
+                                         {"request_id": write["arguments"]["request_id"]})]),
+            self.gemini_response(text="草稿已保存。"),
+        )
+        with patch.object(self.host, "call", wraps=self.host.call) as host_call:
+            result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     client_factory=lambda: client)
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["trace"]["live_status"], "LIVE_PASS")
+        self.assertEqual(result["trace"]["continuation_count"], 1)
+        self.assertEqual(result["answer"], "草稿已保存。")
+        self.assertEqual(len(json.loads(self.store.read_text(encoding="utf-8"))), 1)
+        self.assertEqual(client.models.generate_content.call_count, 3)
+        self.assertEqual(sum(call.args[0] == "save_plan_draft" for call in host_call.call_args_list), 1)
+
+    def test_followup_write_is_not_executed_and_provider_failure_preserves_saved_status(self):
+        for index in range(2):
+            with self.subTest(index=index):
+                write = default_write_proposal(f"week5-unwanted-followup-00{index + 1}")
+                final = (self.gemini_response(calls=[("save_plan_draft", default_write_proposal(
+                    "week5-unwanted-followup-003")["arguments"])]) if index == 0
+                         else RuntimeError("synthetic provider failure"))
+                client = self.scripted_client(
+                    self.gemini_response(calls=[(write["name"], write["arguments"])]), final)
+                with patch.object(self.host, "call", wraps=self.host.call) as host_call:
+                    result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                             client_factory=lambda: client)
+                self.assertEqual(result["status"], "completed")
+                self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
+                self.assertEqual(result["trace"]["answer_provenance"], "host_verified_status")
+                self.assertEqual(len(json.loads(self.store.read_text(encoding="utf-8"))), index + 1)
+                self.assertEqual(client.models.generate_content.call_count, 2)
+                self.assertEqual(sum(call.args[0] == "save_plan_draft" for call in host_call.call_args_list), 1)
+
+    def test_empty_first_reply_and_unrelated_status_never_pass(self):
+        client = self.scripted_client(self.gemini_response())
+        result = run_gemini_flow("請回答。", self.host, client_factory=lambda: client)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
+        self.assertFalse(self.store.exists())
+
+        write = default_write_proposal("week5-unrelated-status-001")
+        client = self.scripted_client(
+            self.gemini_response(calls=[(write["name"], write["arguments"])]),
+            self.gemini_response(calls=[("get_plan_draft_status", {"request_id": "another-request"})]),
+        )
+        with patch.object(self.host, "call", wraps=self.host.call) as host_call:
+            result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     client_factory=lambda: client)
+        self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
+        self.assertEqual(result["trace"]["stop_reason"], "unsafe_followup_tool")
+        self.assertEqual(sum(call.args[0] == "get_plan_draft_status" for call in host_call.call_args_list), 1)
+        self.assertEqual(host_call.call_args_list[-1].args[1],
+                         {"request_id": write["arguments"]["request_id"]})
+
+    def test_status_read_failure_after_write_reports_unknown_outcome(self):
+        write = default_write_proposal("week5-status-failure-001")
+        client = self.scripted_client(
+            self.gemini_response(calls=[(write["name"], write["arguments"])]),
+            self.gemini_response(calls=[("get_plan_draft_status",
+                                         {"request_id": write["arguments"]["request_id"]})]),
+        )
+        original_call = self.host.call
+
+        def status_fails(name, arguments, *, confirmed=False):
+            if name == "get_plan_draft_status":
+                raise ToolError("STORE_UNAVAILABLE", "status unavailable", result_unknown=True)
+            return original_call(name, arguments, confirmed=confirmed)
+
+        with patch.object(self.host, "call", side_effect=status_fails):
+            result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     client_factory=lambda: client)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
+        self.assertEqual(result["trace"]["write_outcome"], "unknown")
+        self.assertEqual(result["trace"]["stop_layer"], "host_status")
+        self.assertEqual(len(json.loads(self.store.read_text(encoding="utf-8"))), 1)
+
     def setUp(self) -> None:
         self.tempdir = tempfile.TemporaryDirectory()
         self.store = Path(self.tempdir.name) / "plan-drafts.json"

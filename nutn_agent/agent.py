@@ -103,6 +103,24 @@ def _classify_gemini_error(error: Exception) -> dict[str, Any]:
     return {"code": "GEMINI_CALL_FAILED", "retryable": False, "message": "Gemini tool-use request failed."}
 
 
+def _saved_status_fallback(host: ToolHost, request_id: str | None,
+                           trace: dict[str, Any]) -> dict[str, Any] | None:
+    if request_id is None:
+        return None
+    try:
+        status = host.call("get_plan_draft_status", {"request_id": request_id})
+    except ToolError:
+        trace["write_outcome"] = "unknown"
+        return None
+    if status.get("status") != "saved" or status.get("persisted") is not True:
+        trace["write_outcome"] = "unknown"
+        return None
+    answer = _fixture_summary("save_plan_draft", status)
+    trace.update(host_verified_status=status, answer_provenance="host_verified_status",
+                 write_outcome="saved")
+    return {"status": "completed", "trace": trace, "answer": answer}
+
+
 def run_gemini_flow(
     query: str,
     host: ToolHost,
@@ -128,9 +146,11 @@ def run_gemini_flow(
         "model": model,
         "retries": 0,
         "max_retries": 0,
+        "continuation_count": 0,
     }
     client = None
     request_sent = False
+    saved_request_id = None
     try:
         client = client_factory() if client_factory else _client()
         tool = build_gemini_tool()
@@ -143,12 +163,21 @@ def run_gemini_flow(
         first = client.models.generate_content(model=model, contents=[user_content], config=config)
         calls = list(getattr(first, "function_calls", None) or [])
         if not calls:
-            trace.update(
-                live_status="LIVE_PASS",
-                host_validation="not_needed",
-                model_summary=getattr(first, "text", "") or "",
-            )
-            return {"status": "completed", "trace": trace, "answer": trace["model_summary"]}
+            summary = (getattr(first, "text", "") or "").strip()
+            if not summary:
+                trace.update(stop_layer="model_final_response", stop_reason="empty_reply")
+                return {"status": "failed", "trace": trace, "error": "Gemini returned no answer or tool call."}
+            trace.update(live_status="LIVE_PASS", host_validation="not_needed", model_summary=summary)
+            return {"status": "completed", "trace": trace, "answer": summary}
+
+        names = [getattr(call, "name", "") for call in calls]
+        if (len(calls) > 3 or any(name not in {"read_course_data", "save_plan_draft",
+                                                 "get_plan_draft_status"} for name in names)
+                or ("save_plan_draft" in names and len(calls) != 1)):
+            trace.update(host_validation="stopped", stop_layer="host_preflight",
+                         stop_reason="unsafe_tool_batch")
+            return {"status": "blocked", "trace": trace,
+                    "error": "Gemini proposed an unsupported or mixed tool batch."}
 
         response_parts = []
         has_error = False
@@ -159,6 +188,8 @@ def run_gemini_flow(
             try:
                 result = host.call(name, arguments, confirmed=confirmed)
                 trace["tool_result"].append(result)
+                if name == "save_plan_draft" and result.get("persisted") is True:
+                    saved_request_id = result["request_id"]
                 function_response = {"result": result}
                 trace["function_response"].append(function_response)
             except ToolError as exc:
@@ -181,14 +212,54 @@ def run_gemini_flow(
             contents=[user_content, assistant_content, tool_content],
             config=config,
         )
-        trace.update(live_status="LIVE_PASS", model_summary=getattr(final, "text", "") or "")
-        return {"status": "completed", "trace": trace, "answer": trace["model_summary"]}
+        followup_calls = list(getattr(final, "function_calls", None) or [])
+        if followup_calls:
+            if (saved_request_id is not None and len(followup_calls) == 1
+                    and getattr(followup_calls[0], "name", None) == "get_plan_draft_status"
+                    and dict(getattr(followup_calls[0], "args", {}) or {}) == {"request_id": saved_request_id}):
+                try:
+                    status = host.call("get_plan_draft_status", {"request_id": saved_request_id})
+                except ToolError as exc:
+                    trace.update(stop_layer="host_status", write_outcome="unknown", error=exc.as_dict())
+                    return {"status": "failed", "trace": trace, "error": exc.as_dict()}
+                if status.get("status") != "saved" or status.get("persisted") is not True:
+                    trace.update(stop_layer="host_status", write_outcome="unknown")
+                    return {"status": "failed", "trace": trace,
+                            "error": "Saved draft status could not be verified."}
+                trace["model_proposal"].append(_proposal("get_plan_draft_status", {"request_id": saved_request_id}))
+                trace["tool_result"].append(status)
+                function_response = {"result": status}
+                trace["function_response"].append(function_response)
+                status_content = types.Content(role="tool", parts=[
+                    types.Part.from_function_response(name="get_plan_draft_status", response=function_response)
+                ])
+                trace["continuation_count"] = 1
+                final = client.models.generate_content(
+                    model=model,
+                    contents=[user_content, assistant_content, tool_content,
+                              final.candidates[0].content, status_content],
+                    config=config,
+                )
+                followup_calls = list(getattr(final, "function_calls", None) or [])
+            else:
+                trace.update(stop_layer="model_final_response", stop_reason="unsafe_followup_tool")
+                return _saved_status_fallback(host, saved_request_id, trace) or {
+                    "status": "failed", "trace": trace, "error": "Gemini proposed an unsupported follow-up tool."}
+        summary = (getattr(final, "text", "") or "").strip()
+        if followup_calls or not summary:
+            trace.update(stop_layer="model_final_response",
+                         stop_reason="extra_tool_call" if followup_calls else "empty_reply")
+            return _saved_status_fallback(host, saved_request_id, trace) or {
+                "status": "failed", "trace": trace, "error": "Gemini did not return a terminal answer."}
+        trace.update(live_status="LIVE_PASS", model_summary=summary)
+        return {"status": "completed", "trace": trace, "answer": summary}
     except Exception as exc:
         error_info = _classify_gemini_error(exc)
         trace["request_sent"] = request_sent
         trace["error"] = {**error_info, "detail": str(exc)}
         trace["stop_layer"] = "gemini_provider"
-        return {"status": "failed", "trace": trace, "error": trace["error"]}
+        return _saved_status_fallback(host, saved_request_id, trace) or {
+            "status": "failed", "trace": trace, "error": trace["error"]}
     finally:
         if client is not None:
             try:
