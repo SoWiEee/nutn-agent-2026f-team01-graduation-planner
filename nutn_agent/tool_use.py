@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-from threading import Lock
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+
+from .record_manager import _atomic_json, _locked
 
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
@@ -169,8 +170,6 @@ class ToolHost:
         self.corpus = corpus
         self.registry = registry
         self.store_path = Path(store_path)
-        # ponytail: one process-local lock; use a transactional store if this becomes multi-process.
-        self._write_lock = Lock()
 
     def list_tools(self, names: tuple[str, ...] | None = None) -> list[dict[str, Any]]:
         allowed = set(names) if names is not None else None
@@ -194,6 +193,18 @@ class ToolHost:
         if name == "save_plan_draft":
             return self._save_plan_draft(arguments, confirmed=confirmed)
         raise ToolError("UNKNOWN_TOOL", f"tool is not enabled for this host: {name}")
+
+    @contextmanager
+    def _locked_store(self):
+        try:
+            with _locked(self.store_path):
+                yield
+        except OSError as exc:
+            raise ToolError(
+                "WRITE_STORE_UNAVAILABLE",
+                "could not access local plan-draft state",
+                result_unknown=True,
+            ) from exc
 
     def _read_course_data(self, raw_arguments: Any) -> dict[str, Any]:
         arguments = _require_object(raw_arguments)
@@ -268,7 +279,7 @@ class ToolHost:
             "semester": arguments["semester"],
             "plan_note": arguments["plan_note"].strip(),
         }
-        with self._write_lock:
+        with self._locked_store():
             records = self._load_records()
             existing = records.get(request_id)
             if existing:
@@ -304,7 +315,8 @@ class ToolHost:
         if set(arguments) != {"request_id"}:
             raise ToolError("INVALID_ARGUMENTS", "get_plan_draft_status accepts only request_id")
         request_id = _validate_request_id(arguments["request_id"])
-        record = self._load_records().get(request_id)
+        with self._locked_store():
+            record = self._load_records().get(request_id)
         if not record:
             return {"tool": "get_plan_draft_status", "request_id": request_id, "status": "not_found"}
         return {"tool": "get_plan_draft_status", "request_id": request_id, **_json_copy(record["result"])}
@@ -325,19 +337,9 @@ class ToolHost:
         return value
 
     def _write_records(self, records: dict[str, Any]) -> None:
-        self.store_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.store_path.with_name(self.store_path.name + ".tmp")
         try:
-            temporary.write_text(
-                json.dumps(records, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-            os.replace(temporary, self.store_path)
+            _atomic_json(self.store_path, records)
         except OSError as exc:
-            try:
-                temporary.unlink(missing_ok=True)
-            except OSError:
-                pass
             raise ToolError(
                 "WRITE_FAILED_UNKNOWN",
                 "plan-draft write failed; query request status before retrying",

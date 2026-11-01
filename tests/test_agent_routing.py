@@ -78,7 +78,7 @@ class AgentRoutingTests(unittest.TestCase):
         generate.assert_called_once()
 
     def test_route_http_endpoint_is_local_same_origin_only(self):
-        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100)) as client:
             response = client.post(
                 "/api/agent/route",
                 json={"question": "計算機圖學的課綱有哪些主題？"},

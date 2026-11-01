@@ -275,7 +275,14 @@ app = FastAPI(title="NUTN 課程理解與畢業規劃 Agent", docs_url=None, red
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    response = await call_next(request)
+    path = request.url.path
+    try:
+        if path in {"/api", "/mcp"} or path.startswith(("/api/", "/mcp/")):
+            _private_plan_request(request, allow_empty_site=True)
+    except HTTPException as exc:
+        response = JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
+    else:
+        response = await call_next(request)
     response.headers.setdefault("Cache-Control", "no-store")
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"

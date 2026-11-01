@@ -28,7 +28,7 @@ class OrchestrationTests(unittest.TestCase):
         from fastapi.testclient import TestClient
         from nutn_agent.web import app
 
-        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100)) as client:
             for executor in ("manual", "langgraph", "invalid"):
                 response = client.post("/api/ask", json={"question": CASES[0][0], "executor": executor},
                                        headers={"Origin": "http://127.0.0.1:8765"})

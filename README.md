@@ -2,9 +2,7 @@
 
 > 把資工系畢業要求、修課進度與課程資料放在同一個規劃脈絡裡，讓學生看懂課程、比較選項，並安排後續學期的修課方向。
 
-**教授閱讀建議：** 先看 [功能與展示導覽](docs/README.md)，再開啟[系統架構圖](docs/diagrams/system-architecture/system-architecture.html)。圖與導覽以使用流程說明；下方保留專案問題、情境與操作方式。
-
-**11/4 期中報告：** [逐頁內容與口頭完稿／證據索引](assets/report.md)（簡報檔另行提供）。目前受測程式版本為 `62ce0a9`；[修正後 Gemini 實測](artifacts/midterm-live-write-fix-2026-10-31.json) 的讀取、寫入續答與 HTTP 問答均為 `LIVE_PASS`，另有[完整學生操作驗證](artifacts/midterm-student-flow-2026-10-31.json)。[淺色操作回放](assets/midterm/student-flow-light-2026-10-31.mp4) 是實際逐步截圖製成的 58 秒無聲影片，並非連續桌面錄影或速度測量。原 `feb6475` 的[寫入失敗紀錄](artifacts/midterm-live-2026-10-31.json) 保留作前後對照；畫面版本見 [assets/midterm](assets/midterm/README.md)。
+**閱讀與期中證據：** [期中簡報 PDF](assets/midterm-report.pdf)、[功能導覽](docs/README.md)、[報告完稿](assets/report.md)。以下證據屬於先前版本，並非本次修改後重新執行。受測版本 `62ce0a9` 的[修正後 Gemini 實測](artifacts/midterm-live-write-fix-2026-10-31.json)、[完整學生操作驗證](artifacts/midterm-student-flow-2026-10-31.json)與[淺色操作回放](assets/midterm/student-flow-light-2026-10-31.mp4)可對照[原 `feb6475` 寫入失敗紀錄](artifacts/midterm-live-2026-10-31.json)；[畫面索引](assets/midterm/README.md)另列截圖。回放由逐步截圖製成，並非連續桌面錄影。
 
 ## 專案資訊
 
@@ -17,8 +15,6 @@
 | 專案分工 | 目前問題定義、設計、實作與測試由鄭珽升完成；葉芢杰的已完成貢獻尚未提供，不將預定工作列為已完成。 |
 | 題目 | NUTN CS Course & Graduation Planner Agent |
 | Baseline Declaration | [Week 3 Baseline Declaration](docs/baseline-declaration.md) |
-
-> 提案方向：先整理 NUTN 資工系的畢業要求、已修進度與系上課程資訊，協助學生理解課程內容，並規劃未來幾個學期的修課選項。
 
 ### 📚 GitHub 閱讀入口
 
@@ -33,39 +29,21 @@
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
 | 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
 
-HTML 架構圖請下載後用瀏覽器開啟；GitHub 原始碼頁面不會直接執行互動圖。圖的適用範圍與來源版本見 [架構文件](docs/architecture.md)。
-
 ## 🛠️ Week 8 實作：偏好記憶與 Dev 驗收工具
 
 偏好記憶沿用本機版本化設定。每次開啟「方向探索」，Agent 會受限讀回已確認興趣，供新一輪課程查詢與排序使用。Gemini 可依對話提出新增、更正或撤回提案；使用者在問答結果下方批准後才會寫入，拒絕、模糊或逾期提案都不會改動偏好。「畢業進度」只可編輯計畫預設值，課程興趣不能從設定表單直接改寫或清除。
-
-Dev 模式保留各功能的執行紀錄；上方獨立的 Debug／Dev tools 面板已移除。記憶內容與批准提案集中在「方向探索」問答下方。
-
-找課不會等待記憶提案的批准。Gemini 可受限改寫探索需求、檢查答案與排序理由的證據支持；興趣記憶支援逐項新增、更正與撤回。記憶判讀使用已保存興趣及最多六則近期對話，仍須當次意圖與使用者批准才會寫入；修課紀錄不會附帶。記憶新 session 讀取、更正／撤回提案與使用者批准流程，見[Week 8 設計與驗收說明](docs/week08-agent-memory.md)。
 
 ## 📌 Problem
 
 我在大二下開始想接下來幾年要怎麼修課時，得先自己拼起幾份不同地方的資料：系上的畢業學分、必修與學程課程要看系所資訊；通識課程要到課程／選課網站找；已經修過多少學分則要再到 iSTU 查。資料各自找得到，但開始規劃前，得先手動整理成自己看得懂的進度。
 
-整理出課程清單後，還有另一個問題：課名和每週大綱不一定能讓學生想像一門課會學到什麼、能練到哪些能力，或最後可能做出什麼成果。像「微算機原理與實作」或「計算機圖學」，光看名稱未必知道它和自己的經驗、興趣有什麼關係。結果是學生可以找到資料，卻仍難以把畢業要求、個人進度和課程選擇放在一起比較，也不容易排出有根據的未來學期計畫。
-
-這是從個人經驗整理出的問題，其他資工系學生是否遇到同樣困難，仍需要透過訪談確認。專案先聚焦在一個可觀察的任務：學生準備提早規劃時，需要跨來源整理畢業要求與修課進度，並把系上課程資料轉成較容易比較的資訊；否則只能在不同網站間來回查找，再憑課名或零散印象安排課程。
-
 ## 👤 Target User
 
-主要使用者是：
-
-> NUTN 資工系學生，尤其是大二下結束、開始安排大三與大四修課的學生；他想提早規劃畢業，但需要先整理已修進度、畢業要求與系上課程資訊。
-
-主要情境是大二下結束的暑假：學生開始思考未來幾年如何完成畢業要求、對哪些課程有興趣，以及想培養什麼能力。專案先以資工系課程為範圍，不假設所有 NUTN 學生都有相同需求。
+主要使用者是大二下後開始規劃大三、大四修課的 NUTN 資工系學生；本專案不假設其他系學生有相同需求。
 
 ## 📖 User Story
 
 > As a NUTN computer science student starting to plan after my sophomore year, I want to organize my graduation requirements and course progress, and compare department courses by their topics, credits, curriculum category, possible outcomes, and past offering records, so that I can make a more informed semester-by-semester study plan.
-
-中文版本：
-
-> 身為一名準備提早規劃的 NUTN 資工系學生，我希望先整理適用的畢業要求與目前修課進度，再依學分、必選修／學程分類、課綱主題與課程明列的成果比較系上課程，並參考歷年開課紀錄安排後續學期，讓我能根據畢業需求和自己的興趣做出較有根據的選擇。
 
 ## 🤖 Agent Necessity Test
 
@@ -85,29 +63,13 @@ Dev 模式保留各功能的執行紀錄；上方獨立的 Debug／Dev tools 面
 - 若課綱有明列，再整理每週主題、評量方式或期末成果；沒有寫明的內容不補成事實
 - 學長姐分享可作為經驗參考，但須標明是個人回饋，不與官方課綱混為一談
 
-系統不處理學生帳號密碼，也不登入 iSTU。使用者可自行匯入標準化修課狀態，或在本人已登入的 iSTU 頁面擷取只含學期、課名與學分的清單；後者沒有通過狀態，不能當作已完成學分。正式學分紀錄與畢業資格仍由學生登入 iSTU 或洽詢系所確認。通識心得（例如 Dcard 分享）不是本專案核心資料來源。
-
 ### Why might an Agent help?
 
 學分加總、必修檢查與條件篩選應由明確規則處理，不需要交給 LLM。Agent 可能有幫助的地方，是先問清楚學生的年級、已修進度、興趣或想培養的能力，再把課綱中的主題整理成較易理解的說明，並依同一組條件比較課程、指出資料來源與不確定之處。這項價值仍要靠後續原型與使用者回饋驗證；若只是查連結或篩選固定欄位，普通網頁會更直接。
 
-例如，使用者可以直接輸入：
-
-```text
-我是資工系升大三，依目前進度還有哪些系上畢業要求要安排？
-```
-
-例如，使用者對「微算機原理與實作」不熟悉時，Agent 可以先說明課綱列出的每週主題、課程分類與明載的作業或成果，再問使用者想理解哪一部分；它不能把課綱沒寫的專案或學習成效說成確定事實。歷年開課紀錄也只能描述過去的情形，不能保證未來一定開課。
-
 ### Could deterministic software solve this better?
 
-畢業學分計算、必修檢核和課程篩選應優先用可重現的程式規則；Agent 不該為了使用 LLM 而取代這些確定性工作。若要證明 Agent 值得存在，需驗證它能否在資料有來源的前提下，協助學生理解課綱、釐清興趣或目標，再比較多門課程與可能的修課路徑。初步要處理的情境包括：
-
-- 根據學生提供的年級、入學年度與修課紀錄，整理適用的畢業要求；完成狀態仍以官方紀錄為準。
-- 將多門系上課程的學分、必選修／學程分類與課綱內容整理成可比較的課程資訊。
-- 針對學生不熟悉的課程主題追問其經驗或興趣，再解釋課綱與目標可能如何相關，並標出這是根據哪些資料整理的。
-- 依歷年資料呈現開課紀錄或規律線索，不將它包裝成未來開課保證；確切時段不以往年資料預測。
-- 在來源不足或使用者進度不完整時，明確列出待確認項目，不替學生做正式畢業或升學判定。
+畢業學分計算、必修檢核和課程篩選應優先用可重現的程式規則；Agent 的價值仍須驗證：它能否根據有來源的課綱協助學生釐清興趣、理解並比較課程，同時指出資料缺口。
 
 ## 🧩 Project Scope
 
@@ -144,23 +106,13 @@ Dev 模式保留各功能的執行紀錄；上方獨立的 Debug／Dev tools 面
 | 4. 興趣與課程方向 | 預設在本機以 BM25／TF-IDF 詞彙檢索已收錄課綱；使用者可明確開啟 Gemini，僅排序本機找到的公開課程候選並生成附證據理由。 | 範圍限於現有課綱和文字重疊，尚未證明比一般篩選器更有幫助。開啟 Gemini 會把探索文字及公開課綱片段送至 Google Cloud；不附帶修課紀錄或成績。 |
 | 5. 多學期候選計畫 | 本機規則依修課狀態、112 規則與歷年開課學期產生候選，核對重複、學分上限與歷史開課學期。可從課程比較與方向探索加入候選，保存、載入、調整、刪除及匯出整份計畫；資料更新後可比較差異並明確另建新版本，沿用有效手動安排。 | 正式先修、時段衝突與未來課表仍待確認；歷史開課只供參考；未解規則不能推算成個人剩餘畢業需求。 |
 
-因此，README 的五類使用情境已各有一個可操作的部分切片，但 1、5 尚未達完整個人畢業／修課計畫；Agent 的必要性也仍待使用者測試，因學分規則與候選排程由確定性程式處理，而 Gemini 在課程問答與方向探索中都是可選功能。
-
 #### 個人操作流程補齊（2026-10-16）
 
-依序提供修課紀錄管理、四類具名規則的條件式缺口、探索課程加入整份計畫，以及可清除的共用偏好與舊計畫差異。規則未涵蓋的類別仍列待核對；未知修課狀態不推定通過。操作說明見 [本機修課紀錄](docs/student-record-import.md) 與 [規劃流程](docs/planning-workflow.md)。
-
-以下驗證紀錄屬於先前版本；新操作流程的完成狀態以本次工作說明為準。
+修課紀錄、條件式缺口、探索加入計畫及版本差異的操作見[本機修課紀錄](docs/student-record-import.md)與[規劃流程](docs/planning-workflow.md)。未知修課狀態不推定通過；未涵蓋的規則仍待核對。
 
 #### 本輪補強與驗證
 
-- 已匯入修課紀錄時，規劃問答直接沿用本機狀態，避免重複要求勾選已修課；未知狀態仍待確認，不當作取得學分。
-- 課程問答若檢索不足，最多補查一次同門課證據。Gemini 回答的引用或數字未通過檢查時，停止顯示答案。
-- [固定案例驗證](artifacts/domain-evaluation-live.json)：10 個跨課程問題各比較 Manual／LangGraph，另有 5 項領域檢查；2 個公開問題各執行兩種版本，共 4 次 Gemini 呼叫。這是功能與證據檢查，尚未證明 Agent 比普通搜尋更有用。
-- 4 次 Gemini 的最終結果皆通過目前檢查，其中 2 次由程式補入來源事實；不代表原始模型輸出全部正確，也不等於逐句語意審核。
-- [整份計畫管理畫面](assets/demo-plan-management.jpg) 使用隔離合成資料，已操作保存、調整、重新載入與匯出；不含個人真實修課紀錄。
-
-服務限定本機單使用者、單一伺服器程序。整份計畫保存和短期規劃流程分開：保存結果可在重啟後讀取；尚未完成的問答流程仍只留在約 15 分鐘的記憶體工作階段。
+[固定案例驗證](artifacts/domain-evaluation-live.json)記錄先前版本的 RAG 與領域檢查；[整份計畫管理畫面](assets/demo-plan-management.jpg)使用隔離合成資料。這些證據不代表正式畢業審核或 Agent 優於一般篩選器。
 
 ## 🔗 相關系統
 
@@ -172,27 +124,13 @@ Dev 模式保留各功能的執行紀錄；上方獨立的 Debug／Dev tools 面
 | iOSA | 學務相關服務 | [開啟 iOSA](https://student.nutn.edu.tw/iOSA/)；目前不屬於本專案核心流程 |
 | ActReg | 校園活動資訊與報名 | [開啟 ActReg](https://campus.nutn.edu.tw/ActReg/)；不納入本專案 MVP |
 
-課程開設與畢業要求仍以當學年度的系所公告、課程資料及校方紀錄為準；本專案整理的歷史趨勢或課程說明不能取代官方資訊。
-
 ## 💬 預計支援的使用情境
 
 ```text
 我是資工系升大三，依我目前修過的課，還有哪些系上必修、系選修學分或學程要求要安排？
-
-「計算機圖學」的課綱列了哪些主題？課綱有沒有提到作業或期末成果？
-
-這門課過去幾年開過幾次？這項資料涵蓋哪些學年，能不能只當作規劃參考？
-
-我對某些技術方向有興趣，哪些系上課程的課綱和這個方向比較相關？
+「計算機圖學」的課綱列了哪些主題與期末成果？
+這門課的歷年開課紀錄涵蓋哪些學期？
 ```
-
-Agent／規劃介面的回覆預計包含以下內容。
-
-1. 畢業要求與使用者進度的對照，以及仍須核對的項目
-2. 課程學分、必選修／學程分類與課綱主題
-3. 課綱明載的評量或成果；未載明時清楚標示「資料未提供」
-4. 課程開設歷史、涵蓋學年與資料限制
-5. 依使用者條件整理的學期級候選計畫與官方來源
 
 ## 🚧 後續工作方向
 
@@ -206,11 +144,9 @@ Agent／規劃介面的回覆預計包含以下內容。
 
 目前前端、RAG、Tool Use、MCP 與編排執行器的責任邊界，以及 Week 3／4、Week 5、Week 6 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
 
-後端以 FastAPI 提供本機 API 與正式靜態入口，由 Uvicorn 啟動：`uv run python -m nutn_agent.web`，再開啟 `http://127.0.0.1:8765`。啟動前先在 `frontend/` 執行 `vp build`；服務會從 `frontend/dist` 提供 Vue app。使用「修課計畫」頁面可在按下保存後保存草稿；這個按鈕只保存規劃，不會送出選課。
-
 ### 期中報告的環境與重現步驟
 
-使用 Python 3.10 以上、uv，以及支援本專案鎖檔的 Vite+／pnpm 環境。先在根目錄執行 `uv sync --locked`，在 `frontend/` 執行 `vp install --frozen-lockfile`、`vpr build`，回到根目錄執行 `uv run --locked python -m nutn_agent.web`。
+使用 Python 3.10 以上、uv，以及支援本專案鎖檔的 Vite+／pnpm 環境。先在根目錄執行 `uv sync --locked`，在 `frontend/` 執行 `vp install --frozen-lockfile`、`vp build`，回到根目錄執行 `uv run --locked python -m nutn_agent.web`，開啟 `http://127.0.0.1:8765/`。前端開發可在 `frontend/` 執行 `vp dev --host 127.0.0.1`；驗證可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。
 
 Gemini 透過後端 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入有權使用的 `GOOGLE_CLOUD_PROJECT`，依環境設定 `GOOGLE_CLOUD_LOCATION` 與 `GEMINI_MODEL`；本次模型為 `gemini-3.5-flash-lite`。電腦需已有適當權限的 ADC（例如依 [Google Cloud 官方說明](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 執行 `gcloud auth application-default login` 建立），不將憑證放入前端或 Git。
 
@@ -218,14 +154,4 @@ Gemini 透過後端 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追�
 
 同版工具閉環與 HTTP 驗收可用 `uv run --locked python -m scripts.verify_midterm` 重跑，會消耗真實額度並覆寫 `artifacts/midterm-live-write-fix-2026-10-31.json`；程式要求應用程式原始碼已 commit。`62ce0a9` 這次共 7 次 SDK 請求，所有驗收項目通過：寫入後只允許模型查詢同一 request ID 的保存狀態，再產生非空續答；不執行第二次寫入。若模型仍無法續答，系統會另標 Host 核實的保存結果，維持 `LIVE_FAIL`，不冒稱模型完成。合成寫入僅保存在暫存檔，不會改動個人偏好或修課紀錄。
 
-乾淨的展示服務可用 `uv run --locked python -m scripts.serve_midterm_demo` 啟動，入口為 `http://127.0.0.1:8767/overview`。它只把儲存位置換成暫存檔，初始沒有修課紀錄、偏好與計畫；公開資料、後端規則、參數驗證與 Gemini 都使用正式實作。服務結束後暫存資料清除。完整操作依序為需求導覽、圖學課綱解釋、圖學與資料探勘比較、帶入圖學、建立候選、人工調整、保存及重新載入；空白紀錄只表示一般規則規劃，不能當作個人剩餘畢業要求。
-
-前端已完整遷移到 Vue 3／TypeScript／Pinia／Vite+，開發模式如下：
-
-```powershell
-cd frontend
-vp install
-vp dev --host 127.0.0.1
-```
-
-開啟 `http://127.0.0.1:5173/courses`；前端使用 Vue Router 的 history 路由，會把 `/api` 與 `/mcp` 代理到 8765。正式入口同樣支援 `/courses`、`/plan` 等頁面直接開啟與重新整理；舊的 hash 分頁網址不再支援。驗證前端可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。
+使用隔離合成資料展示可執行 `uv run --locked python -m scripts.serve_midterm_demo`，開啟 `http://127.0.0.1:8767/overview`；服務結束後暫存資料清除。

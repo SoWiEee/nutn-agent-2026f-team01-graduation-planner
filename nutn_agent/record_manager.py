@@ -42,6 +42,8 @@ def _file_locked(storage: Path):
     """Coordinate managed writes and legacy CLI imports across processes."""
     _safe(storage)
     storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if os.name != "nt":
+        os.chmod(storage.parent, 0o700)
     lock_path = storage.parent / ".planner.lock"
     _safe(lock_path)
     with lock_path.open("a+b") as stream:
