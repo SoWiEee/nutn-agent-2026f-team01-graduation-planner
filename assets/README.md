@@ -41,4 +41,4 @@
 
 ## Week 6 操作影片
 
-[Manual／LangGraph 操作示範](week06-acceptance-demo-2026-10-14.mp4) 於 2026-10-14 錄製，長約 28 秒，解析度 1440 × 900，25 fps。影片展示課程規劃介面中的 Manual／LangGraph 操作與執行結果，屬於歷史 UI 操作紀錄，不是最新 benchmark。抽查全片每秒畫面未見姓名、學號或憑證；畫面包含課程與執行狀態資料。
+[期中完整 Demo](midterm/full-demo-2026-11-01.mp4) 於 2026-11-01 使用隔離示範資料錄製；執行版本與操作範圍詳見[證據索引](midterm/README.md)。
