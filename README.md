@@ -142,16 +142,71 @@
 
 ## 🧭 技術架構與驗收
 
-目前前端、RAG、Tool Use、MCP 與編排執行器的責任邊界，以及 Week 3／4、Week 5、Week 6 的驗收證據，集中整理在 [docs/architecture.md](docs/architecture.md)。README 保留專案目標與快速啟動；詳細流程、作業要求與測試 artifact 請從上方 GitHub 閱讀入口進入。
+前端、RAG、Tool Use、MCP、編排執行器與 Week 3–6 驗收證據見[架構文件](docs/architecture.md)；詳細流程與測試 artifact 見上方 GitHub 閱讀入口。
 
 ### 期中報告的環境與重現步驟
 
-使用 Python 3.10 以上、uv，以及支援本專案鎖檔的 Vite+／pnpm 環境。先在根目錄執行 `uv sync --locked`，在 `frontend/` 執行 `vp install --frozen-lockfile`、`vp build`，回到根目錄執行 `uv run --locked python -m nutn_agent.web`，開啟 `http://127.0.0.1:8765/`。前端開發可在 `frontend/` 執行 `vp dev --host 127.0.0.1`；驗證可執行 `vp check`、`vp exec vue-tsc -b`、`vp build`。
+需要預先安裝 Python 3.10 以上，以及開發工具 [uv](https://docs.astral.sh/uv/)、[Vite+](https://viteplus.dev/guide/)、[pnpm](https://pnpm.io/installation) ，以下示範 Windows Powershell 的安裝指令：
 
-Gemini 透過後端 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入有權使用的 `GOOGLE_CLOUD_PROJECT`，依環境設定 `GOOGLE_CLOUD_LOCATION` 與 `GEMINI_MODEL`；本次模型為 `gemini-3.5-flash-lite`。電腦需已有適當權限的 ADC（例如依 [Google Cloud 官方說明](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 執行 `gcloud auth application-default login` 建立），不將憑證放入前端或 Git。
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+irm https://get.pnpm.io/ps1 | iex
+irm https://vite.plus/ps1 | iex
+```
+
+1. 首先在專案根目錄安裝後端依賴：
+
+```powershell
+uv sync --locked
+```
+
+2. 在 `frontend/` 安裝並建置前端：
+
+```powershell
+vp install --frozen-lockfile
+vp build
+```
+
+3. 回到專案根目錄啟動服務，再開啟 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)：
+
+```powershell
+uv run --locked python -m nutn_agent.web
+```
+
+4. 在 `frontend/` 啟動前端開發模式進行開發預覽：
+
+```powershell
+vp dev --host 127.0.0.1
+```
+
+5. 在 `frontend/` 執行前端檢查：
+
+```powershell
+vp check
+vp exec vue-tsc -b
+vp build
+```
+
+Gemini 由後端透過 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；本次模型為 `gemini-3.5-flash-lite`。憑證不放入前端或 Git。
+
+依 [Google Cloud 官方說明](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 建立具備適當權限的 ADC：
+
+```powershell
+gcloud auth application-default login
+```
 
 操作時先開啟 `/courses`、選擇計算機圖學，開啟 Gemini 後問「計算機圖學是幾學分？」並查看回答與官方引用。關閉 Gemini、改問「期末專題一定要用 Unity 做 3D 遊戲嗎？」可重現證據不足的停止畫面。記憶提案的操作及四分鐘示範流程見 [報告完稿](assets/report.md)。
 
-同版工具閉環與 HTTP 驗收可用 `uv run --locked python -m scripts.verify_midterm` 重跑，會消耗真實額度並覆寫 `artifacts/midterm-live-write-fix-2026-10-31.json`；程式要求應用程式原始碼已 commit。`62ce0a9` 這次共 7 次 SDK 請求，所有驗收項目通過：寫入後只允許模型查詢同一 request ID 的保存狀態，再產生非空續答；不執行第二次寫入。若模型仍無法續答，系統會另標 Host 核實的保存結果，維持 `LIVE_FAIL`，不冒稱模型完成。合成寫入僅保存在暫存檔，不會改動個人偏好或修課紀錄。
+在應用程式原始碼已 commit 後，可重跑同版工具閉環與 HTTP 驗收；這會消耗真實額度並覆寫 `artifacts/midterm-live-write-fix-2026-10-31.json`：
 
-使用隔離合成資料展示可執行 `uv run --locked python -m scripts.serve_midterm_demo`，開啟 `http://127.0.0.1:8767/overview`；服務結束後暫存資料清除。
+```powershell
+uv run --locked python -m scripts.verify_midterm
+```
+
+版本 `62ce0a9` 共 7 次 SDK 請求，所有驗收項目通過：寫入後只查同一 request ID 的保存狀態，再產生非空續答，不執行第二次寫入。若模型無法續答，系統另標 Host 核實的保存結果，維持 `LIVE_FAIL`。合成寫入只保存在暫存檔，不改動個人偏好或修課紀錄。
+
+在專案根目錄啟動隔離合成資料展示，再開啟 `http://127.0.0.1:8767/overview`；服務結束後暫存資料清除：
+
+```powershell
+uv run --locked python -m scripts.serve_midterm_demo
+```
