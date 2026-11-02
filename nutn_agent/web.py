@@ -22,6 +22,7 @@ from .course_comparison import compare_courses
 from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
+from .plan_comparison import compare_saved_plans, comparison_ids
 from .semester_planner import build_semester_plan
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
@@ -680,6 +681,20 @@ async def create_semester_plan(request: Request):
         return await run_in_threadpool(PlanStore().create, payload, records)
     except PlanConflict as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
+
+
+@app.post("/api/semester-plans/compare")
+async def compare_saved_semester_plans(request: Request):
+    _private_plan_request(request)
+    plan_a_id, plan_b_id = comparison_ids(await _read_plan_json(request))
+    records = await run_in_threadpool(student_records_payload)
+    store = PlanStore()
+    try:
+        plan_a = await run_in_threadpool(store.get, plan_a_id, records)
+        plan_b = await run_in_threadpool(store.get, plan_b_id, records)
+    except PlanNotFound:
+        raise HTTPException(status_code=404, detail="找不到要比較的計畫。") from None
+    return await run_in_threadpool(compare_saved_plans, plan_a, plan_b)
 
 
 @app.get("/api/semester-plans/{plan_id}")
