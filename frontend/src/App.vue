@@ -821,6 +821,7 @@ onUnmounted(() => {
           currentPage === 'overview' || currentPage === 'graduation' || currentPage === 'advisor'
         "
         :page="currentPage === 'graduation' || currentPage === 'advisor' ? currentPage : 'overview'"
+        :overview-active="currentPage === 'overview'"
         :courses="courses"
         :loading="loading"
         :error="error"

@@ -15,11 +15,13 @@ import ExpandableTextarea from "./ExpandableTextarea.vue";
 import RecordManager from "./RecordManager.vue";
 import UserPreferences from "./UserPreferences.vue";
 import GraduationGaps from "./GraduationGaps.vue";
+import OverviewDashboard from "./OverviewDashboard.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 const displayMode = useDisplayModeStore();
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
+  overviewActive?: boolean;
   courses: Course[];
   loading: boolean;
   error: string;
@@ -289,6 +291,7 @@ async function decideMemoryProposal(approved: boolean) {
           <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
         </div>
       </section>
+      <OverviewDashboard v-if="overviewActive !== false" />
       <section class="overview-agent" aria-labelledby="overview-agent-heading">
         <div>
           <h3 id="overview-agent-heading">用一句話開始</h3>
