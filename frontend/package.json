@@ -17,6 +17,7 @@
     "@types/node": "^24.13.3",
     "@vitejs/plugin-vue": "^6.0.9",
     "@vue/tsconfig": "^0.9.1",
+    "happy-dom": "^21.0.4",
     "typescript": "6.0.3",
     "vite": "catalog:",
     "vite-plus": "catalog:",
