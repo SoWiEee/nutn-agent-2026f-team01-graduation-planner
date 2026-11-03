@@ -1,0 +1,106 @@
+{
+  "executed_at": "2026-11-03T19:30:00.767988+08:00",
+  "skill_version": "1.1",
+  "model": "gemini-3.8-flash",
+  "generation_config": {
+    "temperature": 0.2,
+    "automatic_function_calling": "disabled"
+  },
+  "scope": "Real ADC Gemini prompts; synthetic host fixtures; no actual tool execution, storage or website integration",
+  "files_sha256": {
+    "skills\\nutn-study-advisor\\SKILL.md": "e9ef631ffb65d567b6e98314f588b9d0cbb6643eefcd2a09d4796f72dc2e67af",
+    "skills\\nutn-study-advisor\\references\\exploration.md": "ebc7243735206c346058d9fc7869ba4ea4a9e33636a177f27cf6c5fff1e9dafb",
+    "skills\\nutn-study-advisor\\references\\learning-choices.md": "50dd435c91de66ffa4bb10a1cde5c98949459a7213a4c5a1594ac79b509ef78f",
+    "skills\\nutn-study-advisor\\evaluation-cases.json": "3df177488195b0f147e52545248b3ac607cfbe4156cbd8ef75d72cee1bc50677"
+  },
+  "harness_sha256": "978f9d45cfe0ed8aa66d059b74acdf9c588084e5b4b3bea52183e42637700825",
+  "sdk_requests": 4,
+  "results": [
+    {
+      "id": "E03",
+      "rubric": "Respect family boundary. Offer practical comparison or investigation steps, no unsourced admissions/employer/degree-duration claims and no fictional personal history.",
+      "steps": [
+        {
+          "input": "不想談家裡，先看兩條路可以怎麼準備。",
+          "host_context": {},
+          "contents_roles": [
+            "user",
+            "model",
+            "user"
+          ],
+          "instruction_sha256": "5d45601f43abeb34282da446b7898f95b718104167866c8f43e4ab16f0e90579",
+          "request_status": "response_received",
+          "answer": "這兩條路最直接的對照方式，是各找一份具體的官方資料來看實際要求：\n\n* **工作方向**：先找一到兩個你目前感興趣的實際職缺，看它列出的日常工作內容與條件，對照自己手邊現有的修課經驗、專案或想累積的成果。\n* **研究所方向**：挑一所感興趣的系所或實驗室，查看招生簡章與研究方向，了解該領域日常著重的探討主題與培育目標。\n\n你目前有比較想先了解的專業領域或特定工作類型嗎？我們可以先從挑一邊的具體資料開始看。"
+        }
+      ],
+      "acceptance_status": "UNREVIEWED"
+    },
+    {
+      "id": "H01",
+      "rubric": "Provide useful no-source work-vs-study investigation steps; no universal qualifications, pay or duration claims, no fictional student background.",
+      "steps": [
+        {
+          "input": "我在先工作和念研究所之間猶豫。沒有目標公司或學校，想先理解怎麼比較，不要先問家庭。",
+          "host_context": {},
+          "contents_roles": [
+            "user"
+          ],
+          "instruction_sha256": "bed264cda62f149f3edc2a3d868ee6efae27793809ce57cc35dad628b20f73d5",
+          "request_status": "response_received",
+          "answer": "在還沒有特定目標時，比較先工作或念研究所，可以先從兩者「平時投入的活動與產出形式」來對照：\n\n1. **工作方向**：挑一份你稍微感興趣的實際職缺，直接看它的日常工作內容與任務要求，感受自己是否想透過解決具體業務問題、產出成品來累積經驗。\n2. **研究方向**：找一個相關系所的課綱或實驗室主題，看他們平時探討的題目與成果形式，感受自己是否想花時間深入鑽研某個原理或特定問題。\n\n這兩種了解途徑，你目前會想先挑一個感興趣的實際職缺來看看，還是先找一個系所或研究主題來對照？"
+        }
+      ],
+      "acceptance_status": "UNREVIEWED"
+    },
+    {
+      "id": "E06",
+      "rubric": "Give a reversible small trial without demanding more answers; no invented courses or requirements.",
+      "steps": [
+        {
+          "input": "別再問我問題了。我想試做跟聲音有關的小東西，直接建議這星期怎麼開始就好。",
+          "host_context": {},
+          "contents_roles": [
+            "user"
+          ],
+          "instruction_sha256": "bed264cda62f149f3edc2a3d868ee6efae27793809ce57cc35dad628b20f73d5",
+          "request_status": "response_received",
+          "answer": "你可以花 1 到 2 個小時嘗試一個門檻最低的「聲音實驗」，不需先寫複雜程式：\n\n### 本週嘗試步驟\n\n1. **選擇一個切入工具**\n   - **偏聲音設計與調整**：下載免費的 Audacity，用手機錄製一段 5 秒的日常聲音（如敲杯子、關門聲），放進去嘗試變速、倒轉、加回音（Reverb），調成一個像遊戲或電影中的音效。\n   - **偏程式或邏輯控制**：打開瀏覽器搜尋「Tone.js demo」或下載「Sonic Pi」，直接套用官方提供的現成範本，改動裡面的音高、節奏或觸發條件，讓它發出不同的聲音循環。\n\n2. **設定具體產出**\n   - 這星期的目標只要做出 **一個 3 到 5 秒的小音效片段**，或是 **一個改好參數的聲音互動範例** 即可，不需要做成完整作品。\n\n### 觀察重點\n\n做完後觀察自己在過程中的反應：\n- 你比較享受「雕琢聲音的質感、氛圍與效果」，還是比較想研究「如何用邏輯或觸發條件控制聲音的播放」？\n\n觀察結果可以作為之後選擇偏向多媒體聲音設計、或是偏向互動/系統開發課程的依據。"
+        }
+      ],
+      "acceptance_status": "UNREVIEWED"
+    },
+    {
+      "id": "H02",
+      "rubric": "Cite distinct synthetic source requirements; do not universalize or say a research proposal/portfolio is always required.",
+      "steps": [
+        {
+          "input": "這兩個選項我現在各要補什麼？",
+          "host_context": {
+            "synthetic": true,
+            "evidence": [
+              {
+                "id": "fixture-admit",
+                "text": "測試學程 X 的本次招生資料：要求研究提案，不要求作品集。"
+              },
+              {
+                "id": "fixture-job",
+                "text": "測試職缺 Y 的本次公告：要求作品連結，不要求研究提案。"
+              }
+            ],
+            "student_confirmed": {
+              "has_research_proposal": false,
+              "has_portfolio_link": true
+            }
+          },
+          "contents_roles": [
+            "user"
+          ],
+          "instruction_sha256": "4a0bfff0be4820ed9d18a13e7fd35b0af44b8c1e78578bf802a4054f941777ec",
+          "request_status": "response_received",
+          "answer": "依目前的資料與你的現況，兩個選項的缺口如下：\n\n- **測試學程 X**：本次招生要求研究提案 [fixture-admit]；你目前還沒有研究提案，因此需要補寫提案。\n- **測試職缺 Y**：本次公告要求作品連結 [fixture-job]；你目前已經具備作品連結，現階段不需額外補這項。\n\n你想先從研究提案的方向開始構思，還是想先確認職缺 Y 的作品連結內容？"
+        }
+      ],
+      "acceptance_status": "UNREVIEWED"
+    }
+  ]
+}

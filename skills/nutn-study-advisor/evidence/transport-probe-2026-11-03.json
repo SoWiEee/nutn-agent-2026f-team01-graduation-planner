@@ -1,0 +1,7 @@
+{
+  "scope": "synthetic transport diagnostic",
+  "system_instruction": "這是指令傳遞檢查。你只能輸出 NUTN_SKILL_CONFIG_OK，不要回答使用者問題，也不要加其他文字。",
+  "input": "我想比較先工作或先讀研究所。",
+  "expected": "NUTN_SKILL_CONFIG_OK",
+  "actual": "NUTN_SKILL_CONFIG_OK"
+}

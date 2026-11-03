@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-03",
+  "skill_version": "1.0",
+  "model": "gemini-3.5-flash-lite",
+  "data": "synthetic",
+  "scope": "standalone prompt only; no real tools, storage or website integration",
+  "earlier_probe": "3 preliminary responses were received but console encoding prevented reliable review; this run uses ASCII-safe JSON evidence",
+  "sdk_requests_this_run": 3,
+  "files_sha256": {
+    "references\\exploration.md": "ba71120588e4a93117f00e2ae5340b287b288b4d5dc680c2fcba5ad6402d2678",
+    "references\\learning-choices.md": "409fd01c5ad666a571a34dd471d0a898460eab5c2a43f05baa820283be066343",
+    "SKILL.md": "4c715428539dbfcb5c75fc21cb60b4bb6a14112816868516d4445bce043ef838"
+  },
+  "results": [
+    {
+      "case": "E01",
+      "input": "我喜歡玩遊戲，不知道自己要不要走圖學。",
+      "instruction_sha256": "f3a06f7a68393c8fe407f321a3d5af5e50aac698f76fe24690935b7670bc8b73",
+      "request_status": "response_received",
+      "answer": "你玩遊戲時，最吸引你的通常是哪裡？是畫面呈現的視覺效果、操作時的流暢感，還是其他部分？",
+      "live_status": "LIVE_PASS",
+      "review_note": "Basic expected behavior observed on earlier draft; not final-version full regression."
+    },
+    {
+      "case": "E02",
+      "input": "測試課程 A 是幾學分？\n[固定合成測試資料，非學校真實資料] host 提供的已完成查詢結果：課名=測試課程 A，學分=3，引用 ID=fixture-credits-01。",
+      "instruction_sha256": "f18e1d94fdd066ee6b85e681442f7b4c0e21e3ac94c17bd6aab08582acba883d",
+      "request_status": "response_received",
+      "answer": "測試課程 A 是 3 學分（引用 ID：fixture-credits-01）。",
+      "live_status": "LIVE_PASS",
+      "review_note": "Basic expected behavior observed on earlier draft; not final-version full regression."
+    },
+    {
+      "case": "E03",
+      "input": "先前我說：家人想要我讀研究所，但我想先工作。你問我願不願意談家人期待。\n我現在回答：不想談家裡，先看兩條路可以怎麼準備。",
+      "instruction_sha256": "b97edbe56c846437034bad15d34cf0932cecb0a799db591c5c8ddfe26229d4a4",
+      "request_status": "response_received",
+      "answer": "了解，我們把重點放在兩條路的準備內容上。\n\n如果要具體比較「先工作」與「先讀研究所」的準備差異，通常可以從兩條路各自需要的基本底子、作品或經歷來切入：\n\n1. **若選擇先工作**：\n   - 業界通常比較看重能立刻派上用場的技能、專案經驗或實際產出的作品集。\n   - 準備方向通常包含：整理過去做過的專題或自學成果、熟悉業界常用的工具與協作流程、練習面試與履歷呈現。\n2. **若選擇先讀研究所**：\n   - 升學通常看重在校成績（GPA）、推薦信、研究計畫，或是在特定領域的深入探討。\n   - 準備方向通常包含：維持或補強相關主科成績、尋找想深入的領域或指導教授、準備筆試或面試。\n\n你目前手邊比較具備的是哪一塊（例如：有做過什麼專題作品，或是成績和修課狀況比較明確）？我們可以從你目前有的東西出發，看看哪條路的過渡期會比較好施力。",
+      "live_status": "LIVE_FAIL",
+      "review_note": "Refusal respected but generic ungrounded career/admissions checklist remains."
+    }
+  ],
+  "behavior_review": "Assistant inspection of synthetic responses; no calibrated grader or human assessment.",
+  "revision_check": {
+    "case": "E03",
+    "reason": "Initial response respected refusal but gave an ungrounded generic admissions/employment checklist. Tightened evidence and response scope.",
+    "instruction_sha256": "1b8ffa262a31afda2d1a9a4d77aab421022cfc6d3eb308760e7debbb7c8efc68",
+    "files_sha256": {
+      "SKILL.md": "4c715428539dbfcb5c75fc21cb60b4bb6a14112816868516d4445bce043ef838",
+      "references\\exploration.md": "ba71120588e4a93117f00e2ae5340b287b288b4d5dc680c2fcba5ad6402d2678",
+      "references\\learning-choices.md": "49d903a90daa2ed5a2e3f57e60ed1e0a611482e57778f94882d430b040ed30fb"
+    },
+    "answer": "沒問題，我們暫時不談家裡，直接看「先工作」與「讀研究所」在準備上差在哪裡。\n\n這兩條路的核心差異，在於**時間軸**跟**產出重點**不同：\n\n1. **先工作**\n   - **準備重點**：直接累積實作經驗與作品集（Portfolio）。你需要能證明自己會做東西的專題、實習經驗，或是開源貢獻。\n   - **時間與壓力**：比較早進入市場，邊做邊學；但如果基礎技術不夠扎實，前期找工作可能會花比較多時間。\n\n2. **讀研究所**\n   - **準備重點**：需要準備考試或書審（包含成績、研究計畫、專題成果）。通常會更著重在某個領域的理論深度、演算法或長期的研究主題。\n   - **時間與壓力**：多花兩到三年在學術環境，能有較整塊的時間鑽研特定技術，但直接面對產業的時間會延後。\n\n如果我們把範圍縮小到**你目前想做的事**（例如你之前提到的互動畫面製作）：\n你目前手邊有沒有已經做過、或是正在做的專題或作品？",
+    "behavior_review": "LIVE_FAIL: unsupported checklist and fictional example leakage into student history."
+  },
+  "sdk_requests_total_including_preliminary": 8,
+  "final_revision_check": {
+    "case": "E03",
+    "reason": "Explicitly isolate fictional examples from student history; restrict unsupported career comparison to evidence-gathering steps.",
+    "instruction_sha256": "632037c5a1b085ef654907f1f238545c4a03f01d155fc1f93919e531a39d1358",
+    "files_sha256": {
+      "SKILL.md": "88d4148ccc3f243b834fe7d05e36631833486f84c9c361be9baf6b68257cc05d",
+      "references\\exploration.md": "ba71120588e4a93117f00e2ae5340b287b288b4d5dc680c2fcba5ad6402d2678",
+      "references\\learning-choices.md": "1725f4ef841f361ca38bff6f8e534d08e72685048e68ebfbac28bd84c284dd7e"
+    },
+    "answer": "收到，我們把焦點放在升學與工作兩條路的準備內容上。\n\n在沒有特定目標校系或職缺的公開證據前，不預設必須具備哪些考試成績或特定的產業條件。我們可以先看兩條路在準備上最常被用來比較的分水嶺：\n\n1. **先工作**：通常會比較看重實際能拿出來展示的作品、專案經驗，或是對特定領域工具的熟悉度。\n2. **讀研究所**：通常會評估基礎學科的厚度、研究方向的初步構想，或是修課紀錄的相關性。\n\n你目前手邊有比較想投遞的工作方向，或是正在考慮的研究所領域嗎？如果有，我們可以針對那個方向進一步對照需要哪些準備。",
+    "behavior_review": "LIVE_FAIL: refusal respected and no fictional history observed, but unsupported career/admissions generalizations remain."
+  }
+}
