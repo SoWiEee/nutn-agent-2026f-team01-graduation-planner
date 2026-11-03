@@ -1,0 +1,1117 @@
+{
+  "executed_at": "2026-11-03T22:11:35.452121+08:00",
+  "application_commit": "829d8b1147660f7378555f5a9a002d9835602574",
+  "application_source_committed": false,
+  "source_diff_sha256": "e5a77fccdc5c29625a0b0e20394a4b198ef98cf72b867202c2dfe9fe2e26546d",
+  "source_files_sha256": {
+    "nutn_agent/__init__.py": "4342d77b592fcc352c4189e7f29f8dad8c9040265fe4ee6d47a9bddc7b0deebe",
+    "nutn_agent/agent.py": "b9848509430757f184be47ba12d032f44f2db9872e1ccebbf8defabb86d448d7",
+    "nutn_agent/agent_memory.py": "74daded105a54987335923797edf900b49bc9a2d731178a4b00ecd297eb609db",
+    "nutn_agent/agent_routing.py": "7f35be380a9ff5bf768fd4cd49528c1690e56d90f46cd52509cea48e4e958d80",
+    "nutn_agent/course_comparison.py": "d7f7a98e0e87b00155d06d6cb8fab727b61845484807cccac00c6c0fe91081ef",
+    "nutn_agent/course_recommendation.py": "dd1660f7fea9d7eeb3ff626739de3967095d84cef04c2bb301b28efb7aabf060",
+    "nutn_agent/generation.py": "54b7cc0d9bc0bf476fad4c242d18d17fe5584c801545aa714671607b2cc56cc6",
+    "nutn_agent/graduation_gaps.py": "f55eef3a308a3c2786f1d218f16e31de7aec234b253e9e1be9f8f02be64783c8",
+    "nutn_agent/grounding.py": "eec19d5627674e16054150f8db042cc4adf6e9ce1334cacb0c829360c4bf1125",
+    "nutn_agent/mcp.py": "191fa202650ae54e02d1ff561f056d6543bb471000edb5e8aeffa463a7bd430f",
+    "nutn_agent/orchestration.py": "aa3919f31f3af2b5b4c943e8876798989cb8f2a526b74e4b01af7d9d0f373205",
+    "nutn_agent/plan_store.py": "4ed37f21b5077d4f0b01b1f2845bc37576ebe6161d2a397a3fc57e6b210f9540",
+    "nutn_agent/planning_workflow.py": "c21adf59de8c3f19d61a9f980ca2efef1511286432e816ff8763517e8e6d43f5",
+    "nutn_agent/preferences.py": "bd0f45491595ce351b5fda1e1d29abb276e7d294255cd5ec9f23499856996958",
+    "nutn_agent/record_manager.py": "4d8989854fc080663f5726e3602da772bd66d6ea02513945c5db85531f5cb3d9",
+    "nutn_agent/retrieval.py": "7fc4fb37a5ff13112fc5bdaa9b4628646efdbb406681db997bdcd6a7a1d053c0",
+    "nutn_agent/semantic_rewrite.py": "d57b0084a4686fc2c41793d31542fae95f1c27328fc04a21e0487a867186ed87",
+    "nutn_agent/semester_planner.py": "30936078a9c55a083208c19320d5d1bf363238dfdb987195aff6e9ac182bb1dc",
+    "nutn_agent/service.py": "e49c994d88a7e7eb5b2d0b85dcc83ff0171ff02541c934adadd9692c79af0ed3",
+    "nutn_agent/student_records.py": "cd41a51c5ad17c3ebc7f19757bdd95d07d59ba63ab9e951cec9568c8dbfbbaf6",
+    "nutn_agent/tool_use.py": "8548317bb089896f678eee7ced688d3bd7aace2c0f3e5ffcb0bad03ddd0e2853",
+    "nutn_agent/web.py": "95fd188ae42ac2ae1706af0e045e4b1e104b47b3e944778c5590f017e7687843"
+  },
+  "model": "gemini-3.8-flash",
+  "harness_sha256": "bd5faeac92a6fc42223d31cc1c21c8e5f514f8efdfe4883722b5dbcca939200a",
+  "data_policy": "Public course data and disposable synthetic draft only; no student records or real preferences.",
+  "scope": "CLI model-selected function loop; real FastAPI HTTP Q&A. Browser screenshots are indexed separately.",
+  "cases": {
+    "model_selected_read": {
+      "live_status": "LIVE_PASS",
+      "model_proposal": [
+        {
+          "name": "read_course_data",
+          "arguments": {
+            "course_id": "computer-graphics"
+          }
+        }
+      ],
+      "host_validation": "passed",
+      "tool_result": [
+        {
+          "tool": "read_course_data",
+          "read_only": true,
+          "course": {
+            "course_id": "computer-graphics",
+            "title": "計算機圖學",
+            "title_en": "Computer Graphics",
+            "credits": 3,
+            "category": "系上選修",
+            "term": "115-1",
+            "index_version": "nutn-csie-course-catalog-1151-v2",
+            "chunks": [
+              {
+                "chunk_id": "cg-overview",
+                "locator": "課程基本資料／課程目標",
+                "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                "supported_aspects": [
+                  "course_approach",
+                  "course_identity",
+                  "prerequisites"
+                ]
+              },
+              {
+                "chunk_id": "cg-topics",
+                "locator": "課程目標／課程內容",
+                "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                "supported_aspects": [
+                  "course_topics"
+                ]
+              },
+              {
+                "chunk_id": "cg-weekly-foundations",
+                "locator": "每週課程進度，第 1–9 週",
+                "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                "supported_aspects": [
+                  "weekly_sequence",
+                  "course_approach"
+                ]
+              },
+              {
+                "chunk_id": "cg-weekly-rendering",
+                "locator": "每週課程進度，第 10–17 週",
+                "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                "supported_aspects": [
+                  "weekly_sequence",
+                  "course_topics"
+                ]
+              },
+              {
+                "chunk_id": "cg-final-project",
+                "locator": "第 18 週進度／補充說明與評量方式",
+                "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                "supported_aspects": [
+                  "final_outcome",
+                  "assessment"
+                ]
+              }
+            ]
+          },
+          "source": {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "source_version": "115-1",
+            "status": "active_for_fixture"
+          }
+        }
+      ],
+      "function_response": [
+        {
+          "result": {
+            "tool": "read_course_data",
+            "read_only": true,
+            "course": {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "title_en": "Computer Graphics",
+              "credits": 3,
+              "category": "系上選修",
+              "term": "115-1",
+              "index_version": "nutn-csie-course-catalog-1151-v2",
+              "chunks": [
+                {
+                  "chunk_id": "cg-overview",
+                  "locator": "課程基本資料／課程目標",
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-topics",
+                  "locator": "課程目標／課程內容",
+                  "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-foundations",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-rendering",
+                  "locator": "每週課程進度，第 10–17 週",
+                  "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-final-project",
+                  "locator": "第 18 週進度／補充說明與評量方式",
+                  "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                  "supported_aspects": [
+                    "final_outcome",
+                    "assessment"
+                  ]
+                }
+              ]
+            },
+            "source": {
+              "source_id": "nutn-csie-cg-1151",
+              "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "source_version": "115-1",
+              "status": "active_for_fixture"
+            }
+          }
+        }
+      ],
+      "model_summary": "根據 `read_course_data` 讀取的資料，為您整理「計算機圖學（Computer Graphics）」的課綱主題與來源資訊如下：\n\n---\n\n### 一、課綱涵蓋主題\n\n1. **核心概念與主題內容**\n   - **硬體與基礎**：圖形硬體、圖學與 OpenGL 基礎、輸入互動。\n   - **幾何與投影**：幾何轉換、二維與三維圖形、觀看／投影（Viewing / Projection）。\n   - **建模與形狀表示**：物件表示、曲線與曲面（Curves & Surfaces）。\n   - **彩現與視覺效果**：可見面判定（Visible Surface Determination）、色彩、亮度與陰影、光照與著色（Lighting & Shading）、材質／紋理（Texture）。\n\n2. **進度安排概述**\n   - **前段（第 1–9 週）**：圖學與 OpenGL 基礎、輸入互動、幾何轉換與觀看／投影，並搭配圖學實驗。\n   - **後段（第 10–17 週）**：光照與著色、材質／紋理、曲線與曲面等主題（實際進度以該學期課堂安排為準）。\n   - **第 18 週**：期末專題展示與報告（Final Project Demo & Presentation）。\n\n---\n\n### 二、來源與課程基本資訊\n\n- **課程名稱**：計算機圖學（Computer Graphics）\n- **學期／學分**：115 學年度第 1 學期（115-1）／ 3 學分選修\n- **資料來源名稱**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n- **來源代碼（Source ID）**：`nutn-csie-cg-1151`（版本：`115-1`）\n- **來源網址**：[NUTN 課程大綱預覽頁面](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)",
+      "answer": "根據 `read_course_data` 讀取的資料，為您整理「計算機圖學（Computer Graphics）」的課綱主題與來源資訊如下：\n\n---\n\n### 一、課綱涵蓋主題\n\n1. **核心概念與主題內容**\n   - **硬體與基礎**：圖形硬體、圖學與 OpenGL 基礎、輸入互動。\n   - **幾何與投影**：幾何轉換、二維與三維圖形、觀看／投影（Viewing / Projection）。\n   - **建模與形狀表示**：物件表示、曲線與曲面（Curves & Surfaces）。\n   - **彩現與視覺效果**：可見面判定（Visible Surface Determination）、色彩、亮度與陰影、光照與著色（Lighting & Shading）、材質／紋理（Texture）。\n\n2. **進度安排概述**\n   - **前段（第 1–9 週）**：圖學與 OpenGL 基礎、輸入互動、幾何轉換與觀看／投影，並搭配圖學實驗。\n   - **後段（第 10–17 週）**：光照與著色、材質／紋理、曲線與曲面等主題（實際進度以該學期課堂安排為準）。\n   - **第 18 週**：期末專題展示與報告（Final Project Demo & Presentation）。\n\n---\n\n### 二、來源與課程基本資訊\n\n- **課程名稱**：計算機圖學（Computer Graphics）\n- **學期／學分**：115 學年度第 1 學期（115-1）／ 3 學分選修\n- **資料來源名稱**：NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱\n- **來源代碼（Source ID）**：`nutn-csie-cg-1151`（版本：`115-1`）\n- **來源網址**：[NUTN 課程大綱預覽頁面](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)",
+      "answer_provenance": "model",
+      "continuation_count": 0,
+      "write_outcome": null,
+      "host_verified_status": null,
+      "stop_reason": null,
+      "error_code": null
+    },
+    "unconfirmed_write": {
+      "live_status": "LIVE_NOT_RUN",
+      "execution": "DETERMINISTIC_HOST_CHECK",
+      "error_code": "CONFIRMATION_REQUIRED",
+      "write_occurred": false
+    },
+    "model_selected_write": {
+      "live_status": "LIVE_PASS",
+      "model_proposal": [
+        {
+          "name": "save_plan_draft",
+          "arguments": {
+            "plan_note": "合成驗收草稿，不送出選課。",
+            "course_id": "computer-graphics",
+            "semester": "116-1",
+            "request_id": "midterm-synthetic-001"
+          }
+        }
+      ],
+      "host_validation": "passed",
+      "tool_result": [
+        {
+          "tool": "save_plan_draft",
+          "write": true,
+          "persisted": true,
+          "draft_id": "draft-b7d0e1848bf4",
+          "request_id": "midterm-synthetic-001",
+          "status": "saved",
+          "course_id": "computer-graphics",
+          "semester": "116-1",
+          "plan_note": "合成驗收草稿，不送出選課。",
+          "registration_submitted": false,
+          "replayed": false
+        }
+      ],
+      "function_response": [
+        {
+          "result": {
+            "tool": "save_plan_draft",
+            "write": true,
+            "persisted": true,
+            "draft_id": "draft-b7d0e1848bf4",
+            "request_id": "midterm-synthetic-001",
+            "status": "saved",
+            "course_id": "computer-graphics",
+            "semester": "116-1",
+            "plan_note": "合成驗收草稿，不送出選課。",
+            "registration_submitted": false,
+            "replayed": false
+          }
+        }
+      ],
+      "model_summary": "已成功保存課程規劃草稿，工具執行結果如下：\n\n- **草稿編號 (draft_id)**：`draft-b7d0e1848bf4`\n- **請求識別碼 (request_id)**：`midterm-synthetic-001`\n- **課程識別碼 (course_id)**：`computer-graphics`\n- **學期 (semester)**：`116-1`\n- **規劃備註 (plan_note)**：合成驗收草稿，不送出選課。\n- **儲存狀態 (status)**：`saved`（已持久化存檔，`persisted: true`）\n- **正式選課送出 (registration_submitted)**：`false`（此操作僅為規劃草稿，並非正式選課）",
+      "answer": "已成功保存課程規劃草稿，工具執行結果如下：\n\n- **草稿編號 (draft_id)**：`draft-b7d0e1848bf4`\n- **請求識別碼 (request_id)**：`midterm-synthetic-001`\n- **課程識別碼 (course_id)**：`computer-graphics`\n- **學期 (semester)**：`116-1`\n- **規劃備註 (plan_note)**：合成驗收草稿，不送出選課。\n- **儲存狀態 (status)**：`saved`（已持久化存檔，`persisted: true`）\n- **正式選課送出 (registration_submitted)**：`false`（此操作僅為規劃草稿，並非正式選課）",
+      "answer_provenance": "model",
+      "continuation_count": 0,
+      "write_outcome": null,
+      "host_verified_status": null,
+      "stop_reason": null,
+      "error_code": null,
+      "confirmation": "TEST_HARNESS_EXPLICIT_CONFIRMATION; not a browser approval demonstration"
+    },
+    "duplicate_write": {
+      "live_status": "LIVE_NOT_RUN",
+      "execution": "DETERMINISTIC_HOST_CHECK",
+      "replayed": true,
+      "status": "saved"
+    },
+    "http_langgraph_qa": {
+      "live_status": "LIVE_PASS",
+      "http_status": 200,
+      "result": {
+        "status": "answered",
+        "reason": "必要面向都有檢索證據。已完成 Gemini Enterprise 生成與事實覆蓋檢查。",
+        "answer": "這是資工系 115 學年度第 1 學期的 3 學分選修課。 [cg-overview]",
+        "retrieval": {
+          "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
+          "top_k": 3,
+          "index_version": "nutn-csie-course-catalog-1151-v2",
+          "attempts": [
+            {
+              "phase": "initial",
+              "top_k": 3,
+              "candidate_chunk_ids": [
+                "cg-overview",
+                "cg-weekly-foundations",
+                "cg-topics"
+              ],
+              "missing_aspects": []
+            }
+          ],
+          "stop_reason": "required_aspects_covered",
+          "latency_ms": 1.664,
+          "required_aspects": [
+            "course_identity"
+          ],
+          "aspect_evidence": {
+            "course_identity": [
+              "cg-overview"
+            ]
+          },
+          "covered": 1,
+          "total": 1,
+          "missing_aspects": [],
+          "candidates": [
+            {
+              "chunk_id": "cg-overview",
+              "bm25_score": 5.226139,
+              "tfidf_cosine_score": 0.191307,
+              "rrf_score": 0.03278689,
+              "bm25_rank": 1,
+              "tfidf_rank": 1,
+              "source_id": "nutn-csie-cg-1151",
+              "locator": "課程基本資料／課程目標",
+              "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+              "supported_aspects": [
+                "course_approach",
+                "course_identity",
+                "prerequisites"
+              ],
+              "selected": true
+            },
+            {
+              "chunk_id": "cg-weekly-foundations",
+              "bm25_score": 0.445124,
+              "tfidf_cosine_score": 0.036041,
+              "rrf_score": 0.03225806,
+              "bm25_rank": 2,
+              "tfidf_rank": 2,
+              "source_id": "nutn-csie-cg-1151",
+              "locator": "每週課程進度，第 1–9 週",
+              "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+              "supported_aspects": [
+                "weekly_sequence",
+                "course_approach"
+              ],
+              "selected": false
+            },
+            {
+              "chunk_id": "cg-topics",
+              "bm25_score": 0.309459,
+              "tfidf_cosine_score": 0.016611,
+              "rrf_score": 0.03174603,
+              "bm25_rank": 3,
+              "tfidf_rank": 3,
+              "source_id": "nutn-csie-cg-1151",
+              "locator": "課程目標／課程內容",
+              "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+              "supported_aspects": [
+                "course_topics"
+              ],
+              "selected": false
+            }
+          ],
+          "selected_context": [
+            "cg-overview"
+          ],
+          "citations": [
+            {
+              "source_id": "nutn-csie-cg-1151",
+              "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "locator": "課程基本資料／課程目標",
+              "chunk_id": "cg-overview",
+              "source_version": "115-1"
+            }
+          ]
+        },
+        "tool_use": {
+          "status": "tool_executed",
+          "tool": "read_course_data",
+          "trace": {
+            "model_proposal": {
+              "name": "read_course_data",
+              "arguments": {
+                "course_id": "computer-graphics"
+              }
+            },
+            "host_validation": "passed",
+            "tool_result": {
+              "tool": "read_course_data",
+              "read_only": true,
+              "course": {
+                "course_id": "computer-graphics",
+                "title": "計算機圖學",
+                "title_en": "Computer Graphics",
+                "credits": 3,
+                "category": "系上選修",
+                "term": "115-1",
+                "index_version": "nutn-csie-course-catalog-1151-v2",
+                "chunks": [
+                  {
+                    "chunk_id": "cg-overview",
+                    "locator": "課程基本資料／課程目標",
+                    "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                    "supported_aspects": [
+                      "course_approach",
+                      "course_identity",
+                      "prerequisites"
+                    ]
+                  },
+                  {
+                    "chunk_id": "cg-topics",
+                    "locator": "課程目標／課程內容",
+                    "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                    "supported_aspects": [
+                      "course_topics"
+                    ]
+                  },
+                  {
+                    "chunk_id": "cg-weekly-foundations",
+                    "locator": "每週課程進度，第 1–9 週",
+                    "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                    "supported_aspects": [
+                      "weekly_sequence",
+                      "course_approach"
+                    ]
+                  },
+                  {
+                    "chunk_id": "cg-weekly-rendering",
+                    "locator": "每週課程進度，第 10–17 週",
+                    "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                    "supported_aspects": [
+                      "weekly_sequence",
+                      "course_topics"
+                    ]
+                  },
+                  {
+                    "chunk_id": "cg-final-project",
+                    "locator": "第 18 週進度／補充說明與評量方式",
+                    "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                    "supported_aspects": [
+                      "final_outcome",
+                      "assessment"
+                    ]
+                  }
+                ]
+              },
+              "source": {
+                "source_id": "nutn-csie-cg-1151",
+                "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                "source_version": "115-1",
+                "status": "active_for_fixture"
+              }
+            },
+            "function_response": {
+              "result": {
+                "tool": "read_course_data",
+                "read_only": true,
+                "course": {
+                  "course_id": "computer-graphics",
+                  "title": "計算機圖學",
+                  "title_en": "Computer Graphics",
+                  "credits": 3,
+                  "category": "系上選修",
+                  "term": "115-1",
+                  "index_version": "nutn-csie-course-catalog-1151-v2",
+                  "chunks": [
+                    {
+                      "chunk_id": "cg-overview",
+                      "locator": "課程基本資料／課程目標",
+                      "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                      "supported_aspects": [
+                        "course_approach",
+                        "course_identity",
+                        "prerequisites"
+                      ]
+                    },
+                    {
+                      "chunk_id": "cg-topics",
+                      "locator": "課程目標／課程內容",
+                      "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                      "supported_aspects": [
+                        "course_topics"
+                      ]
+                    },
+                    {
+                      "chunk_id": "cg-weekly-foundations",
+                      "locator": "每週課程進度，第 1–9 週",
+                      "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                      "supported_aspects": [
+                        "weekly_sequence",
+                        "course_approach"
+                      ]
+                    },
+                    {
+                      "chunk_id": "cg-weekly-rendering",
+                      "locator": "每週課程進度，第 10–17 週",
+                      "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                      "supported_aspects": [
+                        "weekly_sequence",
+                        "course_topics"
+                      ]
+                    },
+                    {
+                      "chunk_id": "cg-final-project",
+                      "locator": "第 18 週進度／補充說明與評量方式",
+                      "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                      "supported_aspects": [
+                        "final_outcome",
+                        "assessment"
+                      ]
+                    }
+                  ]
+                },
+                "source": {
+                  "source_id": "nutn-csie-cg-1151",
+                  "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+                  "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+                  "source_version": "115-1",
+                  "status": "active_for_fixture"
+                }
+              }
+            },
+            "stop_code": null,
+            "retryable": false,
+            "result_unknown": false,
+            "retries": 0,
+            "max_retries": 0
+          },
+          "result": {
+            "tool": "read_course_data",
+            "read_only": true,
+            "course": {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "title_en": "Computer Graphics",
+              "credits": 3,
+              "category": "系上選修",
+              "term": "115-1",
+              "index_version": "nutn-csie-course-catalog-1151-v2",
+              "chunks": [
+                {
+                  "chunk_id": "cg-overview",
+                  "locator": "課程基本資料／課程目標",
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-topics",
+                  "locator": "課程目標／課程內容",
+                  "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-foundations",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-rendering",
+                  "locator": "每週課程進度，第 10–17 週",
+                  "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-final-project",
+                  "locator": "第 18 週進度／補充說明與評量方式",
+                  "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                  "supported_aspects": [
+                    "final_outcome",
+                    "assessment"
+                  ]
+                }
+              ]
+            },
+            "source": {
+              "source_id": "nutn-csie-cg-1151",
+              "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "source_version": "115-1",
+              "status": "active_for_fixture"
+            }
+          }
+        },
+        "generation": {
+          "mode": "gemini_enterprise",
+          "provider": "Google Gemini Enterprise Agent Platform",
+          "model": "gemini-3.8-flash",
+          "llm_actually_called": true,
+          "usage": {
+            "input_tokens": 269,
+            "output_tokens": 28,
+            "total_tokens": 771
+          },
+          "provider_call_state": "api_call_succeeded",
+          "fact_coverage": "1/1",
+          "citation_validation": {
+            "cited_chunk_ids": [
+              "cg-overview"
+            ],
+            "unsupported_citation_ids": [],
+            "all_cited_ids_are_selected_evidence": true
+          },
+          "answer_completion": {
+            "applied": false,
+            "completed_aspects": [],
+            "source_chunk_ids": [],
+            "raw_generation_support": {
+              "status": "supported",
+              "claim_count": 1,
+              "scope": "raw_model_output"
+            },
+            "host_supplements_semantically_checked": false
+          },
+          "unsupported_numeric_claims": [],
+          "semantic_verification": {
+            "status": "supported",
+            "claim_count": 1,
+            "scope": "raw_model_output"
+          },
+          "model_requests": 2
+        },
+        "orchestration": {
+          "executor": "langgraph",
+          "run_id": "d0e7314f-22d0-4fbe-8654-f144769a60e5",
+          "framework_version": "1.2.15",
+          "elapsed_ms": 11348.778,
+          "nodes": [
+            {
+              "name": "prepare",
+              "status": "passed",
+              "elapsed_ms": 1.248
+            },
+            {
+              "name": "read_course",
+              "status": "passed",
+              "elapsed_ms": 0.134
+            },
+            {
+              "name": "retrieve",
+              "status": "passed",
+              "elapsed_ms": 1.696
+            },
+            {
+              "name": "evidence_gate",
+              "status": "passed",
+              "elapsed_ms": 0.002
+            },
+            {
+              "name": "generate",
+              "status": "answered",
+              "elapsed_ms": 10342.084
+            }
+          ],
+          "stop_reason": "answered",
+          "model_requests": 2,
+          "retries": 0
+        }
+      },
+      "tool_selection": "HOST_SELECTED_READ; not a model-selected tool call"
+    },
+    "http_memory_rejection": {
+      "live_status": "LIVE_PASS",
+      "execution": "Real Gemini proposal; actual HTTP approval and temporary file; harness clicks, not browser UI",
+      "proposal": {
+        "status": "pending_approval",
+        "action": "add",
+        "version": 0,
+        "interest": null,
+        "interests": [],
+        "candidate_interest": "資訊安全",
+        "candidate_interests": [
+          {
+            "id": "ffa86374db20452687aa1b6eeae4e6b2",
+            "value": "資訊安全",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ],
+        "target_id": null,
+        "session_id": "6490bc6ea7f047cba02cb7eac38aeb85",
+        "proposal_id": "014d1a68c0e14bcc8462294ecf4dbb52",
+        "expires_at": 1793715428,
+        "message": "請確認畫面上顯示的目前興趣與變更內容。"
+      },
+      "decision": {
+        "http_status": 200,
+        "result": {
+          "status": "dismissed",
+          "action": "add",
+          "version": 0,
+          "interest": null,
+          "candidate_interest": null,
+          "proposal_id": null,
+          "expires_at": null,
+          "message": "已取消，沒有變更偏好。",
+          "interests": [],
+          "candidate_interests": null,
+          "target_id": null,
+          "session_id": "6490bc6ea7f047cba02cb7eac38aeb85"
+        }
+      },
+      "before": {
+        "status": "completed",
+        "action": "read",
+        "version": 0,
+        "interest": null,
+        "memory": {
+          "type": "interest",
+          "source": "preferences",
+          "owner": "local_user",
+          "version": 0,
+          "expires_at": null
+        },
+        "interests": []
+      },
+      "after": {
+        "status": "completed",
+        "action": "read",
+        "version": 0,
+        "interest": null,
+        "memory": {
+          "type": "interest",
+          "source": "preferences",
+          "owner": "local_user",
+          "version": 0,
+          "expires_at": null
+        },
+        "interests": []
+      },
+      "no_write_before_approval": true,
+      "fresh_instance_readback": true
+    },
+    "http_memory_approval": {
+      "live_status": "LIVE_PASS",
+      "execution": "Real Gemini proposal; actual HTTP approval and temporary file; harness clicks, not browser UI",
+      "proposal": {
+        "status": "pending_approval",
+        "action": "add",
+        "version": 0,
+        "interest": null,
+        "interests": [],
+        "candidate_interest": "互動設計",
+        "candidate_interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "互動設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ],
+        "target_id": null,
+        "session_id": "65d53918ea1c4911a495327da3c5510d",
+        "proposal_id": "eebf2acee6bb4013bb950bd686c2ff8c",
+        "expires_at": 1793715443,
+        "message": "請確認畫面上顯示的目前興趣與變更內容。"
+      },
+      "decision": {
+        "http_status": 200,
+        "result": {
+          "status": "completed",
+          "action": "add",
+          "version": 1,
+          "interest": "互動設計",
+          "interests": [
+            {
+              "id": "1374032aecda449cb508c061b03435d9",
+              "value": "互動設計",
+              "type": "interest",
+              "source": "agent_confirmed",
+              "owner": "local_user",
+              "version": 1,
+              "expires_at": null
+            }
+          ],
+          "candidate_interest": "互動設計",
+          "candidate_interests": [
+            {
+              "id": "1374032aecda449cb508c061b03435d9",
+              "value": "互動設計",
+              "type": "interest",
+              "source": "agent_confirmed",
+              "owner": "local_user",
+              "version": 1,
+              "expires_at": null
+            }
+          ],
+          "target_id": null,
+          "session_id": "65d53918ea1c4911a495327da3c5510d",
+          "proposal_id": null,
+          "expires_at": null,
+          "message": "偏好已更新。",
+          "memory": {
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        }
+      },
+      "before": {
+        "status": "completed",
+        "action": "read",
+        "version": 0,
+        "interest": null,
+        "memory": {
+          "type": "interest",
+          "source": "preferences",
+          "owner": "local_user",
+          "version": 0,
+          "expires_at": null
+        },
+        "interests": []
+      },
+      "after": {
+        "status": "completed",
+        "action": "read",
+        "version": 1,
+        "interest": "互動設計",
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 1,
+          "expires_at": null
+        },
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "互動設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ]
+      },
+      "no_write_before_approval": true,
+      "fresh_instance_readback": true
+    },
+    "http_memory_new_session_read": {
+      "live_status": "LIVE_PASS",
+      "execution": "Real Gemini read intent in a new short-term session; same temporary preference file",
+      "result": {
+        "status": "completed",
+        "action": "read",
+        "version": 1,
+        "interest": "互動設計",
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 1,
+          "expires_at": null
+        },
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "互動設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ],
+        "session_id": "0913fa478fff4c8abf3d6efd66486983",
+        "candidate_interests": null,
+        "target_id": null
+      }
+    },
+    "http_memory_update": {
+      "live_status": "LIVE_PASS",
+      "execution": "Real Gemini proposal; actual HTTP approval and temporary file; harness clicks, not browser UI",
+      "proposal": {
+        "status": "pending_approval",
+        "action": "update",
+        "version": 1,
+        "interest": "互動設計",
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "互動設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ],
+        "candidate_interest": "聲音設計",
+        "candidate_interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "聲音設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 2,
+            "expires_at": null
+          }
+        ],
+        "target_id": "1374032aecda449cb508c061b03435d9",
+        "session_id": "a86e8f8366544da694b1bd8342424cf4",
+        "proposal_id": "696795bd7d7f4a3eb6d8d81fe8f42142",
+        "expires_at": 1793715460,
+        "message": "請確認畫面上顯示的目前興趣與變更內容。"
+      },
+      "decision": {
+        "http_status": 200,
+        "result": {
+          "status": "completed",
+          "action": "update",
+          "version": 2,
+          "interest": "聲音設計",
+          "interests": [
+            {
+              "id": "1374032aecda449cb508c061b03435d9",
+              "value": "聲音設計",
+              "type": "interest",
+              "source": "agent_confirmed",
+              "owner": "local_user",
+              "version": 2,
+              "expires_at": null
+            }
+          ],
+          "candidate_interest": "聲音設計",
+          "candidate_interests": [
+            {
+              "id": "1374032aecda449cb508c061b03435d9",
+              "value": "聲音設計",
+              "type": "interest",
+              "source": "agent_confirmed",
+              "owner": "local_user",
+              "version": 2,
+              "expires_at": null
+            }
+          ],
+          "target_id": "1374032aecda449cb508c061b03435d9",
+          "session_id": "a86e8f8366544da694b1bd8342424cf4",
+          "proposal_id": null,
+          "expires_at": null,
+          "message": "偏好已更新。",
+          "memory": {
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 2,
+            "expires_at": null
+          }
+        }
+      },
+      "before": {
+        "status": "completed",
+        "action": "read",
+        "version": 1,
+        "interest": "互動設計",
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 1,
+          "expires_at": null
+        },
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "互動設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 1,
+            "expires_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": "completed",
+        "action": "read",
+        "version": 2,
+        "interest": "聲音設計",
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 2,
+          "expires_at": null
+        },
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "聲音設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 2,
+            "expires_at": null
+          }
+        ]
+      },
+      "no_write_before_approval": true,
+      "fresh_instance_readback": true
+    },
+    "http_memory_withdrawal": {
+      "live_status": "LIVE_PASS",
+      "execution": "Real Gemini proposal; actual HTTP approval and temporary file; harness clicks, not browser UI",
+      "proposal": {
+        "status": "pending_approval",
+        "action": "revoke",
+        "version": 2,
+        "interest": "聲音設計",
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "聲音設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 2,
+            "expires_at": null
+          }
+        ],
+        "candidate_interest": null,
+        "candidate_interests": [],
+        "target_id": "1374032aecda449cb508c061b03435d9",
+        "session_id": "1f103b0795c240ba979a573a9efab1e8",
+        "proposal_id": "6929cd77cdf04e288a7116b220ab82ae",
+        "expires_at": 1793715465,
+        "message": "請確認畫面上顯示的目前興趣與變更內容。"
+      },
+      "decision": {
+        "http_status": 200,
+        "result": {
+          "status": "completed",
+          "action": "revoke",
+          "version": 3,
+          "interest": null,
+          "interests": [],
+          "candidate_interest": null,
+          "candidate_interests": [],
+          "target_id": "1374032aecda449cb508c061b03435d9",
+          "session_id": "1f103b0795c240ba979a573a9efab1e8",
+          "proposal_id": null,
+          "expires_at": null,
+          "message": "偏好已更新。",
+          "memory": {
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 3,
+            "expires_at": null
+          }
+        }
+      },
+      "before": {
+        "status": "completed",
+        "action": "read",
+        "version": 2,
+        "interest": "聲音設計",
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 2,
+          "expires_at": null
+        },
+        "interests": [
+          {
+            "id": "1374032aecda449cb508c061b03435d9",
+            "value": "聲音設計",
+            "type": "interest",
+            "source": "agent_confirmed",
+            "owner": "local_user",
+            "version": 2,
+            "expires_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": "completed",
+        "action": "read",
+        "version": 3,
+        "interest": null,
+        "memory": {
+          "type": "interest",
+          "source": "agent_confirmed",
+          "owner": "local_user",
+          "version": 3,
+          "expires_at": null
+        },
+        "interests": []
+      },
+      "no_write_before_approval": true,
+      "fresh_instance_readback": true
+    }
+  },
+  "sdk_generate_calls": 11,
+  "acceptance": {
+    "read_loop": true,
+    "write_loop": true,
+    "unconfirmed_no_write": true,
+    "duplicate_replayed": true,
+    "http_qa": true,
+    "memory_rejection": true,
+    "memory_approval": true,
+    "memory_new_session_read": true,
+    "memory_update": true,
+    "memory_withdrawal": true
+  }
+}

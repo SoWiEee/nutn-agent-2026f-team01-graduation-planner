@@ -1,4 +1,4 @@
-"""Evaluate public course queries and synthetic planning checks; --live adds four Gemini calls."""
+"""Evaluate public queries and synthetic planning; --live adds four query runs (up to 12 SDK requests)."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ SOURCE_FILES = (
     "data/planning/evaluation_cases.json", "data/planning/course_offerings_history.json",
     "data/planning/official_data_status.json", "data/planning/graduation_rules_112.json",
 )
+LIVE_REQUEST_BUDGET = 12
 
 
 def _read(path: str) -> dict:
@@ -68,6 +69,7 @@ def _summary(response: dict) -> dict:
         "fact_coverage": generation.get("fact_coverage"),
         "answer_completion": generation.get("answer_completion"),
         "unsupported_numeric_claims": generation.get("unsupported_numeric_claims"),
+        "reason": response.get("reason"),
     }
 
 
@@ -118,15 +120,13 @@ def evaluate_queries(cases: list[dict], corpus: dict, registry: dict, *, live: b
             raise ValueError("At least two answerable public queries are required for live evaluation")
         for case in selected:
             for executor in ("manual", "langgraph"):
-                if used >= 6:
+                if used >= LIVE_REQUEST_BUDGET:
                     break
                 response = answer_question(case["query"], mode="gemini_enterprise", course_id=case["course_id"], executor=executor)
                 summary = _summary(response)
                 used += summary["model_requests"]
                 summary.update(case_id=case["case_id"], expectation_passed=_passes(case, response, summary))
                 live_runs.append(summary)
-                if not summary["expectation_passed"]:
-                    return offline, live_runs, used
     return offline, live_runs, used
 
 
@@ -173,7 +173,7 @@ def evaluate_domain() -> list[dict]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--live", action="store_true", help="Run two public questions with both executors (four calls maximum)")
+    parser.add_argument("--live", action="store_true", help="Run two public questions with both executors (four query runs; up to 12 SDK requests)")
     parser.add_argument("--output", type=Path, default=ROOT / "artifacts/domain-evaluation.json")
     args = parser.parse_args()
 
@@ -192,7 +192,7 @@ def main() -> int:
         "dirty_worktree": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT)),
         "source_sha256": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in SOURCE_FILES},
         "query_fixture": query_fixture["evaluation_id"], "run_modes": ["offline"] + (["gemini_enterprise"] if args.live else []),
-        "model_request_budget": 6, "model_requests_used": used, "automatic_retries": 0,
+        "model_request_budget": LIVE_REQUEST_BUDGET, "model_requests_used": used, "automatic_retries": 0,
         "live_status": "LIVE_NOT_RUN" if not args.live else "LIVE_PASS" if len(live_runs) == 4 and all(item["expectation_passed"] for item in live_runs) else "LIVE_FAIL",
         "offline_queries": offline, "domain_checks": domain, "live_queries": live_runs,
         "saved_plan_tests": {"status": "NOT_RUN_HERE", "verification": "Run unittest test_plan_store separately; no persistent writes in this evaluator"},

@@ -11,7 +11,7 @@ from .grounding import SupportError, claims_with_citations, verify_support
 from .semantic_rewrite import rewrite_course_question
 
 
-DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_ENTERPRISE_LOCATION = "global"
 
 

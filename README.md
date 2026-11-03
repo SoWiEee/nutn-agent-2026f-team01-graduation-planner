@@ -2,7 +2,13 @@
 
 > 把資工系畢業要求、修課進度與課程資料放在同一個規劃脈絡裡，讓學生看懂課程、比較選項，並安排後續學期的修課方向。
 
-**閱讀與期中證據：** [期中簡報 PDF](assets/midterm-report.pdf)、[功能導覽](docs/README.md)、[報告完稿](assets/report.md)。以下證據屬於先前版本，並非本次修改後重新執行。受測版本 `62ce0a9` 的[修正後 Gemini 實測](artifacts/midterm-live-write-fix-2026-10-31.json)、[完整學生操作驗證](artifacts/midterm-student-flow-2026-10-31.json)與[淺色操作回放](assets/midterm/student-flow-light-2026-10-31.mp4)可對照[原 `feb6475` 寫入失敗紀錄](artifacts/midterm-live-2026-10-31.json)；[畫面索引](assets/midterm/README.md)另列截圖。回放由逐步截圖製成，並非連續桌面錄影。
+**期中報告資料**
+
+| 報告簡報 | 測試報告 | 證據索引 |
+| --- | --- | --- |
+| [最新 PDF](assets/midterm-report.pdf) | [11/3 測試結果與三種 LIVE 狀態](docs/midterm-test-report.md) | [正常／失敗案例、畫面、執行紀錄與備用影片](docs/midterm-evidence-index.md) |
+
+11/3 已重跑後端、前端與真實 Gemini 測試。LIVE 狀態記錄真實呼叫是否執行、失敗或成功；模擬測試、故障注入與錄製回放另外標示。各批日期、版本與實際驗收結果見上方兩份文件。[功能導覽](docs/README.md)另列系統設計文件。
 
 ## 專案資訊
 
@@ -187,7 +193,7 @@ vp exec vue-tsc -b
 vp build
 ```
 
-Gemini 由後端透過 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；本次模型為 `gemini-3.5-flash-lite`。憑證不放入前端或 Git。
+Gemini 由後端透過 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。憑證不放入前端或 Git。
 
 依 [Google Cloud 官方說明](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) 建立具備適當權限的 ADC：
 
@@ -195,7 +201,7 @@ Gemini 由後端透過 Google Cloud／ADC 呼叫。複製 `.env.example` 為未�
 gcloud auth application-default login
 ```
 
-操作時先開啟 `/courses`、選擇計算機圖學，開啟 Gemini 後問「計算機圖學是幾學分？」並查看回答與官方引用。關閉 Gemini、改問「期末專題一定要用 Unity 做 3D 遊戲嗎？」可重現證據不足的停止畫面。記憶提案的操作及四分鐘示範流程見 [報告完稿](assets/report.md)。
+操作時先開啟 `/courses`、選擇計算機圖學，開啟 Gemini 後問「計算機圖學是幾學分？」並查看回答與官方引用。關閉 Gemini、改問「期末專題一定要用 Unity 做 3D 遊戲嗎？」可重現證據不足的停止畫面。記憶提案的操作見[設計與驗收說明](docs/week08-agent-memory.md)，畫面與影片見[證據索引](docs/midterm-evidence-index.md)。
 
 在應用程式原始碼已 commit 後，可重跑同版工具閉環與 HTTP 驗收；這會消耗真實額度並覆寫 `artifacts/midterm-live-write-fix-2026-10-31.json`：
 

@@ -68,6 +68,8 @@ def run_case(case: dict, client, model: str) -> dict:
             history.append(types.Content(role="model", parts=[types.Part.from_text(text=answer)]))
         except Exception as exc:
             record.update(request_status="LIVE_FAIL", error_type=type(exc).__name__)
+            code = getattr(exc, "code", None)
+            record["provider_error_code"] = code if isinstance(code, int) else None
             row["acceptance_status"] = "LIVE_FAIL"
             break
     return row

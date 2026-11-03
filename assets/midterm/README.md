@@ -8,7 +8,7 @@
 
 使用隔離展示服務及空白修課紀錄，放大瀏覽器後重新操作：[課程比較](comparison-zoom-2026-11-01.jpg)、[保存計畫](plan-saved-zoom-2026-11-01.jpg)、[重新載入](plan-reloaded-zoom-2026-11-01.jpg)。[課綱回答](gemini-answer-zoom-2026-11-01.jpg)為當次 Google Cloud Gemini 真實呼叫，畫面顯示回答與來源（`LIVE_PASS`）；Host 另補充課綱證據。這次是瀏覽器課綱問答，讀取工具由 Host 觸發，不能作為模型自行選用工具的證據。
 
-## 目前版本：62ce0a9
+## 歷史已驗證版本：62ce0a9
 
 執行日期為 2026-10-31（Asia/Taipei）。[修正後真實 Gemini 驗收](../../artifacts/midterm-live-write-fix-2026-10-31.json)共 7 次 SDK 請求，模型讀取、寫入後續答及 HTTP 問答均為 `LIVE_PASS`。舊失敗檔仍保留，沒有覆寫成成功。
 

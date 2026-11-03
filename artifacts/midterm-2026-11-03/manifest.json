@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-11-03T22:19:33.269370+08:00",
+  "base_commit": "829d8b1147660f7378555f5a9a002d9835602574",
+  "application_source_committed": false,
+  "model_observed": "gemini-3.8-flash",
+  "source_patch": "tested-source.patch",
+  "source_patch_sha256": "b725cf0d345707abed008bf26737673aaf2bcec0203b1bd922ffc3faf1f327c6",
+  "scope": "Existing application validation only. Model default and validation-harness changes remain in working tree; source patch contains no local credentials.",
+  "files": {
+    ".gitattributes": "ad6d0495e385e30873369977e591374dc7ab2ba1f3e99e47f0fbab6bc3e00c34",
+    "application-attempt1-harness-error.json": "a8f17c21bf0202d776bf4c7916d79c648df0c30d30f8a5b85f5519822b1c2ad2",
+    "application-live.json": "dd3d5cec634db4fc8602857ed47df900b86ad3c30dfe11ac54206f0edd53b4da",
+    "backend-tests.txt": "81ad632f7af3c9c704d21ffc9df40c8a0d20eefcfa91891c32b0fce402e6b4c6",
+    "domain-complete.json": "b2c98dfec2a1d2e85dbbc292348ab1bb9ae268a89c4756a7f2bc33710d0de80d",
+    "domain-live.json": "d5db5ba34cfaeaaec1c7090e3f303d000d02da6b338dd15818e4fd192ae956b4",
+    "offline-checks.json": "6682a97812e1d513be43083dc9609b9f00647b376474330d4f79d57022ec5e2c",
+    "tested-source.patch": "b725cf0d345707abed008bf26737673aaf2bcec0203b1bd922ffc3faf1f327c6"
+  },
+  "report_pdf": {
+    "path": "assets/midterm-report.pdf",
+    "sha256": "e01e6a90b583e4d3edde8cc7f2525172d5e0c63d82709966222c796dd899082a",
+    "bytes": 12284190,
+    "pages": 36,
+    "policy": "User-authored current PDF; read and rendered for review only, not regenerated."
+  },
+  "report_documents": {
+    "docs\\midterm-test-report.md": "c0a0198f9f0c18eec2e3f5acbab1d6df0ba779df4d012c6e58d4cac225ca1f9a",
+    "docs\\midterm-evidence-index.md": "47a9f6fa1a959f2ddca5b422b27aee164feb4647e3a38e6b2c6c015a513d52e1"
+  },
+  "artifact_storage": "Local .gitattributes preserves execution artifact bytes without Git line-ending conversion; saved unified-diff context whitespace is intentional.",
+  "report_document_hash_normalization": "UTF-8 text with LF line endings, matching Git content."
+}

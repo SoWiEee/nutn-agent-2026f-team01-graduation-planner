@@ -1,0 +1,4 @@
+# Preserve the byte hashes recorded for these execution artifacts.
+* -text whitespace=cr-at-eol
+# A saved unified diff contains intentional space-prefixed context lines.
+*.patch -whitespace
