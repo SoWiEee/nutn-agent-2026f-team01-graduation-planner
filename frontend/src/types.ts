@@ -460,6 +460,18 @@ export interface AskResponse {
     citation_validation?: string | null;
     answer_completion?: string | null;
     unsupported_numeric_claims?: string[];
+    model_requests?: number;
+    retries?: number;
+    diagnostics?: {
+      stage: string;
+      category: string;
+      error_type?: string;
+      provider_code?: number | null;
+      stage_elapsed_ms?: number;
+      generation_ms?: number;
+      verification_ms?: number;
+      verification?: { claim_count: number; unsupported?: number; uncertain?: number };
+    } | null;
   } | null;
   tool_use?: ToolUseResult | null;
 }

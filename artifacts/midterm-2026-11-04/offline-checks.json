@@ -1,0 +1,60 @@
+{
+  "recorded_at_utc": "2026-11-03T16:40:47.957859+00:00",
+  "status": "LIVE_NOT_RUN",
+  "meaning": "Offline automated checks only; mock provider failures do not establish live Gemini behavior.",
+  "tested_base_commit": "1c420917dea6b97a0a10621126eae0f8b5162664",
+  "application_changes_committed_at_test_time": false,
+  "source_sha256": {
+    "nutn_agent/generation.py": "b5a8fb4e43a63c42699f4437d666672d03688c6819cc312fd6c308c6adf10af1",
+    "nutn_agent/grounding.py": "f82c76561ba01256bd43193f5d43b463d0f453b46863feaf29e7be8e9e3f6e7d",
+    "nutn_agent/orchestration.py": "927fae94008baac4ad87b69b53f1352e169cce8644dcff66d4d29ac96890d521",
+    "nutn_agent/web.py": "f9cdedb2f6305074e49d998c4b698b9c090b9ed00e8fad917fc66fc5b8c349a6",
+    "frontend/src/App.vue": "ea73005801f883d1a253636bc1483136580ff94176e703cb5963cdcc70e83bee",
+    "frontend/src/answerPresentation.ts": "59e5b95170309f4651ced74c5b2fa493705021ab040ea18c4c67dfc73f6aac28",
+    "frontend/src/components/GenerationFailure.vue": "8e51fdbff6b60bd801735608d4b977b3174adf84f220cbd14703ae510358ff15"
+  },
+  "checks": {
+    "backend_unittest": {
+      "command": "uv run --locked python -m unittest discover -s tests -q",
+      "passed": 175,
+      "result": "PASS"
+    },
+    "frontend_vitest": {
+      "command": "cd frontend; vp test --run",
+      "files_passed": 17,
+      "tests_passed": 44,
+      "result": "PASS"
+    },
+    "frontend_format_lint": {
+      "command": "cd frontend; vp check",
+      "formatted_files_checked": 58,
+      "lint_files_checked": 45,
+      "result": "PASS"
+    },
+    "frontend_types": {
+      "command": "cd frontend; vp exec vue-tsc -b",
+      "result": "PASS"
+    },
+    "frontend_build": {
+      "command": "cd frontend; vp build",
+      "result": "PASS"
+    },
+    "diff_check": {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  },
+  "mock_scope": [
+    "timeout and 503 retry success/exhaustion",
+    "403 and malformed verifier no retry",
+    "semantic unsupported rejection",
+    "Manual/LangGraph failure diagnostics propagation",
+    "Vue SSR failure view with local evidence and no rejected answer"
+  ],
+  "http_evidence_sha256": {
+    "graphics-before-manual.json": "fd6bbd12c9fa5484d692283f4ccae205b0b77b7f0fbfa971b2cc300734341265",
+    "graphics-before-langgraph.json": "5b10f5e93d81bbc3ad16bb0dd0a14f65c85c5e2ec9a8075f295398462dae79e5",
+    "graphics-after-manual.json": "d4e16c42907686b17a7bf235b3bb3252da5fa8880fc18ca3e26372168b3746ed",
+    "graphics-after-langgraph.json": "dd9c82e06a6f14fadded3f223fa427b27dcc0ef8e7b05dce352d2baaf2e1cbb3"
+  }
+}

@@ -59,6 +59,6 @@ def execute(nodes: dict, executor: str) -> dict:
         "elapsed_ms": round((perf_counter() - started) * 1000, 3), "nodes": trace,
         "stop_reason": response["status"],
         "model_requests": (response.get("generation") or {}).get("model_requests", int(bool((response.get("generation") or {}).get("llm_actually_called")))),
-        "retries": 0,
+        "retries": (response.get("generation") or {}).get("retries", 0),
     }
     return response

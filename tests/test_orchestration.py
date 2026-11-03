@@ -72,6 +72,21 @@ class OrchestrationTests(unittest.TestCase):
                     self.assertEqual(response["orchestration"]["retries"], 0)
                     self.assertEqual(generate.call_count, 1)
 
+    def test_retried_verifier_failure_propagates_safe_diagnostics_without_answer(self):
+        diagnostic = {"stage": "semantic_verification", "category": "temporary_service",
+                      "error_type": "ServerError", "provider_code": 503, "stage_elapsed_ms": 31000.0}
+        error = GenerationError("Gemini 服務暫時無法完成驗證或回答；請稍後重試。",
+                                request_sent=True, model_requests=3, retries=1,
+                                diagnostics=diagnostic)
+        for executor in ("manual", "langgraph"):
+            with self.subTest(executor=executor), patch("nutn_agent.web.generate", side_effect=error):
+                response = answer_question(CASES[0][0], "gemini_enterprise", executor=executor)
+            self.assertEqual(response["status"], "generation_failed")
+            self.assertIsNone(response["answer"])
+            self.assertEqual(response["orchestration"]["model_requests"], 3)
+            self.assertEqual(response["orchestration"]["retries"], 1)
+            self.assertEqual(response["generation"]["diagnostics"], diagnostic)
+
     def test_invalid_executor_rejected_before_io(self):
         for executor in ("other", None, {}, True):
             with self.subTest(executor=executor), patch("nutn_agent.web.load_data") as load:

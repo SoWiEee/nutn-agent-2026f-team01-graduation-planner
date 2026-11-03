@@ -4,7 +4,12 @@ import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import { queuePlanCourse, studentDataRevision } from "./stores/planSelection";
 import { askQuestion, getStudentRecords } from "./api";
-import { queryFeedbackState, summarizeUserGeneration } from "./answerPresentation";
+import {
+  generationFailureMessage,
+  presentedAnswer,
+  queryFeedbackState,
+  summarizeUserGeneration,
+} from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
@@ -13,6 +18,7 @@ import PlanningAssistant from "./components/PlanningAssistant.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
+import GenerationFailure from "./components/GenerationFailure.vue";
 import OrchestrationPanel from "./components/OrchestrationPanel.vue";
 import SourcesPanel from "./components/SourcesPanel.vue";
 import CourseFilter from "./components/CourseFilter.vue";
@@ -314,7 +320,8 @@ const canAsk = computed(() =>
   Boolean(selectedCourse.value && question.value.trim() && !asking.value),
 );
 const toolTrace = computed<ToolTrace | null>(() => answerData.value?.tool_use?.trace || null);
-const answerBlocks = computed(() => parseAnswer(answerData.value?.answer || ""));
+const displayedAnswer = computed(() => presentedAnswer(answerData.value));
+const answerBlocks = computed(() => parseAnswer(displayedAnswer.value || ""));
 const retrievalCandidates = computed<RetrievalCandidate[]>(
   () => answerData.value?.retrieval?.candidates || [],
 );
@@ -456,20 +463,22 @@ function submitPlan() {
 
 function retryQuestion() {
   if (askError.value || answerData.value?.status === "generation_failed") void submitQuestion();
-  else {
-    const input = document.querySelector<HTMLTextAreaElement>("#question");
-    input?.focus();
-    input?.select();
-  }
+  else editQuestion();
+}
+
+function editQuestion() {
+  const input = document.querySelector<HTMLTextAreaElement>("#question");
+  input?.focus();
+  input?.select();
 }
 
 async function copyAnswer() {
-  if (!answerData.value?.answer) return;
+  if (!displayedAnswer.value) return;
   try {
-    const sources = (answerData.value.retrieval?.citations || [])
+    const sources = (answerData.value?.retrieval?.citations || [])
       .map((citation) => `${citation.locator}：${citation.url}`)
       .join("\n");
-    await navigator.clipboard.writeText(`${answerData.value.answer}\n\n${sources}`.trim());
+    await navigator.clipboard.writeText(`${displayedAnswer.value}\n\n${sources}`.trim());
     copyFeedback.value = "已複製回答與來源";
   } catch {
     copyFeedback.value = "無法存取剪貼簿，請選取回答文字複製。";
@@ -1068,7 +1077,7 @@ onUnmounted(() => {
                 >
                   {{ answerData.reason }}
                 </p>
-                <div v-if="answerData.answer" class="answer">
+                <div v-if="displayedAnswer" class="answer">
                   <template v-for="(block, blockIndex) in answerBlocks" :key="blockIndex">
                     <h3 v-if="block.type === 'heading'">
                       <template v-for="(part, partIndex) in block.parts" :key="partIndex">
@@ -1097,11 +1106,18 @@ onUnmounted(() => {
                     </template>
                   </template>
                 </div>
+                <GenerationFailure
+                  v-else-if="answerData.status === 'generation_failed'"
+                  :response="answerData"
+                  :source-url="selectedSourceUrl"
+                  @retry="retryQuestion"
+                  @edit="editQuestion"
+                />
                 <p v-else class="query-error">
                   {{
                     developerMode
-                      ? "這次查詢未能取得答案，請查看檢索證據或修改問題。"
-                      : "這次查詢未能取得答案，請重試或修改問題。"
+                      ? `${generationFailureMessage(answerData)} 可查看下方檢索證據。`
+                      : generationFailureMessage(answerData)
                   }}
                 </p>
                 <section
@@ -1160,22 +1176,21 @@ onUnmounted(() => {
                   {{ developerMode ? generationSummary : userGenerationSummary }}
                 </p>
                 <div class="result-actions">
-                  <template v-if="answerData.answer">
+                  <template v-if="displayedAnswer">
                     <button class="secondary-button" type="button" @click="copyAnswer">
                       複製回答
                     </button>
                     <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
                   </template>
-                  <button v-else class="secondary-button" type="button" @click="retryQuestion">
-                    {{ answerData.status === "generation_failed" ? "重新查詢" : "修改問題" }}
+                  <button
+                    v-else-if="answerData.status !== 'generation_failed'"
+                    class="secondary-button"
+                    type="button"
+                    @click="editQuestion"
+                  >
+                    修改問題
                   </button>
                 </div>
-                <p
-                  v-if="answerData.status === 'generation_failed' && mode === 'gemini_enterprise'"
-                  class="composer-note"
-                >
-                  重新查詢會再次嘗試 Gemini，可能使用額外額度。
-                </p>
                 <p
                   v-if="answerData.tool_use"
                   class="tool-call-status"

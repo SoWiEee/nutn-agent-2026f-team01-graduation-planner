@@ -223,7 +223,9 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
             generated = generate(state["result"], state["corpus"], mode=mode)
         except RuntimeError as exc:
             return stopped("generation_failed", str(exc), state,
-                           {"mode": mode, "llm_actually_called": getattr(exc, "request_sent", False), "model_requests": getattr(exc, "model_requests", int(getattr(exc, "request_sent", False)))})
+                           {"mode": mode, "llm_actually_called": getattr(exc, "request_sent", False),
+                            "model_requests": getattr(exc, "model_requests", int(getattr(exc, "request_sent", False))),
+                            "retries": getattr(exc, "retries", 0), "diagnostics": getattr(exc, "diagnostics", None)})
         generated["model_requests"] = generated.get("model_requests", int(bool(generated.get("llm_actually_called")))) + state.get("rewrite_requests", 0)
         generated["llm_actually_called"] = bool(generated.get("llm_actually_called") or state.get("rewrite_requests"))
         return {"response": {
@@ -232,7 +234,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
             "answer": generated["answer"], "retrieval": state["retrieval"], "tool_use": state["read_tool"],
             "generation": {key: generated.get(key) for key in (
                 "mode", "provider", "model", "llm_actually_called", "usage", "provider_call_state",
-                "fact_coverage", "citation_validation", "answer_completion", "unsupported_numeric_claims", "semantic_verification", "model_requests",
+                "fact_coverage", "citation_validation", "answer_completion", "unsupported_numeric_claims", "semantic_verification", "model_requests", "retries", "diagnostics",
             )},
         }}
 

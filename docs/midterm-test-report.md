@@ -2,6 +2,8 @@
 
 執行日期：2026-11-03（Asia/Taipei）。模型：`gemini-3.8-flash`。受測基準 commit 為 `829d8b1`，當時模型預設及驗收工具含工作區差異；這些來源與報告一併提交發布。精確受測版本見[檔案清單](../artifacts/midterm-2026-11-03/manifest.json)與[來源差異](../artifacts/midterm-2026-11-03/tested-source.patch)，原始紀錄保留執行當時的提交狀態。
 
+2026-11-04 的圖學問答、失敗處理與重試補驗證另列於[第八節](#八114-圖學問答失敗處理與重試補驗證)；該次更新後的應用程式改動**尚未提交**，不與本節 11/3 的版本及次數合併。
+
 本輪沒有傳送真實學生的修課紀錄、成績、密碼或已保存偏好。課程問答使用專案收錄的公開課綱；記憶與草稿寫入使用合成文字和暫存檔。實際畫面與備用影片另見[證據索引](midterm-evidence-index.md)。
 
 ## 狀態如何閱讀
@@ -89,3 +91,20 @@ uv run --locked python -m scripts.run_domain_evaluation --live --output .local/m
 ## 七、簡報可使用的結果摘要
 
 > 11/3 重跑後，171 個後端測試與 41 個前端測試通過。實際工具讀寫、課綱問答與偏好批准流程成功；公開課綱的 Manual／LangGraph 四條問答最後一批均通過。較早的真實執行失敗仍保留。本機防護、模擬故障與影片回放沒有新的 Gemini 呼叫，標為 LIVE_NOT_RUN，並另外說明驗收結果。
+
+## 八、11/4 圖學問答、失敗處理與重試補驗證
+
+同一公開問題「計算機圖學的課綱列了哪些主題與期末成果？」、`course_id=computer-graphics`、`mode=gemini_enterprise`，經本機 FastAPI `/api/ask` 真實 HTTP 分別送至 Manual 與 LangGraph。四份原始回應按執行先後保存，舊失敗沒有被新成功覆寫；HTTP 200 仍須檢查 body 的 `status`，不能直接當成回答成功。
+
+| 執行與狀態 | 實際觀察 | 原始證據 |
+| --- | --- | --- |
+| 更新前 Manual：`LIVE_FAIL` | `generation_failed`、`answer=null`；課綱檢索覆蓋 2/2，兩次模型方法呼叫後，回答未通過逐項證據支持檢查。未保留被拒絕的模型文字或細項判定，不能斷言是真正缺證據或誤擋 | [更新前 Manual](../artifacts/midterm-2026-11-04/graphics-before-manual.json) |
+| 更新前 LangGraph：`LIVE_FAIL` | `generation_failed`、`answer=null`；檢索覆蓋 2/2、兩次模型方法呼叫。舊回應只留下泛用 Gemini 失敗訊息，底層例外未記錄；同設定的瀏覽器呼叫曾成功，不能推定 ADC 設定故障 | [更新前 LangGraph](../artifacts/midterm-2026-11-04/graphics-before-langgraph.json) |
+| 更新後 Manual：`LIVE_PASS` | `answered`、`gemini-3.8-flash`；必要事實 2/2、逐項支持驗證為 `supported`；3 次模型方法呼叫、1 次應用層重試。回答引用 `[cg-topics]`、`[cg-final-project]`，均在選用課綱片段內 | [更新後 Manual](../artifacts/midterm-2026-11-04/graphics-after-manual.json) |
+| 更新後 LangGraph：`LIVE_PASS` | `answered`、`gemini-3.8-flash`；必要事實 2/2、逐項支持驗證為 `supported`；2 次模型方法呼叫、0 次重試。同樣只引用兩個選用片段 | [更新後 LangGraph](../artifacts/midterm-2026-11-04/graphics-after-langgraph.json) |
+
+更新後兩筆回答都以官方 115-1 計算機圖學課綱說明主題與第 18 週的期末專題展示，並指出課綱未限定作品形式；來源卡指向同一份[公開課綱](https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1)。成功的 Manual 診斷只記各階段耗時和重試總數，**沒有記下重試發生的階段或當時 provider code**，不能由 3 次呼叫或耗時推論確切故障。`model_requests` 計的是程式嘗試的 SDK 方法呼叫，不是獨立學生任務或已獲服務端接受的請求。
+
+這次新增結構化的失敗階段、類別、非敏感 provider code 與驗證統計；只有暫時性的 timeout、429 或指定 5xx 會在生成或驗證階段各重試至多一次，驗證重試沿用候選答案。語意拒絕、格式錯誤與權限錯誤不因重試變成成功。若仍失敗，前端應保留問題、說明未通過核對或服務失敗，提供重查、修改及**明確標示並非 Gemini 答案**的本機課綱片段；不得呈現未驗證模型文字。
+
+[11/4 離線檢查與來源雜湊](../artifacts/midterm-2026-11-04/offline-checks.json)記錄後端 **175** 個測試、前端 **17** 個測試檔／**44** 個測試、格式／lint／型別／建置通過。逾時與 503 的重試成功／耗盡、403 與格式錯誤不重試、語意拒絕、兩種執行器的安全診斷傳遞，以及前端故障畫面的 SSR 渲染，均屬 `SIMULATED`／`FAULT_INJECTION`：**離線驗收通過，真實呼叫狀態為 `LIVE_NOT_RUN`**，不能把 mock 當成遭遇過真實 429 或前端真實故障畫面。更新前兩筆只記錄當時 HEAD `1c420917`；更新後兩筆與離線紀錄保存同一 HEAD 及受測原始碼 SHA-256。更新後的原始碼仍有工作區改動，不能稱作已提交版本。

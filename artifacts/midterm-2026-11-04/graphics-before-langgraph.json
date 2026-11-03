@@ -1,0 +1,382 @@
+{
+  "executed_at": "2026-11-04T00:22:38.4796238+08:00",
+  "application_commit": "1c420917dea6b97a0a10621126eae0f8b5162664",
+  "question": "計算機圖學的課綱列了哪些主題與期末成果？",
+  "course_id": "computer-graphics",
+  "mode": "gemini_enterprise",
+  "executor": "langgraph",
+  "http_status": 200,
+  "response": {
+    "status": "generation_failed",
+    "reason": "Google Cloud Gemini 呼叫失敗；請確認 Project ID、地區、API 啟用狀態與 ADC。",
+    "answer": null,
+    "retrieval": {
+      "algorithm": "BM25 + sparse TF-IDF cosine → RRF (k=60)",
+      "top_k": 3,
+      "index_version": "nutn-csie-course-catalog-1151-v2",
+      "attempts": [
+        {
+          "phase": "initial",
+          "top_k": 3,
+          "candidate_chunk_ids": [
+            "cg-overview",
+            "cg-final-project",
+            "cg-topics"
+          ],
+          "missing_aspects": []
+        }
+      ],
+      "stop_reason": "required_aspects_covered",
+      "latency_ms": 0.453,
+      "required_aspects": [
+        "course_topics",
+        "final_outcome"
+      ],
+      "aspect_evidence": {
+        "course_topics": [
+          "cg-topics"
+        ],
+        "final_outcome": [
+          "cg-final-project"
+        ]
+      },
+      "covered": 2,
+      "total": 2,
+      "missing_aspects": [],
+      "candidates": [
+        {
+          "chunk_id": "cg-overview",
+          "bm25_score": 6.911158,
+          "tfidf_cosine_score": 0.161245,
+          "rrf_score": 0.03278689,
+          "bm25_rank": 1,
+          "tfidf_rank": 1,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程基本資料／課程目標",
+          "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+          "supported_aspects": [
+            "course_approach",
+            "course_identity",
+            "prerequisites"
+          ],
+          "selected": false
+        },
+        {
+          "chunk_id": "cg-final-project",
+          "bm25_score": 2.554626,
+          "tfidf_cosine_score": 0.06741,
+          "rrf_score": 0.03225806,
+          "bm25_rank": 2,
+          "tfidf_rank": 2,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "第 18 週進度／補充說明與評量方式",
+          "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+          "supported_aspects": [
+            "final_outcome",
+            "assessment"
+          ],
+          "selected": true
+        },
+        {
+          "chunk_id": "cg-topics",
+          "bm25_score": 1.830995,
+          "tfidf_cosine_score": 0.047617,
+          "rrf_score": 0.03174603,
+          "bm25_rank": 3,
+          "tfidf_rank": 3,
+          "source_id": "nutn-csie-cg-1151",
+          "locator": "課程目標／課程內容",
+          "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+          "supported_aspects": [
+            "course_topics"
+          ],
+          "selected": true
+        }
+      ],
+      "selected_context": [
+        "cg-topics",
+        "cg-final-project"
+      ],
+      "citations": [
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "課程目標／課程內容",
+          "chunk_id": "cg-topics",
+          "source_version": "115-1"
+        },
+        {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "locator": "第 18 週進度／補充說明與評量方式",
+          "chunk_id": "cg-final-project",
+          "source_version": "115-1"
+        }
+      ]
+    },
+    "generation": {
+      "mode": "gemini_enterprise",
+      "llm_actually_called": true,
+      "model_requests": 2
+    },
+    "tool_use": {
+      "status": "tool_executed",
+      "tool": "read_course_data",
+      "trace": {
+        "model_proposal": {
+          "name": "read_course_data",
+          "arguments": {
+            "course_id": "computer-graphics"
+          }
+        },
+        "host_validation": "passed",
+        "tool_result": {
+          "tool": "read_course_data",
+          "read_only": true,
+          "course": {
+            "course_id": "computer-graphics",
+            "title": "計算機圖學",
+            "title_en": "Computer Graphics",
+            "credits": 3,
+            "category": "系上選修",
+            "term": "115-1",
+            "index_version": "nutn-csie-course-catalog-1151-v2",
+            "chunks": [
+              {
+                "chunk_id": "cg-overview",
+                "locator": "課程基本資料／課程目標",
+                "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                "supported_aspects": [
+                  "course_approach",
+                  "course_identity",
+                  "prerequisites"
+                ]
+              },
+              {
+                "chunk_id": "cg-topics",
+                "locator": "課程目標／課程內容",
+                "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                "supported_aspects": [
+                  "course_topics"
+                ]
+              },
+              {
+                "chunk_id": "cg-weekly-foundations",
+                "locator": "每週課程進度，第 1–9 週",
+                "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                "supported_aspects": [
+                  "weekly_sequence",
+                  "course_approach"
+                ]
+              },
+              {
+                "chunk_id": "cg-weekly-rendering",
+                "locator": "每週課程進度，第 10–17 週",
+                "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                "supported_aspects": [
+                  "weekly_sequence",
+                  "course_topics"
+                ]
+              },
+              {
+                "chunk_id": "cg-final-project",
+                "locator": "第 18 週進度／補充說明與評量方式",
+                "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                "supported_aspects": [
+                  "final_outcome",
+                  "assessment"
+                ]
+              }
+            ]
+          },
+          "source": {
+            "source_id": "nutn-csie-cg-1151",
+            "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+            "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+            "source_version": "115-1",
+            "status": "active_for_fixture"
+          }
+        },
+        "function_response": {
+          "result": {
+            "tool": "read_course_data",
+            "read_only": true,
+            "course": {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "title_en": "Computer Graphics",
+              "credits": 3,
+              "category": "系上選修",
+              "term": "115-1",
+              "index_version": "nutn-csie-course-catalog-1151-v2",
+              "chunks": [
+                {
+                  "chunk_id": "cg-overview",
+                  "locator": "課程基本資料／課程目標",
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-topics",
+                  "locator": "課程目標／課程內容",
+                  "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-foundations",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-weekly-rendering",
+                  "locator": "每週課程進度，第 10–17 週",
+                  "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_topics"
+                  ]
+                },
+                {
+                  "chunk_id": "cg-final-project",
+                  "locator": "第 18 週進度／補充說明與評量方式",
+                  "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+                  "supported_aspects": [
+                    "final_outcome",
+                    "assessment"
+                  ]
+                }
+              ]
+            },
+            "source": {
+              "source_id": "nutn-csie-cg-1151",
+              "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "source_version": "115-1",
+              "status": "active_for_fixture"
+            }
+          }
+        },
+        "stop_code": null,
+        "retryable": false,
+        "result_unknown": false,
+        "retries": 0,
+        "max_retries": 0
+      },
+      "result": {
+        "tool": "read_course_data",
+        "read_only": true,
+        "course": {
+          "course_id": "computer-graphics",
+          "title": "計算機圖學",
+          "title_en": "Computer Graphics",
+          "credits": 3,
+          "category": "系上選修",
+          "term": "115-1",
+          "index_version": "nutn-csie-course-catalog-1151-v2",
+          "chunks": [
+            {
+              "chunk_id": "cg-overview",
+              "locator": "課程基本資料／課程目標",
+              "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+              "supported_aspects": [
+                "course_approach",
+                "course_identity",
+                "prerequisites"
+              ]
+            },
+            {
+              "chunk_id": "cg-topics",
+              "locator": "課程目標／課程內容",
+              "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+              "supported_aspects": [
+                "course_topics"
+              ]
+            },
+            {
+              "chunk_id": "cg-weekly-foundations",
+              "locator": "每週課程進度，第 1–9 週",
+              "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+              "supported_aspects": [
+                "weekly_sequence",
+                "course_approach"
+              ]
+            },
+            {
+              "chunk_id": "cg-weekly-rendering",
+              "locator": "每週課程進度，第 10–17 週",
+              "text": "每週進度後段列有光照與著色、材質／紋理，以及曲線與曲面等主題；各週實際進度仍以該學期課程安排為準。",
+              "supported_aspects": [
+                "weekly_sequence",
+                "course_topics"
+              ]
+            },
+            {
+              "chunk_id": "cg-final-project",
+              "locator": "第 18 週進度／補充說明與評量方式",
+              "text": "第 18 週安排 Final Project Demo & Presentation。補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+              "supported_aspects": [
+                "final_outcome",
+                "assessment"
+              ]
+            }
+          ]
+        },
+        "source": {
+          "source_id": "nutn-csie-cg-1151",
+          "title": "NUTN 資訊工程學系 115 學年度第 1 學期計算機圖學課綱",
+          "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+          "source_version": "115-1",
+          "status": "active_for_fixture"
+        }
+      }
+    },
+    "orchestration": {
+      "executor": "langgraph",
+      "run_id": "9b546d3c-6ab3-407b-a839-882af4b9ccd1",
+      "framework_version": "1.2.15",
+      "elapsed_ms": 59088.049,
+      "nodes": [
+        {
+          "name": "prepare",
+          "status": "passed",
+          "elapsed_ms": 2.625
+        },
+        {
+          "name": "read_course",
+          "status": "passed",
+          "elapsed_ms": 3.775
+        },
+        {
+          "name": "retrieve",
+          "status": "passed",
+          "elapsed_ms": 0.466
+        },
+        {
+          "name": "evidence_gate",
+          "status": "passed",
+          "elapsed_ms": 0.001
+        },
+        {
+          "name": "generate",
+          "status": "generation_failed",
+          "elapsed_ms": 58098.995
+        }
+      ],
+      "stop_reason": "generation_failed",
+      "model_requests": 2,
+      "retries": 0
+    }
+  }
+}

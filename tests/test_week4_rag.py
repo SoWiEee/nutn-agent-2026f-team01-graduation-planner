@@ -153,7 +153,73 @@ class Week4RagTests(unittest.TestCase):
             generate(result, self.corpus, "gemini_live")
         self.assertTrue(caught.exception.request_sent)
         self.assertEqual(caught.exception.model_requests, 2)
+        self.assertEqual(caught.exception.retries, 0)
+        self.assertEqual(caught.exception.diagnostics["category"], "semantic_rejected")
+        self.assertEqual(caught.exception.diagnostics["verification"]["unsupported"], 1)
         self.assertEqual(client.models.generate_content.call_count, 2)
+
+    def test_transient_generation_and_verification_each_retry_once(self) -> None:
+        result = self.results["RAG-Q01-normal"]
+        answer = SimpleNamespace(text="OpenGL 是課程目標之一。[cg-overview]", usage_metadata=None)
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            TimeoutError("temporary"), answer, TimeoutError("temporary"),
+            support_response(answer.text, "cg-overview"),
+        ]
+        with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+              patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+              patch("nutn_agent.generation.sleep") as sleep):
+            generated = generate(result, self.corpus, "gemini_live")
+        self.assertEqual((generated["model_requests"], generated["retries"]), (4, 2))
+        self.assertEqual(generated["semantic_verification"]["status"], "supported")
+        self.assertEqual(client.models.generate_content.call_count, 4)
+        self.assertEqual(client.models.generate_content.call_args_list[2].kwargs,
+                         client.models.generate_content.call_args_list[3].kwargs)
+        self.assertEqual(sleep.call_count, 2)
+
+    def test_transient_verifier_exhaustion_does_not_regenerate_or_publish_answer(self) -> None:
+        class TemporaryProviderError(Exception):
+            code = 503
+
+        result = self.results["RAG-Q01-normal"]
+        answer = SimpleNamespace(text="OpenGL 是課程目標之一。[cg-overview]", usage_metadata=None)
+        client = Mock()
+        client.models.generate_content.side_effect = [answer, TemporaryProviderError(), TemporaryProviderError()]
+        with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+              patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+              patch("nutn_agent.generation.sleep"),
+              self.assertRaises(GenerationError) as caught):
+            generate(result, self.corpus, "gemini_live")
+        error = caught.exception
+        self.assertEqual((error.model_requests, error.retries), (3, 1))
+        self.assertEqual(error.diagnostics["stage"], "semantic_verification")
+        self.assertEqual(error.diagnostics["category"], "temporary_service")
+        self.assertEqual(error.diagnostics["provider_code"], 503)
+        self.assertEqual(client.models.generate_content.call_count, 3)
+
+    def test_configuration_error_and_malformed_verdict_do_not_retry(self) -> None:
+        class AccessDenied(Exception):
+            code = 403
+
+        result = self.results["RAG-Q01-normal"]
+        for responses, calls, category in (
+            ([AccessDenied()], 1, "configuration"),
+            ([SimpleNamespace(text="OpenGL 是課程目標之一。[cg-overview]", usage_metadata=None),
+              SimpleNamespace(text='{"claims":[]}')], 2, "format_invalid"),
+        ):
+            client = Mock()
+            client.models.generate_content.side_effect = responses
+            with (self.subTest(category=category),
+                  patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+                  patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+                  patch("nutn_agent.generation.sleep") as sleep,
+                  self.assertRaises(GenerationError) as caught):
+                generate(result, self.corpus, "gemini_live")
+            self.assertEqual(caught.exception.diagnostics["category"], category)
+            self.assertEqual(caught.exception.model_requests, calls)
+            self.assertEqual(caught.exception.retries, 0)
+            self.assertEqual(client.models.generate_content.call_count, calls)
+            sleep.assert_not_called()
 
     def test_source_named_intro_does_not_block_supported_answer(self) -> None:
         result = self.results["RAG-Q01-normal"]

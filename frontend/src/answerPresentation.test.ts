@@ -1,5 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { queryFeedbackState, summarizeUserGeneration } from "./answerPresentation";
+import {
+  generationFailureMessage,
+  presentedAnswer,
+  queryFeedbackState,
+  selectedFailedEvidence,
+  summarizeUserGeneration,
+} from "./answerPresentation";
 import type { AskResponse } from "./types";
 
 function responseFixture(status: string, answer?: string, modelRequests = 0): AskResponse {
@@ -58,4 +64,66 @@ test("a called Gemini model is not reported as a completed answer after failure"
       generation: response.generation,
     }),
   ).toBe("本次使用 Gemini 根據課綱證據整理回答。");
+});
+
+test("failed Gemini output stays hidden and shows only selected public evidence", () => {
+  const failed: AskResponse = {
+    ...responseFixture("generation_failed", "未核對的模型文字", 3),
+    generation: {
+      mode: "gemini_enterprise",
+      llm_actually_called: true,
+      diagnostics: { stage: "semantic_verification", category: "semantic_rejected" },
+    },
+    retrieval: {
+      covered: 1,
+      total: 1,
+      missing_aspects: [],
+      candidates: [
+        {
+          chunk_id: "cg-topics",
+          locator: "課程內容",
+          text: "課綱主題",
+          selected: true,
+          supported_aspects: ["course_topics"],
+          bm25_score: 1,
+          tfidf_cosine_score: 1,
+          rrf_score: 1,
+        },
+        {
+          chunk_id: "other",
+          locator: "其他",
+          text: "未選片段",
+          selected: false,
+          supported_aspects: [],
+          bm25_score: 0,
+          tfidf_cosine_score: 0,
+          rrf_score: 0,
+        },
+      ],
+    },
+  };
+  expect(queryFeedbackState(false, "", failed)).toBe("error");
+  expect(presentedAnswer(failed)).toBeNull();
+  expect(generationFailureMessage(failed)).toContain("未通過課綱證據核對");
+  expect(selectedFailedEvidence(failed).map((item) => item.chunk_id)).toEqual(["cg-topics"]);
+  expect(selectedFailedEvidence({ ...failed, status: "answered" })).toEqual([]);
+});
+
+test("provider and format failures have distinct user explanations", () => {
+  const failed = responseFixture("generation_failed", undefined, 3);
+  for (const [category, phrase] of [
+    ["temporary_service", "服務暫時"],
+    ["configuration", "設定或存取權限"],
+    ["format_invalid", "格式或引用"],
+  ]) {
+    const response: AskResponse = {
+      ...failed,
+      generation: {
+        mode: "gemini_enterprise",
+        llm_actually_called: true,
+        diagnostics: { stage: "semantic_verification", category },
+      },
+    };
+    expect(generationFailureMessage(response)).toContain(phrase);
+  }
 });

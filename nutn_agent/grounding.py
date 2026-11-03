@@ -8,7 +8,10 @@ from typing import Any
 
 
 class SupportError(ValueError):
-    pass
+    def __init__(self, message: str, *, code: str = "semantic_rejected", verification: dict | None = None):
+        super().__init__(message)
+        self.code = code
+        self.verification = verification or {}
 
 
 def claims_with_citations(text: str, public_texts: list[str] | None = None) -> tuple[list[str], list[set[str]]]:
@@ -26,7 +29,7 @@ def claims_with_citations(text: str, public_texts: list[str] | None = None) -> t
                 claims.append(claim)
                 cited.append(set(re.findall(r"\[([a-zA-Z0-9_-]+)\]", sentence)) or line_ids)
     if not claims or len(claims) > 40 or len(text) > 5000:
-        raise SupportError("Generated content exceeds semantic verification bounds.")
+        raise SupportError("Generated content exceeds semantic verification bounds.", code="format_invalid")
     return claims, cited
 
 
@@ -37,7 +40,7 @@ def claims_from_text(text: str) -> list[str]:
 def verify_support(client: Any, model: str, claims: list[str], evidence: dict[str, str],
                    allowed_by_claim: list[set[str]] | None = None) -> dict:
     if not claims or len(claims) > 40 or not evidence:
-        raise SupportError("Missing bounded claims or evidence.")
+        raise SupportError("Missing bounded claims or evidence.", code="format_invalid")
     schema = {
         "type": "object", "required": ["claims"], "additionalProperties": False,
         "properties": {"claims": {"type": "array", "minItems": len(claims), "maxItems": len(claims),
@@ -62,19 +65,30 @@ def verify_support(client: Any, model: str, claims: list[str], evidence: dict[st
         )
         payload = json.loads((response.text or "").strip())
         rows = payload["claims"]
-        if set(payload) != {"claims"} or not isinstance(rows, list) or len(rows) != len(claims):
+        if not isinstance(payload, dict) or set(payload) != {"claims"} or not isinstance(rows, list) or len(rows) != len(claims):
             raise ValueError
         seen = set()
+        verdicts = {"unsupported": 0, "uncertain": 0}
         for row in rows:
             if (not isinstance(row, dict) or set(row) != {"id", "status", "evidence_ids"}
                     or type(row["id"]) is not int or row["id"] not in range(len(claims))
-                    or row["id"] in seen or row["status"] != "supported"
-                    or not isinstance(row["evidence_ids"], list) or not row["evidence_ids"]
+                    or row["id"] in seen or row["status"] not in {"supported", "unsupported", "uncertain"}
+                    or not isinstance(row["evidence_ids"], list)
                     or any(type(item) is not str or item not in evidence or
                            (allowed_by_claim is not None and item not in allowed_by_claim[row["id"]])
                            for item in row["evidence_ids"])):
                 raise ValueError
             seen.add(row["id"])
+            if row["status"] == "supported" and not row["evidence_ids"]:
+                raise ValueError
+            if row["status"] in verdicts:
+                verdicts[row["status"]] += 1
+        if any(verdicts.values()):
+            raise SupportError("Generated claim lacks verified evidence support.",
+                               verification={"claim_count": len(claims), **verdicts})
         return {"status": "supported", "claim_count": len(claims), "scope": "raw_model_output"}
+    except SupportError:
+        raise
     except (ValueError, KeyError, TypeError) as exc:
-        raise SupportError("Generated claim lacks verified evidence support.") from exc
+        raise SupportError("Invalid semantic verification response.", code="format_invalid",
+                           verification={"claim_count": len(claims)}) from exc

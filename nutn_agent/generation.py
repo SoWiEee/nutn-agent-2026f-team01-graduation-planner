@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
+from time import perf_counter, sleep
 from types import SimpleNamespace
 
 from .grounding import SupportError, claims_with_citations, verify_support
@@ -16,10 +17,24 @@ DEFAULT_GEMINI_ENTERPRISE_LOCATION = "global"
 
 
 class GenerationError(RuntimeError):
-    def __init__(self, message: str, *, request_sent: bool = False, model_requests: int | None = None):
+    def __init__(self, message: str, *, request_sent: bool = False, model_requests: int | None = None,
+                 retries: int = 0, diagnostics: dict | None = None, category: str | None = None):
         super().__init__(message)
         self.request_sent = request_sent
         self.model_requests = int(request_sent) if model_requests is None else model_requests
+        self.retries = retries
+        self.diagnostics = diagnostics
+        self.category = category
+
+
+def _provider_failure(error: Exception) -> tuple[str, int | None]:
+    code = getattr(error, "code", None)
+    code = code if type(code) is int and 400 <= code <= 599 else None
+    if code in {408, 429, 500, 502, 503, 504} or isinstance(error, TimeoutError) or type(error).__name__.lower().endswith("timeout"):
+        return "temporary_service", code
+    if code in {400, 401, 403, 404}:
+        return "configuration", code
+    return "provider_error", code
 
 
 def _claims(result: dict, chunk_by_id: dict[str, dict]) -> tuple[list[str], set[str]]:
@@ -141,7 +156,9 @@ def _gemini_agent_platform(
     project = _load_setting("GOOGLE_CLOUD_PROJECT")
     if not project:
         raise GenerationError(
-            "尚未設定 GOOGLE_CLOUD_PROJECT；請在本機 .env 填入 GCP Project ID。"
+            "尚未設定 GOOGLE_CLOUD_PROJECT；請在本機 .env 填入 GCP Project ID。",
+            diagnostics={"stage": "client_setup", "category": "configuration",
+                         "error_type": "MissingProject", "provider_code": None, "stage_elapsed_ms": 0},
         )
     location = _load_setting(
         "GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION
@@ -150,18 +167,46 @@ def _gemini_agent_platform(
     client = None
     request_started = False
     model_requests = 0
+    retries = 0
+    stage = "client_setup"
+    stage_started = perf_counter()
+    timings = {}
+
+    def call_stage(name, action):
+        nonlocal stage, stage_started, model_requests, retries, request_started
+        stage = name
+        stage_started = perf_counter()
+        for attempt in range(2):
+            request_started = True
+            model_requests += 1
+            try:
+                response = action()
+                timings[name] = round((perf_counter() - stage_started) * 1000, 3)
+                return response
+            except Exception as error:
+                category, _ = _provider_failure(error)
+                if attempt or model_requests >= 4 or category != "temporary_service":
+                    raise
+                retries += 1
+                sleep(0.25)
+
+    def diagnostics(category, error, *, verification=None):
+        code = getattr(error, "code", None)
+        return {"stage": stage, "category": category, "error_type": type(error).__name__,
+                "provider_code": code if type(code) is int and 400 <= code <= 599 else None,
+                "stage_elapsed_ms": round((perf_counter() - stage_started) * 1000, 3),
+                **({"verification": verification} if verification else {})}
+
     try:
         client = _create_agent_platform_client(project, location)
-        request_started = True
-        model_requests += 1
-        response = client.models.generate_content(
-            model=model,
-            contents=prompt,
-        )
+        response = call_stage("generation", lambda: client.models.generate_content(model=model, contents=prompt))
         answer = response.text or ""
         if not answer.strip():
-            raise GenerationError("Gemini Enterprise 沒有回傳文字答案。", request_sent=True)
+            raise GenerationError("Gemini Enterprise 沒有回傳文字答案。", request_sent=True,
+                                  category="format_invalid")
         usage = getattr(response, "usage_metadata", None)
+        stage = "answer_validation"
+        stage_started = perf_counter()
         generated = _validate_generated_answer(
             result=result, corpus=corpus, model=model, answer=answer,
             provider="Google Gemini Enterprise Agent Platform",
@@ -175,31 +220,51 @@ def _gemini_agent_platform(
         claims, cited_by_claim = claims_with_citations(answer, list(evidence.values()))
         if any(not cited_ids or not cited_ids <= evidence.keys() for cited_ids in cited_by_claim):
             raise SupportError("Raw model claim lacks a selected citation.")
-        model_requests += 1
-        verification = verify_support(client, model, claims, evidence, cited_by_claim)
+        verification = call_stage("semantic_verification",
+                                  lambda: verify_support(client, model, claims, evidence, cited_by_claim))
         generated["semantic_verification"] = verification
         generated["model_requests"] = model_requests
+        generated["retries"] = retries
+        generated["diagnostics"] = {"stage": "complete", "category": "supported",
+                                     "generation_ms": timings["generation"],
+                                     "verification_ms": timings["semantic_verification"],
+                                     "verification": {"claim_count": len(claims)}}
         generated["answer_completion"]["raw_generation_support"] = verification
         generated["answer_completion"]["host_supplements_semantically_checked"] = False
         return generated
-    except GenerationError:
+    except GenerationError as error:
+        error.model_requests = model_requests
+        error.retries = retries
+        if error.diagnostics is None:
+            error.diagnostics = diagnostics(error.category or
+                                            ("configuration" if stage == "client_setup" else "answer_validation"), error)
         raise
-    except SupportError:
-        raise GenerationError("Gemini 回答未通過逐項證據支持檢查。", request_sent=True,
-                              model_requests=model_requests) from None
+    except SupportError as error:
+        message = ("Gemini 回答未通過逐項課綱證據支持檢查。" if error.code == "semantic_rejected"
+                   else "Gemini 回答的驗證格式未通過檢查。")
+        raise GenerationError(message, request_sent=True, model_requests=model_requests,
+                              retries=retries, diagnostics=diagnostics(error.code, error,
+                                                                        verification=error.verification)) from None
     except Exception as error:
-        code = getattr(error, "code", None)
+        category, code = _provider_failure(error)
         error_text = str(error).casefold()
         if "default credentials" in error_text or "application default" in error_text:
             reason = "找不到 Google Cloud ADC。請先執行 `gcloud auth application-default login`。"
+            category = "configuration"
         elif code in (401, 403) or "permission_denied" in error_text or "permission denied" in error_text:
             reason = "Google Cloud 拒絕存取；請確認 Vertex AI API 已啟用，且 ADC 帳號有 Vertex AI 使用權限。"
+            category = "configuration"
         elif code == 429 or "resource_exhausted" in error_text:
-            reason = "Google Cloud 回報額度或速率限制；請檢查此專案的 Vertex AI 配額與帳務。"
+            reason = "Gemini 目前達到速率或額度限制；請稍後重試。"
+        elif category == "temporary_service":
+            reason = "Gemini 服務暫時無法完成驗證或回答；請稍後重試。"
+        elif category == "configuration":
+            reason = "Gemini 設定或存取權限有誤；請檢查後端設定。"
         else:
-            reason = "Google Cloud Gemini 呼叫失敗；請確認 Project ID、地區、API 啟用狀態與 ADC。"
+            reason = "Gemini 呼叫或回應處理失敗；目前無法確認原因。"
         raise GenerationError(reason, request_sent=request_started,
-                              model_requests=model_requests) from None
+                              model_requests=model_requests, retries=retries,
+                              diagnostics=diagnostics(category, error)) from None
     finally:
         if client is not None:
             try:
@@ -259,7 +324,8 @@ def _validate_generated_answer(
         answer = f"{answer.rstrip()}\n\n依課綱證據補充：\n{supplements}"
     covered_after_completion = _answer_coverage(answer, claims_by_aspect)
     if len(covered_after_completion) != len(result["required_aspects"]):
-        raise GenerationError("Unable to complete all required facts from selected evidence", request_sent=True)
+        raise GenerationError("Unable to complete all required facts from selected evidence", request_sent=True,
+                              category="format_invalid")
 
     cited_ids = sorted(set(re.findall(r"\[([a-zA-Z0-9_-]+)\]", answer)))
     selected_ids = set(result["selected_context"])
@@ -269,9 +335,11 @@ def _validate_generated_answer(
     )
     unsupported_numeric = sorted(_numeric_tokens(answer) - _numeric_tokens(evidence_text))
     if unsupported_citations:
-        raise GenerationError("Answer cites evidence outside selected context", request_sent=True)
+        raise GenerationError("Answer cites evidence outside selected context", request_sent=True,
+                              category="semantic_rejected")
     if unsupported_numeric:
-        raise GenerationError("Answer contains numbers absent from selected evidence", request_sent=True)
+        raise GenerationError("Answer contains numbers absent from selected evidence", request_sent=True,
+                              category="semantic_rejected")
     return {
         "mode": mode,
         "provider": provider,
