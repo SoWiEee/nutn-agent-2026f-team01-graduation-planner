@@ -15,11 +15,13 @@ import ExpandableTextarea from "./ExpandableTextarea.vue";
 import RecordManager from "./RecordManager.vue";
 import UserPreferences from "./UserPreferences.vue";
 import GraduationGaps from "./GraduationGaps.vue";
+import OverviewDashboard from "./OverviewDashboard.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 const displayMode = useDisplayModeStore();
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
+  overviewActive?: boolean;
   courses: Course[];
   loading: boolean;
   error: string;
@@ -281,6 +283,7 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
+
       <section class="overview-agent" aria-labelledby="overview-agent-heading">
         <div>
           <h2 id="overview-agent-heading">先告訴 Agent 你想處理什麼</h2>
@@ -361,6 +364,7 @@ async function decideMemoryProposal(approved: boolean) {
           <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
         </div>
       </section>
+      <OverviewDashboard v-if="overviewActive !== false" />
       <section class="overview-routes" aria-labelledby="overview-routes-heading">
         <div class="overview-routes-heading">
           <h3 id="overview-routes-heading">用這些工具繼續規劃</h3>

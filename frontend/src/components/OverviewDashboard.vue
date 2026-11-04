@@ -1,0 +1,314 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { getStudentRecords, listSemesterPlans } from "../api";
+import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
+
+const records = ref<StudentRecordsResponse | null>(null);
+const plans = ref<SavedSemesterPlanSummary[] | null>(null);
+const recordsLoading = ref(true);
+const plansLoading = ref(true);
+const recordsError = ref("");
+const plansError = ref("");
+const loading = computed(() => recordsLoading.value || plansLoading.value);
+const staleCount = computed(() => plans.value?.filter((plan) => plan.stale).length ?? 0);
+const recentPlans = computed(() =>
+  [...(plans.value ?? [])]
+    .sort((a, b) => timestamp(b.updated_at) - timestamp(a.updated_at) || a.id.localeCompare(b.id))
+    .slice(0, 3),
+);
+
+function timestamp(value: string) {
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+}
+
+function formatDate(value: string) {
+  return Number.isNaN(Date.parse(value))
+    ? "更新日期待確認"
+    : new Intl.DateTimeFormat("zh-TW", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Taipei",
+      }).format(new Date(value));
+}
+
+// A refresh replaces the displayed snapshot. Late responses, including those from
+// an unmounted overview, must never publish older counts or errors.
+let requestId = 0;
+async function refresh() {
+  const id = ++requestId;
+  records.value = null;
+  plans.value = null;
+  recordsError.value = "";
+  plansError.value = "";
+  recordsLoading.value = true;
+  plansLoading.value = true;
+  await Promise.all([
+    (async () => {
+      try {
+        const result = await getStudentRecords();
+        if (id !== requestId) return;
+        if (result.status === "invalid")
+          throw new Error("修課紀錄格式無效，請至畢業進度重新匯入。");
+        records.value = result;
+      } catch (cause) {
+        if (id === requestId)
+          recordsError.value = cause instanceof Error ? cause.message : "無法讀取修課紀錄。";
+      } finally {
+        if (id === requestId) recordsLoading.value = false;
+      }
+    })(),
+    (async () => {
+      try {
+        const result = await listSemesterPlans();
+        if (id === requestId) plans.value = result.plans;
+      } catch (cause) {
+        if (id === requestId)
+          plansError.value = cause instanceof Error ? cause.message : "無法讀取已保存的計畫。";
+      } finally {
+        if (id === requestId) plansLoading.value = false;
+      }
+    })(),
+  ]);
+}
+
+const nextSteps = computed(() => {
+  const steps: { text: string; to: string }[] = [];
+  if (records.value) {
+    if (records.value.status === "not_imported" || records.value.summary.record_count === 0)
+      steps.push({ text: "匯入修課紀錄，開始整理個人進度", to: "/graduation" });
+    else if (records.value.summary.pending_status_count > 0)
+      steps.push({ text: "確認課程通過狀態，補齊修課紀錄", to: "/graduation" });
+  }
+  if (plans.value) {
+    if (staleCount.value > 0)
+      steps.push({ text: "重新核對計畫，確認資料更新後的差異", to: "/plan" });
+    if (plans.value.length === 0) steps.push({ text: "建立候選計畫，安排後續學期", to: "/plan" });
+  }
+  if (!steps.length && records.value && plans.value)
+    steps.push({ text: "繼續規劃，調整下一學期的候選安排", to: "/plan" });
+  return steps.slice(0, 2);
+});
+
+onMounted(() => void refresh());
+onUnmounted(() => requestId++);
+</script>
+
+<template>
+  <section class="overview-dashboard" aria-labelledby="overview-dashboard-heading">
+    <header class="dashboard-header">
+      <div>
+        <h3 id="overview-dashboard-heading">我的規劃概況</h3>
+        <p>通過狀態依你回報的內容整理，並非正式畢業資格認定。</p>
+      </div>
+      <button class="secondary-button" type="button" @click="refresh">重新整理概況</button>
+    </header>
+
+    <div class="dashboard-data" :aria-busy="loading">
+      <div class="dashboard-records">
+        <h4>修課紀錄</h4>
+        <p v-if="recordsLoading" role="status">正在載入修課紀錄…</p>
+        <div v-else-if="recordsError" role="alert" class="dashboard-error">
+          <p>修課紀錄載入失敗：{{ recordsError }}</p>
+          <button class="secondary-button" type="button" @click="refresh">重試修課紀錄</button>
+        </div>
+        <template v-else-if="records">
+          <p v-if="records.status === 'not_imported'" class="dashboard-empty">
+            尚未匯入修課紀錄。<RouterLink to="/graduation">前往匯入紀錄</RouterLink>
+          </p>
+          <p v-else-if="records.summary.record_count === 0" class="dashboard-empty">
+            已匯入的修課紀錄目前為空。
+          </p>
+          <dl class="dashboard-metrics">
+            <div>
+              <dt>已匯入的修課紀錄</dt>
+              <dd>{{ records.summary.record_count }} <small>筆</small></dd>
+            </div>
+            <div>
+              <dt>使用者回報通過</dt>
+              <dd>{{ records.summary.reported_passed_count }} <small>筆</small></dd>
+            </div>
+            <div>
+              <dt>通過狀態待確認</dt>
+              <dd>{{ records.summary.pending_status_count }} <small>筆</small></dd>
+            </div>
+          </dl>
+        </template>
+      </div>
+
+      <div class="dashboard-plans">
+        <h4>修課計畫</h4>
+        <p v-if="plansLoading" role="status">正在載入修課計畫…</p>
+        <div v-else-if="plansError" role="alert" class="dashboard-error">
+          <p>修課計畫載入失敗：{{ plansError }}</p>
+          <button class="secondary-button" type="button" @click="refresh">重試修課計畫</button>
+        </div>
+        <template v-else-if="plans">
+          <dl class="dashboard-metrics">
+            <div>
+              <dt>已保存的修課計畫</dt>
+              <dd>{{ plans.length }} <small>份</small></dd>
+            </div>
+            <div>
+              <dt>需要重新核對</dt>
+              <dd>{{ staleCount }} <small>份</small></dd>
+            </div>
+          </dl>
+          <h4 class="dashboard-recent-heading">最近保存的計畫</h4>
+          <p v-if="plans.length === 0" class="dashboard-empty">
+            尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
+          </p>
+          <template v-else>
+            <p>點選後前往修課計畫頁，再從「已保存的計畫」選擇要查看的計畫。</p>
+            <ul class="dashboard-recent">
+              <li v-for="plan in recentPlans" :key="plan.id">
+                <RouterLink to="/plan">
+                  <strong>{{ plan.title }}</strong>
+                  <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
+                  <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
+                    {{ plan.stale ? "需要重新核對" : "與目前資料版本一致" }}
+                  </span>
+                </RouterLink>
+              </li>
+            </ul>
+          </template>
+        </template>
+      </div>
+    </div>
+
+    <div class="dashboard-next" aria-labelledby="overview-next-heading">
+      <h4 id="overview-next-heading">下一步建議</h4>
+      <p v-if="loading" role="status">正在確認下一步…</p>
+      <template v-else>
+        <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
+        <ul v-if="nextSteps.length">
+          <li v-for="step in nextSteps" :key="step.text">
+            <RouterLink :to="step.to">{{ step.text }}</RouterLink>
+          </li>
+        </ul>
+      </template>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.overview-dashboard {
+  padding: 28px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.dashboard-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.dashboard-header button {
+  flex-shrink: 0;
+}
+.dashboard-header p,
+.dashboard-plans p,
+.dashboard-empty,
+.dashboard-next p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.dashboard-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+}
+.dashboard-data > div {
+  min-width: 0;
+}
+.overview-dashboard h4 {
+  margin: 0 0 12px;
+  font: 600 16px/1.5 var(--font-title);
+}
+.dashboard-metrics {
+  margin: 0;
+}
+.dashboard-metrics > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.dashboard-metrics dt {
+  color: var(--muted);
+}
+.dashboard-metrics dd {
+  margin: 0;
+  font: 600 24px/1.4 var(--font-data);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dashboard-metrics small {
+  font: 400 14px var(--font-body);
+}
+.overview-dashboard .dashboard-recent-heading {
+  margin-top: 24px;
+}
+.dashboard-recent {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dashboard-recent li + li {
+  border-top: 1px solid var(--rule);
+}
+.dashboard-recent a {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+.dashboard-recent time {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dashboard-plan-status {
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 13px;
+}
+.dashboard-plan-status.is-stale {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.dashboard-error {
+  color: var(--query-error);
+  overflow-wrap: anywhere;
+}
+.dashboard-next {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.dashboard-next ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.dashboard-next li + li {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .overview-dashboard {
+    padding: 20px;
+  }
+  .dashboard-header {
+    flex-direction: column;
+  }
+  .dashboard-data {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+</style>
