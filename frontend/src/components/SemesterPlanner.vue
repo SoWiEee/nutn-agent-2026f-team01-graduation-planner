@@ -18,6 +18,7 @@ import {
 import { usePreferencesStore } from "../stores/preferences";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
+import PlanComparison from "./PlanComparison.vue";
 import type {
   Course,
   SavedSemesterPlan,
@@ -55,6 +56,8 @@ const error = ref("");
 const plan = ref<SemesterPlanResponse | null>(null);
 const saved = ref<SavedSemesterPlan | null>(null);
 const savedPlans = ref<SavedSemesterPlanSummary[]>([]);
+const libraryLoading = ref(true);
+const libraryError = ref("");
 const planTitle = ref("");
 const assignments = ref<Record<string, string | null>>({});
 const newPlanId = ref("");
@@ -149,7 +152,24 @@ const editError = computed(() => {
 });
 
 async function refreshSaved() {
-  savedPlans.value = (await listSemesterPlans()).plans;
+  libraryLoading.value = true;
+  libraryError.value = "";
+  try {
+    savedPlans.value = (await listSemesterPlans()).plans;
+  } catch (cause) {
+    libraryError.value = cause instanceof Error ? cause.message : "無法讀取已保存計畫。";
+    throw cause;
+  } finally {
+    libraryLoading.value = false;
+  }
+}
+
+async function retryLibrary() {
+  try {
+    await refreshSaved();
+  } catch {
+    /* The comparison displays libraryError. */
+  }
 }
 
 function openSaved(value: SavedSemesterPlan) {
@@ -827,6 +847,12 @@ function jumpToSave() {
         </li>
       </ul>
     </section>
+    <PlanComparison
+      :plans="savedPlans"
+      :loading="libraryLoading"
+      :error="libraryError"
+      @refresh="retryLibrary"
+    />
   </section>
 </template>
 

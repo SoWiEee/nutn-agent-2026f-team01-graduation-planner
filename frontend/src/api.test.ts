@@ -16,6 +16,7 @@ import {
   deleteSemesterPlan,
   getSemesterPlan,
   listSemesterPlans,
+  compareSemesterPlans,
   updateSemesterPlan,
 } from "./api";
 
@@ -35,6 +36,18 @@ test("planning preference writes contain planning defaults only", async () => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+test("A/B comparison sends only saved IDs with no-store and never resubmits private snapshots", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+  vi.stubGlobal("fetch", fetchMock);
+  await compareSemesterPlans("a", "b");
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/semester-plans/compare", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan_a_id: "a", plan_b_id: "b" }),
+  });
+});
 
 test("saved plans use private CRUD routes and optimistic revisions", async () => {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({}) });

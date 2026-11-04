@@ -16,6 +16,7 @@ import type {
   SemesterPlanOptions,
   SavedSemesterPlan,
   SavedSemesterPlanSummary,
+  PlanComparisonResponse,
   SourcesResponse,
   StudentRecordsResponse,
   ToolCallResponse,
@@ -115,6 +116,15 @@ export function listSemesterPlans() {
 export function getSemesterPlan(id: string) {
   return request<SavedSemesterPlan>(`/api/semester-plans/${encodeURIComponent(id)}`, {
     cache: "no-store",
+  });
+}
+
+export function compareSemesterPlans(planAId: string, planBId: string) {
+  return request<PlanComparisonResponse>("/api/semester-plans/compare", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan_a_id: planAId, plan_b_id: planBId }),
   });
 }
 

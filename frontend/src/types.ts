@@ -288,6 +288,49 @@ export interface SavedSemesterPlan extends SavedSemesterPlanSummary {
   snapshot: SemesterPlanResponse;
 }
 
+export interface PlanComparisonStatistics extends Pick<
+  SavedSemesterPlan,
+  "id" | "title" | "revision" | "basis_version" | "stale"
+> {
+  start_term: string;
+  term_count: number;
+  max_credits: number;
+  terms: { term: string; credits: number }[];
+  total_credits: number;
+  average_credits: number;
+  maximum_credits: number;
+  minimum_credits: number;
+  population_stddev: number;
+  unscheduled_count: number;
+}
+
+export interface PlanComparisonCourse {
+  course_key: string;
+  title: string;
+  credits: number | null;
+  title_a: string | null;
+  title_b: string | null;
+  credits_a: number | null;
+  credits_b: number | null;
+  present_a: boolean;
+  present_b: boolean;
+  term_a: string | null;
+  term_b: string | null;
+  type: "unchanged" | "only_a" | "only_b" | "moved" | "scheduled" | "unscheduled";
+  metadata_changed: boolean;
+}
+
+export interface PlanComparisonResponse {
+  plan_a: PlanComparisonStatistics;
+  plan_b: PlanComparisonStatistics;
+  same_horizon: boolean;
+  warnings: { code: string; message: string }[];
+  term_comparison: { term: string; credits_a: number | null; credits_b: number | null }[];
+  courses: PlanComparisonCourse[];
+  difference_count: number;
+  notice: string;
+}
+
 export interface Citation {
   source_id?: string;
   title?: string;
