@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   buildSemesterPlan,
   createSemesterPlan,
@@ -151,16 +151,22 @@ const editError = computed(() => {
   return "";
 });
 
+let libraryRequestId = 0;
+onUnmounted(() => libraryRequestId++);
+
 async function refreshSaved() {
+  const requestId = ++libraryRequestId;
   libraryLoading.value = true;
   libraryError.value = "";
   try {
-    savedPlans.value = (await listSemesterPlans()).plans;
+    const result = await listSemesterPlans();
+    if (requestId === libraryRequestId) savedPlans.value = result.plans;
   } catch (cause) {
+    if (requestId !== libraryRequestId) return;
     libraryError.value = cause instanceof Error ? cause.message : "無法讀取已保存計畫。";
     throw cause;
   } finally {
-    libraryLoading.value = false;
+    if (requestId === libraryRequestId) libraryLoading.value = false;
   }
 }
 

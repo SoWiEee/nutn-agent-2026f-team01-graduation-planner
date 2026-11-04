@@ -11,6 +11,7 @@ async function renderPage(
   page: "overview" | "graduation" | "advisor",
   withSavedPreferences = false,
   studentRecords: StudentRecordsResponse | null = null,
+  overviewActive = true,
 ) {
   const pinia = createPinia();
   if (page === "graduation" && withSavedPreferences) {
@@ -30,6 +31,7 @@ async function renderPage(
   return renderToString(
     createSSRApp(PlanningPreview, {
       page,
+      overviewActive,
       courses: [],
       loading: false,
       error: "",
@@ -60,6 +62,23 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).toContain('href="/advisor"');
   expect(html).toContain('href="/plan"');
   expect(html).not.toContain("計算機圖學");
+});
+
+test("integrated overview preserves the main navigation order and mounts one active dashboard", async () => {
+  const html = await renderPage("overview");
+  const agent = html.indexOf('id="overview-agent-heading"');
+  const guide = html.indexOf('id="overview-guide-heading"');
+  const dashboard = html.indexOf('id="overview-dashboard-heading"');
+  const routes = html.indexOf('class="overview-routes"');
+  expect(agent).toBeGreaterThan(-1);
+  expect(guide).toBeGreaterThan(agent);
+  expect(dashboard).toBeGreaterThan(guide);
+  expect(routes).toBeGreaterThan(dashboard);
+  expect(html.match(/id="overview-guide-heading"/g)).toHaveLength(1);
+  expect(html.match(/id="overview-dashboard-heading"/g)).toHaveLength(1);
+
+  const inactive = await renderPage("overview", false, null, false);
+  expect(inactive).not.toContain('id="overview-dashboard-heading"');
 });
 
 test("graduation presents the scoped rule, local record, and preference sections", async () => {

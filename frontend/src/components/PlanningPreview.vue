@@ -283,7 +283,6 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
-
       <section class="overview-agent" aria-labelledby="overview-agent-heading">
         <div>
           <h2 id="overview-agent-heading">先告訴 Agent 你想處理什麼</h2>
