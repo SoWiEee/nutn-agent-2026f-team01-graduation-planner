@@ -160,7 +160,7 @@ function requirementLabel(requirement?: string) {
           class="comparison-add"
           @click="emit('addCourse', course.course_id)"
         >
-          帶入 {{ course.title }}
+          帶到修課計畫：{{ course.title }}
         </button>
       </div>
     </div>
@@ -559,6 +559,6 @@ function requirementLabel(requirement?: string) {
   display: block;
   margin-top: 0.75rem;
   padding: 0.4rem 0.6rem;
-  font-size: 0.85rem;
+  font-size: 14px;
 }
 </style>

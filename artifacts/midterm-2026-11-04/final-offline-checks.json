@@ -1,0 +1,60 @@
+{
+  "recorded_at": "2026-11-04T14:52:29.9759614+08:00",
+  "application_head_at_test": "b2bb5af140d2e511433f4c35d79d33ad56722e9b",
+  "worktree_had_uncommitted_changes_at_test": true,
+  "live_method": "FastAPI on an isolated local loopback HTTP port using configured Gemini ADC; same public computer-graphics question in Manual and LangGraph",
+  "live_status": {
+    "manual": "LIVE_PASS: answered, exact_public_evidence, raw_model_output, 2/2, one model request, zero retries",
+    "langgraph": "LIVE_PASS: answered, exact_public_evidence, raw_model_output, 2/2, one model request, zero retries",
+    "prior_format_and_semantic_failures": "LIVE_FAIL retained separately; diagnostic public candidate identified sentence citation shifted to following claim"
+  },
+  "offline_checks": [
+    {
+      "command": "uv run --locked python -m unittest discover -s tests -q",
+      "result": "PASS",
+      "tests": 185,
+      "kind": "OFFLINE"
+    },
+    {
+      "command": "frontend: vp check",
+      "result": "PASS",
+      "kind": "OFFLINE"
+    },
+    {
+      "command": "frontend: vp test --run",
+      "result": "PASS",
+      "tests": 49,
+      "kind": "OFFLINE"
+    },
+    {
+      "command": "frontend: vp exec vue-tsc -b",
+      "result": "PASS",
+      "kind": "OFFLINE"
+    },
+    {
+      "command": "frontend: vp build",
+      "result": "PASS",
+      "kind": "OFFLINE"
+    }
+  ],
+  "source_sha256": {
+    "nutn_agent/grounding.py": "c9a2aa595452fbf4610ba732ea13c283ef081d7ccfa307661bceac57f3e305ee",
+    "nutn_agent/generation.py": "b36089005b3bd22e84d75251048274f518b59f82e94177e64c9ed97a059c6027",
+    "nutn_agent/orchestration.py": "927fae94008baac4ad87b69b53f1352e169cce8644dcff66d4d29ac96890d521",
+    "nutn_agent/web.py": "f9cdedb2f6305074e49d998c4b698b9c090b9ed00e8fad917fc66fc5b8c349a6",
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "tests/test_grounding.py": "8a328fdc927013156b5c43ac8b9c94a56fce10231c5e40e3f007a06c5efea827",
+    "tests/test_week4_rag.py": "88d725a1aa2593dd48bec7355bb16d52b110d1c4d8bfa7b830fc72536c599fe3",
+    "frontend/src/App.vue": "94ad32b9257916eebd95418f995a57287d46b5d70f80eb480aa4cb5a367992b9",
+    "frontend/src/types.ts": "92a6dbb3cc1912657155f237487c4e81e01718981a54934515933d4fcd3e8247"
+  },
+  "evidence_sha256": {
+    "final-manual.json": "a529deecb237d4ff1c3878feb08951ee88040f19fc72cecf592a31b8a6cfffa6",
+    "final-langgraph.json": "3764f50a32a764c974f5a971504bdf8e6c8f79da0db5d37b627acc241842f2d4",
+    "final-citation-diagnostic-public.json": "d40bdac09b9154ee18f1973d3f0e55cedec9e9f65300162263e69847d58ac70f",
+    "final-pre-fix-format-langgraph.json": "690fd1e1afdcaa077aabcaaa1486ca60889ce39f370ab2f30c34f9690fcb1ff1",
+    "final-pre-fix-semantic-manual.json": "855cfba579e4873647626a85fe55a7a1cb657e7d98aa2a779430bd75f2fae2da",
+    "final-pre-fix-semantic-langgraph.json": "5c7bafcf605dfa61f533a55a0f8fded1d9fdaedc73cc6f9c5f1f343b5b93aa99"
+  },
+  "caveat": "These hashes identify the dirty worktree exercised before the parent commit; they do not claim HEAD alone contained these changes."
+}

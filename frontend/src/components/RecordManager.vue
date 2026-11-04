@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import {
   ApiError,
   clearStudentRecords,
@@ -21,6 +21,7 @@ const error = ref("");
 const notice = ref("");
 const replacePending = ref(false);
 const clearPending = ref(false);
+const pendingOnly = ref(false);
 const groups = computed(() => {
   const byTerm = new Map<string, EditableStudentRecord[]>();
   for (const record of editor.value?.records ?? []) {
@@ -28,6 +29,30 @@ const groups = computed(() => {
   }
   return [...byTerm.entries()].sort(([a], [b]) => b.localeCompare(a));
 });
+const pendingCount = computed(
+  () => editor.value?.records.filter((record) => record.status === "unknown").length ?? 0,
+);
+const visibleGroups = computed(() =>
+  pendingOnly.value
+    ? groups.value
+        .map(
+          ([term, records]) =>
+            [term, records.filter((record) => record.status === "unknown")] as const,
+        )
+        .filter(([, records]) => records.length > 0)
+    : groups.value,
+);
+watch(pendingCount, (count) => {
+  if (count === 0) pendingOnly.value = false;
+});
+async function showPendingRecords() {
+  if (!editor.value) await reload();
+  pendingOnly.value = true;
+  await nextTick();
+  document.getElementById("record-pending-filter")?.focus({ preventScroll: true });
+  document.getElementById("record-pending-filter")?.scrollIntoView({ block: "center" });
+}
+defineExpose({ showPendingRecords });
 
 function displayTime(value: string | null) {
   if (!value) return "未提供";
@@ -278,11 +303,21 @@ onMounted(reload);
         </div>
       </details>
       <template v-if="editor.status === 'imported'">
+        <button
+          v-if="pendingCount"
+          id="record-pending-filter"
+          class="pending-filter"
+          type="button"
+          :aria-pressed="pendingOnly"
+          @click="pendingOnly = !pendingOnly"
+        >
+          {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認課程 · ${pendingCount} 筆` }}
+        </button>
         <details
-          v-for="[term, records] in groups"
+          v-for="[term, records] in visibleGroups"
           :key="term"
           class="record-group"
-          :open="groups.length === 1"
+          :open="pendingOnly || visibleGroups.length === 1"
         >
           <summary>
             <strong>{{ term }} 學期</strong
@@ -368,7 +403,7 @@ onMounted(reload);
 .record-import p,
 .record-preview p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .record-import {
   display: grid;
@@ -516,6 +551,15 @@ onMounted(reload);
 .record-group {
   margin-top: 0;
   padding-top: 0;
+}
+.record-manager .pending-filter {
+  margin: 8px 0 16px;
+  border-color: var(--warning);
+  color: var(--warning);
+  font-weight: 700;
+}
+.record-manager .pending-filter[aria-pressed="true"] {
+  background: var(--warning-soft);
 }
 .record-group > summary {
   min-height: 64px;

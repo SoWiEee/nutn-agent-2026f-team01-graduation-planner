@@ -40,6 +40,16 @@ const emit = defineEmits<{
 }>();
 
 const recordRevision = ref(0);
+const recordManager = ref<InstanceType<typeof RecordManager> | null>(null);
+const mappedPendingCount = computed(
+  () =>
+    props.studentRecords?.records.filter(
+      (record) => record.record_status === "unknown" && record.curriculum_match !== null,
+    ).length ?? 0,
+);
+function showPendingRecords() {
+  recordManager.value?.showPendingRecords();
+}
 const memoryActionError = ref("");
 const memoryActionNotice = ref("");
 const agentMemory = ref<AgentMemoryResult | null>(null);
@@ -102,7 +112,12 @@ const topics = [
 type Topic = (typeof topics)[number]["value"];
 const topic = ref<Topic | "">("interest");
 const explorationText = ref("");
-const explorationSummary = ref<{ topic: string; text: string; memory: string } | null>(null);
+const explorationSummary = ref<{
+  topic: string;
+  text: string;
+  memory: string;
+  mode: "gemini" | "offline";
+} | null>(null);
 const explorationMatches = ref<InterestMatchesResponse | null>(null);
 const comparisonSelection = ref<string[]>([]);
 const explorationLoading = ref(false);
@@ -215,7 +230,12 @@ async function summarizeExploration() {
         cause instanceof Error ? cause.message : "記憶判讀暫時無法使用，課程探索照常進行。";
     },
     matches(result, interest) {
-      explorationSummary.value = { topic: currentTopic, text: message, memory: interest };
+      explorationSummary.value = {
+        topic: currentTopic,
+        text: message,
+        memory: interest,
+        mode: geminiInterestEnabled.value ? "gemini" : "offline",
+      };
       explorationMatches.value = result;
       explorationLoading.value = false;
       rememberTurn("課程探索", `找到 ${result.matches.length} 門候選課程。`);
@@ -261,39 +281,12 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
-      <section class="overview-hero" aria-labelledby="overview-guide-heading">
-        <div class="overview-hero-copy">
-          <h2 id="overview-guide-heading">整理畢業要求，<br />安排未來學期。</h2>
-          <p>對照你提供的修課進度，參考課程與興趣，整理有根據的候選學期計畫。</p>
-          <RouterLink class="overview-primary" to="/graduation">
-            整理畢業進度 <span aria-hidden="true">↗</span>
-          </RouterLink>
-        </div>
-        <div class="overview-planning" aria-labelledby="overview-planning-heading">
-          <h3 id="overview-planning-heading">從現在，到下一學期</h3>
-          <dl class="overview-planning-inputs">
-            <div>
-              <dt>畢業要求</dt>
-              <dd>已整理的 112 入學規則</dd>
-            </div>
-            <div>
-              <dt>目前進度</dt>
-              <dd>你提供的修課狀態</dd>
-            </div>
-            <div>
-              <dt>課程與興趣</dt>
-              <dd>課綱、歷年開課與你的選擇</dd>
-            </div>
-          </dl>
-          <p class="overview-planning-result">形成供你確認的候選學期計畫</p>
-          <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
-        </div>
-      </section>
       <section class="overview-agent" aria-labelledby="overview-agent-heading">
         <div>
-          <h3 id="overview-agent-heading">用一句話開始</h3>
+          <h2 id="overview-agent-heading">先告訴 Agent 你想處理什麼</h2>
           <p>
-            Agent 會先在本機判斷需求，再帶你進入對應流程；這一步不呼叫 Gemini，也不讀取修課紀錄。
+            先用本機規則判斷要查進度、問課程、比較或規劃，再帶你到對應頁面。這裡不是 Gemini
+            通用問答，也不讀取修課明細。
           </p>
         </div>
         <form @submit.prevent="routeOverviewQuestion">
@@ -313,7 +306,7 @@ async function decideMemoryProposal(approved: boolean) {
             type="submit"
             :disabled="agentRouteLoading || !agentQuestion.trim()"
           >
-            {{ agentRouteLoading ? "正在判斷需求…" : "找出下一步" }}
+            {{ agentRouteLoading ? "正在判斷需求…" : "送出需求，找下一步" }}
           </button>
         </form>
         <p v-if="agentRouteError" role="alert">{{ agentRouteError }}</p>
@@ -338,6 +331,34 @@ async function decideMemoryProposal(approved: boolean) {
           >
             {{ agentRoute.status === "routed" ? `前往${choice.label}` : `選擇${choice.label}` }}
           </button>
+        </div>
+      </section>
+      <section class="overview-hero" aria-labelledby="overview-guide-heading">
+        <div class="overview-hero-copy">
+          <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>
+          <p>對照你提供的修課進度，參考課程與興趣，整理有根據的候選學期計畫。</p>
+          <RouterLink class="overview-primary" to="/graduation">
+            整理畢業進度 <span aria-hidden="true">↗</span>
+          </RouterLink>
+        </div>
+        <div class="overview-planning" aria-labelledby="overview-planning-heading">
+          <h3 id="overview-planning-heading">從現在，到下一學期</h3>
+          <dl class="overview-planning-inputs">
+            <div>
+              <dt>畢業要求</dt>
+              <dd>已整理的 112 入學規則</dd>
+            </div>
+            <div>
+              <dt>目前進度</dt>
+              <dd>你提供的修課狀態</dd>
+            </div>
+            <div>
+              <dt>課程與興趣</dt>
+              <dd>課綱、歷年開課與你的選擇</dd>
+            </div>
+          </dl>
+          <p class="overview-planning-result">形成供你確認的候選學期計畫</p>
+          <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
         </div>
       </section>
       <section class="overview-routes" aria-labelledby="overview-routes-heading">
@@ -399,14 +420,23 @@ async function decideMemoryProposal(approved: boolean) {
           {{ studentRecordsError }} 請在下方重新載入修課紀錄。
         </p>
         <p v-else-if="studentRecords?.status === 'imported'">
-          已匯入 {{ studentRecords.summary.record_count }} 筆，其中
-          {{ studentRecords.summary.pending_status_count }} 筆通過狀態待確認。 iSTU
-          清單包含課名與學分，未提供通過狀態；待確認的課程不會計入已通過學分。
+          全部 {{ studentRecords.summary.record_count }} 筆修課紀錄中，
+          <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>；其中
+          {{ mappedPendingCount }} 筆屬於已對照的畢業要求。iSTU
+          清單沒有通過狀態；待確認課程不計入已通過學分。
         </p>
         <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
-        <a href="#record-manager-heading">前往確認修課紀錄</a>
+        <button
+          v-if="studentRecords?.summary.pending_status_count"
+          class="secondary-button"
+          type="button"
+          @click="showPendingRecords"
+        >
+          查看待確認的實際課程
+        </button>
+        <a v-else href="#record-manager-heading">前往確認修課紀錄</a>
       </section>
-      <RecordManager @records-changed="recordsChanged" />
+      <RecordManager ref="recordManager" @records-changed="recordsChanged" />
       <GraduationGaps
         :refresh-key="recordRevision"
         :courses="courses"
@@ -435,7 +465,8 @@ async function decideMemoryProposal(approved: boolean) {
           </button>
         </div>
         <p class="intro">
-          聊聊你的興趣與想學的能力，從公開課綱找方向。Agent 提出的記憶變更，由你決定是否批准。
+          本機模式依課綱文字找課；開啟 Gemini
+          可協助理解想法、排序候選，並提出需你批准的興趣記憶變更。
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
@@ -492,8 +523,8 @@ async function decideMemoryProposal(approved: boolean) {
               <p id="mode-help" class="field-hint">
                 {{
                   geminiInterestEnabled
-                    ? "可理解興趣與記憶變更；新增、更正、撤回都需你批准。"
-                    : "本機模式只用詞彙比對。開啟 Gemini，可討論興趣與記憶變更。"
+                    ? "Gemini 協助解讀想法並依公開課綱排序；記憶新增、更正、撤回都需你批准。"
+                    : "本機模式依課綱文字比對找課；開啟 Gemini 才會協助解讀想法。"
                 }}
               </p>
             </div>
@@ -506,8 +537,8 @@ async function decideMemoryProposal(approved: boolean) {
                 explorationLoading
                   ? "Agent 正在處理…"
                   : geminiInterestEnabled
-                    ? "送給 Gemini Agent"
-                    : "尋找相關課程"
+                    ? "用 Gemini 解讀並找課"
+                    : "搜尋本機課綱文字"
               }}
             </button>
           </div>
@@ -540,7 +571,11 @@ async function decideMemoryProposal(approved: boolean) {
         :aria-busy="explorationLoading"
       >
         <h3 id="advisor-result-heading">
-          課綱文字比對結果<template v-if="explorationMatches">
+          {{
+            explorationSummary?.mode === "gemini"
+              ? "Gemini 輔助課綱搜尋結果"
+              : "本機課綱文字搜尋結果"
+          }}<template v-if="explorationMatches">
             · {{ explorationMatches.matches.length }} 門</template
           >
         </h3>
@@ -565,6 +600,41 @@ async function decideMemoryProposal(approved: boolean) {
               explorationMatches.catalog_terms.join("、") || "無"
             }}。
           </p>
+          <details
+            v-if="displayMode.developerMode && explorationMatches"
+            class="advisor-dev-details"
+          >
+            <summary>Dev · 本次課程搜尋與模型紀錄</summary>
+            <dl>
+              <div>
+                <dt>方法</dt>
+                <dd>{{ explorationMatches.method }}</dd>
+              </div>
+              <div>
+                <dt>模式</dt>
+                <dd>{{ explorationMatches.mode }}</dd>
+              </div>
+              <div v-if="explorationMatches.semantic_rewrite">
+                <dt>語意改寫</dt>
+                <dd>{{ explorationMatches.semantic_rewrite.status }}</dd>
+              </div>
+              <div v-if="explorationMatches.semantic_verification">
+                <dt>理由核對</dt>
+                <dd>
+                  {{ explorationMatches.semantic_verification.status }} ·
+                  {{ explorationMatches.semantic_verification.claim_count }} 項主張
+                </dd>
+              </div>
+              <div v-if="explorationMatches.usage">
+                <dt>模型 Token（輸入／輸出／總計）</dt>
+                <dd>
+                  {{ explorationMatches.usage.input_tokens ?? "—" }}／{{
+                    explorationMatches.usage.output_tokens ?? "—"
+                  }}／{{ explorationMatches.usage.total_tokens ?? "—" }}
+                </dd>
+              </div>
+            </dl>
+          </details>
           <p v-if="explorationMatches && !explorationMatches.matches.length">
             已收錄課綱沒有找到文字重疊；這不代表系上沒有相關課程。
           </p>
@@ -671,7 +741,7 @@ async function decideMemoryProposal(approved: boolean) {
               <template v-else>{{ agentMemory.interest || "尚未保存課程興趣" }}</template>
             </dd>
           </div>
-          <div v-if="agentMemory.memory">
+          <div v-if="displayMode.developerMode && agentMemory.memory">
             <dt>記憶資料</dt>
             <dd>
               <details class="memory-metadata">
@@ -735,6 +805,10 @@ async function decideMemoryProposal(approved: boolean) {
               <div v-if="pendingMemoryProposal.expires_at">
                 <dt>提案期限</dt>
                 <dd>{{ formatProposalExpiry(pendingMemoryProposal.expires_at) }}</dd>
+              </div>
+              <div v-if="displayMode.developerMode">
+                <dt>Dev · 基準版本與動作</dt>
+                <dd>v{{ pendingMemoryProposal.version }} · {{ pendingMemoryProposal.action }}</dd>
               </div>
             </dl>
             <div class="memory-proposal-actions">
@@ -923,12 +997,12 @@ async function decideMemoryProposal(approved: boolean) {
   margin: 8px auto 0;
 }
 .preview-overview section + section {
-  margin-top: 36px;
+  margin-top: 24px;
 }
 .overview-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  min-height: 440px;
+  min-height: 0;
   overflow: hidden;
   border-radius: 16px;
   corner-shape: superellipse(1.5);
@@ -939,12 +1013,12 @@ async function decideMemoryProposal(approved: boolean) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(32px, 4vw, 64px);
+  padding: clamp(24px, 3vw, 36px);
 }
 .planning-preview .overview-hero h2 {
-  margin: 0 0 28px;
-  font-size: clamp(38px, 4vw, 56px);
-  line-height: 1.18;
+  margin: 0 0 14px;
+  font-size: clamp(26px, 2.8vw, 36px);
+  line-height: 1.25;
   letter-spacing: -0.03em;
 }
 .overview-hero-copy > p {
@@ -959,7 +1033,7 @@ async function decideMemoryProposal(approved: boolean) {
   gap: 32px;
   min-width: 180px;
   min-height: 48px;
-  margin-top: 36px;
+  margin-top: 20px;
   padding: 10px 16px 10px 20px;
   border-radius: 12px;
   corner-shape: superellipse(1.5);
@@ -982,7 +1056,7 @@ async function decideMemoryProposal(approved: boolean) {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(28px, 3vw, 44px);
+  padding: clamp(24px, 3vw, 32px);
   background: var(--accent-soft);
 }
 .planning-preview .overview-planning h3 {
@@ -990,7 +1064,7 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: 22px;
 }
 .overview-planning-inputs {
-  margin: 0 0 22px;
+  margin: 0 0 12px;
 }
 .overview-planning-inputs div {
   display: grid;
@@ -1007,7 +1081,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .overview-planning-result {
   margin-top: auto;
-  padding: 18px 20px;
+  padding: 12px 16px;
   background: var(--action);
   color: var(--action-ink);
   font-size: 18px;
@@ -1016,26 +1090,26 @@ async function decideMemoryProposal(approved: boolean) {
 .planning-preview .overview-planning-note {
   margin-top: 14px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .overview-agent {
   display: grid;
-  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
   gap: 18px 32px;
   align-items: start;
-  padding: clamp(22px, 3vw, 34px);
-  border: 1px solid var(--rule);
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.planning-preview .overview-agent h3 {
+.planning-preview .overview-agent h2 {
   margin-bottom: 8px;
-  font-size: 21px;
+  font-size: clamp(24px, 2.4vw, 30px);
 }
 .overview-agent > div:first-child p,
 .agent-route-trace {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .overview-agent form {
   display: grid;
@@ -1051,6 +1125,14 @@ async function decideMemoryProposal(approved: boolean) {
   grid-column: 2;
   padding-top: 14px;
   border-top: 1px solid var(--rule);
+}
+.overview-agent-result:not(:empty) {
+  animation: overview-result 180ms var(--ease-out);
+}
+@keyframes overview-result {
+  from {
+    opacity: 0.55;
+  }
 }
 .overview-agent-result .agent-route-trace {
   margin-top: 6px;
@@ -1265,6 +1347,14 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--accent);
   font-weight: 700;
 }
+.record-readiness strong {
+  color: var(--warning);
+}
+.record-readiness .secondary-button {
+  margin-top: 12px;
+  border-color: var(--warning);
+  color: var(--warning);
+}
 .comparison-choice {
   display: flex;
   align-items: center;
@@ -1368,6 +1458,29 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-result > h3 {
   margin-bottom: 16px;
+}
+.advisor-dev-details {
+  margin: 18px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+}
+.advisor-dev-details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.advisor-dev-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px 16px;
+  margin: 14px 0 0;
+}
+.advisor-dev-details dt {
+  color: var(--muted);
+}
+.advisor-dev-details dd {
+  margin: 0;
 }
 .advisor-memory {
   margin-top: 32px;
@@ -1739,6 +1852,9 @@ async function decideMemoryProposal(approved: boolean) {
     transition: none;
   }
   .preview-complete {
+    animation: none;
+  }
+  .overview-agent-result:not(:empty) {
     animation: none;
   }
   .topic-options label,

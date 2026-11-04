@@ -1,0 +1,59 @@
+{
+  "executed_at": "2026-11-04T14:48:26.081613+08:00",
+  "scope": "public computer-graphics question and public syllabus only",
+  "question": "計算機圖學的課綱列了哪些主題與期末成果？",
+  "candidate_answer": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。[cg-topics] 期末成果方面，第 18 週安排 Final Project Demo & Presentation。[cg-final-project] 補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。[cg-final-project] 課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。[cg-final-project]",
+  "claims": [
+    {
+      "id": 0,
+      "text": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。",
+      "allowed_ids": [
+        "cg-final-project",
+        "cg-topics"
+      ]
+    },
+    {
+      "id": 1,
+      "text": "[cg-topics] 期末成果方面，第 18 週安排 Final Project Demo & Presentation。",
+      "allowed_ids": [
+        "cg-topics"
+      ]
+    },
+    {
+      "id": 2,
+      "text": "[cg-final-project] 補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。",
+      "allowed_ids": [
+        "cg-final-project"
+      ]
+    },
+    {
+      "id": 3,
+      "text": "[cg-final-project] 課綱沒有說明期末專題必須使用 Unity、必須製作 3D 遊戲，或限定其他特定作品形式。",
+      "allowed_ids": [
+        "cg-final-project"
+      ]
+    }
+  ],
+  "verifier_response": [
+    "{\"claims\":[{\"id\":0,\"status\":\"supported\",\"evidence_ids\":[\"cg-final-project\",\"cg-topics\"]},{\"id\":1,\"status\":\"unsupported\",\"evidence_ids\":[]},{\"id\":2,\"status\":\"supported\",\"evidence_ids\":[\"cg-final-project\"]},{\"id\":3,\"status\":\"supported\",\"evidence_ids\":[\"cg-final-project\"]}]}"
+  ],
+  "status": "generation_failed",
+  "diagnostics": {
+    "stage": "semantic_verification",
+    "category": "semantic_rejected",
+    "error_type": "SupportError",
+    "provider_code": null,
+    "stage_elapsed_ms": 14615.188,
+    "verification": {
+      "claim_count": 4,
+      "unsupported": 1,
+      "uncertain": 0,
+      "unsupported_ids": [
+        1
+      ],
+      "uncertain_ids": []
+    }
+  },
+  "model_requests": 2,
+  "retries": 0
+}

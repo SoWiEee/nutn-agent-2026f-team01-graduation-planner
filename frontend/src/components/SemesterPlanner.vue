@@ -5,6 +5,7 @@ import {
   createSemesterPlan,
   deleteSemesterPlan,
   getSemesterPlan,
+  getSources,
   listSemesterPlans,
   updateSemesterPlan,
   getSemesterPlanDiff,
@@ -32,6 +33,17 @@ const comparison = ref<SemesterPlanDiff | null>(null);
 const extraIds = ref<string[]>([]);
 const completedIds = ref<string[]>([]);
 const selectedOptionPresent = ref(true);
+const historyTerms = ref<string[]>([]);
+const latestHistoryTerm = computed(() =>
+  [...(plan.value?.history_terms ?? historyTerms.value)].sort().at(-1),
+);
+const inferredStartTerm = computed(() => {
+  const term = latestHistoryTerm.value;
+  if (!term) return "";
+  const [year, semester] = term.split("-").map(Number);
+  return semester === 1 ? `${year}-2` : `${year + 1}-1`;
+});
+const stage = computed(() => (saved.value ? "saved" : plan.value ? "review" : "setup"));
 const queuedCourses = computed(() =>
   props.courses.filter((course) => selectedPlanCourses.value.includes(course.course_id)),
 );
@@ -56,6 +68,23 @@ const candidates = computed(() =>
   plan.value
     ? [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled]
     : [],
+);
+const selectedWithoutCandidate = computed(() =>
+  (plan.value?.selected_course_ids ?? [])
+    .map((id) => props.courses.find((course) => course.course_id === id))
+    .filter(
+      (course) =>
+        course &&
+        !candidates.value.some(
+          (item) => item.title === course.title && item.credits === course.credits,
+        ),
+    )
+    .map((course) => ({
+      title: course!.title,
+      reason: plan.value?.pending_confirmation.some((item) => item.title === course!.title)
+        ? "修課紀錄狀態待確認，暫不重複排入；請先核對紀錄。"
+        : "伺服器未列為可安排候選；請核對已修狀態與規則。",
+    })),
 );
 const noMatchingRecordCount = computed(() => countCandidatesWithoutRecords(candidates.value));
 const noImportedRecords = computed(
@@ -100,7 +129,8 @@ const unarrangedCourses = computed(() =>
       reason:
         course.eligible_semesters.length === 0
           ? "尚無可核對的歷年開課學期。"
-          : "目前未安排；可調整學期與學分上限後再確認。",
+          : (plan.value?.unscheduled.find((item) => item.course_key === course.course_key)
+              ?.reason ?? "你選擇暫不安排；可重新指定有歷年開課依據的學期。"),
     })),
 );
 const editError = computed(() => {
@@ -233,6 +263,13 @@ function exportPlan() {
 }
 
 onMounted(async () => {
+  void getSources()
+    .then((sources) => {
+      historyTerms.value = sources.offering_history.covered_terms ?? [];
+    })
+    .catch(() => {
+      // The planner still shows the actual source term after a preview is created.
+    });
   try {
     await refreshSaved();
     await preferencesStore.load();
@@ -425,6 +462,26 @@ function jumpToSave() {
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
     <p class="planner-intro">依 112 規則、修課紀錄與歷年開課整理候選學期。</p>
+    <Transition name="planner-stage" mode="out-in">
+      <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+        <div>
+          <strong>{{
+            stage === "setup"
+              ? "設定候選範圍"
+              : stage === "review"
+                ? "核對候選與安排"
+                : "計畫已保存在本機"
+          }}</strong>
+          <p v-if="stage === 'setup'">設定學分與學期後建立候選；尚未保存任何安排。</p>
+          <p v-else-if="stage === 'review'">
+            查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
+          </p>
+          <p v-else>可載回或匯出這份計畫；若修課資料更新，先比較差異再另存新候選。</p>
+        </div>
+        <RouterLink v-if="stage === 'saved'" to="/courses">繼續探索課程</RouterLink>
+      </div>
+    </Transition>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
       <h3>從探索加入的課程</h3>
       <p>
@@ -469,12 +526,20 @@ function jumpToSave() {
           placeholder="例如 115-2"
           pattern="[0-9]{3}-[12]"
           :disabled="loading"
+          aria-describedby="default-start-term"
         />
       </label>
       <button class="primary-button" type="submit" :disabled="loading">
         {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
       </button>
     </form>
+    <p id="default-start-term" class="planner-default-term">
+      <template v-if="inferredStartTerm"
+        >留空預設 {{ inferredStartTerm }}（根據可用歷年開課最新
+        {{ latestHistoryTerm }} 推算）；不保證該學期實際開課。</template
+      >
+      <template v-else>留空時由可用歷年開課的最新學期推算；建立候選後顯示實際起點。</template>
+    </p>
     <p class="planner-privacy">規劃與保存都在本機完成，不送至 Gemini。候選只在你按下保存後留下。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
@@ -495,6 +560,14 @@ function jumpToSave() {
           修課紀錄：候選中無匹配紀錄 {{ noMatchingRecordCount }} 門 · 已匯入紀錄狀態待確認
           {{ plan.pending_confirmation.length }} 門
         </p>
+      </div>
+      <div v-if="selectedWithoutCandidate.length" class="planner-selected-excluded" role="status">
+        <strong>已選但未列入安排的探索課程</strong>
+        <ul>
+          <li v-for="course in selectedWithoutCandidate" :key="course.title">
+            {{ course.title }}：{{ course.reason }}
+          </li>
+        </ul>
       </div>
       <section class="planner-key-gaps" aria-labelledby="planner-key-gaps-heading">
         <h4 id="planner-key-gaps-heading">先核對</h4>
@@ -773,7 +846,7 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 .planner-options {
@@ -814,7 +887,7 @@ function jumpToSave() {
 .planner-privacy {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .saved-plans {
   margin-top: 28px;
@@ -921,7 +994,7 @@ function jumpToSave() {
   gap: 10px;
   border-bottom: 1px solid var(--rule);
   padding: 10px 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 .semester-planner :is(button, input, select, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -965,7 +1038,7 @@ function jumpToSave() {
 .planner-key-gaps ul {
   margin: 0;
   padding-left: 20px;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.6;
 }
 .planner-shortcuts {
@@ -978,7 +1051,7 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 18px 0 0;
   color: var(--warning);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.7;
 }
 .planner-context {
@@ -1012,7 +1085,7 @@ function jumpToSave() {
 }
 .planned-term > p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .planned-term ul,
 .planner-gaps ul {
@@ -1081,7 +1154,7 @@ function jumpToSave() {
 .planner-source {
   margin: 22px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 @keyframes plan-reveal {
   from {
@@ -1114,6 +1187,76 @@ function jumpToSave() {
 .semester-planner h2 {
   font-size: clamp(26px, 2.4vw, 32px);
   letter-spacing: -0.025em;
+}
+.planner-stage {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.planner-stage[data-stage="review"] {
+  background: var(--warning-soft);
+}
+.planner-stage[data-stage="saved"] {
+  background: var(--success-soft);
+}
+.planner-stage svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+.planner-stage[data-stage="review"] svg {
+  stroke: var(--warning);
+}
+.planner-stage[data-stage="saved"] svg {
+  stroke: var(--success);
+}
+.planner-stage strong {
+  font-size: 16px;
+}
+.planner-stage p {
+  margin: 4px 0 0;
+  max-width: 65ch;
+  line-height: 1.6;
+}
+.planner-stage a {
+  align-self: center;
+  margin-left: auto;
+  color: var(--success);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.planner-default-term {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.planner-selected-excluded {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+.planner-selected-excluded ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+.planner-stage-enter-active,
+.planner-stage-leave-active {
+  transition: opacity 160ms var(--ease-out);
+}
+.planner-stage-enter-from,
+.planner-stage-leave-to {
+  opacity: 0.55;
 }
 .planner-options {
   padding: 20px;
@@ -1221,6 +1364,10 @@ function jumpToSave() {
 }
 @media (prefers-reduced-motion: reduce) {
   .semester-planner button {
+    transition: none;
+  }
+  .planner-stage-enter-active,
+  .planner-stage-leave-active {
     transition: none;
   }
 }

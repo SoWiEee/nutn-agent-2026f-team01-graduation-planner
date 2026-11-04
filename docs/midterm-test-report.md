@@ -108,3 +108,18 @@ uv run --locked python -m scripts.run_domain_evaluation --live --output .local/m
 這次新增結構化的失敗階段、類別、非敏感 provider code 與驗證統計；只有暫時性的 timeout、429 或指定 5xx 會在生成或驗證階段各重試至多一次，驗證重試沿用候選答案。語意拒絕、格式錯誤與權限錯誤不因重試變成成功。若仍失敗，前端應保留問題、說明未通過核對或服務失敗，提供重查、修改及**明確標示並非 Gemini 答案**的本機課綱片段；不得呈現未驗證模型文字。
 
 [11/4 離線檢查與來源雜湊](../artifacts/midterm-2026-11-04/offline-checks.json)記錄後端 **175** 個測試、前端 **17** 個測試檔／**44** 個測試、格式／lint／型別／建置通過。逾時與 503 的重試成功／耗盡、403 與格式錯誤不重試、語意拒絕、兩種執行器的安全診斷傳遞，以及前端故障畫面的 SSR 渲染，均屬 `SIMULATED`／`FAULT_INJECTION`：**離線驗收通過，真實呼叫狀態為 `LIVE_NOT_RUN`**，不能把 mock 當成遭遇過真實 429 或前端真實故障畫面。更新前兩筆只記錄當時 HEAD `1c420917`；更新後兩筆與離線紀錄保存同一 HEAD 及受測原始碼 SHA-256。更新後的原始碼仍有工作區改動，不能稱作已提交版本。
+
+## 九、11/4 最後圖學問答：引用歸屬修正與真實重驗
+
+後續以同一公開圖學題再測時，[LangGraph 格式失敗](../artifacts/midterm-2026-11-04/final-pre-fix-format-langgraph.json)為 `format_invalid`；加入細項診斷後，[Manual](../artifacts/midterm-2026-11-04/final-pre-fix-semantic-manual.json)與[LangGraph](../artifacts/midterm-2026-11-04/final-pre-fix-semantic-langgraph.json)仍各有一項主張被判 `unsupported`。這些 `LIVE_FAIL` 原始回應保留，不能以最後成功覆寫。
+
+[只含公開圖學題與課綱的診斷紀錄](../artifacts/midterm-2026-11-04/final-citation-diagnostic-public.json)捕捉到具體錯配：模型在同一行把 `[cg-topics]` 放在第一句句號後，接著寫第 18 週成果並在句尾附 `[cg-final-project]`。舊切句器先在句號後切開，讓第一句繼承同一行兩個 ID，第二句卻只拿到前一句的 `[cg-topics]`，因此第 18 週成果被拿錯證據核對。修正後，引用與其前面的句子一起切分，不再跨句繼承；用原公開候選重播，四句依序對到 `cg-topics`、`cg-final-project`、`cg-final-project`、`cg-final-project`。這是可重現的引用歸屬錯誤；舊兩筆沒有保存模型原文，不能倒推它們也一定由同一錯誤造成。
+
+| 最後真實 HTTP 驗收 | 結果與限制 | 原始證據 |
+| --- | --- | --- |
+| Manual：`LIVE_PASS` | `answered`、Gemini `gemini-3.8-flash` 真實生成 1 次、0 重試；必要面向 2/2。原始回答 3 句逐字對回各自引用的公開課綱完整句，`method=exact_public_evidence`、`scope=raw_model_output`，沒有 Host 補完，也沒有第二次 Gemini 語意裁判呼叫 | [final-manual.json](../artifacts/midterm-2026-11-04/final-manual.json) |
+| LangGraph：`LIVE_PASS` | `answered`、相同模型真實生成 1 次、0 重試；必要面向 2/2。原始回答 2 句走同一逐字核對；沒有 Host 補完或第二次 Gemini 語意裁判呼叫 | [final-langgraph.json](../artifacts/midterm-2026-11-04/final-langgraph.json) |
+
+兩筆最後回答均引用選用片段 `[cg-topics]`、`[cg-final-project]`，沒有越界引用，並附兩個 HTTPS 公開課綱來源。逐字核對只在**每一完整句**與其所有引用片段的原文相同、必要面向已由模型原始回答覆蓋時通過；改寫、錯引、額外主張或 Host 補完仍由原本 Gemini 逐項驗證及拒絕規則處理。`semantic_verification.status=supported` 在這兩筆代表**確定性原文核對**，不能說成 Gemini 做了第二次語意判斷。
+
+[最後離線檢查與 SHA-256](../artifacts/midterm-2026-11-04/final-offline-checks.json)記錄後端 **185** 個、前端 **49** 個測試通過，以及前端格式／lint、型別與建置通過。否定句、數字變動、截斷反義、錯引、跨來源與多餘主張等拒絕案例是 mock／離線檢查，屬 `LIVE_NOT_RUN`；上表兩次 Gemini HTTP 才是本次 `LIVE_PASS`。紀錄使用當時 HEAD `b2bb5af` 加未提交工作區改動，包含受測來源與證據雜湊；不能只用該 HEAD 代表最後受測版本。

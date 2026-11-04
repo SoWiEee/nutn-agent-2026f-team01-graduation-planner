@@ -28,7 +28,7 @@
         "course_topics"
       ],
       "claims": {
-        "course_topics": "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等主題。"
+        "course_topics": "課綱主題包含圖形硬體、幾何轉換、二維與三維圖形、曲線與曲面、物件表示、可見面判定，以及色彩、亮度與陰影等圖學內容。"
       }
     },
     {
@@ -70,7 +70,7 @@
         "assessment"
       ],
       "claims": {
-        "final_outcome": "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。",
+        "final_outcome": "第 18 週安排 Final Project Demo & Presentation。",
         "assessment": "補充評量列出圖學實驗檢查 20%、實驗報告 20%、期末專題（含展示與報告）60%。"
       }
     },

@@ -41,6 +41,7 @@ test("latest result uses response executor and preserves node order", async () =
       modelValue: "langgraph",
       disabled: false,
       orchestration,
+      resultsOnly: true,
     }),
   );
 
@@ -50,5 +51,27 @@ test("latest result uses response executor and preserves node order", async () =
   expect(html).toContain("31 ms");
   expect(html).toContain("answered");
   expect(html).toContain("模型請求");
+  expect(html).not.toContain("下一次提問的執行方式");
   expect(html.indexOf("classify")).toBeLessThan(html.indexOf("retrieve"));
+});
+
+test("missing retry count is zero only for a run without model requests", async () => {
+  const withoutModel = await renderToString(
+    createSSRApp(OrchestrationPanel, {
+      modelValue: "manual",
+      disabled: false,
+      orchestration: { ...orchestration, model_requests: 0, retries: null },
+      resultsOnly: true,
+    }),
+  );
+  const withModel = await renderToString(
+    createSSRApp(OrchestrationPanel, {
+      modelValue: "manual",
+      disabled: false,
+      orchestration: { ...orchestration, model_requests: 1, retries: null },
+      resultsOnly: true,
+    }),
+  );
+  expect(withoutModel).toMatch(/重試<\/dt><dd[^>]*>0<\/dd>/);
+  expect(withModel).toContain("未提供");
 });

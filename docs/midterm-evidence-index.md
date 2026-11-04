@@ -72,3 +72,16 @@
 本輪報告、證據與受測來源一併提交發布。原始紀錄中的未提交標記描述執行當時的狀態；重現時請使用本次報告提交，或從基準 `829d8b1` 套用所附來源差異，不要只用舊基準版本。
 
 11/4 補驗證仍是未提交工作區版本；新[原始回應與離線紀錄](../artifacts/midterm-2026-11-04/offline-checks.json)包含 HEAD 與受測檔案雜湊，不能以 11/3 的 `tested-source.patch` 代替 11/4 改動。
+
+## 7. 11/4 最後圖學問答驗收
+
+同一公開圖學題的最後兩筆 FastAPI loopback HTTP 回應如下；詳細原因、來源範圍與離線／真實區別見[測試報告第九節](midterm-test-report.md)。
+
+| 證據 | 狀態與可支持的主張 |
+| --- | --- |
+| [最後 Manual](../artifacts/midterm-2026-11-04/final-manual.json)、[最後 LangGraph](../artifacts/midterm-2026-11-04/final-langgraph.json) | 兩次 `LIVE_PASS`：`answered`、`gemini-3.8-flash`、課綱面向 2/2、各 1 次生成模型請求／0 重試。`exact_public_evidence` 是 Host 對模型原始回答逐完整句的原文核對，**不是第二次 Gemini 語意裁判**；沒有 Host 補完，引用均屬選用公開片段 |
+| [公開候選與引用錯配診斷](../artifacts/midterm-2026-11-04/final-citation-diagnostic-public.json) | 真實公開課綱診斷顯示舊切句器把句尾引用錯交下一句；僅含公開題目與模型候選，不含學生紀錄或私人 prompt |
+| [先前格式失敗](../artifacts/midterm-2026-11-04/final-pre-fix-format-langgraph.json)、[語意失敗 Manual](../artifacts/midterm-2026-11-04/final-pre-fix-semantic-manual.json)、[語意失敗 LangGraph](../artifacts/midterm-2026-11-04/final-pre-fix-semantic-langgraph.json) | 原 `LIVE_FAIL` 保留；HTTP 200 不代表 body `answered`，沒有把失敗改寫為成功 |
+| [最後離線檢查與雜湊](../artifacts/midterm-2026-11-04/final-offline-checks.json) | 後端 185、前端 49 個測試及前端 check／type／build 通過；來源 SHA-256 與證據 SHA-256 可核對，執行時 HEAD `b2bb5af` 且工作區有未提交差異。mock 負面測試本身為 `LIVE_NOT_RUN` |
+
+這些最後證據與舊 11/3、11/4 紀錄並列保留。最後提交版本須包含受測工作區修改，不能以測試時的舊 HEAD 單獨重現。

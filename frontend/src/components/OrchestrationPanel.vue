@@ -5,13 +5,14 @@ defineProps<{
   modelValue: AskExecutor;
   disabled: boolean;
   orchestration: Orchestration | null;
+  resultsOnly?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
 </script>
 
 <template>
   <section class="orchestration-panel" aria-label="問答執行方式與紀錄">
-    <fieldset :disabled="disabled">
+    <fieldset v-if="!resultsOnly" :disabled="disabled">
       <legend>下一次提問的執行方式</legend>
       <div class="executor-choices">
         <label>
@@ -36,11 +37,11 @@ const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
         </label>
       </div>
     </fieldset>
-    <p class="panel-note">
+    <p v-if="!resultsOnly" class="panel-note">
       切換只影響下一次提問，不會立即執行。啟用 Gemini 時送出提問會使用模型額度。
     </p>
 
-    <div v-if="orchestration" class="run-result">
+    <div v-if="resultsOnly && orchestration" class="run-result">
       <h3>最近一次結果 · {{ orchestration.executor }}</h3>
       <dl>
         <div>
@@ -65,7 +66,9 @@ const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
         </div>
         <div>
           <dt>重試</dt>
-          <dd>{{ orchestration.retries }}</dd>
+          <dd>
+            {{ orchestration.retries ?? (orchestration.model_requests === 0 ? 0 : "未提供") }}
+          </dd>
         </div>
       </dl>
       <div class="node-table-wrap">
@@ -95,7 +98,6 @@ const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
         </table>
       </div>
     </div>
-    <p v-else class="panel-note">本次尚無執行結果。</p>
   </section>
 </template>
 

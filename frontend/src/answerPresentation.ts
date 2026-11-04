@@ -4,6 +4,11 @@ export function presentedAnswer(response: AskResponse | null): string | null {
   return response?.status === "answered" ? response.answer || null : null;
 }
 
+export function visibleAnswerReason(response: AskResponse | null, developerMode: boolean): string {
+  if (!response?.reason || response.status === "generation_failed") return "";
+  return response.status === "answered" && !developerMode ? "" : response.reason;
+}
+
 export function queryFeedbackState(asking: boolean, error: string, response: AskResponse | null) {
   if (asking) return "running";
   if (error) return "error";

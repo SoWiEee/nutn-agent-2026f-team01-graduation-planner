@@ -159,7 +159,10 @@ onMounted(async () => {
             </li>
           </ul>
         </section>
-        <p class="next-action"><strong>下一步：</strong>{{ gaps.next_action }}</p>
+        <p class="next-action">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+          <span><strong>下一步：</strong>{{ gaps.next_action }}</span>
+        </p>
       </template>
     </template>
     <p v-else-if="!preferences.preferences">載入偏好後顯示適用年度的待確認項目。</p>
@@ -182,7 +185,7 @@ onMounted(async () => {
 .graduation-gaps > p:first-of-type {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .gap-categories {
   margin-top: 24px;
@@ -200,12 +203,12 @@ onMounted(async () => {
 }
 .gap-category-heading p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .gap-state {
   color: var(--warning);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -236,7 +239,7 @@ onMounted(async () => {
   padding: 12px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: 16px;
 }
 .gap-course-copy {
   display: grid;
@@ -248,7 +251,7 @@ onMounted(async () => {
 .gap-course-copy span,
 .missing-course {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .missing-course {
   max-width: 22ch;
@@ -263,7 +266,7 @@ onMounted(async () => {
   margin: 10px 0 0;
   padding-left: 20px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 16px;
 }
 .unresolved li + li {
   margin-top: 8px;
@@ -273,12 +276,24 @@ onMounted(async () => {
   font-weight: 600;
 }
 .next-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin-top: 24px;
   padding: 16px 20px;
   color: var(--warning);
   background: var(--warning-soft);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 16px;
+}
+.next-action svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 .graduation-gaps > a {
   display: inline-block;

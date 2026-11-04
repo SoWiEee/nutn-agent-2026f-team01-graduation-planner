@@ -387,7 +387,7 @@ export interface Orchestration {
   nodes: { name: string; status: string; elapsed_ms: number }[];
   stop_reason: string;
   model_requests: number;
-  retries: number;
+  retries: number | null;
 }
 
 export interface PlanningSupplement {
@@ -460,6 +460,12 @@ export interface AskResponse {
     citation_validation?: string | null;
     answer_completion?: string | null;
     unsupported_numeric_claims?: string[];
+    semantic_verification?: {
+      status: "supported";
+      claim_count: number;
+      scope: "raw_model_output";
+      method: "exact_public_evidence" | "gemini_verifier";
+    };
     model_requests?: number;
     retries?: number;
     diagnostics?: {
@@ -470,7 +476,17 @@ export interface AskResponse {
       stage_elapsed_ms?: number;
       generation_ms?: number;
       verification_ms?: number;
-      verification?: { claim_count: number; unsupported?: number; uncertain?: number };
+      verification?: {
+        claim_count: number;
+        unsupported?: number;
+        uncertain?: number;
+        unsupported_ids?: number[];
+        uncertain_ids?: number[];
+        method?: "exact_public_evidence" | "gemini_verifier";
+        format_reason?: string;
+        row_index?: number;
+        field?: string;
+      };
     } | null;
   } | null;
   tool_use?: ToolUseResult | null;

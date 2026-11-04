@@ -258,45 +258,29 @@ h3 {
   font: 700 20px/1.4 var(--font-page-title);
   overflow-wrap: anywhere;
 }
-.developer-workbench {
-  background: var(--paper);
+.answer-dev-details {
+  margin-top: 18px;
+  padding: 16px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  padding: 20px;
-  margin-bottom: 28px;
-  font-size: 13px;
+  background: var(--surface);
+}
+.answer-dev-details > summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.answer-diagnostics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px 16px;
+  margin-top: 16px;
   overflow-wrap: anywhere;
 }
-.workbench-header,
-.workbench-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-}
-.workbench-header h2 {
-  font-size: 16px;
-}
-.workbench-header > span {
+.answer-diagnostics dt {
   color: var(--muted);
 }
-.developer-workbench dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-  margin: 16px 0;
-}
-.developer-workbench dt {
-  color: var(--muted);
-}
-.developer-workbench dd {
-  margin: 2px 0 0;
-}
-.workbench-links {
-  margin-top: 12px;
-}
-.workbench-links > span {
-  color: var(--muted);
+.answer-diagnostics dd {
+  margin: 0;
 }
 .theme-switch {
   position: relative;
@@ -340,6 +324,52 @@ h3 {
   border: 0;
   min-width: 0;
 }
+.course-task-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.course-task-jump a {
+  color: var(--accent);
+  text-underline-offset: 4px;
+}
+.course-catalog-disclosure {
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.course-catalog-disclosure > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.course-catalog-disclosure > summary span {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.course-catalog-disclosure > .course-picker {
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.course-catalog-disclosure .course-list {
+  max-height: 390px;
+  overflow-y: auto;
+  padding: 2px;
+}
+.course-task-jump a:focus-visible,
+.course-catalog-disclosure > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .course-picker legend {
   font-size: 14px;
   margin-bottom: 16px;
@@ -370,7 +400,7 @@ h3 {
   margin-bottom: 16px;
 }
 .course-next p {
-  font-size: 14px;
+  font-size: 16px;
   max-width: 48ch;
 }
 .course-next .secondary-button {
@@ -1514,7 +1544,6 @@ td details p {
 }
 .course-card,
 .semester-overview,
-.developer-workbench,
 .development-box,
 .courses-page .qa-header,
 .composer,

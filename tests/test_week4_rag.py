@@ -138,6 +138,76 @@ class Week4RagTests(unittest.TestCase):
         self.assertEqual("supported", response["semantic_verification"]["status"])
         self.assertEqual(response["model_requests"], 2)
 
+    def test_verbatim_public_graphics_answer_uses_one_model_call_without_host_completion(self) -> None:
+        case = {"case_id": "literal-graphics", "course_id": "computer-graphics",
+                "query": "計算機圖學的課綱列了哪些主題與期末成果？",
+                "required_aspects": ["course_topics", "final_outcome"]}
+        result = run_query(case, self.corpus, self.registry, 3)
+        chunks = {chunk["chunk_id"]: chunk for chunk in self.corpus["chunks"]}
+        answer = (f'{chunks["cg-topics"]["claims"]["course_topics"]} [cg-topics]\n'
+                  f'{chunks["cg-final-project"]["claims"]["final_outcome"]} [cg-final-project]')
+        self.assertIn(chunks["cg-topics"]["claims"]["course_topics"], chunks["cg-topics"]["text"])
+        self.assertIn(chunks["cg-final-project"]["claims"]["final_outcome"],
+                      chunks["cg-final-project"]["text"])
+        client = Mock()
+        client.models.generate_content.return_value = SimpleNamespace(text=answer, usage_metadata=None)
+        with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+            generated = generate(result, self.corpus, "gemini_live")
+        self.assertEqual(generated["model_requests"], 1)
+        self.assertEqual(generated["retries"], 0)
+        self.assertTrue(generated["llm_actually_called"])
+        self.assertFalse(generated["answer_completion"]["applied"])
+        self.assertEqual(generated["semantic_verification"]["method"], "exact_public_evidence")
+        self.assertEqual(generated["semantic_verification"]["scope"], "raw_model_output")
+        client.models.generate_content.assert_called_once()
+
+    def test_host_completion_never_claims_exact_raw_support(self) -> None:
+        case = {"case_id": "literal-graphics", "course_id": "computer-graphics",
+                "query": "計算機圖學的課綱列了哪些主題與期末成果？",
+                "required_aspects": ["course_topics", "final_outcome"]}
+        result = run_query(case, self.corpus, self.registry, 3)
+        topic = next(chunk for chunk in self.corpus["chunks"] if chunk["chunk_id"] == "cg-topics")
+        answer = f'{topic["claims"]["course_topics"]} [cg-topics]'
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            SimpleNamespace(text=answer, usage_metadata=None),
+            support_response(answer, "cg-topics"),
+        ]
+        with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+            generated = generate(result, self.corpus, "gemini_live")
+        self.assertTrue(generated["answer_completion"]["applied"])
+        self.assertFalse(generated["answer_completion"]["host_supplements_semantically_checked"])
+        self.assertEqual(generated["semantic_verification"]["method"], "gemini_verifier")
+        self.assertEqual(generated["model_requests"], 2)
+
+    def test_same_line_citations_reach_verifier_on_their_own_claims(self) -> None:
+        case = {"case_id": "same-line", "course_id": "computer-graphics",
+                "query": "計算機圖學的課綱列了哪些主題與期末成果？",
+                "required_aspects": ["course_topics", "final_outcome"]}
+        result = run_query(case, self.corpus, self.registry, 3)
+        chunks = {chunk["chunk_id"]: chunk for chunk in self.corpus["chunks"]}
+        answer = (f'{chunks["cg-topics"]["claims"]["course_topics"]}[cg-topics] '
+                  f'期末成果方面，{chunks["cg-final-project"]["claims"]["final_outcome"]}'
+                  '[cg-final-project]')
+        client = Mock()
+        client.models.generate_content.side_effect = [
+            SimpleNamespace(text=answer, usage_metadata=None),
+            SimpleNamespace(text=json.dumps({"claims": [
+                {"id": 0, "status": "supported", "evidence_ids": ["cg-topics"]},
+                {"id": 1, "status": "supported", "evidence_ids": ["cg-final-project"]},
+            ]})),
+        ]
+        with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
+              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+            generated = generate(result, self.corpus, "gemini_live")
+        self.assertEqual(generated["model_requests"], 2)
+        self.assertEqual(generated["semantic_verification"]["method"], "gemini_verifier")
+        verifier_input = json.loads(client.models.generate_content.call_args_list[1].kwargs["contents"].split("\n", 1)[1])
+        self.assertEqual(verifier_input["claims"][0]["allowed_evidence_ids"], ["cg-topics"])
+        self.assertEqual(verifier_input["claims"][1]["allowed_evidence_ids"], ["cg-final-project"])
+
     def test_live_answer_with_valid_citation_but_unsupported_claim_is_rejected(self) -> None:
         result = self.results["RAG-Q01-normal"]
         client = Mock()
@@ -216,6 +286,9 @@ class Week4RagTests(unittest.TestCase):
                   self.assertRaises(GenerationError) as caught):
                 generate(result, self.corpus, "gemini_live")
             self.assertEqual(caught.exception.diagnostics["category"], category)
+            if category == "format_invalid":
+                self.assertEqual(caught.exception.diagnostics["verification"]["format_reason"], "row_count")
+                self.assertEqual(caught.exception.diagnostics["verification"]["field"], "claims")
             self.assertEqual(caught.exception.model_requests, calls)
             self.assertEqual(caught.exception.retries, 0)
             self.assertEqual(client.models.generate_content.call_count, calls)
@@ -240,13 +313,13 @@ class Week4RagTests(unittest.TestCase):
     def test_live_answer_completes_missing_required_fact_from_evidence(self) -> None:
         result = self.results["RAG-Q01-normal"]
         expected_claim = self.corpus["chunks"][0]["claims"]["course_approach"]
+        chunks = {chunk["chunk_id"]: chunk for chunk in self.corpus["chunks"]}
         response = SimpleNamespace(
             text=(
                 "課程目標以 OpenGL 學習電腦圖學的基本概念與演算法。"
                 "[cg-topics]\n"
-                "課綱列出幾何轉換、二維與三維圖形、曲線與曲面、物件表示、"
-                "可見面判定，以及色彩、亮度與陰影等主題。[cg-topics]\n"
-                "第 18 週安排期末專題展示與簡報；課綱沒有指定專題必須做成哪一種作品。"
+                f'{chunks["cg-topics"]["claims"]["course_topics"]}[cg-topics]\n'
+                f'{chunks["cg-final-project"]["claims"]["final_outcome"]}'
                 "[cg-final-project]"
             ),
             usage_metadata=SimpleNamespace(

@@ -5,6 +5,7 @@ import {
   queryFeedbackState,
   selectedFailedEvidence,
   summarizeUserGeneration,
+  visibleAnswerReason,
 } from "./answerPresentation";
 import type { AskResponse } from "./types";
 
@@ -107,6 +108,12 @@ test("failed Gemini output stays hidden and shows only selected public evidence"
   expect(generationFailureMessage(failed)).toContain("未通過課綱證據核對");
   expect(selectedFailedEvidence(failed).map((item) => item.chunk_id)).toEqual(["cg-topics"]);
   expect(selectedFailedEvidence({ ...failed, status: "answered" })).toEqual([]);
+  expect(
+    visibleAnswerReason({ ...failed, reason: "provider internal exception text" }, false),
+  ).toBe("");
+  expect(visibleAnswerReason({ ...failed, reason: "provider internal exception text" }, true)).toBe(
+    "",
+  );
 });
 
 test("provider and format failures have distinct user explanations", () => {

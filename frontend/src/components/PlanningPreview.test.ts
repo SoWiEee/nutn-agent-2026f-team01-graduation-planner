@@ -5,10 +5,12 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { expect, test } from "vite-plus/test";
 import PlanningPreview from "./PlanningPreview.vue";
 import { usePreferencesStore } from "../stores/preferences";
+import type { StudentRecordsResponse } from "../types";
 
 async function renderPage(
   page: "overview" | "graduation" | "advisor",
   withSavedPreferences = false,
+  studentRecords: StudentRecordsResponse | null = null,
 ) {
   const pinia = createPinia();
   if (page === "graduation" && withSavedPreferences) {
@@ -31,7 +33,7 @@ async function renderPage(
       courses: [],
       loading: false,
       error: "",
-      studentRecords: null,
+      studentRecords,
       studentRecordsLoading: false,
       studentRecordsError: "",
     })
@@ -45,9 +47,13 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).toContain("畢業要求");
   expect(html).toContain("修課進度");
   expect(html).toContain("候選");
-  expect(html).toContain("用一句話開始");
+  expect(html).toContain("先告訴 Agent 你想處理什麼");
   expect(html).toContain('id="overview-agent-question"');
-  expect(html).toContain("不呼叫 Gemini，也不讀取修課紀錄");
+  expect(html).toContain("這裡不是 Gemini 通用問答");
+  expect(html).toContain("送出需求，找下一步");
+  expect(html.indexOf('id="overview-agent-question"')).toBeLessThan(
+    html.indexOf('id="overview-guide-heading"'),
+  );
   expect(html).toContain("不是正式畢業資格認定");
   expect(html).toContain('href="/graduation"');
   expect(html).toContain('href="/courses"');
@@ -95,13 +101,31 @@ test("graduation waits for local data before showing personal credit totals", as
   );
 });
 
+test("graduation separates all unknown records from mapped unknown requirements", async () => {
+  const studentRecords = {
+    status: "imported",
+    summary: { record_count: 2, pending_status_count: 2 },
+    records: [
+      { record_status: "unknown", curriculum_match: { requirement_id: "one" } },
+      { record_status: "unknown", curriculum_match: null },
+    ],
+  } as StudentRecordsResponse;
+  const html = await renderPage("graduation", true, studentRecords);
+  expect(html).toContain("2 筆狀態待確認");
+  expect(html).toContain("1 筆屬於已對照的畢業要求");
+  expect(html).toContain("查看待確認的實際課程");
+  expect(html).not.toContain("已通過 2 筆");
+});
+
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
   const html = await renderPage("advisor");
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');
   expect(html).toContain('aria-labelledby="exploration-text-dialog-title"');
-  expect(html).toContain("本機模式只用詞彙比對");
+  expect(html).toContain("本機模式依課綱文字比對找課");
+  expect(html).toContain("搜尋本機課綱文字");
+  expect(html).toContain("本機課綱文字搜尋結果");
   expect(html).toContain("Gemini 關閉");
   expect(html).toContain("僅在本頁暫存，重新整理後清除");
   expect(html).toContain("課綱證據");
