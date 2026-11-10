@@ -1,0 +1,235 @@
+{
+  "executed_at": "2026-11-10T04:37:27.579086+00:00",
+  "source_commit": "27435e9f53e96b428b8b930cea446258fe5a3b7c",
+  "uncommitted_changes": true,
+  "runtime_note": "Latest verification uses the stable source hashes below; earlier failures remain in attempts.",
+  "live_target": "iSTU authenticated record retrieval, not Gemini",
+  "status": "LIVE_PASS",
+  "observations": {
+    "record_count": 58,
+    "term_count": 7,
+    "all_terms_match_existing": true,
+    "terms": {
+      "115-1": {
+        "courses": 5,
+        "credits": 14,
+        "matches_existing": true
+      },
+      "114-2": {
+        "courses": 6,
+        "credits": 17,
+        "matches_existing": true
+      },
+      "114-1": {
+        "courses": 6,
+        "credits": 18,
+        "matches_existing": true
+      },
+      "113-2": {
+        "courses": 9,
+        "credits": 24,
+        "matches_existing": true
+      },
+      "113-1": {
+        "courses": 9,
+        "credits": 23,
+        "matches_existing": true
+      },
+      "112-2": {
+        "courses": 12,
+        "credits": 25,
+        "matches_existing": true
+      },
+      "112-1": {
+        "courses": 11,
+        "credits": 24,
+        "matches_existing": true
+      }
+    }
+  },
+  "cause": "Resolved: await the selected-term POST and the ASP.NET endRequest/course-table DOM commit before extraction; reject unverified or duplicate adjacent term results.",
+  "authenticated_extraction_status": "LIVE_PASS",
+  "privacy": "No credentials, cookies, identity, raw DOM, or course records retained in this artifact.",
+  "desktop_inspection": "Computer Use stopped because it could not determine the browser URL confidently; no alternative UI control attempted.",
+  "next_acceptance": "Actual replacement was intentionally not executed; existing correct records and their user-confirmed statuses remain intact. Other users/cohorts and durable multi-user sessions are outside this run.",
+  "attempts": [
+    {
+      "status": "LIVE_FAIL",
+      "observations": {
+        "start_status": "waiting_verification",
+        "user_report": "CAPTCHA entered; login page kept loading.",
+        "final_status": "failed",
+        "records_returned": false
+      },
+      "cause": "UNKNOWN: login did not complete; school-side failure versus browser/login integration has not been established.",
+      "runtime_note": "Stable local service started before eager ready-TTL cleanup and safe failure-stage diagnostics were added. No source hash is asserted for that loaded process."
+    },
+    {
+      "status": "LIVE_FAIL",
+      "observations": {
+        "login_completed_by_user": true,
+        "course_page_opened_by_user": true,
+        "final_status": "failed",
+        "failure_stage": "retrieval",
+        "records_returned": false
+      },
+      "cause": "Nested-table duplicate extraction was subsequently reproduced and fixed using a synthetic fixture; the failed live response did not include the original exception, so attribution is not proven."
+    },
+    {
+      "status": "LIVE_FAIL",
+      "flow": "embedded_human_captcha",
+      "observations": {
+        "captcha_png_http": 200,
+        "captcha_png_valid": true,
+        "human_submit_observed": true,
+        "final_status": "failed",
+        "failure_stage": "retrieval",
+        "failure_code": "no_course_rows",
+        "diagnostic": {
+          "table_count": 53,
+          "max_columns": 5,
+          "header_kinds": [
+            "credits",
+            "term"
+          ],
+          "academic_select_count": 1,
+          "parsed_term_count": 7
+        },
+        "records_returned": false
+      },
+      "runtime_note": "Inline human CAPTCHA implementation before query-page parser follow-up; no exact source hash asserted for the loaded server."
+    },
+    {
+      "status": "LIVE_FAIL",
+      "flow": "embedded_human_captcha_after_query_header_fix",
+      "observations": {
+        "human_submit_observed": true,
+        "preview_http": 200,
+        "preview_record_count": 52,
+        "academic_term_mapping_correct": false,
+        "same_course_fingerprint_for_115_1_and_114_2": true,
+        "user_provided_114_2_expected_credits": 17,
+        "preview_114_2_credits": 14,
+        "existing_saved_record_count": 58,
+        "replace_confirmed": false,
+        "incorrect_preview_cleared": true
+      },
+      "cause": "Live preview showed a one-term lag. Selector auto-postback was not awaited before assigning the requested term; a delayed-postback regression and response wait are being added."
+    },
+    {
+      "status": "LIVE_PASS",
+      "verified_at": "2026-11-10T15:02:49.042039+00:00",
+      "flow": "Actual iSTU login with human-entered CAPTCHA inside local app; deterministic official-page extraction; frontend preview inspected. No OCR or third-party CAPTCHA service.",
+      "observations": {
+        "record_count": 58,
+        "term_count": 7,
+        "all_terms_match_existing": true,
+        "terms": {
+          "115-1": {
+            "courses": 5,
+            "credits": 14,
+            "matches_existing": true
+          },
+          "114-2": {
+            "courses": 6,
+            "credits": 17,
+            "matches_existing": true
+          },
+          "114-1": {
+            "courses": 6,
+            "credits": 18,
+            "matches_existing": true
+          },
+          "113-2": {
+            "courses": 9,
+            "credits": 24,
+            "matches_existing": true
+          },
+          "113-1": {
+            "courses": 9,
+            "credits": 23,
+            "matches_existing": true
+          },
+          "112-2": {
+            "courses": 12,
+            "credits": 25,
+            "matches_existing": true
+          },
+          "112-1": {
+            "courses": 11,
+            "credits": 24,
+            "matches_existing": true
+          }
+        }
+      },
+      "comparison": "Compare NFKC/whitespace-normalized course title and numeric credits, sorted within every academic term using SHA-256, against the user-confirmed correct saved record editor. Baseline is used only as validation, never as import data.",
+      "existing_records_replaced": false,
+      "raw_private_records_in_artifact": false
+    }
+  ],
+  "known_code_defects_fixed": [
+    "Sync Playwright event callbacks stalled during an Event.wait login loop.",
+    "Authenticated same-URL homepage was not recognized.",
+    "Nested layout tables caused duplicate course rows."
+  ],
+  "latest_verification": {
+    "status": "LIVE_PASS",
+    "verified_at": "2026-11-10T15:02:49.042039+00:00",
+    "flow": "Actual iSTU login with human-entered CAPTCHA inside local app; deterministic official-page extraction; frontend preview inspected. No OCR or third-party CAPTCHA service.",
+    "observations": {
+      "record_count": 58,
+      "term_count": 7,
+      "all_terms_match_existing": true,
+      "terms": {
+        "115-1": {
+          "courses": 5,
+          "credits": 14,
+          "matches_existing": true
+        },
+        "114-2": {
+          "courses": 6,
+          "credits": 17,
+          "matches_existing": true
+        },
+        "114-1": {
+          "courses": 6,
+          "credits": 18,
+          "matches_existing": true
+        },
+        "113-2": {
+          "courses": 9,
+          "credits": 24,
+          "matches_existing": true
+        },
+        "113-1": {
+          "courses": 9,
+          "credits": 23,
+          "matches_existing": true
+        },
+        "112-2": {
+          "courses": 12,
+          "credits": 25,
+          "matches_existing": true
+        },
+        "112-1": {
+          "courses": 11,
+          "credits": 24,
+          "matches_existing": true
+        }
+      }
+    },
+    "comparison": "Compare NFKC/whitespace-normalized course title and numeric credits, sorted within every academic term using SHA-256, against the user-confirmed correct saved record editor. Baseline is used only as validation, never as import data.",
+    "existing_records_replaced": false,
+    "raw_private_records_in_artifact": false
+  },
+  "source_sha256": {
+    "nutn_agent/istu_import.py": "579ff5662f80f28617f2b46068a0bb5e6d94e4a8aea43debff15c94da08fb736",
+    "nutn_agent/web.py": "c24e60c090b47fba1aedf6713e1190a5804dddaf2df3faf3513056e0582e9bf1",
+    "nutn_agent/record_manager.py": "4d8989854fc080663f5726e3602da772bd66d6ea02513945c5db85531f5cb3d9",
+    "nutn_agent/student_records.py": "cd41a51c5ad17c3ebc7f19757bdd95d07d59ba63ab9e951cec9568c8dbfbbaf6",
+    "frontend/src/components/IStuImportPanel.vue": "e7efc8ae9b3082c4ff77336d3de43b7a5cc0cc274390df78ed2c4630fe68bccb",
+    "frontend/src/components/RecordManager.vue": "8a613cb44662361c12a8022079335ab85dde1516853a1a70ed2a8df3cdd67f69",
+    "frontend/src/api.ts": "44218b0df7ca44fc66705f9a847578c79a176e5a65ad85b0293abad83b32f632",
+    "frontend/src/types.ts": "96592c787f936736994034c37ddfb9c4baddfe98bfa880de2e5cb13f2ff17d8a"
+  }
+}

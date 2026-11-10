@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from contextlib import asynccontextmanager
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
@@ -15,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
+from .advisor_chat import AdvisorChat
 from .agent_routing import route_request
 from .mcp import McpServer
 from .orchestration import execute
@@ -26,7 +28,7 @@ from .plan_comparison import compare_saved_plans, comparison_ids
 from .semester_planner import build_semester_plan
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
-from . import record_manager, preferences
+from . import istu_import, record_manager, preferences
 from .graduation_gaps import gaps_payload
 from .tool_use import ToolError, load_tool_host
 
@@ -45,6 +47,7 @@ ASPECT_LABELS = {
     "weekly_sequence": "每週學習順序",
 }
 memory_agent = MemoryAgent()
+advisor_chat = AdvisorChat()
 
 
 def load_data() -> tuple[dict, dict, dict]:
@@ -273,7 +276,16 @@ def _retrieval_details(state: dict, result: dict) -> dict:
 
 
 
-app = FastAPI(title="NUTN 課程理解與畢業規劃 Agent", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app):
+    try:
+        yield
+    finally:
+        await run_in_threadpool(istu_import.manager.shutdown)
+
+
+app = FastAPI(title="NUTN 課程理解與畢業規劃 Agent", docs_url=None, redoc_url=None, openapi_url=None,
+              lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -443,6 +455,72 @@ async def _record_operation(call, *args, **kwargs):
 async def record_editor(request: Request):
     _private_plan_request(request)
     return await _record_operation(record_manager.get_editor)
+
+
+@app.post("/api/student-records/istu/start")
+async def start_istu_import(request: Request):
+    _private_plan_request(request)
+    if await _read_plan_json(request, 128) != {}:
+        raise ValueError("匯入請求不可包含其他資料。")
+    return JSONResponse(status_code=202, content=istu_import.manager.start())
+
+
+@app.get("/api/student-records/istu/{import_id}")
+async def get_istu_import(request: Request, import_id: str):
+    _private_plan_request(request)
+    try:
+        return istu_import.manager.get(import_id)
+    except istu_import.ImportNotFound:
+        raise HTTPException(status_code=404, detail="找不到匯入工作。") from None
+
+
+@app.get("/api/student-records/istu/{import_id}/captcha")
+async def get_istu_captcha(request: Request, import_id: str):
+    _private_plan_request(request)
+    try:
+        image = istu_import.manager.captcha(import_id)
+    except istu_import.ImportNotFound:
+        raise HTTPException(status_code=404, detail="找不到匯入工作。") from None
+    except istu_import.ImportConflict:
+        raise HTTPException(status_code=404, detail="驗證碼尚未可用，請重新載入狀態。") from None
+    return Response(content=image, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/student-records/istu/{import_id}/verify")
+async def verify_istu_captcha(request: Request, import_id: str):
+    _private_plan_request(request)
+    data = await _read_plan_json(request, 128)
+    if set(data) != {"code", "challenge_revision"}:
+        raise ValueError("驗證請求欄位不正確。")
+    try:
+        return JSONResponse(status_code=202, content=istu_import.manager.verify(
+            import_id, data["code"], data["challenge_revision"]))
+    except istu_import.ImportNotFound:
+        raise HTTPException(status_code=404, detail="找不到匯入工作。") from None
+    except istu_import.ImportConflict:
+        raise HTTPException(status_code=409, detail="驗證碼已變更或正在處理，請重新載入狀態。") from None
+
+
+@app.post("/api/student-records/istu/{import_id}/refresh")
+async def refresh_istu_captcha(request: Request, import_id: str):
+    _private_plan_request(request)
+    if await _read_plan_json(request, 128) != {}:
+        raise ValueError("更新驗證碼請求不可包含其他資料。")
+    try:
+        return JSONResponse(status_code=202, content=istu_import.manager.refresh(import_id))
+    except istu_import.ImportNotFound:
+        raise HTTPException(status_code=404, detail="找不到匯入工作。") from None
+    except istu_import.ImportConflict:
+        raise HTTPException(status_code=409, detail="驗證碼已變更或正在處理，請重新載入狀態。") from None
+
+
+@app.delete("/api/student-records/istu/{import_id}")
+async def cancel_istu_import(request: Request, import_id: str):
+    _private_plan_request(request)
+    try:
+        return istu_import.manager.cancel(import_id)
+    except istu_import.ImportNotFound:
+        raise HTTPException(status_code=404, detail="找不到匯入工作。") from None
 
 
 @app.post("/api/student-records/preview")
@@ -637,6 +715,16 @@ async def post_agent_route(request: Request):
     if not isinstance(data, dict) or set(data) != {"question"}:
         raise ValueError("請提供需求文字。")
     return await run_in_threadpool(route_request, data["question"])
+
+
+@app.post("/api/advisor/chat")
+async def post_advisor_chat(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if (not isinstance(data, dict) or "message" not in data
+            or set(data) - {"message", "session_id"}):
+        raise ValueError("請提供探索訊息與可選的對話識別碼。")
+    return await run_in_threadpool(advisor_chat.reply, data["message"], data.get("session_id"))
 
 
 @app.post("/api/interest-matches")

@@ -9,6 +9,7 @@ import {
   setRecordStatus,
 } from "../api";
 import type { EditableStudentRecord, RecordEditor, RecordImportPreview } from "../types";
+import IStuImportPanel from "./IStuImportPanel.vue";
 
 const emit = defineEmits<{ recordsChanged: [] }>();
 const editor = ref<RecordEditor | null>(null);
@@ -128,6 +129,15 @@ async function inspectImport() {
   }
 }
 
+async function receiveIStuRecords(json: string) {
+  sourceJson.value = json;
+  fileName.value = "iSTU 即時取得的修課清單";
+  if (fileInput.value) fileInput.value.value = "";
+  preview.value = null;
+  replacePending.value = false;
+  await inspectImport();
+}
+
 async function replaceImport() {
   if (!preview.value || !editor.value || editor.value.status === "invalid" || loading.value) return;
   if (!replacePending.value) {
@@ -206,7 +216,8 @@ onMounted(reload);
   <section class="record-manager" aria-labelledby="record-manager-heading">
     <h3 id="record-manager-heading">個人修課紀錄</h3>
     <p class="supporting">
-      僅從本機匯入並保存；課程問答與 Gemini 不會收到修課明細。匯入會取代現有清單，先預覽再確認。
+      修課明細保存在這台電腦，不送給 Gemini。可連接 iSTU
+      取得清單，或匯入已有的檔案；先預覽再確認取代。
     </p>
     <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
     <p v-if="error" class="error" role="alert">
@@ -218,7 +229,7 @@ onMounted(reload);
         本機檔案無法驗證，為保護原資料已停止更新。請先處理本機檔案。
       </p>
       <p v-else-if="editor.status === 'not_imported'">
-        尚無保存的修課紀錄。選取 JSON 檔後先查看預覽。
+        尚無保存的修課紀錄。可連接 iSTU 取得清單，或選取 JSON 檔後預覽。
       </p>
       <p v-else class="record-source">
         已保存 {{ editor.records.length }} 筆 · {{ sourceName(editor.source) }} · 保存時間
@@ -230,6 +241,10 @@ onMounted(reload);
       <p v-if="editor.partial_failure" class="error" role="alert">
         已停止使用修課紀錄，但部分舊檔未能清除。請檢查本機檔案權限；不會讀回舊資料。
       </p>
+      <IStuImportPanel
+        :disabled="loading || editor.status === 'invalid'"
+        @ready="receiveIStuRecords"
+      />
       <details class="record-import-disclosure" :open="editor.status !== 'imported' || !!preview">
         <summary>
           <span>{{ editor.status === "imported" ? "匯入或更新清單" : "匯入你的修課清單" }}</span

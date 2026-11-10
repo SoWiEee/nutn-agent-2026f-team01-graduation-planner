@@ -21,6 +21,8 @@ import type {
   StudentRecordsResponse,
   ToolCallResponse,
   AgentMemoryResult,
+  AdvisorChatResponse,
+  IStuImportState,
 } from "./types";
 
 export class ApiError extends Error {
@@ -75,6 +77,42 @@ export function getStudentRecords() {
   return request<StudentRecordsResponse>("/api/student-records", { cache: "no-store" });
 }
 
+export function startIStuImport() {
+  return request<IStuImportState>("/api/student-records/istu/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+}
+
+export function getIStuImport(id: string) {
+  return request<IStuImportState>(`/api/student-records/istu/${encodeURIComponent(id)}`, {
+    cache: "no-store",
+  });
+}
+
+export function cancelIStuImport(id: string) {
+  return request<IStuImportState>(`/api/student-records/istu/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function submitIStuVerification(id: string, code: string, challengeRevision: number) {
+  return request<IStuImportState>(`/api/student-records/istu/${encodeURIComponent(id)}/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code, challenge_revision: challengeRevision }),
+  });
+}
+
+export function refreshIStuCaptcha(id: string) {
+  return request<IStuImportState>(`/api/student-records/istu/${encodeURIComponent(id)}/refresh`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+}
+
 export function compareCourses(courseIds: string[]) {
   return request<CourseComparisonResponse>("/api/course-comparison", {
     method: "POST",
@@ -91,6 +129,14 @@ export function findInterestMatches(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, mode }),
+  });
+}
+
+export function chatWithAdvisor(message: string, sessionId?: string) {
+  return request<AdvisorChatResponse>("/api/advisor/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, ...(sessionId ? { session_id: sessionId } : {}) }),
   });
 }
 
@@ -131,6 +177,7 @@ export function compareSemesterPlans(planAId: string, planBId: string) {
 export function createSemesterPlan(payload: {
   id: string;
   title: string;
+  learning_goal?: string;
   options: SemesterPlanOptions;
   basis_version: string;
   assignments: Record<string, string | null>;
@@ -147,6 +194,7 @@ export function updateSemesterPlan(
   payload: {
     expected_revision: number;
     title: string;
+    learning_goal?: string;
     basis_version: string;
     assignments: Record<string, string | null>;
   },

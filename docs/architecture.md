@@ -4,6 +4,8 @@
 
 本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看目前的整體架構，再看 RAG 與 Tool Call 的局部分工；細節與 Week 8 記憶驗收見各自說明。
 
+2026-11-10 新增：方向探索透過 `/api/advisor/chat` 載入顧問 Skill 與相關指引，使用短期多輪對話、已批准興趣和公開課綱候選產生回覆；反思建議與需證據核對的課程事實分開處理。模型不持有寫入權，記憶仍走獨立提案／批准流程。學生可調整排序或排除候選，再確認學習目標並帶入比較與規劃；目標只在明確保存計畫時寫入本機，不變成長期興趣。iSTU 匯入另由本機臨時 Edge 工作階段取得最小清單，確認前只作預覽，不把憑證或修課明細送入顧問。11/10 真實登入擷取已取得並核對 58 筆、7 個學期，未取代既有資料；驗證範圍見[本輪紀錄](student-workflow-validation.md)。以下圖檔保留其原始來源版本，不包含這次新增的執行路徑。
+
 - [系統架構圖：RAG、Tool Call、Routing／Chaining、Memory](diagrams/system-architecture/system-architecture.html)
 - [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
 - [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)

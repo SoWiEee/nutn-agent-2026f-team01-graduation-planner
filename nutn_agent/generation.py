@@ -106,7 +106,7 @@ def _load_setting(name: str, default: str = "") -> str:
     return default
 
 
-def _create_agent_platform_client(project: str, location: str):
+def _create_agent_platform_client(project: str, location: str, *, timeout_ms: int = 30000):
     try:
         from google import genai
     except ImportError:
@@ -115,7 +115,7 @@ def _create_agent_platform_client(project: str, location: str):
         ) from None
     from google.genai import types
     return genai.Client(enterprise=True, project=project, location=location,
-                        http_options=types.HttpOptions(timeout=30000,
+                        http_options=types.HttpOptions(timeout=timeout_ms,
                             retry_options=types.HttpRetryOptions(attempts=1)))
 
 

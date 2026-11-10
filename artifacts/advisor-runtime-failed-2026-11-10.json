@@ -1,0 +1,351 @@
+{
+  "executed_at": "2026-11-10T04:41:36.283073+00:00",
+  "source_commit": "27435e9f53e96b428b8b930cea446258fe5a3b7c",
+  "source_sha256": {
+    "nutn_agent/advisor_chat.py": "86e3c91d065c30f2ef879a86d6839d5412522771815a7bf03e3e37f609c83797",
+    "nutn_agent/web.py": "1d4bee4071c0631aecb7cb4619bce94ac0fe8178d8fe5dc0b89c3b78a5cc3b68",
+    "skills/nutn-study-advisor/SKILL.md": "e9ef631ffb65d567b6e98314f588b9d0cbb6643eefcd2a09d4796f72dc2e67af",
+    "skills/nutn-study-advisor/references/exploration.md": "ebc7243735206c346058d9fc7869ba4ea4a9e33636a177f27cf6c5fff1e9dafb",
+    "skills/nutn-study-advisor/references/learning-choices.md": "50dd435c91de66ffa4bb10a1cde5c98949459a7213a4c5a1594ac79b509ef78f",
+    "scripts/verify_advisor_runtime.py": "3c4cc80587fe8dcc36403042054ba6cd9f4a6d04799b90d26db48d3fa392d5ef"
+  },
+  "model": "gemini-3.8-flash",
+  "scope": "Real ADC Gemini; synthetic messages via in-process HTTP TestClient; empty synthetic approved interests; no memory proposals or writes; not a browser or real-student evaluation.",
+  "results": [
+    {
+      "case": "uncertain_direction",
+      "status": "LIVE_PASS",
+      "message": "我還不知道自己想學什麼，也不想現在就選定職涯。可以陪我從修課經驗想一想嗎？",
+      "checks": {
+        "http_ok": true,
+        "model_answer": true,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "no_forced_courses": true
+      },
+      "response": {
+        "status": "answered",
+        "intent": "explore",
+        "session_id": "6bc063e3109545bc963287cf693eb913",
+        "answer": "沒問題，我們不用急著定下目標，先從實際體驗看起就好。在目前修過或接觸過的課程中，有沒有哪一門課的某個主題、作業或動手環節，是你做起來比較投入，或是相對不排斥的？",
+        "matches": {
+          "mode": "gemini_enterprise",
+          "method": "Advisor Skill chose from local public syllabus candidates",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [],
+          "model_requests": 2,
+          "notice": "顧問只從公開課綱候選中選課；課程事實由公開證據核對。",
+          "ranking_status": "advisor_selected"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9"
+      }
+    },
+    {
+      "case": "graphics_candidates",
+      "status": "LIVE_FAIL",
+      "message": "我做 3D 視覺小作品時很有成就感，想學 OpenGL。請幫我找計算機圖學相關課程，先不要幫我保存任何東西。",
+      "checks": {
+        "http_ok": true,
+        "model_answer": false,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "graphics_found": true
+      },
+      "response": {
+        "status": "offline_fallback",
+        "intent": "courses",
+        "session_id": "6bc063e3109545bc963287cf693eb913",
+        "answer": "Gemini 暫時無法回應；這輪沒有取得顧問建議。可先查看本機課綱搜尋，或稍後重試。",
+        "matches": {
+          "mode": "offline",
+          "method": "BM25 + sparse TF-IDF cosine + RRF lexical ranking",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [
+            {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "locator": "課程基本資料／課程目標",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "computer-organization",
+              "title": "計算機組織",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159013&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機組織（Computer Organization）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159013。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "object-oriented-programming",
+              "title": "物件導向程式設計",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159022&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "課程介紹 Java 語法、物件導向觀念與視窗程式設計；先修課程為計算機程式設計(1)與(2)。",
+                  "locator": "課程目標／先修課程",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                },
+                {
+                  "text": "物件導向程式設計（Object Oriented Programming）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159022。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "computer-programming-i",
+              "title": "計算機程式設計(一)",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159004&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機程式設計(一)（Computer Programming Design I）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159004。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "introduction-to-computer-science",
+              "title": "計算機概論",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159003&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機概論（Introduction to Computer Science）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159003。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                },
+                {
+                  "text": "課程目標包含理解電腦硬體、軟體與網際網路，並接觸電腦組裝、作業系統安裝、網頁製作與網站架設。",
+                  "locator": "課程目標／課程內容",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                }
+              ]
+            }
+          ],
+          "model_requests": 2,
+          "notice": "依課綱文字做詞彙匹配，不是模型推論或適性測驗；結果只涵蓋已收錄課程。",
+          "ranking_status": "fallback_lexical"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9",
+        "fallback_reason": "unsupported_course_fact"
+      }
+    },
+    {
+      "case": "corrected_direction",
+      "status": "LIVE_FAIL",
+      "message": "更正一下，我現在不想走圖學或 OpenGL，想改看資料探勘相關課程，不要沿用之前的圖學推薦。",
+      "checks": {
+        "http_ok": true,
+        "model_answer": false,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "correction_respected": false
+      },
+      "response": {
+        "status": "offline_fallback",
+        "intent": "courses",
+        "session_id": "6bc063e3109545bc963287cf693eb913",
+        "answer": "Gemini 暫時無法回應；這輪沒有取得顧問建議。可先查看本機課綱搜尋，或稍後重試。",
+        "matches": {
+          "mode": "offline",
+          "method": "BM25 + sparse TF-IDF cosine + RRF lexical ranking",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [
+            {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                },
+                {
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "locator": "課程基本資料／課程目標",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "data-mining",
+              "title": "資料探勘",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159029&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "資料探勘為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，透過真實企業案例與實作專案，培養運用資料探勘技術解決商業問題的能力。",
+                  "locator": "課程目標／課程簡介",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "final_outcome"
+                  ]
+                },
+                {
+                  "text": "課程應用包含客戶行為分析、市場區隔、風險評估與推薦系統；學習流程包含問題定義、資料收集與清理、探索性分析、模型建構、結果解釋與策略轉化。",
+                  "locator": "課程目標／應用領域",
+                  "supported_aspects": [
+                    "course_topics",
+                    "weekly_sequence"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "data-structures",
+              "title": "資料結構",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159007&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "資料結構為資訊工程學系 115 學年度第 1 學期的 3 學分必修課。課程透過抽象資料型態學習資料結構的表示方式，並落實到程式實作；先修課程為程式設計。",
+                  "locator": "課程目標／先修課程",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "text": "課程單元包含陣列與結構、堆疊與佇列、鏈結串列、樹與圖，並安排程式作業。",
+                  "locator": "課程大綱／每週單元",
+                  "supported_aspects": [
+                    "course_topics",
+                    "weekly_sequence"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "database-systems",
+              "title": "資料庫系統",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159010&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "資料庫系統（Database Systems）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159010。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                },
+                {
+                  "text": "課程涵蓋 ER 與關聯式模型、正規化、關聯代數、SQL、儲存與查詢、交易及 NoSQL。",
+                  "locator": "課程大綱／課程內容",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "algorithms",
+              "title": "演算法",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159012&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "演算法（Algorithms）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159012。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                },
+                {
+                  "text": "課程涵蓋演算法分析、暴力法、分治、動態規劃、貪婪法、回溯與專題自學。",
+                  "locator": "課程大綱／每週單元",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                }
+              ]
+            }
+          ],
+          "model_requests": 2,
+          "notice": "依課綱文字做詞彙匹配，不是模型推論或適性測驗；結果只涵蓋已收錄課程。",
+          "ranking_status": "fallback_lexical"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9",
+        "fallback_reason": "unsupported_course_fact"
+      }
+    }
+  ]
+}

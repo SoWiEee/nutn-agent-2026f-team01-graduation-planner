@@ -11,6 +11,7 @@ import {
   getSemesterPlanDiff,
 } from "../api";
 import {
+  explorationGoal,
   selectedPlanCourses,
   removePlanCourse,
   studentDataRevision,
@@ -59,6 +60,7 @@ const savedPlans = ref<SavedSemesterPlanSummary[]>([]);
 const libraryLoading = ref(true);
 const libraryError = ref("");
 const planTitle = ref("");
+const planGoal = ref("");
 const assignments = ref<Record<string, string | null>>({});
 const newPlanId = ref("");
 const notice = ref("");
@@ -189,6 +191,7 @@ function openSaved(value: SavedSemesterPlan) {
   saved.value = value;
   plan.value = value.snapshot;
   planTitle.value = value.title;
+  planGoal.value = value.learning_goal ?? "";
   assignments.value = {
     ...Object.fromEntries(
       value.snapshot.terms.flatMap((term) =>
@@ -224,6 +227,7 @@ async function savePlan() {
   try {
     const common = {
       title: planTitle.value.trim(),
+      learning_goal: planGoal.value.trim(),
       assignments: { ...assignments.value },
       basis_version: saved.value?.basis_version ?? plan.value.basis_version,
     };
@@ -327,6 +331,7 @@ async function createPlan() {
       throw new Error("目前只有 112 入學規則可供規劃；請先在畢業進度確認入學年度。");
     }
     const selectedIds = [...new Set([...extraIds.value, ...selectedPlanCourses.value])];
+    const pendingGoal = selectedPlanCourses.value.length ? explorationGoal.value : null;
     plan.value = await buildSemesterPlan({
       max_credits: maxCredits.value,
       term_count: termCount.value,
@@ -336,7 +341,9 @@ async function createPlan() {
     completedIds.value = [];
     selectedOptionPresent.value = true;
     extraIds.value = selectedIds;
+    if (pendingGoal !== null) planGoal.value = pendingGoal;
     selectedPlanCourses.value = [];
+    explorationGoal.value = null;
     comparison.value = null;
     saved.value = null;
     newPlanId.value = crypto.randomUUID();
@@ -510,6 +517,9 @@ function jumpToSave() {
     </Transition>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
       <h3>從探索加入的課程</h3>
+      <p v-if="explorationGoal">
+        已確認的探索目標：{{ explorationGoal }}。建立候選後可再編輯，保存計畫時才會寫入。
+      </p>
       <p>
         這些課程正在等待納入候選；請建立或更新候選、確認安排後保存計畫。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。
       </p>
@@ -777,6 +787,15 @@ function jumpToSave() {
           :disabled="loading || saved?.stale"
           @input="dirty = true"
         />
+        <label for="semester-plan-goal">探索目標或選課條件（可留空）</label>
+        <textarea
+          id="semester-plan-goal"
+          v-model="planGoal"
+          maxlength="500"
+          rows="2"
+          :disabled="loading || saved?.stale"
+          @input="dirty = true"
+        />
         <div class="plan-actions">
           <button
             ref="saveButton"
@@ -966,6 +985,7 @@ function jumpToSave() {
   font-weight: 700;
 }
 .plan-editor input,
+.plan-editor textarea,
 .plan-editor select {
   box-sizing: border-box;
   min-height: 44px;
@@ -979,6 +999,13 @@ function jumpToSave() {
 }
 .plan-editor > input {
   width: min(100%, 420px);
+}
+.plan-editor > textarea {
+  display: block;
+  width: min(100%, 72ch);
+  min-height: 80px;
+  margin-bottom: 14px;
+  resize: none;
 }
 .plan-actions {
   display: flex;

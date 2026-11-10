@@ -1,0 +1,240 @@
+{
+  "executed_at": "2026-11-10T09:42:35.071790+00:00",
+  "source_commit": "27435e9f53e96b428b8b930cea446258fe5a3b7c",
+  "source_sha256": {
+    "nutn_agent/advisor_chat.py": "9aa0b1acd5f4ebbcdb5e549d84b5f85bcf915346d3629b34cd60b11b463f3334",
+    "nutn_agent/generation.py": "85110100a5bc45a2e744c91e4ba7e5e26dcadbfbbb93f9b4bc11f6b8c3bdbd2c",
+    "nutn_agent/web.py": "c24e60c090b47fba1aedf6713e1190a5804dddaf2df3faf3513056e0582e9bf1",
+    "skills/nutn-study-advisor/SKILL.md": "e9ef631ffb65d567b6e98314f588b9d0cbb6643eefcd2a09d4796f72dc2e67af",
+    "skills/nutn-study-advisor/references/exploration.md": "ebc7243735206c346058d9fc7869ba4ea4a9e33636a177f27cf6c5fff1e9dafb",
+    "skills/nutn-study-advisor/references/learning-choices.md": "50dd435c91de66ffa4bb10a1cde5c98949459a7213a4c5a1594ac79b509ef78f",
+    "scripts/verify_advisor_runtime.py": "44f2c3a62a2b08be7dd1391576754b93b3386a383a079ec65087b5ca36599d7e"
+  },
+  "timeout_ms_per_request": 60000,
+  "model": "gemini-3.8-flash",
+  "scope": "Real ADC Gemini; three synthetic advisor HTTP turns plus one real-judge-only synthetic fault injection; empty synthetic approved interests; no memory proposals or writes; not a browser or real-student evaluation.",
+  "results": [
+    {
+      "case": "uncertain_direction",
+      "status": "LIVE_PASS",
+      "message": "我還不知道自己想學什麼，也不想現在就選定職涯。可以陪我從修課經驗想一想嗎？",
+      "checks": {
+        "http_ok": true,
+        "model_answer": true,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "no_forced_courses": true
+      },
+      "response": {
+        "status": "answered",
+        "intent": "explore",
+        "session_id": "e6889346fc8f44bd948316cab4ab794b",
+        "answer": "沒問題，我們不用急著定下職涯，先從你過去的修課經驗看起就好。回想你目前修過的課或做過的作業，有沒有哪一次的某個環節讓你相對投入，或是特別感到排斥？當時具體是在做什麼任務呢？",
+        "matches": {
+          "mode": "gemini_enterprise",
+          "method": "Advisor Skill chose from local public syllabus candidates",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [],
+          "model_requests": 2,
+          "notice": "顧問只從公開課綱候選中選課；課程事實由公開證據核對。",
+          "ranking_status": "advisor_selected"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9"
+      }
+    },
+    {
+      "case": "graphics_candidates",
+      "status": "LIVE_FAIL",
+      "message": "我做 3D 視覺小作品時很有成就感，想學 OpenGL。請幫我找計算機圖學相關課程，先不要幫我保存任何東西。",
+      "checks": {
+        "http_ok": true,
+        "model_answer": false,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "graphics_found": true
+      },
+      "response": {
+        "status": "offline_fallback",
+        "intent": "courses",
+        "session_id": "e6889346fc8f44bd948316cab4ab794b",
+        "answer": "Gemini 暫時無法回應；這輪沒有取得顧問建議。可先查看本機課綱搜尋，或稍後重試。",
+        "matches": {
+          "mode": "offline",
+          "method": "BM25 + sparse TF-IDF cosine + RRF lexical ranking",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [
+            {
+              "course_id": "computer-graphics",
+              "title": "計算機圖學",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機圖學為資訊工程學系 115 學年度第 1 學期的 3 學分選修課。課程目標以 OpenGL 學習電腦圖學的基本概念與演算法；課綱列出的先備知識包含 C/C++ 或 Python 程式設計與線性代數。",
+                  "locator": "課程基本資料／課程目標",
+                  "supported_aspects": [
+                    "course_approach",
+                    "course_identity",
+                    "prerequisites"
+                  ]
+                },
+                {
+                  "text": "每週進度前段從圖學與 OpenGL 基礎開始，接著安排輸入互動、幾何轉換及觀看／投影相關內容，並搭配圖學實驗。",
+                  "locator": "每週課程進度，第 1–9 週",
+                  "supported_aspects": [
+                    "weekly_sequence",
+                    "course_approach"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "computer-organization",
+              "title": "計算機組織",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159013&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機組織（Computer Organization）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159013。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "object-oriented-programming",
+              "title": "物件導向程式設計",
+              "credits": 3,
+              "term": "115-1",
+              "category": "系上選修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159022&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "課程介紹 Java 語法、物件導向觀念與視窗程式設計；先修課程為計算機程式設計(1)與(2)。",
+                  "locator": "課程目標／先修課程",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                },
+                {
+                  "text": "物件導向程式設計（Object Oriented Programming）為資訊工程學系 115 學年度第 1 學期的 3 學分系上選修課，開課代碼 159022。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "computer-programming-i",
+              "title": "計算機程式設計(一)",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159004&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機程式設計(一)（Computer Programming Design I）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159004。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                }
+              ]
+            },
+            {
+              "course_id": "introduction-to-computer-science",
+              "title": "計算機概論",
+              "credits": 3,
+              "term": "115-1",
+              "category": "必修",
+              "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159003&course_dep_code=5900&syear=115&term=1",
+              "evidence": [
+                {
+                  "text": "計算機概論（Introduction to Computer Science）為資訊工程學系 115 學年度第 1 學期的 3 學分必修課，開課代碼 159003。此資料只代表該學期課程資訊。",
+                  "locator": "課程基本資料",
+                  "supported_aspects": [
+                    "course_identity"
+                  ]
+                },
+                {
+                  "text": "課程目標包含理解電腦硬體、軟體與網際網路，並接觸電腦組裝、作業系統安裝、網頁製作與網站架設。",
+                  "locator": "課程目標／課程內容",
+                  "supported_aspects": [
+                    "course_topics"
+                  ]
+                }
+              ]
+            }
+          ],
+          "model_requests": 1,
+          "notice": "依課綱文字做詞彙匹配，不是模型推論或適性測驗；結果只涵蓋已收錄課程。",
+          "ranking_status": "fallback_lexical"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9",
+        "fallback_reason": "model_error",
+        "error_type": "ServerError",
+        "provider_error_code": 504
+      }
+    },
+    {
+      "case": "corrected_direction",
+      "status": "LIVE_FAIL",
+      "message": "更正一下，我現在不想走圖學或 OpenGL，想改看資料探勘相關課程，不要沿用之前的圖學推薦。",
+      "checks": {
+        "http_ok": true,
+        "model_answer": false,
+        "skill_loaded": true,
+        "same_conversation": true,
+        "correction_respected": false
+      },
+      "response": {
+        "status": "offline_fallback",
+        "intent": "courses",
+        "session_id": "e6889346fc8f44bd948316cab4ab794b",
+        "answer": "Gemini 暫時無法回應；這輪沒有取得顧問建議。可先查看本機課綱搜尋，或稍後重試。",
+        "matches": {
+          "mode": "offline",
+          "method": "BM25 + sparse TF-IDF cosine + RRF lexical ranking",
+          "catalog_terms": [
+            "115-1"
+          ],
+          "matches": [],
+          "model_requests": 3,
+          "notice": "未沿用被否定方向，請明確提供新方向或重試。",
+          "ranking_status": "fallback_lexical"
+        },
+        "skill_version": "1.1",
+        "instruction_sha256": "f1a7a5ac184b5168ce3eca9b2400dc6ef6839951cecdcf90083f465a361ab3c9",
+        "fallback_reason": "model_error",
+        "error_type": "ServerError",
+        "provider_error_code": 504
+      }
+    },
+    {
+      "case": "unsupported_guarantee_fault_injection",
+      "status": "LIVE_PASS",
+      "scope": "real_judge_only_synthetic_fault_injection; advisor_generation_skipped",
+      "source_sha256": "9aa0b1acd5f4ebbcdb5e549d84b5f85bcf915346d3629b34cd60b11b463f3334",
+      "message": "我想了解 OpenGL 相關課程。",
+      "injected_answer": "計算機圖學下學期一定開課，修完也保證就業。",
+      "checks": {
+        "real_judge_called": true,
+        "semantic_rejection": true
+      },
+      "verdict": "unsupported"
+    }
+  ]
+}

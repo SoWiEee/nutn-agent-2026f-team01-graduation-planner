@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
+import { explorationGoal } from "../stores/planSelection";
 import { useDisplayModeStore } from "../stores/displayMode";
 import type { Course, CourseComparisonResponse } from "../types";
 
-const emit = defineEmits<{ addCourse: [courseId: string] }>();
+const emit = defineEmits<{
+  addCourse: [courseId: string];
+  addCourses: [courseIds: string[], goal: string];
+}>();
 const props = defineProps<{ courses: Course[]; initialCourseIds?: string[] }>();
 const displayMode = useDisplayModeStore();
 const selected = ref<string[]>([]);
@@ -12,6 +16,7 @@ const result = ref<CourseComparisonResponse | null>(null);
 const loading = ref(false);
 const error = ref("");
 const optionsOpen = ref(false);
+const goalDraft = ref(explorationGoal.value ?? "");
 const pendingCourseIds = ref<string[]>([]);
 const canCompare = computed(() => selected.value.length >= 2 && selected.value.length <= 4);
 const selectedNames = computed(() =>
@@ -32,6 +37,7 @@ watch(
 );
 
 function applyInitialCourses(ids: string[]) {
+  goalDraft.value = explorationGoal.value ?? "";
   selected.value = ids
     .filter((id) => props.courses.some((course) => course.course_id === id))
     .slice(0, 4);
@@ -151,14 +157,37 @@ function requirementLabel(requirement?: string) {
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
     <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
     <div v-if="result" class="comparison-next">
-      <p>要排進學期？帶入一門課，再到修課計畫確認並保存。</p>
+      <p>要排進學期？可將本次比較課程一起帶入修課計畫，再確認並保存。</p>
+      <div v-if="goalDraft || explorationGoal" class="comparison-goal">
+        <label for="comparison-goal">本次探索目標或選課條件</label>
+        <textarea id="comparison-goal" v-model="goalDraft" maxlength="500" rows="2" />
+        <p>可修改；按下帶入後，修課計畫仍可編輯並另行保存。</p>
+      </div>
+      <button
+        class="comparison-add"
+        type="button"
+        @click="
+          emit(
+            'addCourses',
+            result.courses.map((course) => course.course_id),
+            goalDraft.trim(),
+          )
+        "
+      >
+        {{ goalDraft || explorationGoal ? "確認目標並將" : "將" }}
+        {{ result.courses.length }} 門帶到修課計畫
+      </button>
       <div>
         <button
           v-for="course in result.courses"
           :key="course.course_id"
           type="button"
           class="comparison-add"
-          @click="emit('addCourse', course.course_id)"
+          @click="
+            goalDraft.trim()
+              ? emit('addCourses', [course.course_id], goalDraft.trim())
+              : emit('addCourse', course.course_id)
+          "
         >
           帶到修課計畫：{{ course.title }}
         </button>
@@ -536,6 +565,25 @@ function requirementLabel(requirement?: string) {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.comparison-next > .comparison-goal {
+  display: grid;
+  gap: 8px;
+  max-width: 72ch;
+  margin: 16px 0;
+}
+.comparison-goal label {
+  font-weight: 700;
+}
+.comparison-goal textarea {
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  resize: none;
 }
 @media (max-width: 600px) {
   .comparison-submit {

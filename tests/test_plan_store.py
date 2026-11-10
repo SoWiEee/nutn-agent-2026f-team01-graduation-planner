@@ -65,6 +65,41 @@ class PlanStoreTests(unittest.TestCase):
         with self.assertRaises(PlanNotFound):
             self.store.get(first["id"], self.records)
 
+    def test_learning_goal_persists_without_becoming_a_rule_or_memory(self):
+        payload = {**self.payload, "learning_goal": "先嘗試圖學\n保留專題時間"}
+        first = self.store.create(payload, self.records)
+        self.assertEqual(payload["learning_goal"], PlanStore(self.storage).get(first["id"], self.records)["learning_goal"])
+        self.assertEqual(first, self.store.create(payload, self.records))
+        self.assertEqual(self.preview["basis_version"], first["basis_version"])
+        with self.assertRaises(PlanConflict):
+            self.store.create({**payload, "learning_goal": "改為資訊安全"}, self.records)
+        update = {"expected_revision": 1, "basis_version": first["basis_version"],
+                  "title": first["title"], "assignments": {}, "learning_goal": "比較圖學與資安後再決定"}
+        changed = self.store.update(first["id"], update, self.records)
+        self.assertEqual(2, changed["revision"])
+        self.assertEqual(update["learning_goal"], changed["learning_goal"])
+        self.assertEqual(changed, self.store.update(first["id"], update, self.records))
+        self.assertEqual(changed["learning_goal"], self.store.diff(first["id"], self.records)["original"]["learning_goal"])
+        preserved = self.store.update(first["id"], {"expected_revision": 2,
+            "basis_version": first["basis_version"], "title": "更新名稱", "assignments": {}}, self.records)
+        self.assertEqual(changed["learning_goal"], preserved["learning_goal"])
+
+    def test_legacy_plan_without_goal_loads_and_invalid_goal_never_writes(self):
+        first = self.store.create(self.payload, self.records)
+        data = json.loads(self.storage.read_text(encoding="utf-8"))
+        data["plans"][0].pop("learning_goal")
+        data["plans"][0]["request"].pop("learning_goal")
+        self.storage.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual("", self.store.get(first["id"], self.records)["learning_goal"])
+        self.assertEqual("", self.store.create(self.payload, self.records)["learning_goal"])
+        original = self.storage.read_bytes()
+        for goal in (None, 5, "x" * 501, "控制\x00字元", " leading space"):
+            with self.subTest(goal=goal), self.assertRaises(ValueError):
+                self.store.update(first["id"], {"expected_revision": 1,
+                    "basis_version": first["basis_version"], "title": first["title"],
+                    "assignments": {}, "learning_goal": goal}, self.records)
+            self.assertEqual(original, self.storage.read_bytes())
+
     def test_stale_plan_remains_readable_but_cannot_be_updated(self):
         first = self.store.create(self.payload, self.records)
         changed_records = {**self.records, "requirement_checklist": [

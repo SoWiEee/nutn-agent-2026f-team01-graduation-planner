@@ -20,6 +20,7 @@ function savedPlan(): SavedSemesterPlan {
   return {
     id: "a",
     title: "原計畫",
+    learning_goal: "探索互動作品",
     revision: 1,
     stale: false,
     created_at: "2026-11-04T00:00:00Z",
@@ -77,7 +78,12 @@ test.each(["success", "failure"])(
         if (path === "/api/semester-plans/a") {
           if (init?.method === "PUT") {
             const payload = JSON.parse(String(init.body));
-            current = { ...original, revision: 2, title: payload.title };
+            current = {
+              ...original,
+              revision: 2,
+              title: payload.title,
+              learning_goal: payload.learning_goal,
+            };
           }
           return Response.json(current);
         }
@@ -102,6 +108,10 @@ test.each(["success", "failure"])(
     const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
     title.value = "更新後計畫";
     title.dispatchEvent(new Event("input"));
+    const goal = root.querySelector<HTMLTextAreaElement>("#semester-plan-goal")!;
+    expect(goal.value).toBe("探索互動作品");
+    goal.value = "優先實作成果";
+    goal.dispatchEvent(new Event("input"));
     await nextTick();
     const save = [...root.querySelectorAll<HTMLButtonElement>(".plan-editor button")].find(
       (button) => button.textContent?.trim() === "保存修改",
@@ -110,6 +120,7 @@ test.each(["success", "failure"])(
     save.click();
     await settle();
     await settle();
+    expect(current.learning_goal).toBe("優先實作成果");
     expect(root.querySelector("#compare-plan-a")?.textContent).toContain("更新後計畫 · 第 2 版");
 
     resolveOld(

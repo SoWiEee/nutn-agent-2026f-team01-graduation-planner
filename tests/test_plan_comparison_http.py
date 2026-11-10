@@ -86,9 +86,9 @@ class PlanComparisonHttpTests(unittest.TestCase):
         self.assertEqual(before, self.storage.read_bytes())
 
     def test_corrupt_snapshot_returns_controlled_400_without_repairing_file(self):
-        data = json.loads(self.storage.read_text())
+        data = json.loads(self.storage.read_text(encoding="utf-8"))
         data["plans"][0]["snapshot"]["terms"] = []
-        self.storage.write_text(json.dumps(data))
+        self.storage.write_text(json.dumps(data), encoding="utf-8")
         before = self.storage.read_bytes()
         response = self.compare(json=self.payload)
         self.assertEqual(400, response.status_code)

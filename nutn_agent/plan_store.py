@@ -49,6 +49,12 @@ def _title(value: object) -> str:
     return value
 
 
+def _learning_goal(value: object) -> str:
+    if not isinstance(value, str) or (value and not _text(value.replace("\n", " "), 500)):
+        raise ValueError("學習目標須為最多 500 個字，可換行但不能含其他控制字元。")
+    return value
+
+
 def _options(value: object) -> dict:
     required = {"max_credits", "term_count", "start_term", "completed_course_ids"}
     if not isinstance(value, dict) or not required <= set(value) or set(value) - (required | {"selected_course_ids"}):
@@ -248,16 +254,20 @@ class PlanStore:
                 raise ValueError
             plans = data["plans"]
             if not isinstance(plans, list) or len(plans) > MAX_PLANS or any(
-                not isinstance(item, dict) or set(item) != {
+                not isinstance(item, dict) or set(item) not in ({
                     "id", "title", "revision", "created_at", "updated_at", "basis_version",
                     "options", "assignments", "snapshot", "request"
-                } for item in plans
+                }, {
+                    "id", "title", "revision", "created_at", "updated_at", "basis_version",
+                    "options", "assignments", "snapshot", "request", "learning_goal"
+                }) for item in plans
             ):
                 raise ValueError
             if len({_id(item["id"]) for item in plans}) != len(plans):
                 raise ValueError
             for item in plans:
                 _title(item["title"])
+                _learning_goal(item.get("learning_goal", ""))
                 _options(item["options"])
                 _assignments(item["assignments"])
                 _basis_version(item["basis_version"])
@@ -308,13 +318,18 @@ class PlanStore:
             "id", "title", "revision", "created_at", "updated_at", "basis_version",
             "options", "assignments", "snapshot"
         )
-        return {**{key: item[key] for key in fields}, "stale": stale}
+        result = {**{key: item[key] for key in fields}, "stale": stale}
+        if not metadata:
+            result["learning_goal"] = item.get("learning_goal", "")
+        return result
 
     def create(self, payload: object, records: dict) -> dict:
-        if not isinstance(payload, dict) or set(payload) != {"id", "title", "options", "basis_version", "assignments"}:
+        required = {"id", "title", "options", "basis_version", "assignments"}
+        if not isinstance(payload, dict) or set(payload) not in (required, required | {"learning_goal"}):
             raise ValueError("建立規劃的欄位無效。")
         plan_id = _id(payload["id"])
         title = _title(payload["title"])
+        learning_goal = _learning_goal(payload.get("learning_goal", ""))
         options = _options(payload["options"])
         assignments = _assignments(payload["assignments"])
         basis_version = _basis_version(payload["basis_version"])
@@ -326,7 +341,8 @@ class PlanStore:
                     options["start_term"] = existing["options"]["start_term"]
                 request = {"id": plan_id, "title": title, "options": options,
                            "basis_version": basis_version, "assignments": assignments}
-                if existing["request"] != request:
+                if ({key: value for key, value in existing["request"].items() if key != "learning_goal"} != request
+                        or existing["request"].get("learning_goal", "") != learning_goal):
                     raise PlanConflict("相同 id 已用於不同的規劃內容。")
                 return self._present(existing, records)
             preview = self._preview(options, records)
@@ -335,7 +351,8 @@ class PlanStore:
                 raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
             snapshot = apply_plan_assignments(preview, assignments)
             request = {"id": plan_id, "title": title, "options": options,
-                       "basis_version": preview["basis_version"], "assignments": assignments}
+                       "basis_version": preview["basis_version"], "assignments": assignments,
+                       "learning_goal": learning_goal}
             now = datetime.now(timezone.utc).isoformat()
             item = {**request, "revision": 1, "created_at": now, "updated_at": now,
                     "snapshot": snapshot, "request": request}
@@ -428,12 +445,14 @@ class PlanStore:
                 "id", "title", "revision", "created_at", "updated_at", "basis_version",
                 "options", "assignments", "snapshot")}
             original["stale"] = preview["basis_version"] != item["basis_version"]
+            original["learning_goal"] = item.get("learning_goal", "")
             return {"original": original, "preview": rebased, "assignments": dict(sorted(assignments.items())),
                     "changes": changes}
 
     def update(self, plan_id: str, payload: object, records: dict) -> dict:
         _id(plan_id)
-        if not isinstance(payload, dict) or set(payload) != {"expected_revision", "basis_version", "title", "assignments"}:
+        required = {"expected_revision", "basis_version", "title", "assignments"}
+        if not isinstance(payload, dict) or set(payload) not in (required, required | {"learning_goal"}):
             raise ValueError("更新規劃的欄位無效。")
         revision = payload["expected_revision"]
         if type(revision) is not int or revision < 1:
@@ -441,11 +460,14 @@ class PlanStore:
         title = _title(payload["title"])
         assignments = _assignments(payload["assignments"])
         basis_version = _basis_version(payload["basis_version"])
+        if "learning_goal" in payload:
+            _learning_goal(payload["learning_goal"])
         with _LOCK:
             plans = self._read()
             item = next((item for item in plans if item["id"] == plan_id), None)
             if item is None:
                 raise PlanNotFound("找不到規劃。")
+            learning_goal = payload.get("learning_goal", item.get("learning_goal", ""))
             try:
                 current = self._preview(item["options"], records)
             except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -455,13 +477,15 @@ class PlanStore:
                 raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
             if revision != item["revision"]:
                 if (revision == item["revision"] - 1 and title == item["title"]
-                        and assignments == item["assignments"]):
+                        and assignments == item["assignments"]
+                        and learning_goal == item.get("learning_goal", "")):
                     return self._present(item, records)
                 raise PlanConflict("規劃已被其他更新修改，請重新載入。")
-            if title == item["title"] and assignments == item["assignments"]:
+            if (title == item["title"] and assignments == item["assignments"]
+                    and learning_goal == item.get("learning_goal", "")):
                 return self._present(item, records)
             snapshot = apply_plan_assignments(current, assignments)
-            item.update(title=title, assignments=assignments, snapshot=snapshot,
+            item.update(title=title, learning_goal=learning_goal, assignments=assignments, snapshot=snapshot,
                         revision=revision + 1, updated_at=datetime.now(timezone.utc).isoformat())
             self._write(plans)
             return self._present(item, records)

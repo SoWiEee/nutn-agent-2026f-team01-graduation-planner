@@ -191,6 +191,7 @@ export interface CourseComparisonResponse {
 }
 
 export interface InterestMatchesResponse {
+  ranking_status?: "advisor_selected" | "fallback_lexical";
   semantic_rewrite?: { status: "validated" | "fallback_lexical" | "failed"; phrases: string[] };
   semantic_verification?: { status: "supported"; claim_count: number; scope: string };
   mode: "offline" | "gemini_enterprise";
@@ -212,6 +213,31 @@ export interface InterestMatchesResponse {
     total_tokens: number | null;
   };
   notice: string;
+}
+
+export interface AdvisorChatResponse {
+  status: "answered" | "offline_fallback";
+  session_id: string;
+  answer: string;
+  matches: InterestMatchesResponse;
+  skill_version: string;
+  instruction_sha256: string;
+  intent: "explore" | "courses";
+  fallback_reason?:
+    | "configuration"
+    | "model_error"
+    | "invalid_response"
+    | "unsupported_course_fact";
+}
+
+export interface IStuImportState {
+  id: string;
+  status: "waiting_verification" | "retrieving" | "ready" | "failed" | "cancelled";
+  message: string;
+  challenge_available?: boolean;
+  challenge_revision?: number;
+  submitting?: boolean;
+  source_json?: string;
 }
 
 export interface SemesterPlanResponse {
@@ -282,6 +308,7 @@ export interface SavedSemesterPlanSummary {
 
 export interface SavedSemesterPlan extends SavedSemesterPlanSummary {
   created_at: string;
+  learning_goal?: string;
   basis_version: string;
   options: SemesterPlanOptions;
   assignments: Record<string, string | null>;

@@ -2,7 +2,12 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
-import { queuePlanCourse, studentDataRevision } from "./stores/planSelection";
+import {
+  explorationGoal,
+  queuePlanCourse,
+  queuePlanCourses,
+  studentDataRevision,
+} from "./stores/planSelection";
 import { askQuestion, getStudentRecords } from "./api";
 import {
   generationFailureMessage,
@@ -100,9 +105,16 @@ const navigationIcons: Record<Page, string> = {
 const route = useRoute();
 const router = useRouter();
 function addCourseToPlan(id: string) {
+  explorationGoal.value = null;
   queuePlanCourse(id);
   const title = courses.value.find((course) => course.course_id === id)?.title || "選取的課程";
   agentHandoffMessage.value = `已帶入「${title}」。建立候選、確認安排後再保存。`;
+  agentHandoffPage.value = "plan";
+  void router.push("/plan");
+}
+function addCoursesToPlan(ids: string[], goal: string) {
+  queuePlanCourses(ids, goal);
+  agentHandoffMessage.value = `已帶入 ${ids.length} 門課程${goal ? "與你確認的探索目標" : ""}。建立候選、確認安排後再保存。`;
   agentHandoffPage.value = "plan";
   void router.push("/plan");
 }
@@ -111,6 +123,11 @@ const agentExplorationQuestion = ref("");
 const agentComparisonCourseIds = ref<string[]>([]);
 const agentHandoffMessage = ref("");
 const agentHandoffPage = ref<Page | null>(null);
+function clearAdvisorHandoff() {
+  agentComparisonCourseIds.value = [];
+  agentHandoffMessage.value = "";
+  agentHandoffPage.value = null;
+}
 const planningHelpDetails = ref<HTMLDetailsElement | null>(null);
 const courseCatalogDetails = ref<HTMLDetailsElement | null>(null);
 function openCourseCatalog() {
@@ -119,7 +136,8 @@ function openCourseCatalog() {
   courseCatalogDetails.value.querySelector("summary")?.focus();
   courseCatalogDetails.value.scrollIntoView({ block: "start" });
 }
-async function compareCoursesFromAdvisor(ids: string[]) {
+async function compareCoursesFromAdvisor(ids: string[], goal: string) {
+  explorationGoal.value = goal;
   agentComparisonCourseIds.value = [];
   await nextTick();
   agentComparisonCourseIds.value = [...ids];
@@ -779,7 +797,9 @@ onUnmounted(() => {
         @retry="catalog.load"
         @records-changed="recordsChanged"
         @add-course="addCourseToPlan"
+        @add-courses="addCoursesToPlan"
         @compare-courses="compareCoursesFromAdvisor"
+        @new-conversation="clearAdvisorHandoff"
         @route-agent="followAgentRoute"
       />
 
@@ -865,6 +885,7 @@ onUnmounted(() => {
           :courses="courses"
           :initial-course-ids="agentComparisonCourseIds"
           @add-course="addCourseToPlan"
+          @add-courses="addCoursesToPlan"
         />
         <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
         <p v-if="!selectedCourse" class="selection-hint">

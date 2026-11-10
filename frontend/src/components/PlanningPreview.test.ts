@@ -88,8 +88,8 @@ test("graduation presents the scoped rule, local record, and preference sections
   expect(html).toContain('href="#preferences-heading"');
   expect(html).toContain("目前只支援 112 學年度入學的部分規則");
   expect(html).toContain("通過學分採你提供的狀態");
-  expect(html).toContain("僅從本機匯入並保存");
-  expect(html).toContain("課程問答與 Gemini 不會收到修課明細");
+  expect(html).toContain("修課明細保存在這台電腦，不送給 Gemini");
+  expect(html).toContain("先預覽再確認取代");
   expect(html).toContain("這裡只保存畢業規劃預設值");
   expect(html).toContain("課程興趣由「方向探索」中的 Agent 提案管理");
   expect(html).toContain("保存規劃預設值");
