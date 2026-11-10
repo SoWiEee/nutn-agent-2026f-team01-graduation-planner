@@ -1,38 +1,55 @@
-"""Deterministic local routing from the overview into existing task workflows."""
+"""Central coordinator assigns requests to existing specialist workflows."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+import re
+from uuid import uuid4
 
 
 MAX_QUESTION_LENGTH = 500
+MAX_CONTEXT_LENGTH = 500
 ROOT = Path(__file__).resolve().parents[1]
+FOLLOW_UP = re.compile(
+    r"那|它|這門|這些|剛才|前面|上一|接著|另外|也|then|that|it\b",
+    re.IGNORECASE,
+)
 BRANCHES = {
     "course_question": {
         "destination": "/courses",
         "label": "課程問答",
         "description": "閱讀課綱、查看證據與回答。",
+        "specialist_id": "course_research",
+        "specialist_label": "課程資料專家",
     },
     "course_compare": {
         "destination": "/courses",
         "label": "課程比較",
         "description": "選擇課程並比較官方資料。",
+        "specialist_id": "course_research",
+        "specialist_label": "課程資料專家",
     },
     "graduation_progress": {
         "destination": "/graduation",
         "label": "畢業進度",
         "description": "對照本機修課紀錄與已整理規則。",
+        "specialist_id": "degree_progress",
+        "specialist_label": "畢業進度專家",
     },
     "semester_plan": {
         "destination": "/plan",
         "label": "修課規劃",
         "description": "補齊必要條件後產生候選學期計畫。",
+        "specialist_id": "study_planner",
+        "specialist_label": "修課規劃專家",
     },
     "interest_exploration": {
         "destination": "/advisor",
         "label": "興趣探索",
         "description": "用本機課綱找出相關課程。",
+        "specialist_id": "learning_advisor",
+        "specialist_label": "學習方向顧問",
     },
 }
 
@@ -48,12 +65,16 @@ def _course_matches(question: str) -> list[dict]:
     return matches
 
 
-def route_request(question: object) -> dict:
+def route_request(question: object, context: object = "") -> dict:
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_LENGTH:
         raise ValueError("請輸入 1–500 個字元的需求。")
+    if not isinstance(context, str) or len(context) > MAX_CONTEXT_LENGTH:
+        raise ValueError("對話脈絡不得超過 500 個字元。")
 
     text = question.casefold()
-    matches = _course_matches(question)
+    follow_up = bool(context.strip() and FOLLOW_UP.search(text))
+    effective_text = f"{context.strip()}\n{question}" if follow_up else question
+    matches = _course_matches(effective_text)
     intents = set()
     if any(term in text for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
         intents.add("graduation_progress")
@@ -64,10 +85,31 @@ def route_request(question: object) -> dict:
     compare_requested = any(term in text for term in ("比較", "並排", "compare"))
     if compare_requested:
         intents.add("course_compare")
-    elif len(matches) > 1:
+    elif len(matches) > 1 and not intents:
         intents.update(("course_question", "course_compare"))
-    elif matches or any(term in text for term in ("課綱", "課程內容", "課程主題", "先備知識", "評量", "course syllabus")):
+    elif any(
+        term in text
+        for term in ("課綱", "課程內容", "課程主題", "先備知識", "評量", "course syllabus")
+    ) or (matches and not intents):
         intents.add("course_question")
+    if not intents and follow_up:
+        previous = context.casefold()
+        if any(term in previous for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
+            intents.add("graduation_progress")
+        elif any(term in previous for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
+            intents.add("semester_plan")
+        elif any(term in previous for term in ("興趣", "想培養", "方向探索", "能力", "interest", "career")):
+            intents.add("interest_exploration")
+        elif matches:
+            intents.add("course_question")
+
+    context_budget = max(0, MAX_QUESTION_LENGTH - len(question) - 1)
+    handoff_question = (
+        f"{context.strip()[-context_budget:]}；{question}"
+        if follow_up and context_budget
+        else question
+    )
+    run_id = uuid4().hex
 
     choices = [
         {"intent": intent, **BRANCHES[intent]}
@@ -79,11 +121,13 @@ def route_request(question: object) -> dict:
             choices = [{"intent": intent, **branch} for intent, branch in BRANCHES.items()]
         return {
             "status": "needs_clarification",
+            "run_id": run_id,
             "choices": choices,
             "courses": [
                 {"course_id": item["course_id"], "title": item["title"]}
                 for item in matches[:4]
             ],
+            "handoff_question": handoff_question,
             "message": (
                 "這句話還不能對應到單一任務，請選擇要前往的功能。"
                 if intents
@@ -93,6 +137,10 @@ def route_request(question: object) -> dict:
                 "phase": "route",
                 "result": "clarification_required",
                 "stop_origin": "router",
+                "orchestration": "central_assignment",
+                "assigned_specialists": [choice["specialist_id"] for choice in choices],
+                "assignment_status": "awaiting_user_choice",
+                "source": "local_rule_router",
                 "model_requests": 0,
                 "private_data_read": False,
             },
@@ -102,17 +150,23 @@ def route_request(question: object) -> dict:
     course = matches[0] if choice["intent"] == "course_question" and len(matches) == 1 else None
     return {
         "status": "routed",
+        "run_id": run_id,
         "choice": choice,
         "course": {"course_id": course["course_id"], "title": course["title"]} if course else None,
         "courses": [
             {"course_id": item["course_id"], "title": item["title"]}
             for item in matches[:4]
         ] if choice["intent"] == "course_compare" else [],
+        "handoff_question": handoff_question,
         "message": f"已分流至「{choice['label']}」。{choice['description']}",
         "trace": {
             "phase": "route",
             "result": choice["intent"],
             "stop_origin": "user_confirmation",
+            "orchestration": "central_assignment",
+            "assigned_specialists": [choice["specialist_id"]],
+            "assignment_status": "awaiting_user_confirmation",
+            "source": "local_rule_router",
             "model_requests": 0,
             "private_data_read": False,
         },

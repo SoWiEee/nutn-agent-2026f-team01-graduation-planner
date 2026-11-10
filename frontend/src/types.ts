@@ -431,12 +431,20 @@ export interface AgentRouteChoice {
   destination: "/courses" | "/graduation" | "/plan" | "/advisor";
   label: string;
   description: string;
+  specialist_id?:
+    | "course_research"
+    | "degree_progress"
+    | "study_planner"
+    | "learning_advisor";
+  specialist_label?: string;
 }
 
 export interface AgentRouteResponse {
   status: "routed" | "needs_clarification";
+  run_id?: string;
   choice?: AgentRouteChoice;
   choices?: AgentRouteChoice[];
+  handoff_question?: string;
   course?: { course_id: string; title: string } | null;
   courses?: { course_id: string; title: string }[];
   message: string;
@@ -444,6 +452,10 @@ export interface AgentRouteResponse {
     phase: "route";
     result: string;
     stop_origin: "user_confirmation" | "branch_handoff" | "router";
+    orchestration?: "central_assignment";
+    assigned_specialists?: AgentRouteChoice["specialist_id"][];
+    assignment_status?: "awaiting_user_choice" | "awaiting_user_confirmation";
+    source?: "local_rule_router";
     model_requests: 0;
     private_data_read: false;
   };

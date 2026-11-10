@@ -233,11 +233,11 @@ export function askQuestion(
   });
 }
 
-export function routeAgentRequest(question: string) {
+export function routeAgentRequest(question: string, context = "") {
   return request<AgentRouteResponse>("/api/agent/route", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify(context ? { question, context } : { question }),
   });
 }
 

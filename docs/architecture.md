@@ -93,6 +93,7 @@ flowchart TB
 
 | 使用者操作 | 入口與核心分工 | 明確限制 |
 | --- | --- | --- |
+| 跨頁 Agent 需求分派 | 共用浮動對話列 → `/api/agent/route` → 本機中央協調器 → 課程、畢業、修課規劃或方向探索專家流程 | 使用者確認後才前往工作頁；路由不呼叫模型、不讀修課明細；對話僅在目前瀏覽器頁面記憶體保留。 |
 | 課程問答 | `/api/ask` → Manual 或 LangGraph → 讀課綱 → 最多一次擴充檢索 → 證據檢查 → 可選 Gemini／離線摘要 | 缺證據即停止；生成後再查必要事實、引用與數字，只使用本輪公開證據。 |
 | 比較課程 | `/api/course-comparison` → `course_comparison.compare_courses` | 比較 2–4 門已收錄課程、規則映射、歷史列及證據涵蓋；缺內容就標缺口。 |
 | 方向探索 | `/api/interest-matches` → `course_recommendation.interest_matches` | 預設詞彙匹配；明確開啟 Gemini 才傳探索文字及最多五個公開候選供排序，不傳修課紀錄。不等同適性測驗。 |

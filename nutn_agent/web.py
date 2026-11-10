@@ -712,9 +712,9 @@ async def post_agent_route(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    if not isinstance(data, dict) or set(data) != {"question"}:
-        raise ValueError("請提供需求文字。")
-    return await run_in_threadpool(route_request, data["question"])
+    if not isinstance(data, dict) or set(data) - {"question", "context"} or "question" not in data:
+        raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
+    return await run_in_threadpool(route_request, data["question"], data.get("context", ""))
 
 
 @app.post("/api/advisor/chat")

@@ -21,6 +21,7 @@ import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
 import PlanningPreview from "./components/PlanningPreview.vue";
+import SharedAgentBar from "./components/SharedAgentBar.vue";
 import PlanningAssistant from "./components/PlanningAssistant.vue";
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
@@ -771,6 +772,8 @@ onUnmounted(() => {
       </div>
     </header>
 
+    <SharedAgentBar @route-agent="followAgentRoute" />
+
     <main id="main-content" :data-page="currentPage" tabindex="-1">
       <p class="sr-only">{{ pageInfo.description }}</p>
       <p
@@ -800,7 +803,6 @@ onUnmounted(() => {
         @add-courses="addCoursesToPlan"
         @compare-courses="compareCoursesFromAdvisor"
         @new-conversation="clearAdvisorHandoff"
-        @route-agent="followAgentRoute"
       />
 
       <section

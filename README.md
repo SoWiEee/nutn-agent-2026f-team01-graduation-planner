@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 題目 | NUTN CS Course & Graduation Planner Agent |
-| 專案階段 | Week 8：Agent Memory Architectures；產品規劃更新於 2026-11-10 |
+| 專案階段 | Week 8：Multi-Agent Systems；中央分工與跨頁 Agent 入口開發中 |
 | 組別 | 第一組 |
 | 組員 | 鄭珽升 S11259043、葉芢杰 S11259041 |
 | 專案分工 | 鄭珽升：目前版本的開發、功能整合、單元測試。葉芢杰：整合測試、失敗案例分析、計畫 A/B 比較。 |
@@ -23,15 +23,17 @@
 | 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
 | Tool Call／MCP：工具與寫入確認 | [操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)；讀取與寫入各有檢查，不代表正式選課。 |
-| Week 8：偏好記憶與 Dev 檢視 | [設計與驗收說明](docs/week08-agent-memory.md) | [Gemini 課程排序](artifacts/week08-agent-memory-live.json)；[Gemini 記憶批准流程](artifacts/week08-agent-memory-approval-live.json)，涵蓋讀回、排序、更正／撤回提案與批准。 |
+| Week 8：中央分工 MAS | [本節實作摘要](#week-8-實作中央分工-mas) | 共用浮動入口將需求指派至課程資料、畢業進度、修課規劃或學習方向工作流程；細節與驗收限制見下節。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [期中完整 Demo](assets/midterm/full-demo-2026-11-01.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
 | 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
 
-## 🛠️ Week 8 實作：偏好記憶與 Dev 驗收工具
+## 🛠️ Week 8 實作：中央分工 MAS
 
-偏好記憶沿用本機版本化設定。每次開啟「方向探索」，Agent 會受限讀回已確認興趣，供新一輪課程查詢與排序使用。Gemini 可依對話提出新增、更正或撤回提案；使用者在問答結果下方批准後才會寫入，拒絕、模糊或逾期提案都不會改動偏好。「畢業進度」只可編輯計畫預設值，課程興趣不能從設定表單直接改寫或清除。
+使用者可從共用 Agent 列描述需求；它固定在應用頂部附近，向下捲動時收起、向上捲動時重現，也可手動開啟。對話列在跨頁導覽期間保留本輪訊息，並以中央協調器將需求分派到既有的課程資料、畢業進度、修課規劃或學習方向工作流程。使用者確認下一步後才轉入對應分頁，原有選課、資料核對與保存確認仍在各工作流程中完成。
+
+協調器以本機確定性規則進行路由，不呼叫 Gemini，也不讀取私人修課明細。專家工作流程沿用各自既有工具與資料界線；路由結果會標示負責的專家角色，混合或含糊需求會先提供可選方向。這是中央任務分派與人工確認的 MAS 切片，不代表多個 Gemini 子 Agent 已並行執行、整合回答或完成品質／成本 A/B 評估。對話列目前的訊息狀態只存在目前瀏覽器分頁，重新整理或另開瀏覽器分頁不會共享對話；伺服器端持久 session 尚待後續實作與驗證。
 
 ## 📌 Problem
 

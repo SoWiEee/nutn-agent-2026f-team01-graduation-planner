@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from "vue";
-import { decideAgentMemoryProposal, getAgentMemory, routeAgentRequest } from "../api";
+import { decideAgentMemoryProposal, getAgentMemory } from "../api";
 import type {
   AgentMemoryResult,
   AdvisorChatResponse,
-  AgentRouteChoice,
-  AgentRouteResponse,
   Course,
   InterestMatchesResponse,
   StudentRecordsResponse,
@@ -40,9 +38,6 @@ const emit = defineEmits<{
   addCourse: [courseID: string];
   addCourses: [courseIDs: string[], goal: string];
   newConversation: [];
-  routeAgent: [
-    handoff: { choice: AgentRouteChoice; question: string; course?: string; courses?: string[] },
-  ];
 }>();
 
 const recordRevision = ref(0);
@@ -152,10 +147,6 @@ const visibleMatches = computed(() => {
 const explorationLoading = ref(false);
 const explorationError = ref("");
 const geminiInterestEnabled = ref(false);
-const agentQuestion = ref("");
-const agentRoute = ref<AgentRouteResponse | null>(null);
-const agentRouteLoading = ref(false);
-const agentRouteError = ref("");
 const pendingExploration = ref("");
 const canSummarize = computed(
   () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
@@ -210,29 +201,6 @@ function usePendingExploration() {
   applyExploration(pendingExploration.value);
   pendingExploration.value = "";
   void nextTick(() => document.getElementById("exploration-text")?.focus());
-}
-
-async function routeOverviewQuestion() {
-  if (!agentQuestion.value.trim() || agentRouteLoading.value) return;
-  agentRouteLoading.value = true;
-  agentRouteError.value = "";
-  agentRoute.value = null;
-  try {
-    agentRoute.value = await routeAgentRequest(agentQuestion.value.trim());
-  } catch (cause) {
-    agentRouteError.value = cause instanceof Error ? cause.message : "無法判斷需求，請稍後再試。";
-  } finally {
-    agentRouteLoading.value = false;
-  }
-}
-
-function continueAgentRoute(choice: AgentRouteChoice) {
-  emit("routeAgent", {
-    choice,
-    question: agentQuestion.value.trim(),
-    course: agentRoute.value?.course?.course_id,
-    courses: agentRoute.value?.courses?.map((course) => course.course_id),
-  });
 }
 
 async function summarizeExploration() {
@@ -340,58 +308,6 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
-      <section class="overview-agent" aria-labelledby="overview-agent-heading">
-        <div>
-          <h2 id="overview-agent-heading">先告訴 Agent 你想處理什麼</h2>
-          <p>
-            先用本機規則判斷要查進度、問課程、比較或規劃，再帶你到對應頁面。這裡不是 Gemini
-            通用問答，也不讀取修課明細。
-          </p>
-        </div>
-        <form @submit.prevent="routeOverviewQuestion">
-          <label for="overview-agent-question">你想處理什麼？</label>
-          <ExpandableTextarea
-            id="overview-agent-question"
-            v-model="agentQuestion"
-            label="Agent 導覽需求"
-            :maxlength="500"
-            :rows="2"
-            :disabled="agentRouteLoading"
-            required
-            placeholder="例如：我已修的課，還有哪些畢業要求要確認？"
-          />
-          <button
-            class="primary-button"
-            type="submit"
-            :disabled="agentRouteLoading || !agentQuestion.trim()"
-          >
-            {{ agentRouteLoading ? "正在判斷需求…" : "送出需求，找下一步" }}
-          </button>
-        </form>
-        <p v-if="agentRouteError" role="alert">{{ agentRouteError }}</p>
-        <div v-if="agentRoute" class="overview-agent-result" role="status" aria-live="polite">
-          <p>{{ agentRoute.message }}</p>
-          <p v-if="displayMode.developerMode" class="agent-route-trace">
-            流程：{{ agentRoute.trace.phase }} · 結果：{{ agentRoute.trace.result }} ·
-            {{
-              agentRoute.trace.stop_origin === "router"
-                ? "停止於路由，等待你選擇"
-                : "等待你確認前往功能頁"
-            }}
-          </p>
-          <button
-            v-for="choice in agentRoute.status === 'routed'
-              ? [agentRoute.choice!]
-              : agentRoute.choices"
-            :key="choice.intent"
-            class="secondary-button"
-            type="button"
-            @click="continueAgentRoute(choice)"
-          >
-            {{ agentRoute.status === "routed" ? `前往${choice.label}` : `選擇${choice.label}` }}
-          </button>
-        </div>
-      </section>
       <section class="overview-hero" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">
           <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>
@@ -1202,37 +1118,8 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--muted);
   font-size: 14px;
 }
-.overview-agent {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.72fr) minmax(0, 1.28fr);
-  gap: 18px 32px;
-  align-items: start;
-  padding: clamp(24px, 3vw, 36px);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-.planning-preview .overview-agent h2 {
-  margin-bottom: 8px;
-  font-size: clamp(24px, 2.4vw, 30px);
-}
-.overview-agent > div:first-child p,
-.agent-route-trace {
-  color: var(--muted);
-  font-size: 16px;
-}
-.overview-agent form {
-  display: grid;
-  gap: 10px;
-}
-.overview-agent form label {
-  font-weight: 700;
-}
-.overview-agent form .primary-button {
-  justify-self: start;
-}
 .overview-agent-result {
-  grid-column: 2;
+  grid-column: 1 / -1;
   padding-top: 14px;
   border-top: 1px solid var(--rule);
 }
@@ -1243,10 +1130,6 @@ async function decideMemoryProposal(approved: boolean) {
   from {
     opacity: 0.55;
   }
-}
-.overview-agent-result .agent-route-trace {
-  margin-top: 6px;
-  font-size: 12px;
 }
 .overview-agent-result .secondary-button + .secondary-button {
   margin-left: 8px;
@@ -1909,12 +1792,6 @@ async function decideMemoryProposal(approved: boolean) {
 @media (max-width: 900px) {
   .overview-hero {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .overview-agent {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .overview-agent-result {
-    grid-column: 1;
   }
   .overview-hero-copy {
     min-height: 360px;
