@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 題目 | NUTN CS Course & Graduation Planner Agent |
-| 專案階段 | Week 8：Multi-Agent Systems；中央分工與跨頁 Agent 入口開發中 |
+| 專案階段 | Week 8：Multi-Agent Systems；中央協調、方向探索協作與初步 Single／Multi 比較 |
 | 組別 | 第一組 |
 | 組員 | 鄭珽升 S11259043、葉芢杰 S11259041 |
 | 專案分工 | 鄭珽升：目前版本的開發、功能整合、單元測試。葉芢杰：整合測試、失敗案例分析、計畫 A/B 比較。 |
@@ -23,7 +23,7 @@
 | 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
 | Tool Call／MCP：工具與寫入確認 | [操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)；讀取與寫入各有檢查，不代表正式選課。 |
-| Week 8：中央分工 MAS | [本節實作摘要](#week-8-實作中央分工-mas) | 共用浮動入口將需求指派至課程資料、畢業進度、修課規劃或學習方向工作流程；細節與驗收限制見下節。 |
+| Week 8：中央分工 MAS | [本節實作摘要](#week-8-實作中央分工-mas) | Gemini 可在固定任務清單中分流或追問；方向探索分支並行執行顧問與公開課綱檢索。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [期中完整 Demo](assets/midterm/full-demo-2026-11-01.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
@@ -31,9 +31,24 @@
 
 ## 🛠️ Week 8 實作：中央分工 MAS
 
-使用者可從共用 Agent 列描述需求；它固定在應用頂部附近，向下捲動時收起、向上捲動時重現，也可手動開啟。對話列在跨頁導覽期間保留本輪訊息，並以中央協調器將需求分派到既有的課程資料、畢業進度、修課規劃或學習方向工作流程。使用者確認下一步後才轉入對應分頁，原有選課、資料核對與保存確認仍在各工作流程中完成。
+共用浮動 Agent 列在跨頁導覽期間保留本輪訊息，向下捲動收起、向上捲動重現。開啟「使用 Gemini 協調」後，中央協調器在固定任務中分流或追問；方向探索會並行執行 Gemini 顧問與確定性的公開課綱證據工作者，由 Host 整合，再由學生確認是否帶入比較頁。其他任務交接既有工作頁；Gemini 關閉時只作本機分流。
 
-協調器以本機確定性規則進行路由，不呼叫 Gemini，也不讀取私人修課明細。專家工作流程沿用各自既有工具與資料界線；路由結果會標示負責的專家角色，混合或含糊需求會先提供可選方向。這是中央任務分派與人工確認的 MAS 切片，不代表多個 Gemini 子 Agent 已並行執行、整合回答或完成品質／成本 A/B 評估。對話列目前的訊息狀態只存在目前瀏覽器分頁，重新整理或另開瀏覽器分頁不會共享對話；伺服器端持久 session 尚待後續實作與驗證。
+Gemini 會收到需求與前一則使用者需求；方向顧問另使用短期對話、已批准興趣及公開課綱候選。修課紀錄與已存計畫不讀取、不送出。對話仍為短期狀態，顧問 session 閒置 15 分鐘到期。
+
+2026-11-11 以實際設定的 ADC／Gemini 執行初步 Single／Multi 比較：固定合成輸入、相同公開資料、空白偏好、每組獨立新對話。Single 是顧問含回覆驗證；Multi 另加 Gemini 協調器與本機證據工作者，並非三個 LLM。首輪結果保留於[比較證據](artifacts/week08-agent-comparison.json)：
+
+| 固定案例 | Single 狀態／秒／模型請求 | Multi 狀態／秒／模型請求 |
+| --- | --- | --- |
+| 先釐清方向、不推薦課程 | LIVE_PASS／16.49／2 | LIVE_PASS／44.21／3 |
+| 依圖學與 OpenGL 找課 | LIVE_PASS／32.70／2 | LIVE_FAIL／29.40／1；協調失敗後退回澄清 |
+
+協調器現已增加安全錯誤分類、60 秒等待及暫時性服務錯誤最多一次重試；格式錯誤不重試。相同圖學輸入的 [Multi 補驗證](artifacts/week08-agent-comparison-graphics-recheck.json) 為 `LIVE_PASS`：27.43 秒、3 次請求，取得計算機圖學與官方來源。Single 在補驗證未重跑，明記 `LIVE_NOT_RUN`；舊失敗沒有足夠診斷，不能斷言原因為逾時。
+
+[模糊需求補充比較](artifacts/week08-agent-comparison-ambiguous.json) 兩組均為 `LIVE_PASS`：Single 以探索回覆承接（20.43 秒／2 次），Multi 先澄清、未啟動專家（5.07 秒／1 次）。兩組驗收行為不同，這筆用來觀察導覽與停止策略。
+
+首輪每案例僅一輪、順序固定為 Single 先執行；此結果只能檢查流程，不能證明 Multi 品質較高或較快。[比較 runner](scripts/compare_agent_team.py) 可固定案例與執行組別；證據另含 token 用量、來源 ID 與程式雜湊，沒有原始個人對話。單元測試與故障注入另屬離線模擬，不標成真實模型 LIVE_PASS。
+
+本輪離線檢查：後端 **257／257**、前端 **80／80** 通過，format／lint、Vue 型別檢查與 production build 通過。涵蓋未同意不呼叫模型、課程證據交集、反思輪不強推課程、同源限制，以及暫時性錯誤重試與計數。
 
 ## 📌 Problem
 

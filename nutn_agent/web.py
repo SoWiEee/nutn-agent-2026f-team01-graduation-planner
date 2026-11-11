@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
 from .advisor_chat import AdvisorChat
+from .central_agent import coordinate as coordinate_agents
 from .agent_routing import route_request
 from .mcp import McpServer
 from .orchestration import execute
@@ -715,6 +716,25 @@ async def post_agent_route(request: Request):
     if not isinstance(data, dict) or set(data) - {"question", "context"} or "question" not in data:
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
     return await run_in_threadpool(route_request, data["question"], data.get("context", ""))
+
+
+@app.post("/api/agent/team")
+async def post_agent_team(request: Request):
+    _validate_post_origin(request)
+    if not _local_same_origin_request(request):
+        raise HTTPException(status_code=403, detail="只接受本機同源請求。")
+    data = await _read_json(request)
+    allowed = {"message", "session_id", "context", "gemini_enabled"}
+    if not isinstance(data, dict) or set(data) - allowed or "message" not in data:
+        raise ValueError("請提供需求與可選的對話脈絡、Gemini 選擇及 session 識別碼。")
+    if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
+        raise ValueError("gemini_enabled 必須是布林值。")
+    return await run_in_threadpool(
+        lambda: coordinate_agents(
+            data["message"], session_id=data.get("session_id"), context=data.get("context", ""),
+            gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
+        )
+    )
 
 
 @app.post("/api/advisor/chat")

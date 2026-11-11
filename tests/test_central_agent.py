@@ -1,0 +1,164 @@
+"""The central coordinator never turns an opt-out into a model call."""
+
+import unittest
+import json
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from nutn_agent.central_agent import _gemini_route, coordinate
+from nutn_agent.agent_routing import route_request
+from nutn_agent.web import app
+
+
+class CentralAgentTests(unittest.TestCase):
+    def setUp(self):
+        self.message = "我想探索學習興趣"
+        self.graphics = {"course_id": "computer-graphics", "title": "計算機圖學",
+                         "term": "115-1", "credits": 3, "url": "https://example.test/graphics",
+                         "evidence": [{"text": "OpenGL", "locator": "課綱", "supported_aspects": []}]}
+
+    def advisor(self, intent, matches):
+        class StubAdvisor:
+            def reply(self, *_args):
+                return {"status": "answered", "intent": intent, "answer": "合成顧問回覆",
+                        "session_id": "synthetic", "matches": {"matches": matches, "model_requests": 2}}
+        return StubAdvisor()
+
+    def gemini_route(self):
+        route = route_request(self.message)
+        route["trace"]["source"] = "gemini_router"
+        return route, 1, None
+
+    def test_gemini_opt_out_hands_off_without_running_advisor_or_evidence_worker(self):
+        class UnexpectedAdvisor:
+            def reply(self, *_args):
+                raise AssertionError("advisor must not run without Gemini opt-in")
+
+        with patch("nutn_agent.central_agent.interest_matches", side_effect=AssertionError("evidence worker ran")):
+            result = coordinate("我想探索學習興趣", gemini_enabled=False, advisor=UnexpectedAdvisor())
+
+        self.assertEqual("handoff", result["status"])
+        self.assertEqual("interest_exploration", result["route"]["choice"]["intent"])
+        self.assertEqual(["central_coordinator"], [row["agent_id"] for row in result["assignments"]])
+        self.assertEqual(0, result["trace"]["model_requests"])
+        self.assertFalse(result["trace"]["approved_interests_read"])
+        self.assertFalse(result["trace"]["student_records_read"])
+
+    def test_exploration_integrates_both_workers_without_forcing_course_cards(self):
+        with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
+                patch("nutn_agent.central_agent.interest_matches",
+                      return_value={"matches": [self.graphics]}):
+            result = coordinate(self.message, gemini_enabled=True, advisor=self.advisor("explore", []))
+
+        self.assertEqual("integrated", result["status"])
+        self.assertEqual("explore", result["intent"])
+        self.assertEqual([], result["matches"])
+        self.assertEqual(["central_coordinator", "learning_advisor", "course_evidence"],
+                         [row["agent_id"] for row in result["assignments"]])
+        self.assertEqual(3, result["trace"]["model_requests"])
+        self.assertEqual(0, result["assignments"][2]["model_requests"])
+
+    def test_advisor_selection_is_intersected_with_public_evidence(self):
+        unsupported = {**self.graphics, "course_id": "not-in-public-evidence", "title": "未收錄"}
+        with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
+                patch("nutn_agent.central_agent.interest_matches",
+                      return_value={"matches": [self.graphics]}):
+            result = coordinate(self.message, gemini_enabled=True,
+                                advisor=self.advisor("courses", [unsupported, self.graphics]))
+
+        self.assertEqual("integrated", result["status"])
+        self.assertEqual(["computer-graphics"], [row["course_id"] for row in result["matches"]])
+        self.assertTrue(result["matches"][0]["source_id"])
+
+    def test_failed_model_router_uses_local_route_and_counts_attempt(self):
+        with patch("nutn_agent.central_agent._gemini_route", return_value=(
+                None, 1, {"category": "temporary_service", "provider_code": 503})), \
+                patch("nutn_agent.central_agent.interest_matches",
+                      return_value={"matches": [self.graphics]}):
+            result = coordinate(self.message, gemini_enabled=True,
+                                advisor=self.advisor("courses", [self.graphics]))
+
+        self.assertEqual("partial", result["status"])
+        self.assertEqual("local_rule_fallback", result["route"]["trace"]["source"])
+        self.assertEqual(3, result["trace"]["model_requests"])
+        self.assertEqual("failed", result["assignments"][0]["status"])
+        self.assertEqual("temporary_service", result["assignments"][0]["routing_diagnostic"]["category"])
+        self.assertFalse(result["trace"]["student_records_read"])
+
+    def test_router_retries_one_transient_failure_and_counts_both_calls(self):
+        payload = {"intent": "interest_exploration", "choices": [], "question": ""}
+
+        class FakeClient:
+            def __init__(self):
+                self.models = self
+                self.calls = 0
+
+            def generate_content(self, **_kwargs):
+                self.calls += 1
+                if self.calls == 1:
+                    raise TimeoutError("synthetic timeout")
+                return SimpleNamespace(text=json.dumps(payload), function_calls=[])
+
+            def close(self):
+                pass
+
+        client = FakeClient()
+        with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
+                patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client), \
+                patch("nutn_agent.central_agent.sleep") as pause:
+            route, calls, diagnostic = _gemini_route(self.message, "")
+        self.assertEqual("interest_exploration", route["choice"]["intent"])
+        self.assertEqual(2, calls)
+        self.assertIsNone(diagnostic)
+        pause.assert_called_once()
+
+    def test_router_does_not_retry_malformed_or_nontransient_response(self):
+        class FakeClient:
+            def __init__(self, response):
+                self.models = self
+                self.response = response
+                self.calls = 0
+
+            def generate_content(self, **_kwargs):
+                self.calls += 1
+                if isinstance(self.response, Exception):
+                    raise self.response
+                return self.response
+
+            def close(self):
+                pass
+
+        for response, expected_category in (
+                (SimpleNamespace(text="not json", function_calls=[]), "format_invalid"),
+                (RuntimeError("synthetic provider failure"), "provider_error")):
+            with self.subTest(category=expected_category):
+                client = FakeClient(response)
+                with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
+                        patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client), \
+                        patch("nutn_agent.central_agent.sleep") as pause:
+                    route, calls, diagnostic = _gemini_route(self.message, "")
+                self.assertIsNone(route)
+                self.assertEqual(1, calls)
+                self.assertEqual(expected_category, diagnostic["category"])
+                pause.assert_not_called()
+
+    def test_team_http_is_same_origin_and_never_cached(self):
+        headers = {"Origin": "http://127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}
+        with patch("nutn_agent.web.coordinate_agents", return_value={"status": "handoff"}) as call:
+            with TestClient(app, base_url="http://127.0.0.1:8765",
+                            client=("127.0.0.1", 55000)) as local:
+                response = local.post("/api/agent/team", json={"message": self.message}, headers=headers)
+            self.assertEqual(200, response.status_code)
+            self.assertEqual("no-store", response.headers["Cache-Control"])
+            call.assert_called_once()
+            with TestClient(app, base_url="http://127.0.0.1:8765",
+                            client=("203.0.113.10", 55001)) as remote:
+                denied = remote.post("/api/agent/team", json={"message": self.message}, headers=headers)
+            self.assertEqual(403, denied.status_code)
+            call.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -4,7 +4,7 @@
 
 本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看目前的整體架構，再看 RAG 與 Tool Call 的局部分工；細節與 Week 8 記憶驗收見各自說明。
 
-2026-11-10 新增：方向探索透過 `/api/advisor/chat` 載入顧問 Skill 與相關指引，使用短期多輪對話、已批准興趣和公開課綱候選產生回覆；反思建議與需證據核對的課程事實分開處理。模型不持有寫入權，記憶仍走獨立提案／批准流程。學生可調整排序或排除候選，再確認學習目標並帶入比較與規劃；目標只在明確保存計畫時寫入本機，不變成長期興趣。iSTU 匯入另由本機臨時 Edge 工作階段取得最小清單，確認前只作預覽，不把憑證或修課明細送入顧問。11/10 真實登入擷取已取得並核對 58 筆、7 個學期，未取代既有資料；驗證範圍見[本輪紀錄](student-workflow-validation.md)。以下圖檔保留其原始來源版本，不包含這次新增的執行路徑。
+2026-11-11 新增：共用 Agent 對話列可選擇 Gemini 中央協調器，在固定任務清單中理解需求、分流或提出澄清；方向探索分支並行執行學習方向顧問與本機公開課綱檢索，再由 Host 整合。進入顧問後會讀取已批准興趣，並可能將其與短期對話和公開課綱候選送往 Gemini；修課紀錄與已保存計畫不讀取、不送出。Gemini 關閉或無法使用時使用本機規則分流。架構圖仍保留其原始來源版本，未繪入此新增執行路徑。
 
 - [系統架構圖：RAG、Tool Call、Routing／Chaining、Memory](diagrams/system-architecture/system-architecture.html)
 - [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
@@ -70,8 +70,15 @@ Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGra
 flowchart TB
     User[學生／評閱者] --> UI[Vue 介面／Dev 工作台]
     UI --> API[FastAPI 同源 API]
-    API --> Router[本機 Routing]
-    Router -->|確認分支| Branches[既有 Chaining 流程]
+    API -->|Gemini 選擇開啟| Coordinator[受限 Gemini 中央協調器]
+    API -->|Gemini 關閉／失敗| Router[本機確定性 Routing]
+    Coordinator -->|固定任務清單| Router
+    Router -->|需要其他功能| Branches[確認後交接既有 Chaining 流程]
+    Router -->|方向探索| Team[中央協調器整合結果]
+    Team --> Advisor[方向顧問／短期 Gemini 對話]
+    Team --> Evidence[公開課綱證據專家／本機檢索]
+    Advisor -->|回答與課程意圖| Team
+    Evidence -->|候選與引用來源| Team
     Branches --> RAG[課程 RAG 問答]
     RAG --> Public[公開課綱與來源索引]
     RAG -->|明確選用 Gemini| Gemini[可選 Gemini]
@@ -93,7 +100,8 @@ flowchart TB
 
 | 使用者操作 | 入口與核心分工 | 明確限制 |
 | --- | --- | --- |
-| 跨頁 Agent 需求分派 | 共用浮動對話列 → `/api/agent/route` → 本機中央協調器 → 課程、畢業、修課規劃或方向探索專家流程 | 使用者確認後才前往工作頁；路由不呼叫模型、不讀修課明細；對話僅在目前瀏覽器頁面記憶體保留。 |
+| 跨頁 Agent 需求分派 | 共用浮動對話列 → `/api/agent/route` 或 `/api/agent/team` → Gemini／本機路由 → 確認後交接既有工作頁 | Gemini 選用時只在固定任務清單內分流或追問；其他任務不會由共用入口直接執行寫入。 |
+| 方向探索專家團隊 | `/api/agent/team` → 方向顧問＋本機公開課綱證據專家並行 → Host 整合回答與來源 | 使用已批准興趣和短期對話；修課紀錄與已存計畫未讀取；課程候選只在顧問判定需要課程時顯示。 |
 | 課程問答 | `/api/ask` → Manual 或 LangGraph → 讀課綱 → 最多一次擴充檢索 → 證據檢查 → 可選 Gemini／離線摘要 | 缺證據即停止；生成後再查必要事實、引用與數字，只使用本輪公開證據。 |
 | 比較課程 | `/api/course-comparison` → `course_comparison.compare_courses` | 比較 2–4 門已收錄課程、規則映射、歷史列及證據涵蓋；缺內容就標缺口。 |
 | 方向探索 | `/api/interest-matches` → `course_recommendation.interest_matches` | 預設詞彙匹配；明確開啟 Gemini 才傳探索文字及最多五個公開候選供排序，不傳修課紀錄。不等同適性測驗。 |

@@ -3,6 +3,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scroll-padding-top: 100px;
+}
 [hidden] {
   display: none !important;
 }

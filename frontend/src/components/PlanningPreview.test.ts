@@ -49,13 +49,7 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).toContain("畢業要求");
   expect(html).toContain("修課進度");
   expect(html).toContain("候選");
-  expect(html).toContain("先告訴 Agent 你想處理什麼");
-  expect(html).toContain('id="overview-agent-question"');
-  expect(html).toContain("這裡不是 Gemini 通用問答");
-  expect(html).toContain("送出需求，找下一步");
-  expect(html.indexOf('id="overview-agent-question"')).toBeLessThan(
-    html.indexOf('id="overview-guide-heading"'),
-  );
+  expect(html).not.toContain('id="overview-agent-question"');
   expect(html).toContain("不是正式畢業資格認定");
   expect(html).toContain('href="/graduation"');
   expect(html).toContain('href="/courses"');
@@ -66,12 +60,10 @@ test("overview presents graduation planning as the goal and keeps each supportin
 
 test("integrated overview preserves the main navigation order and mounts one active dashboard", async () => {
   const html = await renderPage("overview");
-  const agent = html.indexOf('id="overview-agent-heading"');
   const guide = html.indexOf('id="overview-guide-heading"');
   const dashboard = html.indexOf('id="overview-dashboard-heading"');
   const routes = html.indexOf('class="overview-routes"');
-  expect(agent).toBeGreaterThan(-1);
-  expect(guide).toBeGreaterThan(agent);
+  expect(guide).toBeGreaterThan(-1);
   expect(dashboard).toBeGreaterThan(guide);
   expect(routes).toBeGreaterThan(dashboard);
   expect(html.match(/id="overview-guide-heading"/g)).toHaveLength(1);

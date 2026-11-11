@@ -1,0 +1,214 @@
+{
+  "schema_version": 1,
+  "scope": "Real configured ADC/Gemini. Fixed synthetic one-turn inputs; fresh advisor per arm; empty synthetic approved interests; same checked-in public catalog. Single is one LLM advisor with a verifier; Multi adds an LLM coordinator and a deterministic public-syllabus worker, not three LLM agents. No student records, saved plans, real preferences, raw answers, or prompts in artifact.",
+  "comparison_limits": "Two fixed synthetic cases, one run per arm, sequential Single-first order; the SDK uses each workflow's existing generation settings with no explicit seed. Latency and answer differences cannot establish general quality or speed superiority.",
+  "source_commit": "7f713fd15bd6138fb7c787f857e539ecf61b7eca",
+  "source_sha256": {
+    "scripts/compare_agent_team.py": "34a29b5e7f676bdadbc3df5f83228e16d35c36b6e6c71380fcf10b5ed0d0273a",
+    "nutn_agent/central_agent.py": "9aad252876b648070618fdb4705513c10ae21f3973c0e403c6011c17dfec7e93",
+    "nutn_agent/agent_routing.py": "630b8b1161dd00405a57ddde030cd4c244b6d198ea58e273fb9aef106e765f89",
+    "nutn_agent/advisor_chat.py": "4b7d1ef6e428c9cce0bea28da5c7af7f25fec150541bd33d624a7ab797896130",
+    "nutn_agent/course_recommendation.py": "dd1660f7fea9d7eeb3ff626739de3967095d84cef04c2bb301b28efb7aabf060",
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "skills/nutn-study-advisor/SKILL.md": "e9ef631ffb65d567b6e98314f588b9d0cbb6643eefcd2a09d4796f72dc2e67af",
+    "skills/nutn-study-advisor/references/exploration.md": "ebc7243735206c346058d9fc7869ba4ea4a9e33636a177f27cf6c5fff1e9dafb",
+    "skills/nutn-study-advisor/references/learning-choices.md": "50dd435c91de66ffa4bb10a1cde5c98949459a7213a4c5a1594ac79b509ef78f"
+  },
+  "model": "gemini-3.8-flash",
+  "cases": [
+    {
+      "case_id": "uncertain_direction",
+      "input_sha256": "fcef2e52bef4ba4d31048944e0a600167d85a1c5cf89c99f3dfc96ff1932d32e",
+      "expected_intent": "explore",
+      "expected_course_id": null,
+      "arms": {
+        "single_advisor": {
+          "arm": "single_advisor",
+          "live_status": "LIVE_PASS",
+          "input_sha256": "fcef2e52bef4ba4d31048944e0a600167d85a1c5cf89c99f3dfc96ff1932d32e",
+          "synthetic_empty_approved_interests": true,
+          "private_files_read": false,
+          "advisor_status": "answered",
+          "intent": "explore",
+          "fallback_reason": null,
+          "answer_sha256": "3f0165da837cf48a03d7b35d1dd076d6b75f839265c0c94d5b7d94522325cc6a",
+          "answer_char_count": 97,
+          "course_ids": [],
+          "source_ids": [],
+          "reported_model_requests": 2,
+          "checks": {
+            "advisor_answered": true,
+            "expected_intent": true,
+            "expected_courses": true,
+            "request_count_matches_sdk": true
+          },
+          "elapsed_ms": 16487.1,
+          "sdk_generate_requests": 2,
+          "observed_token_counts": {
+            "prompt_token_count": 5969,
+            "candidates_token_count": 119,
+            "total_token_count": 6539
+          }
+        },
+        "central_team": {
+          "arm": "central_team",
+          "live_status": "LIVE_PASS",
+          "input_sha256": "fcef2e52bef4ba4d31048944e0a600167d85a1c5cf89c99f3dfc96ff1932d32e",
+          "synthetic_empty_approved_interests": true,
+          "private_files_read": false,
+          "team_status": "integrated",
+          "intent": "explore",
+          "route_status": "routed",
+          "route_intent": "interest_exploration",
+          "coordinator_source": "gemini_router",
+          "answer_sha256": "a3bf00ed438b125ce1361b4b02e4b449abe5449bdbf6e8dff35bcb8a7a04623f",
+          "answer_char_count": 89,
+          "course_ids": [],
+          "source_ids": [],
+          "assignments": [
+            {
+              "agent_id": "central_coordinator",
+              "status": "completed",
+              "model_requests": 1,
+              "elapsed_ms": 5725.63,
+              "source": "gemini_router"
+            },
+            {
+              "agent_id": "learning_advisor",
+              "status": "completed",
+              "model_requests": 2,
+              "elapsed_ms": 38484.23
+            },
+            {
+              "agent_id": "course_evidence",
+              "status": "completed",
+              "model_requests": 0,
+              "elapsed_ms": 21.27,
+              "source_ids": [
+                "nutn-csie-cg-1151",
+                "nutn-csie-database-systems-1151",
+                "nutn-csie-deep-learning-1151",
+                "nutn-csie-dm-1151",
+                "nutn-csie-ds-1151"
+              ]
+            }
+          ],
+          "reported_model_requests": 3,
+          "checks": {
+            "integrated": true,
+            "advisor_route": true,
+            "gemini_coordinator": true,
+            "expected_intent": true,
+            "expected_courses": true,
+            "deterministic_evidence_worker": true,
+            "request_count_matches_sdk": true,
+            "no_student_records_or_plans": true
+          },
+          "elapsed_ms": 44212.16,
+          "sdk_generate_requests": 3,
+          "observed_token_counts": {
+            "prompt_token_count": 6588,
+            "candidates_token_count": 118,
+            "total_token_count": 7288
+          }
+        }
+      },
+      "comparison": {
+        "same_input_and_public_data": true,
+        "shared_course_ids": [],
+        "elapsed_ms_difference_multi_minus_single": 27725.06,
+        "sdk_request_difference_multi_minus_single": 1,
+        "quality_claim": "not_established_by_two_synthetic_cases"
+      }
+    },
+    {
+      "case_id": "graphics_courses",
+      "input_sha256": "f74012820c6455242688b7ec8800bf1b079b36574f397a7f121c4d3e50bb97e3",
+      "expected_intent": "courses",
+      "expected_course_id": "computer-graphics",
+      "arms": {
+        "single_advisor": {
+          "arm": "single_advisor",
+          "live_status": "LIVE_PASS",
+          "input_sha256": "f74012820c6455242688b7ec8800bf1b079b36574f397a7f121c4d3e50bb97e3",
+          "synthetic_empty_approved_interests": true,
+          "private_files_read": false,
+          "advisor_status": "answered",
+          "intent": "courses",
+          "fallback_reason": null,
+          "answer_sha256": "d439615616246c0c4d661cff41bc8ad1c31523556de8d60035adb90c88fd83f2",
+          "answer_char_count": 133,
+          "course_ids": [
+            "computer-graphics"
+          ],
+          "source_ids": [
+            "nutn-csie-cg-1151"
+          ],
+          "reported_model_requests": 2,
+          "checks": {
+            "advisor_answered": true,
+            "expected_intent": true,
+            "expected_courses": true,
+            "request_count_matches_sdk": true
+          },
+          "elapsed_ms": 32703.45,
+          "sdk_generate_requests": 2,
+          "observed_token_counts": {
+            "prompt_token_count": 6294,
+            "candidates_token_count": 302,
+            "total_token_count": 7281
+          }
+        },
+        "central_team": {
+          "arm": "central_team",
+          "live_status": "LIVE_FAIL",
+          "input_sha256": "f74012820c6455242688b7ec8800bf1b079b36574f397a7f121c4d3e50bb97e3",
+          "synthetic_empty_approved_interests": true,
+          "private_files_read": false,
+          "team_status": "handoff",
+          "intent": null,
+          "route_status": "needs_clarification",
+          "route_intent": null,
+          "coordinator_source": "local_rule_fallback",
+          "answer_sha256": null,
+          "answer_char_count": 0,
+          "course_ids": [],
+          "source_ids": [],
+          "assignments": [
+            {
+              "agent_id": "central_coordinator",
+              "status": "failed",
+              "model_requests": 1,
+              "elapsed_ms": 29403.11,
+              "source": "local_rule_fallback"
+            }
+          ],
+          "reported_model_requests": 1,
+          "checks": {
+            "integrated": false,
+            "advisor_route": false,
+            "gemini_coordinator": false,
+            "expected_intent": false,
+            "expected_courses": false,
+            "deterministic_evidence_worker": false,
+            "request_count_matches_sdk": true,
+            "no_student_records_or_plans": true
+          },
+          "elapsed_ms": 29403.87,
+          "sdk_generate_requests": 1,
+          "observed_token_counts": null
+        }
+      },
+      "comparison": {
+        "same_input_and_public_data": true,
+        "shared_course_ids": [],
+        "elapsed_ms_difference_multi_minus_single": -3299.58,
+        "sdk_request_difference_multi_minus_single": -1,
+        "quality_claim": "not_established_by_two_synthetic_cases"
+      }
+    }
+  ],
+  "updated_at_utc": "2026-11-11T03:06:00.783966+00:00",
+  "live_status": "LIVE_FAIL"
+}

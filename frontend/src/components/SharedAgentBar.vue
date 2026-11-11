@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref } from "vue";
-import { routeAgentRequest } from "../api";
-import type { AgentRouteChoice, AgentRouteResponse } from "../types";
+import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { coordinateAgentTeam, routeAgentRequest } from "../api";
+import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
 
 const displayMode = useDisplayModeStore();
@@ -20,6 +20,17 @@ const expanded = ref(false);
 const question = ref("");
 const pendingQuestion = ref("");
 const result = ref<AgentRouteResponse | null>(null);
+const teamResult = ref<CentralAgentResponse | null>(null);
+const courseIntent = computed(
+  () =>
+    teamResult.value !== null &&
+    "intent" in teamResult.value &&
+    teamResult.value.intent === "courses",
+);
+const courseMatches = computed(() => (courseIntent.value ? (teamResult.value?.matches ?? []) : []));
+const comparisonSelection = ref<string[]>([]);
+const geminiEnabled = ref(false);
+const sessionId = ref<string>();
 const loading = ref(false);
 const error = ref("");
 const turns = ref<{ role: "user" | "agent"; text: string }[]>([]);
@@ -70,15 +81,28 @@ async function submit() {
   loading.value = true;
   error.value = "";
   result.value = null;
+  teamResult.value = null;
+  comparisonSelection.value = [];
   const context = [...turns.value].reverse().find((turn) => turn.role === "user")?.text ?? "";
   try {
-    const response = await routeAgentRequest(text, context);
-    pendingQuestion.value = response.handoff_question ?? text;
-    result.value = response;
+    const response = geminiEnabled.value
+      ? await coordinateAgentTeam(text, sessionId.value, context, true)
+      : await routeAgentRequest(text, context);
+    const route = "route" in response ? response.route : response;
+    if ("route" in response) {
+      teamResult.value = response;
+      if (response.status !== "handoff") sessionId.value = response.session_id;
+      if (response.intent === "courses")
+        comparisonSelection.value = (response.matches ?? [])
+          .slice(0, 4)
+          .map((match) => match.course_id);
+    }
+    pendingQuestion.value = route.handoff_question ?? text;
+    result.value = route;
     turns.value = [
       ...turns.value,
       { role: "user", text } as const,
-      { role: "agent", text: response.message } as const,
+      { role: "agent", text: ("answer" in response && response.answer) || route.message } as const,
     ].slice(-8);
     question.value = "";
   } catch (cause) {
@@ -94,6 +118,28 @@ function follow(choice: AgentRouteChoice) {
     question: result.value?.handoff_question ?? pendingQuestion.value,
     course: result.value?.course?.course_id,
     courses: result.value?.courses?.map((course) => course.course_id),
+  });
+  expanded.value = false;
+}
+
+function compareSelectedCourses() {
+  if (
+    !courseIntent.value ||
+    comparisonSelection.value.length < 2 ||
+    comparisonSelection.value.length > 4
+  )
+    return;
+  emit("routeAgent", {
+    choice: {
+      intent: "course_compare",
+      destination: "/courses",
+      label: "課程比較",
+      description: "確認選課後，依公開資料建立比較。",
+      specialist_id: "course_research",
+      specialist_label: "課程資料專家",
+    },
+    question: pendingQuestion.value,
+    courses: [...comparisonSelection.value],
   });
   expanded.value = false;
 }
@@ -115,14 +161,16 @@ function follow(choice: AgentRouteChoice) {
       :aria-expanded="false"
       @click="reopen"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H8l-4 3V5Zm4 5h8m-8 4h5" /></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 5h16v12H8l-4 3V5Zm4 5h8m-8 4h5" />
+      </svg>
       開啟 Agent 對話
     </button>
     <div v-show="!hidden" class="shared-agent-shell">
       <div class="shared-agent-heading">
         <div>
           <strong>Agent 對話</strong>
-          <span>說明需求，確認後前往課程、畢業進度或計畫。</span>
+          <span>說明需求，確認後前往課程、方向探索、畢業進度或計畫。</span>
         </div>
         <div class="shared-agent-actions">
           <button
@@ -138,13 +186,108 @@ function follow(choice: AgentRouteChoice) {
         </div>
       </div>
       <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
-        <p class="shared-agent-scope">目前會先依本機任務分流；選擇下一步後才會轉入對應功能。</p>
-        <ol v-if="turns.length" class="shared-agent-turns" aria-label="本輪對話">
+        <p class="shared-agent-scope">
+          {{
+            geminiEnabled
+              ? "先嘗試由 Gemini 判斷需求；前往功能頁仍需你確認。"
+              : "先依本機規則分流；前往功能頁仍需你確認。"
+          }}
+        </p>
+        <label class="shared-agent-mode" for="shared-agent-gemini">
+          <input
+            id="shared-agent-gemini"
+            v-model="geminiEnabled"
+            type="checkbox"
+            :disabled="loading"
+          />
+          <span>使用 Gemini 協調</span>
+        </label>
+        <p class="shared-agent-scope">
+          開啟後，每次需求與前一則使用者需求會送至 Gemini
+          分流或追問；方向探索分支的顧問也會使用短期對話（閒置 15
+          分鐘到期）、已批准興趣與公開課綱候選。修課紀錄與已保存計畫不讀取、不送模型。
+        </p>
+        <ol
+          v-if="turns.length"
+          class="shared-agent-turns"
+          aria-label="本輪對話"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
           <li v-for="(turn, index) in turns" :key="index" :class="`is-${turn.role}`">
             <strong>{{ turn.role === "user" ? "你" : "Agent" }}</strong>
             <p>{{ turn.text }}</p>
           </li>
         </ol>
+        <div v-if="teamResult && teamResult.status !== 'handoff'" class="shared-agent-team">
+          <h2>協調結果</h2>
+          <p :class="{ 'shared-agent-partial': teamResult.status === 'partial' }">
+            {{
+              teamResult.status === "partial"
+                ? "部分專家未完成，請核對結果與來源。"
+                : courseIntent
+                  ? teamResult.notice || "已合併顧問與公開課綱證據。"
+                  : "這輪先整理方向，未提供課程候選。"
+            }}
+          </p>
+          <ul class="shared-agent-assignments" aria-label="專家執行狀態">
+            <li v-for="assignment in teamResult.assignments" :key="assignment.agent_id">
+              {{ assignment.label }} · {{ assignment.status === "completed" ? "已完成" : "未完成" }}
+            </li>
+          </ul>
+          <div v-if="courseMatches.length" class="shared-agent-matches">
+            <h3>公開課綱候選</h3>
+            <ul>
+              <li v-for="match in courseMatches" :key="match.course_id">
+                <label v-if="courseMatches.length >= 2" class="shared-agent-match-select">
+                  <input
+                    v-model="comparisonSelection"
+                    type="checkbox"
+                    :value="match.course_id"
+                    :disabled="
+                      !comparisonSelection.includes(match.course_id) &&
+                      comparisonSelection.length >= 4
+                    "
+                  />
+                  <strong>{{ match.title }}</strong>
+                </label>
+                <strong v-else>{{ match.title }}</strong>
+                <span> · {{ match.credits }} 學分 · {{ match.term }}</span>
+                <p v-if="match.explanation">{{ match.explanation.reason }}</p>
+                <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
+                <details v-if="match.evidence.length">
+                  <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
+                  <ul>
+                    <li v-for="(item, index) in match.evidence" :key="index">
+                      <span>{{ item.locator }}</span> {{ item.text }}
+                    </li>
+                  </ul>
+                </details>
+              </li>
+            </ul>
+            <div v-if="courseMatches.length >= 2" class="shared-agent-compare">
+              <span>選擇 2–4 門課，再到比較頁確認。</span>
+              <button
+                type="button"
+                :disabled="comparisonSelection.length < 2 || comparisonSelection.length > 4"
+                @click="compareSelectedCourses"
+              >
+                送這些課程到比較
+              </button>
+            </div>
+          </div>
+        </div>
+        <p v-if="teamResult?.status === 'handoff'" class="shared-agent-scope" role="status">
+          {{
+            result?.status === "needs_clarification"
+              ? "請先選擇較符合需求的方向，再繼續。"
+              : `已選好下一步；請確認後前往對應頁面。${
+                  teamResult.trace.model_requests > 0
+                    ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
+                    : "本次沒有送出模型請求。"
+                }`
+          }}
+        </p>
         <div v-if="result" class="shared-agent-choices" aria-label="確認下一步">
           <button
             v-for="choice in result.status === 'routed' ? [result.choice!] : result.choices"
@@ -160,12 +303,41 @@ function follow(choice: AgentRouteChoice) {
         </div>
         <details v-if="displayMode.developerMode && result" class="shared-agent-trace">
           <summary>Dev · 中央分派紀錄</summary>
+          <p v-if="result.trace.routing_diagnostic">
+            分流診斷：{{ result.trace.routing_diagnostic.category }} ·
+            {{
+              result.trace.routing_diagnostic.reason ||
+              result.trace.routing_diagnostic.error_type ||
+              "—"
+            }}
+            · Provider {{ result.trace.routing_diagnostic.provider_code ?? "—" }}
+          </p>
           <p>
-            Run {{ result.run_id || "—" }} · {{ result.trace.source || "local_rule_router" }} ·
-            {{ result.trace.assignment_status || "等待使用者確認" }} ·
-            專家：{{ result.trace.assigned_specialists?.join("、") || "—" }} ·
-            Gemini 請求 {{ result.trace.model_requests }} 次 ·
-            修課資料未讀取
+            Run {{ teamResult?.run_id || result.run_id || "—" }} ·
+            {{ result.trace.source || "local_rule_router" }} ·
+            {{ result.trace.assignment_status || "等待使用者確認" }} · 專家：{{
+              result.trace.assigned_specialists?.join("、") || "—"
+            }}
+            · 模型請求 {{ teamResult?.trace.model_requests ?? result.trace.model_requests }} 次
+          </p>
+          <p v-if="teamResult">
+            已批准興趣：{{
+              teamResult.trace.approved_interests_read
+                ? teamResult.trace.approved_interests_sent_to_gemini
+                  ? "已讀取並送 Gemini"
+                  : "已讀取，未送 Gemini"
+                : "未讀取"
+            }}
+            · 修課紀錄：{{ teamResult.trace.student_records_read ? "已讀取" : "未讀取" }} ·
+            已保存計畫：{{ teamResult.trace.saved_plans_read ? "已讀取" : "未讀取" }}
+          </p>
+          <p v-else>已批准興趣、修課紀錄與已保存計畫均未讀取。</p>
+          <p v-if="teamResult?.assignments.length">
+            {{
+              teamResult.assignments
+                .map((item) => `${item.label}：${item.status}，${item.model_requests} 次模型請求`)
+                .join("；")
+            }}
           </p>
         </details>
         <form class="shared-agent-form" @submit.prevent="submit">
@@ -175,12 +347,15 @@ function follow(choice: AgentRouteChoice) {
               id="shared-agent-question"
               ref="questionInput"
               v-model="question"
+              name="agent-request"
+              autocomplete="off"
               type="text"
               maxlength="500"
-              placeholder="例如：想比較圖學與影像處理，再安排下學期"
+              placeholder="例如：想比較圖學與影像處理…"
+              required
               :disabled="loading"
             />
-            <button type="submit" :disabled="loading || !question.trim()">
+            <button type="submit" :disabled="loading">
               {{ loading ? "正在判斷…" : "送出需求" }}
             </button>
           </div>
@@ -230,10 +405,17 @@ function follow(choice: AgentRouteChoice) {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-.shared-agent-heading strong { font-size: 16px; }
+.shared-agent-heading strong {
+  font-size: 16px;
+}
 .shared-agent-heading span,
-.shared-agent-scope { color: var(--muted); font-size: 13px; }
-.shared-agent-actions { flex-shrink: 0; }
+.shared-agent-scope {
+  color: var(--muted);
+  font-size: 13px;
+}
+.shared-agent-actions {
+  flex-shrink: 0;
+}
 .shared-agent-actions button,
 .shared-agent-reopen,
 .shared-agent-choice,
@@ -260,34 +442,209 @@ function follow(choice: AgentRouteChoice) {
   box-shadow: 0 8px 22px -14px #382f2866;
   pointer-events: auto;
 }
-.shared-agent-conversation { padding: 0 16px 16px; border-top: 1px solid var(--rule); }
-.shared-agent-scope { margin: 12px 0; }
-.shared-agent-turns { list-style: none; padding: 0; margin: 12px 0; max-height: 230px; overflow-y: auto; }
-.shared-agent-turns li { padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.shared-agent-turns li strong { font-size: 13px; color: var(--accent); }
-.shared-agent-turns li p { overflow-wrap: anywhere; }
-.shared-agent-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.shared-agent-choice { display: grid; text-align: left; min-width: 150px; }
-.shared-agent-choice:hover { background: var(--accent-soft); }
-.shared-agent-choice span { font-size: 12px; color: var(--muted); }
-.shared-agent-form label { display: block; margin: 12px 0 6px; font-weight: 700; }
-.shared-agent-form input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--rule); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink); }
-.shared-agent-form button:disabled { opacity: .6; cursor: not-allowed; }
-.shared-agent-error { color: var(--query-error); margin-top: 8px; }
-.shared-agent-trace { margin: 12px 0; color: var(--muted); font-size: 12px; }
-.shared-agent-trace summary { cursor: pointer; font-weight: 700; }
-.shared-agent-trace p { margin-top: 6px; overflow-wrap: anywhere; }
+.shared-agent-conversation {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--rule);
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.shared-agent-shell :is(button, a, summary):hover {
+  filter: brightness(0.94);
+}
+.shared-agent-heading > div:first-child {
+  min-width: 0;
+}
+.shared-agent-scope {
+  margin: 12px 0;
+}
+.shared-agent-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.shared-agent-mode input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.shared-agent-turns {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  max-height: 230px;
+  overflow-y: auto;
+}
+.shared-agent-turns li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.shared-agent-turns li strong {
+  font-size: 13px;
+  color: var(--accent);
+}
+.shared-agent-turns li p {
+  overflow-wrap: anywhere;
+}
+.shared-agent-team {
+  margin: 12px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.shared-agent-team h2,
+.shared-agent-matches h3 {
+  font-size: 16px;
+}
+.shared-agent-partial {
+  color: var(--warning);
+}
+.shared-agent-assignments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding-left: 20px;
+  margin: 8px 0;
+}
+.shared-agent-matches > ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.shared-agent-matches > ul > li {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.shared-agent-matches a {
+  display: inline-block;
+  margin-top: 4px;
+}
+.shared-agent-matches details {
+  margin-top: 6px;
+}
+.shared-agent-matches details ul {
+  padding-left: 20px;
+}
+.shared-agent-matches details li {
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.shared-agent-match-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.shared-agent-match-select input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.shared-agent-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+.shared-agent-compare button {
+  border: 1px solid var(--action);
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  color: var(--action-ink);
+  padding: 7px 12px;
+}
+.shared-agent-compare button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.shared-agent-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.shared-agent-choice {
+  display: grid;
+  text-align: left;
+  min-width: 150px;
+}
+.shared-agent-choice:hover {
+  background: var(--accent-soft);
+}
+.shared-agent-choice span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.shared-agent-form label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 700;
+}
+.shared-agent-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+}
+.shared-agent-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.shared-agent-error {
+  color: var(--query-error);
+  margin-top: 8px;
+}
+.shared-agent-trace {
+  margin: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.shared-agent-trace summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.shared-agent-trace p {
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 680px) {
-  .shared-agent-anchor { margin-inline: 12px; height: 76px; }
-  .shared-agent-heading { align-items: flex-start; }
-  .shared-agent-heading > div:first-child span { display: none; }
-  .shared-agent-actions { gap: 4px; }
-  .shared-agent-reopen { right: 12px; }
-  .shared-agent-form > div { flex-wrap: wrap; }
-  .shared-agent-form input { flex-basis: 100%; }
+  .shared-agent-anchor {
+    margin-inline: 12px;
+    height: 76px;
+  }
+  .shared-agent-heading {
+    align-items: flex-start;
+  }
+  .shared-agent-heading > div:first-child span {
+    display: none;
+  }
+  .shared-agent-actions {
+    gap: 4px;
+  }
+  .shared-agent-reopen {
+    right: 12px;
+  }
+  .shared-agent-form > div {
+    flex-wrap: wrap;
+  }
+  .shared-agent-form input {
+    flex-basis: 100%;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .shared-agent-shell { animation: shared-agent-appear var(--dur-fast) var(--ease-out); }
-  @keyframes shared-agent-appear { from { opacity: .75; transform: translateY(-4px); } }
+  .shared-agent-shell {
+    animation: shared-agent-appear var(--dur-fast) var(--ease-out);
+  }
+  @keyframes shared-agent-appear {
+    from {
+      opacity: 0.75;
+      transform: translateY(-4px);
+    }
+  }
 }
 </style>

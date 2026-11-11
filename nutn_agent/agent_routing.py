@@ -80,7 +80,10 @@ def route_request(question: object, context: object = "") -> dict:
         intents.add("graduation_progress")
     if any(term in text for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
         intents.add("semester_plan")
-    if any(term in text for term in ("興趣", "想培養", "方向探索", "能力", "interest", "career")):
+    if any(term in text for term in (
+        "興趣", "想培養", "方向探索", "能力", "喜歡", "有興趣", "感興趣",
+        "想學", "迷惘", "方向", "職涯", "interest", "career",
+    )):
         intents.add("interest_exploration")
     compare_requested = any(term in text for term in ("比較", "並排", "compare"))
     if compare_requested:
@@ -98,7 +101,10 @@ def route_request(question: object, context: object = "") -> dict:
             intents.add("graduation_progress")
         elif any(term in previous for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
             intents.add("semester_plan")
-        elif any(term in previous for term in ("興趣", "想培養", "方向探索", "能力", "interest", "career")):
+        elif any(term in previous for term in (
+            "興趣", "想培養", "方向探索", "能力", "喜歡", "有興趣", "感興趣",
+            "想學", "迷惘", "方向", "職涯", "interest", "career",
+        )):
             intents.add("interest_exploration")
         elif matches:
             intents.add("course_question")
