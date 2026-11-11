@@ -778,6 +778,7 @@ onUnmounted(() => {
       <p class="sr-only">{{ pageInfo.description }}</p>
       <p
         v-if="agentHandoffMessage && agentHandoffPage === currentPage"
+        :key="agentHandoffMessage"
         class="agent-handoff-message"
         role="status"
         aria-live="polite"

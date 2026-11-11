@@ -34,6 +34,8 @@ const sessionId = ref<string>();
 const loading = ref(false);
 const error = ref("");
 const turns = ref<{ role: "user" | "agent"; text: string }[]>([]);
+const elapsedSeconds = ref(0);
+let waitingTimer: ReturnType<typeof setInterval> | undefined;
 let previousScrollY = 0;
 
 function onScroll() {
@@ -51,7 +53,10 @@ onMounted(() => {
   previousScrollY = window.scrollY;
   window.addEventListener("scroll", onScroll, { passive: true });
 });
-onUnmounted(() => window.removeEventListener("scroll", onScroll));
+onUnmounted(() => {
+  window.removeEventListener("scroll", onScroll);
+  clearInterval(waitingTimer);
+});
 
 async function reopen() {
   hidden.value = false;
@@ -84,6 +89,13 @@ async function submit() {
   teamResult.value = null;
   comparisonSelection.value = [];
   const context = [...turns.value].reverse().find((turn) => turn.role === "user")?.text ?? "";
+  turns.value = [...turns.value, { role: "user", text } as const].slice(-8);
+  question.value = "";
+  elapsedSeconds.value = 0;
+  const started = performance.now();
+  waitingTimer = setInterval(() => {
+    elapsedSeconds.value = Math.floor((performance.now() - started) / 1000);
+  }, 1000);
   try {
     const response = geminiEnabled.value
       ? await coordinateAgentTeam(text, sessionId.value, context, true)
@@ -101,13 +113,13 @@ async function submit() {
     result.value = route;
     turns.value = [
       ...turns.value,
-      { role: "user", text } as const,
       { role: "agent", text: ("answer" in response && response.answer) || route.message } as const,
     ].slice(-8);
-    question.value = "";
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "無法判斷需求，請稍後再試。";
+    question.value = text;
   } finally {
+    clearInterval(waitingTimer);
     loading.value = false;
   }
 }
@@ -164,7 +176,7 @@ function compareSelectedCourses() {
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 5h16v12H8l-4 3V5Zm4 5h8m-8 4h5" />
       </svg>
-      開啟 Agent 對話
+      {{ loading ? "Agent 處理中 · 開啟對話" : "開啟 Agent 對話" }}
     </button>
     <div v-show="!hidden" class="shared-agent-shell">
       <div class="shared-agent-heading">
@@ -340,6 +352,13 @@ function compareSelectedCourses() {
             }}
           </p>
         </details>
+      </div>
+      <div v-show="expanded" class="shared-agent-composer">
+        <p v-if="loading" role="status" class="shared-agent-waiting">
+          處理中 ·
+          <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒。</span
+          >你可以收合對話，完成後再查看結果。
+        </p>
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div>
@@ -360,7 +379,6 @@ function compareSelectedCourses() {
             </button>
           </div>
         </form>
-        <p v-if="loading" role="status">正在判斷下一步…</p>
         <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
       </div>
     </div>
@@ -380,6 +398,9 @@ function compareSelectedCourses() {
   pointer-events: none;
 }
 .shared-agent-shell {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 24px);
   max-width: 960px;
   margin-inline: auto;
   background: var(--surface);
@@ -445,9 +466,27 @@ function compareSelectedCourses() {
 .shared-agent-conversation {
   padding: 0 16px 16px;
   border-top: 1px solid var(--rule);
-  max-height: calc(100dvh - 110px);
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+.shared-agent-heading,
+.shared-agent-composer {
+  flex-shrink: 0;
+}
+.shared-agent-composer {
+  padding: 8px 16px 16px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+.shared-agent-waiting {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.shared-agent-shell {
+  overflow-wrap: anywhere;
 }
 .shared-agent-shell :is(button, a, summary):hover {
   filter: brightness(0.94);
@@ -473,8 +512,6 @@ function compareSelectedCourses() {
   list-style: none;
   padding: 0;
   margin: 12px 0;
-  max-height: 230px;
-  overflow-y: auto;
 }
 .shared-agent-turns li {
   padding: 8px 0;
@@ -510,8 +547,6 @@ function compareSelectedCourses() {
   list-style: none;
   padding: 0;
   margin: 8px 0;
-  max-height: 320px;
-  overflow-y: auto;
 }
 .shared-agent-matches > ul > li {
   padding: 10px 0;
@@ -634,17 +669,6 @@ function compareSelectedCourses() {
   }
   .shared-agent-form input {
     flex-basis: 100%;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .shared-agent-shell {
-    animation: shared-agent-appear var(--dur-fast) var(--ease-out);
-  }
-  @keyframes shared-agent-appear {
-    from {
-      opacity: 0.75;
-      transform: translateY(-4px);
-    }
   }
 }
 </style>

@@ -45,7 +45,9 @@ const inferredStartTerm = computed(() => {
   const [year, semester] = term.split("-").map(Number);
   return semester === 1 ? `${year}-2` : `${year + 1}-1`;
 });
-const stage = computed(() => (saved.value ? "saved" : plan.value ? "review" : "setup"));
+const stage = computed(() =>
+  saved.value && !dirty.value ? "saved" : plan.value ? "review" : "setup",
+);
 const queuedCourses = computed(() =>
   props.courses.filter((course) => selectedPlanCourses.value.includes(course.course_id)),
 );
@@ -579,7 +581,9 @@ function jumpToSave() {
     <p class="planner-privacy">規劃與保存都在本機完成，不送至 Gemini。候選只在你按下保存後留下。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
-    <p v-if="notice" role="status" class="planner-privacy">{{ notice }}</p>
+    <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
+      {{ notice }}
+    </p>
     <div v-if="plan" class="planner-result">
       <h3>候選結果</h3>
       <p class="planner-context" role="status">
@@ -834,7 +838,10 @@ function jumpToSave() {
             <select
               v-model="assignments[course.course_key]"
               :disabled="loading || saved?.stale"
-              @change="dirty = true"
+              @change="
+                dirty = true;
+                notice = `${course.title}：${assignments[course.course_key] ? `已安排到 ${assignments[course.course_key]} 學期` : '暫不安排'}。學分小計已更新，請確認後保存。`;
+              "
             >
               <option :value="null">暫不安排</option>
               <option
