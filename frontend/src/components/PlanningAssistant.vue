@@ -440,11 +440,11 @@ async function focusNextQuestion() {
 }
 h2 {
   margin: 0 0 6px;
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 h3 {
   margin: 20px 0 8px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 p {
   margin: 0;
@@ -456,7 +456,7 @@ p {
 .memory-note,
 .scope-note {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .assistant-form {
   display: grid;
@@ -574,7 +574,7 @@ table {
   width: 100%;
   min-width: 600px;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 caption {
   text-align: left;
@@ -615,7 +615,7 @@ td small {
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .workflow-trace summary {
   min-height: 44px;

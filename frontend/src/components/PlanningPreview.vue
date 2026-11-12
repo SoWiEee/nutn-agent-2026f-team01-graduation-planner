@@ -874,7 +874,7 @@ async function decideMemoryProposal(approved: boolean) {
 .planning-preview {
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 16px;
+  font-size: 1rem;
   max-width: none;
 }
 
@@ -883,7 +883,7 @@ async function decideMemoryProposal(approved: boolean) {
   margin-inline: auto;
 }
 .preview-graduation > section:first-child h2 {
-  font-size: clamp(26px, 2.4vw, 32px);
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
   line-height: 1.35;
   letter-spacing: -0.025em;
 }
@@ -901,7 +901,7 @@ async function decideMemoryProposal(approved: boolean) {
   min-height: 44px;
   padding: 8px 0 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
   transition: color var(--dur-fast) var(--ease-out);
@@ -924,7 +924,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .student-record-group h4 {
   margin: 18px 0 8px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .student-record-table-scroll {
   overflow-x: auto;
@@ -952,10 +952,10 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--ink);
 }
 .planning-preview h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 .planning-preview h3 {
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .planning-preview p {
   max-width: 72ch;
@@ -1043,13 +1043,13 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .overview-hero h2 {
   margin: 0 0 14px;
-  font-size: clamp(26px, 2.8vw, 36px);
+  font-size: clamp(1.625rem, 2.8vw, 2.25rem);
   line-height: 1.25;
   letter-spacing: -0.03em;
 }
 .overview-hero-copy > p {
   max-width: 34ch;
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: var(--muted);
 }
 .planning-preview .overview-primary {
@@ -1070,7 +1070,7 @@ async function decideMemoryProposal(approved: boolean) {
   transition: background var(--dur-fast) var(--ease-out);
 }
 .overview-primary span {
-  font-size: 21px;
+  font-size: 1.3125rem;
   font-weight: 400;
   line-height: 1;
   transition: transform var(--dur-fast) var(--ease-out);
@@ -1087,7 +1087,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .overview-planning h3 {
   margin-bottom: 14px;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .overview-planning-inputs {
   margin: 0 0 12px;
@@ -1110,13 +1110,13 @@ async function decideMemoryProposal(approved: boolean) {
   padding: 12px 16px;
   background: var(--action);
   color: var(--action-ink);
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 .planning-preview .overview-planning-note {
   margin-top: 14px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .overview-agent-result {
   grid-column: 1 / -1;
@@ -1145,12 +1145,12 @@ async function decideMemoryProposal(approved: boolean) {
   margin-bottom: 12px;
 }
 .planning-preview .overview-routes h3 {
-  font-size: 24px;
+  font-size: 1.5rem;
   letter-spacing: -0.025em;
 }
 .overview-routes-heading p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .overview-route-list {
   margin: 0;
@@ -1176,14 +1176,14 @@ async function decideMemoryProposal(approved: boolean) {
   background: var(--surface);
 }
 .overview-route-list strong {
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .overview-route-list a > span:nth-child(2) {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .overview-route-list a > span:last-child {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .overview-status {
   display: flex;
@@ -1197,11 +1197,11 @@ async function decideMemoryProposal(approved: boolean) {
 .planning-preview .overview-status h3 {
   flex: 0 0 160px;
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .overview-status p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .metric-strip {
@@ -1227,7 +1227,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .metric-strip dt {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .metric-strip dd {
   margin: 5px 0 0;
@@ -1274,7 +1274,7 @@ async function decideMemoryProposal(approved: boolean) {
 .preview-form .field-hint {
   margin: -3px 0 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .preview-form [aria-invalid="true"] {
   border-color: var(--accent);
@@ -1330,7 +1330,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .record-readiness h3 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .record-readiness p {
   max-width: 72ch;
@@ -1354,7 +1354,7 @@ async function decideMemoryProposal(approved: boolean) {
   gap: 8px;
   width: fit-content;
   min-height: 44px;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--accent);
 }
 .comparison-choice input {
@@ -1399,12 +1399,12 @@ async function decideMemoryProposal(approved: boolean) {
   padding-block: 16px;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .advisor-conversation h3 {
   margin: 0;
   color: var(--ink);
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .advisor-conversation ol {
   padding-left: 24px;
@@ -1417,7 +1417,7 @@ async function decideMemoryProposal(approved: boolean) {
   overflow-wrap: anywhere;
   max-width: 72ch;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .advisor-result-controls {
@@ -1442,7 +1442,7 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-result-controls p {
   flex-basis: 100%;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .advisor-excluded {
   margin-top: 16px;
@@ -1514,7 +1514,7 @@ async function decideMemoryProposal(approved: boolean) {
   padding: 14px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .advisor-dev-details summary {
   cursor: pointer;
@@ -1551,7 +1551,7 @@ async function decideMemoryProposal(approved: boolean) {
   max-width: 76ch;
   margin: 12px 0 16px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.65;
 }
 .advisor-memory-record {
@@ -1566,7 +1566,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-memory-record dt {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .advisor-memory-record dd {
   min-width: 0;
@@ -1614,7 +1614,7 @@ async function decideMemoryProposal(approved: boolean) {
 .exploration-input-summary,
 .interest-evidence {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .exploration-input-summary summary,
 .interest-evidence summary {
@@ -1650,12 +1650,12 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .interest-match .interest-meta {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .interest-match p:has(strong) {
   margin-top: 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .interest-evidence {
   margin-top: 8px;
@@ -1696,7 +1696,7 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-privacy {
   width: 100%;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   border-top: 1px solid var(--rule);
   padding-top: 12px;
 }
@@ -1711,7 +1711,7 @@ async function decideMemoryProposal(approved: boolean) {
   margin: 8px 0 0;
 }
 .memory-metadata {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .memory-metadata p {
@@ -1719,12 +1719,12 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .memory-proposal .proposal-status {
   color: var(--warning);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   margin: 0 0 12px;
 }
 .memory-proposal h4 {
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .memory-proposal .advisor-memory-record dd {
   font-weight: 600;
@@ -1829,7 +1829,7 @@ async function decideMemoryProposal(approved: boolean) {
     width: 100%;
   }
   .planning-preview .overview-hero h2 {
-    font-size: clamp(34px, 9vw, 46px);
+    font-size: clamp(2.125rem, 9vw, 2.875rem);
   }
   .overview-planning {
     padding: 28px 24px;

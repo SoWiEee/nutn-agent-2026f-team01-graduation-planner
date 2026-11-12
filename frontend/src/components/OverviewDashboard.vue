@@ -213,7 +213,7 @@ onUnmounted(() => requestId++);
 .dashboard-empty,
 .dashboard-next p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .dashboard-data {
   display: grid;
@@ -270,14 +270,14 @@ onUnmounted(() => requestId++);
 }
 .dashboard-recent time {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboard-plan-status {
   padding: 2px 8px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboard-plan-status.is-stale {
   background: var(--warning-soft);

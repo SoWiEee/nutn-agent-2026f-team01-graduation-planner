@@ -314,7 +314,7 @@ function requirementLabel(requirement?: string) {
 .comparison-intro {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .comparison-toggle {
   display: flex;
@@ -444,7 +444,7 @@ function requirementLabel(requirement?: string) {
 .comparison-hint,
 .course-comparison small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .comparison-error {
   color: var(--query-error);
@@ -456,13 +456,13 @@ function requirementLabel(requirement?: string) {
 }
 .comparison-scroll-hint {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .course-comparison table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .course-comparison caption {
   padding: 18px 0 12px;
@@ -499,7 +499,7 @@ function requirementLabel(requirement?: string) {
 .course-comparison td li span {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .course-comparison a {
   color: var(--accent);
@@ -607,6 +607,6 @@ function requirementLabel(requirement?: string) {
   display: block;
   margin-top: 0.75rem;
   padding: 0.4rem 0.6rem;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 </style>

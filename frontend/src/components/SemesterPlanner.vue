@@ -68,6 +68,15 @@ const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
 const dirty = ref(false);
+function warnUnsaved(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = "";
+}
+watch(dirty, (unsaved) => {
+  if (unsaved) window.addEventListener("beforeunload", warnUnsaved);
+  else window.removeEventListener("beforeunload", warnUnsaved);
+});
+onUnmounted(() => window.removeEventListener("beforeunload", warnUnsaved));
 const assignmentDetails = ref<HTMLDetailsElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
 const saveButton = ref<HTMLButtonElement | null>(null);
@@ -904,7 +913,7 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 0;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .planner-options {
@@ -918,7 +927,7 @@ function jumpToSave() {
   display: grid;
   gap: 8px;
   width: 148px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .planner-options input {
@@ -930,7 +939,7 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  font: 16px var(--font-data);
+  font: 1rem var(--font-data);
   font-variant-numeric: tabular-nums;
 }
 .planner-options button {
@@ -945,7 +954,7 @@ function jumpToSave() {
 .planner-privacy {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .saved-plans {
   margin-top: 28px;
@@ -954,12 +963,12 @@ function jumpToSave() {
 }
 .saved-plans h3 {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .saved-plans p,
 .saved-plans span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .saved-plans ul {
   list-style: none;
@@ -1060,7 +1069,7 @@ function jumpToSave() {
   gap: 10px;
   border-bottom: 1px solid var(--rule);
   padding: 10px 0;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .semester-planner :is(button, input, select, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -1104,7 +1113,7 @@ function jumpToSave() {
 .planner-key-gaps ul {
   margin: 0;
   padding-left: 20px;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
 }
 .planner-shortcuts {
@@ -1117,13 +1126,13 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 18px 0 0;
   color: var(--warning);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .planner-context {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .planned-terms {
@@ -1146,12 +1155,12 @@ function jumpToSave() {
 }
 .planned-term h4 span {
   flex: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .planned-term > p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .planned-term ul,
 .planner-gaps ul {
@@ -1172,12 +1181,12 @@ function jumpToSave() {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 .offering-evidence {
   margin: 5px 0 0 !important;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .offering-evidence a,
 .planner-source a {
@@ -1190,7 +1199,7 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .planner-warnings li + li {
@@ -1211,7 +1220,7 @@ function jumpToSave() {
 .planner-gaps ul {
   padding-bottom: 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .planner-gaps li + li {
@@ -1220,7 +1229,7 @@ function jumpToSave() {
 .planner-source {
   margin: 22px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 @keyframes plan-reveal {
   from {
@@ -1251,7 +1260,7 @@ function jumpToSave() {
   margin-inline: auto;
 }
 .semester-planner h2 {
-  font-size: clamp(26px, 2.4vw, 32px);
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
   letter-spacing: -0.025em;
 }
 .planner-stage {
@@ -1286,7 +1295,7 @@ function jumpToSave() {
   stroke: var(--success);
 }
 .planner-stage strong {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .planner-stage p {
   margin: 4px 0 0;
@@ -1303,7 +1312,7 @@ function jumpToSave() {
 .planner-default-term {
   margin: 0 0 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .planner-selected-excluded {
   margin-top: 16px;
@@ -1401,7 +1410,7 @@ function jumpToSave() {
   min-height: 36px;
   width: fit-content;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   cursor: pointer;
 }

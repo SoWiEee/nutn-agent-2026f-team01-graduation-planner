@@ -176,16 +176,16 @@ onMounted(async () => {
 }
 .graduation-gaps h3 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .graduation-gaps h4 {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .graduation-gaps > p:first-of-type {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .gap-categories {
   margin-top: 24px;
@@ -203,12 +203,12 @@ onMounted(async () => {
 }
 .gap-category-heading p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 .gap-state {
   color: var(--warning);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -220,7 +220,7 @@ onMounted(async () => {
   min-height: 44px;
   padding: 12px 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .gap-categories summary:hover {
@@ -239,7 +239,7 @@ onMounted(async () => {
   padding: 12px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .gap-course-copy {
   display: grid;
@@ -251,7 +251,7 @@ onMounted(async () => {
 .gap-course-copy span,
 .missing-course {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .missing-course {
   max-width: 22ch;
@@ -260,13 +260,13 @@ onMounted(async () => {
   margin-top: 28px;
 }
 .unresolved h4 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .unresolved ul {
   margin: 10px 0 0;
   padding-left: 20px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .unresolved li + li {
   margin-top: 8px;
@@ -284,7 +284,7 @@ onMounted(async () => {
   color: var(--warning);
   background: var(--warning-soft);
   border-radius: var(--radius-sm);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .next-action svg {
   flex: none;
@@ -299,7 +299,7 @@ onMounted(async () => {
   display: inline-block;
   margin-top: 16px;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .graduation-gaps .error {
   color: var(--query-error);

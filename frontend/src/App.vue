@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -20,18 +20,20 @@ import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
-import PlanningPreview from "./components/PlanningPreview.vue";
+const PlanningPreview = defineAsyncComponent(() => import("./components/PlanningPreview.vue"));
 import SharedAgentBar from "./components/SharedAgentBar.vue";
-import PlanningAssistant from "./components/PlanningAssistant.vue";
+const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import GenerationFailure from "./components/GenerationFailure.vue";
-import OrchestrationPanel from "./components/OrchestrationPanel.vue";
-import SourcesPanel from "./components/SourcesPanel.vue";
+const OrchestrationPanel = defineAsyncComponent(
+  () => import("./components/OrchestrationPanel.vue"),
+);
+const SourcesPanel = defineAsyncComponent(() => import("./components/SourcesPanel.vue"));
 import CourseFilter from "./components/CourseFilter.vue";
-import CourseComparison from "./components/CourseComparison.vue";
-import SemesterPlanner from "./components/SemesterPlanner.vue";
+const CourseComparison = defineAsyncComponent(() => import("./components/CourseComparison.vue"));
+const SemesterPlanner = defineAsyncComponent(() => import("./components/SemesterPlanner.vue"));
 import type {
   AgentRouteChoice,
   AskExecutor,
@@ -191,6 +193,16 @@ async function followAgentRoute(handoff: {
   } else if (choice.intent === "interest_exploration") {
     agentExplorationQuestion.value = routedQuestion;
   }
+  if (choice.intent === "semester_plan") {
+    await Promise.all([
+      import("./components/SemesterPlanner.vue"),
+      import("./components/PlanningAssistant.vue"),
+    ]);
+  } else if (choice.intent === "course_compare") {
+    await import("./components/CourseComparison.vue");
+  } else if (choice.intent === "interest_exploration" || choice.intent === "graduation_progress") {
+    await import("./components/PlanningPreview.vue");
+  }
   await router.push(choice.destination);
   await nextTick();
   if (choice.intent === "semester_plan" && planningHelpDetails.value)
@@ -214,6 +226,10 @@ function recordsChanged() {
   void loadStudentRecords();
 }
 const currentPage = computed(() => route.path.slice(1) as Page);
+const planVisited = ref(currentPage.value === "plan");
+watch(currentPage, (page) => {
+  if (page === "plan") planVisited.value = true;
+});
 const studentRecords = ref<StudentRecordsResponse | null>(null);
 const studentRecordsLoading = ref(false);
 const studentRecordsError = ref("");
@@ -1376,6 +1392,7 @@ onUnmounted(() => {
       </section>
 
       <section
+        v-if="planVisited"
         v-show="currentPage === 'plan'"
         class="plan-page"
         aria-labelledby="semester-planner-heading"
@@ -1571,7 +1588,7 @@ onUnmounted(() => {
 
 .plan-secondary > summary {
   cursor: pointer;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 

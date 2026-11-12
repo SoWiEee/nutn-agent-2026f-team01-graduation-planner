@@ -48,7 +48,7 @@ Gemini 會收到需求與前一則使用者需求；方向顧問另使用短期�
 
 首輪每案例僅一輪、順序固定為 Single 先執行；此結果只能檢查流程，不能證明 Multi 品質較高或較快。[比較 runner](scripts/compare_agent_team.py) 可固定案例與執行組別；證據另含 token 用量、來源 ID 與程式雜湊，沒有原始個人對話。單元測試與故障注入另屬離線模擬，不標成真實模型 LIVE_PASS。
 
-離線檢查：後端 **257／257**、前端 **84／84** 通過，format／lint、Vue 型別檢查與 production build 通過。涵蓋未同意不呼叫模型、課程證據交集、反思輪不強推課程、同源限制、暫時性錯誤重試，以及長課名、空結果、送出回饋與選課上限。
+離線檢查：後端 **258／258**、前端 **85／85** 通過，format／lint、Vue 型別檢查與 production build 通過。涵蓋未同意不呼叫模型、課程證據交集、反思輪不強推課程、同源限制、暫時性錯誤重試，以及長課名、空結果、送出回饋與選課上限。
 
 ## 📌 Problem
 
@@ -212,3 +212,5 @@ uv run --locked python -m scripts.verify_midterm
 ```powershell
 uv run --locked python -m scripts.serve_midterm_demo
 ```
+
+[Chrome Modern Web Guidance 改善與驗證範圍](docs/modern-web-guidance-review.md)

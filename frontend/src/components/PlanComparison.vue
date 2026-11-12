@@ -302,7 +302,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison h4 {
   margin: 20px 0 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .plan-comparison p {
   margin: 8px 0;
@@ -370,7 +370,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison code {
   display: block;
-  font-size: 12px;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 .comparison-warnings {
@@ -391,7 +391,7 @@ function location(present: boolean, term: string | null) {
   grid-template-columns: 56px minmax(0, 1fr) 86px;
   gap: 12px;
   align-items: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   margin-top: 8px;
 }
 .comparison-bar meter {
@@ -433,7 +433,7 @@ function location(present: boolean, term: string | null) {
   .comparison-bar {
     grid-template-columns: 48px minmax(0, 1fr) 64px;
     gap: 6px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 </style>

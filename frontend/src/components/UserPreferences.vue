@@ -153,11 +153,11 @@ onMounted(reload);
 }
 .preferences h3 {
   margin: 0 0 6px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .preferences p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .preferences-form {
   display: grid;
@@ -168,7 +168,7 @@ onMounted(reload);
 .preferences-form label {
   display: grid;
   gap: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .preferences-row {
@@ -241,11 +241,11 @@ onMounted(reload);
 }
 .preferences-panel h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .preferences-panel summary span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .preferences-panel summary svg {

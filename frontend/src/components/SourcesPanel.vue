@@ -222,12 +222,12 @@ onMounted(load);
   border-top: 1px solid var(--rule);
 }
 .sources-panel h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.45;
   margin-bottom: 8px;
 }
 .sources-panel h3 {
-  font-size: 16px;
+  font-size: 1rem;
   margin-bottom: 8px;
 }
 .sources-panel section > p,
@@ -235,7 +235,7 @@ onMounted(load);
 .sources-gaps,
 .sources-status-list dd {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .sources-list {
   padding: 0;
@@ -258,7 +258,7 @@ onMounted(load);
 }
 .sources-row-title > span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .sources-gaps {
   margin-top: 20px;
@@ -291,7 +291,7 @@ onMounted(load);
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .sources-panel th,
 .sources-panel td {

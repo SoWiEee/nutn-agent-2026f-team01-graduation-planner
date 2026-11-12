@@ -427,12 +427,12 @@ function compareSelectedCourses() {
   gap: 4px 12px;
 }
 .shared-agent-heading strong {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .shared-agent-heading span,
 .shared-agent-scope {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .shared-agent-actions {
   flex-shrink: 0;
@@ -482,7 +482,7 @@ function compareSelectedCourses() {
 }
 .shared-agent-waiting {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .shared-agent-shell {
@@ -518,7 +518,7 @@ function compareSelectedCourses() {
   border-bottom: 1px solid var(--rule);
 }
 .shared-agent-turns li strong {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--accent);
 }
 .shared-agent-turns li p {
@@ -531,7 +531,7 @@ function compareSelectedCourses() {
 }
 .shared-agent-team h2,
 .shared-agent-matches h3 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .shared-agent-partial {
   color: var(--warning);
@@ -609,7 +609,7 @@ function compareSelectedCourses() {
   background: var(--accent-soft);
 }
 .shared-agent-choice span {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .shared-agent-form label {
@@ -637,7 +637,7 @@ function compareSelectedCourses() {
 .shared-agent-trace {
   margin: 12px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .shared-agent-trace summary {
   cursor: pointer;

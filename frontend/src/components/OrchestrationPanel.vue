@@ -109,7 +109,7 @@ const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
   border-radius: var(--radius-md);
   corner-shape: superellipse(1.5);
   background: var(--surface);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 fieldset {
   border: 0;
@@ -158,7 +158,7 @@ fieldset:disabled label {
   padding-top: 16px;
 }
 .run-result h3 {
-  font-size: 16px;
+  font-size: 1rem;
   margin-bottom: 12px;
 }
 .run-result dl {

@@ -13,6 +13,7 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.middleware.gzip import GZipMiddleware
 
 from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
@@ -287,6 +288,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="NUTN 課程理解與畢業規劃 Agent", docs_url=None, redoc_url=None, openapi_url=None,
               lifespan=lifespan)
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
 
 
 @app.middleware("http")
@@ -420,9 +422,10 @@ def _json(status: int, payload: dict) -> JSONResponse:
     return JSONResponse(status_code=status, content=payload)
 
 
-def _serve_frontend(path: str) -> Response:
+def _serve_frontend(request: Request) -> Response:
     if not FRONTEND_DIST.is_dir():
         return _json(503, {"error": "前端尚未建置，請在 frontend 執行 vp build。"})
+    path = request.url.path
     relative = "index.html" if path in SPA_ROUTES else path.lstrip("/")
     root = FRONTEND_DIST.resolve()
     candidate = (root / relative).resolve()
@@ -432,9 +435,28 @@ def _serve_frontend(path: str) -> Response:
         return _json(404, {"error": "找不到頁面。"})
     if not candidate.is_file():
         return _json(404, {"error": "找不到頁面。"})
-    media_type = mimetypes.guess_type(candidate.name)[0] or "application/octet-stream"
-    cache_control = "public, max-age=31536000, immutable" if "/assets/" in path else "no-store"
-    return FileResponse(candidate, media_type=media_type, headers={"Cache-Control": cache_control})
+    media_type = (
+        {".woff": "font/woff", ".woff2": "font/woff2"}.get(candidate.suffix.lower())
+        or mimetypes.guess_type(candidate.name)[0]
+        or "application/octet-stream"
+    )
+    if path.startswith("/assets/"):
+        cache_control = "public, max-age=31536000, immutable"
+    elif path.startswith("/fonts/"):
+        cache_control = "public, max-age=86400, must-revalidate"
+    elif candidate.name == "index.html":
+        cache_control = "no-cache"
+    else:
+        cache_control = "no-store"
+    response = FileResponse(candidate, media_type=media_type, stat_result=candidate.stat(),
+                            headers={"Cache-Control": cache_control})
+    if path.startswith("/fonts/") and request.headers.get("if-none-match") == response.headers["ETag"]:
+        return Response(status_code=304, headers={
+            "Cache-Control": cache_control,
+            "ETag": response.headers["ETag"],
+            "Last-Modified": response.headers["Last-Modified"],
+        })
+    return response
 
 
 @app.get("/api/student-records")
@@ -899,7 +921,7 @@ async def fallback(request: Request, path: str):
         return _json(404, {"error": "找不到 API。"})
     if full_path == "/api" or full_path.startswith("/api/") or full_path == "/mcp" or full_path.startswith("/mcp/"):
         return _json(404, {"error": "找不到 API。"})
-    return _serve_frontend(request.url.path)
+    return _serve_frontend(request)
 
 
 def main() -> None:

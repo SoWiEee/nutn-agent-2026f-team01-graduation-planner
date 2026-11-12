@@ -404,11 +404,11 @@ onMounted(reload);
 }
 .record-manager h3 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .record-manager h4 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-manager p {
   line-height: 1.7;
@@ -418,7 +418,7 @@ onMounted(reload);
 .record-import p,
 .record-preview p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-import {
   display: grid;
@@ -470,7 +470,7 @@ onMounted(reload);
 .table-scroll table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .table-scroll th,
 .table-scroll td {
@@ -508,7 +508,7 @@ onMounted(reload);
   padding-top: 28px;
 }
 .record-manager h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .record-source {
   margin-top: 10px;
@@ -535,7 +535,7 @@ onMounted(reload);
   display: none;
 }
 .record-import-disclosure > summary {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .record-import-disclosure summary svg,
@@ -580,10 +580,10 @@ onMounted(reload);
   min-height: 64px;
 }
 .record-group > summary strong {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-group > summary span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .table-scroll {
@@ -599,7 +599,7 @@ onMounted(reload);
   background: var(--accent-soft);
 }
 .table-scroll th {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .table-scroll td:first-child {
@@ -610,7 +610,7 @@ onMounted(reload);
 }
 .table-scroll td:nth-child(3) {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .record-manager select[data-status="passed"] {
   color: var(--success);
@@ -652,7 +652,7 @@ onMounted(reload);
   border-radius: var(--radius-sm);
   color: var(--success);
   background: var(--success-soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   animation: record-saved 700ms var(--ease-out);
 }
 @keyframes record-saved {
@@ -691,7 +691,7 @@ onMounted(reload);
     padding: 12px 0;
   }
   .record-group > summary span {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .record-group .table-scroll {
     max-height: none;
@@ -725,7 +725,7 @@ onMounted(reload);
   }
   .record-group tbody td:nth-child(2) {
     grid-column: 1;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .record-group tbody td:nth-child(2)::after {

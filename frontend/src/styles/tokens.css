@@ -6,8 +6,8 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Source Han Sans TW";
-  src: url("/fonts/source-han-sans-tw-variable.woff2") format("woff2");
+  font-family: "NUTN UI TC";
+  src: url("/fonts/nutn-ui-tc-variable.woff2") format("woff2");
   font-style: normal;
   font-weight: 250 900;
   font-display: swap;
@@ -28,12 +28,12 @@
   --success-soft: #e7eddd;
   --query-success: #3f6b47;
   --query-error: #a53730;
-  --font-page-title: "Inter", "Source Han Sans TW", sans-serif;
+  --font-page-title: "Inter", "NUTN UI TC", sans-serif;
   --warning: #81502b;
   --warning-soft: #f4e5d2;
-  --font-title: "Inter", "Source Han Sans TW", sans-serif;
-  --font-body: "Inter", "Source Han Sans TW", "Microsoft JhengHei", sans-serif;
-  --font-data: "Inter", "Source Han Sans TW", sans-serif;
+  --font-title: "Inter", "NUTN UI TC", sans-serif;
+  --font-body: "Inter", "NUTN UI TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+  --font-data: "Inter", "NUTN UI TC", sans-serif;
   --radius-sm: 8px;
   --radius-md: 12px;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
