@@ -252,13 +252,18 @@ const menuOpen = ref(false);
 const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
 const courseFilter = ref<"all" | "required" | "elective">("all");
-const filteredCourses = computed(() =>
-  courses.value.filter(
+const courseSearch = ref("");
+const filteredCourses = computed(() => {
+  const query = courseSearch.value.trim().toLocaleLowerCase();
+  return courses.value.filter(
     (course) =>
-      courseFilter.value === "all" ||
-      (courseFilter.value === "required" ? course.category === "必修" : course.category !== "必修"),
-  ),
-);
+      (courseFilter.value === "all" ||
+        (courseFilter.value === "required"
+          ? course.category === "必修"
+          : course.category !== "必修")) &&
+      (!query || `${course.title} ${course.title_en}`.toLocaleLowerCase().includes(query)),
+  );
+});
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
 const mode = ref("offline");
@@ -472,6 +477,8 @@ function selectCourse(courseId: string) {
   draftNotice.value = "";
   catalog.select(courseId);
   courseNotice.value = `已選擇${selectedCourse.value?.title || "課程"}。${clearedQuestion ? "原問題已清空，請為這門課重新提問。" : "可以開始詢問課程內容。"}`;
+  if (courseCatalogDetails.value) courseCatalogDetails.value.open = false;
+  void nextTick(startAsking);
 }
 
 function startAsking() {
@@ -789,7 +796,7 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <SharedAgentBar @route-agent="followAgentRoute" />
+    <SharedAgentBar :primary="currentPage === 'overview'" @route-agent="followAgentRoute" />
 
     <main id="main-content" :data-page="currentPage" tabindex="-1">
       <p class="sr-only">{{ pageInfo.description }}</p>
@@ -846,17 +853,24 @@ onUnmounted(() => {
             <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
           </summary>
           <fieldset class="course-picker">
-            <legend>選擇單門課提問（與下方比較選課分開）</legend>
+            <legend>選擇要提問的課程</legend>
             <div class="course-toolbar">
               <CourseFilter v-model="courseFilter" :disabled="asking" />
-              <span role="status">{{ filteredCourses.length }} 門課</span>
-            </div>
-            <div v-if="selectedCourse" class="course-next">
-              <p>{{ courseNotice || `已選擇${selectedCourse.title}，可以開始詢問課程內容。` }}</p>
-              <Button class="secondary-button" type="button" @click="startAsking">
-                前往提問
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" /></svg>
-              </Button>
+              <label class="course-search" for="course-search-input">
+                課名搜尋
+                <Input
+                  id="course-search-input"
+                  v-model="courseSearch"
+                  type="search"
+                  maxlength="80"
+                  autocomplete="off"
+                  placeholder="輸入課程名稱"
+                  :disabled="asking"
+                />
+              </label>
+              <span id="course-search-count" role="status" aria-live="polite"
+                >{{ filteredCourses.length }} 門課</span
+              >
             </div>
             <RadioGroup
               class="course-list"
@@ -880,8 +894,9 @@ onUnmounted(() => {
                     ><strong>{{ course.title }}</strong
                     ><span>{{ course.category }}</span></span
                   >
-                  <span class="course-credits">{{ course.credits }} 學分</span>
-                  <span class="course-term">課綱學期 {{ course.term.replace("-", "–") }}</span>
+                  <span class="course-meta"
+                    >{{ course.credits }} 學分 · 課綱學期 {{ course.term.replace("-", "–") }}</span
+                  >
                   <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12l4 4L19 6" />
                   </svg>
@@ -902,21 +917,32 @@ onUnmounted(() => {
                 </a>
               </div>
             </RadioGroup>
-            <p v-if="!loading && !error && !filteredCourses.length" class="selection-hint">
-              目前沒有符合篩選的課程，請切換修課屬性。
-            </p>
+            <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
+              <p v-if="courseSearch.trim()">
+                沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
+              </p>
+              <p v-else-if="courseFilter !== 'all'">目前沒有符合修課屬性的課程；可查看全部課程。</p>
+              <p v-else>目前沒有可選課程，請重新載入課程資料。</p>
+              <Button
+                v-if="courseSearch.trim()"
+                class="secondary-button"
+                type="button"
+                @click="courseSearch = ''"
+                >清除課名搜尋</Button
+              >
+              <Button
+                v-else-if="courseFilter !== 'all'"
+                class="secondary-button"
+                type="button"
+                @click="courseFilter = 'all'"
+                >查看全部課程</Button
+              >
+              <Button v-else class="secondary-button" type="button" @click="catalog.load">
+                重新載入課程
+              </Button>
+            </div>
           </fieldset>
         </details>
-        <CourseComparison
-          :courses="courses"
-          :initial-course-ids="agentComparisonCourseIds"
-          @add-course="addCourseToPlan"
-          @add-courses="addCoursesToPlan"
-        />
-        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
-        <p v-if="!selectedCourse" class="selection-hint">
-          選取課程後，即可套用預設問題或自行提問。
-        </p>
         <p v-if="loading" class="selection-hint" role="status">正在載入課程資料…</p>
         <p v-else-if="error" class="selection-hint query-error" role="alert">
           {{ error }} 請確認本機服務正在執行。
@@ -1396,6 +1422,13 @@ onUnmounted(() => {
             </div>
           </section>
         </div>
+        <CourseComparison
+          :courses="courses"
+          :initial-course-ids="agentComparisonCourseIds"
+          @add-course="addCourseToPlan"
+          @add-courses="addCoursesToPlan"
+        />
+        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
       </section>
 
       <section
@@ -1587,7 +1620,7 @@ onUnmounted(() => {
 <style scoped>
 .plan-secondary {
   margin-top: 24px;
-  padding: 18px 20px;
+  padding: 14px 24px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp, nextTick } from "vue";
+import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { expect, test, vi } from "vite-plus/test";
 import SharedAgentBar from "./SharedAgentBar.vue";
@@ -98,6 +98,59 @@ test("shared entry defaults to local routing and only sends Gemini after opt-in"
     expect(host.textContent).not.toContain("Run synthetic");
     expect(host.querySelectorAll(".shared-agent-turns .is-user")).toHaveLength(2);
     expect(host.querySelectorAll(".shared-agent-turns .is-agent")).toHaveLength(2);
+  } finally {
+    dispose();
+  }
+});
+
+test("overview opens the shared composer and keeps its turns when the page changes", async () => {
+  vi.mocked(routeAgentRequest).mockResolvedValue(route);
+  const primary = ref(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ setup: () => () => h(SharedAgentBar, { primary: primary.value }) }).use(
+    createPinia(),
+  );
+  app.mount(host);
+  try {
+    const anchor = host.querySelector(".shared-agent-anchor")!;
+    const conversation = host.querySelector<HTMLElement>(".shared-agent-conversation")!;
+    expect(anchor.classList.contains("is-primary")).toBe(true);
+    expect(conversation.style.display).not.toBe("none");
+    submit(host, "想先了解有哪些課程方向");
+    await vi.waitFor(() => expect(host.textContent).toContain(route.message));
+    primary.value = false;
+    await nextTick();
+    expect(anchor.classList.contains("is-primary")).toBe(false);
+    expect(conversation.style.display).toBe("none");
+    expect(host.querySelectorAll(".shared-agent-turns .is-user")).toHaveLength(1);
+    host.querySelector<HTMLButtonElement>(".shared-agent-toggle")!.click();
+    await nextTick();
+    expect(conversation.style.display).not.toBe("none");
+    expect(host.querySelectorAll(".shared-agent-turns .is-agent")).toHaveLength(1);
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});
+
+test("Gemini opt-in shows a send-time disclosure and expandable data scope", async () => {
+  const { host, dispose } = mountBar();
+  try {
+    const notice = host.querySelector(".shared-agent-send-scope")!;
+    const details = host.querySelector<HTMLDetailsElement>(".shared-agent-privacy")!;
+    expect(notice.textContent).toContain("本機規則分流");
+    expect(details.open).toBe(false);
+    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    await nextTick();
+    expect(notice.textContent).toContain("本次與上一則需求");
+    expect(notice.textContent).toContain("已批准興趣和公開課綱");
+    expect(notice.textContent).toContain("修課紀錄與計畫不送出");
+    details.querySelector("summary")!.click();
+    expect(details.open).toBe(true);
+    expect(details.textContent).toContain("閒置 15 分鐘到期");
+    expect(details.textContent).toContain("前往功能頁仍需你確認");
   } finally {
     dispose();
   }

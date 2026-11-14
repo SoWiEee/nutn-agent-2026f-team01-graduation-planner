@@ -396,30 +396,36 @@ h3 {
   margin-left: auto;
   color: var(--muted);
 }
-.course-next {
+.course-search {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
+  font-weight: 700;
 }
-.course-next p {
-  font-size: 1rem;
-  max-width: 48ch;
+.course-search input {
+  width: min(28ch, 40vw);
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
 }
-.course-next .secondary-button {
-  display: inline-flex;
+.course-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.course-empty {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: transparent;
-  color: var(--ink);
-  border-color: var(--rule);
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 0 4px;
+  color: var(--muted);
 }
-.course-next .secondary-button:hover {
-  background: var(--accent-soft);
-  color: var(--ink);
+.course-empty p {
+  margin: 0;
 }
 .agent-handoff-message {
   margin: 12px auto;
@@ -470,8 +476,8 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-height: 112px;
-  padding: 14px 54px 14px 24px;
+  min-height: 88px;
+  padding: 10px 54px 10px 28px;
   cursor: pointer;
 }
 .course-choice:has(input:disabled) {
@@ -518,8 +524,7 @@ h3 {
 .course-card:has(input:checked) .course-selection path {
   stroke-dashoffset: 0;
 }
-.course-credits,
-.course-term {
+.course-meta {
   font-size: 0.875rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -585,8 +590,8 @@ main {
 }
 .course-workspace {
   scroll-margin-top: 20px;
-  margin-top: 32px;
-  padding-top: 28px;
+  margin-top: 20px;
+  padding-top: 16px;
   border-top: 1px solid var(--rule);
 }
 .small-note {
@@ -1279,7 +1284,7 @@ textarea:disabled {
   background: transparent;
   color: var(--ink);
   font-size: 0.8125rem;
-  padding: 7px 18px;
+  padding: 6px 22px;
   min-height: 40px;
 }
 .secondary-button:hover {
@@ -1547,14 +1552,11 @@ td details p {
   grid-column: 1 / -1;
 }
 @media (min-width: 961px) {
-  .course-next {
-    margin-top: 20px;
-  }
   .courses-page > .selection-hint {
     padding: 16px 0 0;
   }
   .course-workspace {
-    margin-top: 48px;
+    margin-top: 20px;
     padding-top: 0;
     border-top: 0;
   }

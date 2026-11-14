@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input, createInputController } from "@ui-sdk/vue/input";
@@ -8,6 +8,7 @@ import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from 
 import { useDisplayModeStore } from "../stores/displayMode";
 
 const displayMode = useDisplayModeStore();
+const props = withDefaults(defineProps<{ primary?: boolean }>(), { primary: false });
 
 const emit = defineEmits<{
   routeAgent: [
@@ -19,6 +20,14 @@ const bar = ref<HTMLElement | null>(null);
 const questionController = createInputController();
 const hidden = ref(false);
 const expanded = ref(false);
+watch(
+  () => props.primary,
+  (primary) => {
+    hidden.value = false;
+    expanded.value = primary;
+  },
+  { immediate: true },
+);
 const question = ref("");
 const pendingQuestion = ref("");
 const result = ref<AgentRouteResponse | null>(null);
@@ -173,7 +182,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   <section
     ref="bar"
     class="shared-agent-anchor"
-    :class="{ 'is-hidden': hidden }"
+    :class="{ 'is-hidden': hidden, 'is-primary': primary }"
     aria-label="跨頁 Agent 對話"
   >
     <Button
@@ -209,24 +218,20 @@ function toggleComparison(courseId: string, checked: boolean) {
         </div>
       </div>
       <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
-        <p class="shared-agent-scope">
-          {{
-            geminiEnabled
-              ? "先嘗試由 Gemini 判斷需求；前往功能頁仍需你確認。"
-              : "先依本機規則分流；前往功能頁仍需你確認。"
-          }}
-        </p>
         <label class="shared-agent-mode">
           <Checkbox id="shared-agent-gemini" v-model:checked="geminiEnabled" :disabled="loading"
             ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
           >
           <span>使用 Gemini 協調</span>
         </label>
-        <p class="shared-agent-scope">
-          開啟後，每次需求與前一則使用者需求會送至 Gemini
-          分流或追問；方向探索分支的顧問也會使用短期對話（閒置 15
-          分鐘到期）、已批准興趣與公開課綱候選。修課紀錄與已保存計畫不讀取、不送模型。
-        </p>
+        <details class="shared-agent-privacy">
+          <summary>完整資料使用範圍</summary>
+          <p>
+            開啟 Gemini 後，本次與前一則使用者需求會送至 Google Cloud
+            分流或追問。方向探索分支也會使用短期對話（閒置 15
+            分鐘到期）、已批准興趣與公開課綱候選；修課紀錄與已保存計畫不讀取、不送模型。前往功能頁仍需你確認。
+          </p>
+        </details>
         <ol
           v-if="turns.length"
           class="shared-agent-turns"
@@ -364,6 +369,13 @@ function toggleComparison(courseId: string, checked: boolean) {
         </details>
       </div>
       <div v-show="expanded" class="shared-agent-composer">
+        <p class="shared-agent-send-scope">
+          {{
+            geminiEnabled
+              ? "Google Cloud Gemini 會收到本次與上一則需求；方向探索也可能傳送已批准興趣和公開課綱。修課紀錄與計畫不送出。"
+              : "目前由本機規則分流，不呼叫 Gemini。"
+          }}
+        </p>
         <p v-if="loading" role="status" class="shared-agent-waiting">
           處理中 ·
           <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒。</span
@@ -407,6 +419,15 @@ function toggleComparison(courseId: string, checked: boolean) {
   position: static;
   pointer-events: none;
 }
+.shared-agent-anchor.is-primary {
+  position: relative;
+  top: auto;
+  height: auto;
+}
+.shared-agent-anchor.is-primary.is-hidden {
+  height: 0;
+  margin-top: 0;
+}
 .shared-agent-shell {
   display: flex;
   flex-direction: column;
@@ -417,6 +438,11 @@ function toggleComparison(courseId: string, checked: boolean) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
+}
+.is-primary .shared-agent-shell {
+  max-width: 1180px;
+  max-height: none;
+  box-shadow: var(--shadow-card);
 }
 .shared-agent-heading,
 .shared-agent-actions,
@@ -491,6 +517,17 @@ function toggleComparison(courseId: string, checked: boolean) {
   background: var(--surface);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
+.is-primary .shared-agent-composer {
+  order: 1;
+  padding: 12px 24px 16px;
+  border-radius: 0;
+}
+.is-primary .shared-agent-conversation {
+  order: 2;
+  max-height: min(52dvh, 500px);
+  border-top: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
 .shared-agent-waiting {
   color: var(--muted);
   font-size: 0.8125rem;
@@ -507,6 +544,25 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-scope {
   margin: 12px 0;
+}
+.shared-agent-send-scope {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.shared-agent-privacy {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+.shared-agent-privacy summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+.shared-agent-privacy p {
+  max-width: 72ch;
+  margin: 8px 0 12px;
 }
 .shared-agent-mode {
   display: inline-flex;

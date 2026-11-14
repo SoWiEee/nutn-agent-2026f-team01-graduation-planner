@@ -303,7 +303,7 @@ function requirementLabel(requirement?: string) {
 <style scoped>
 .course-comparison {
   margin: 36px 0 28px;
-  padding: 24px;
+  padding: 18px 28px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);

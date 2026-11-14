@@ -511,7 +511,6 @@ function jumpToSave() {
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
-    <p class="planner-intro">依 112 規則、修課紀錄與歷年開課整理候選學期。</p>
     <Transition name="planner-stage" mode="out-in">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
@@ -523,7 +522,7 @@ function jumpToSave() {
                 ? "核對候選與安排"
                 : "計畫已保存在本機"
           }}</strong>
-          <p v-if="stage === 'setup'">設定學分與學期後建立候選；尚未保存任何安排。</p>
+          <p v-if="stage === 'setup'">設定範圍後建立候選，確認安排再保存。</p>
           <p v-else-if="stage === 'review'">
             查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
           </p>
@@ -537,9 +536,7 @@ function jumpToSave() {
       <p v-if="explorationGoal">
         已確認的探索目標：{{ explorationGoal }}。建立候選後可再編輯，保存計畫時才會寫入。
       </p>
-      <p>
-        這些課程正在等待納入候選；請建立或更新候選、確認安排後保存計畫。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。
-      </p>
+      <p>這些課程正等待納入候選；建立或更新候選後核對安排，再保存計畫。</p>
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
           {{ course.title }} · {{ course.credits }} 學分
@@ -562,7 +559,7 @@ function jumpToSave() {
           <NumberInputGroup><NumberInputControl /></NumberInputGroup>
         </NumberInput>
       </label>
-      <label
+      <label class="planner-start-term"
         >起始學期（可留空）
         <Input
           v-model="startTerm"
@@ -571,19 +568,19 @@ function jumpToSave() {
           :disabled="loading"
           aria-describedby="default-start-term"
         />
+        <span id="default-start-term" class="planner-default-term">
+          <template v-if="inferredStartTerm"
+            >留空預設 {{ inferredStartTerm }}，依最新歷年開課
+            {{ latestHistoryTerm }} 推算；未來實際開課待確認。</template
+          >
+          <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
+        </span>
       </label>
       <Button class="primary-button" type="submit" :disabled="loading">
         {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
       </Button>
     </form>
-    <p id="default-start-term" class="planner-default-term">
-      <template v-if="inferredStartTerm"
-        >留空預設 {{ inferredStartTerm }}（根據可用歷年開課最新
-        {{ latestHistoryTerm }} 推算）；不保證該學期實際開課。</template
-      >
-      <template v-else>留空時由可用歷年開課的最新學期推算；建立候選後顯示實際起點。</template>
-    </p>
-    <p class="planner-privacy">規劃與保存都在本機完成，不送至 Gemini。候選只在你按下保存後留下。</p>
+    <p class="planner-privacy">本機建立，不送至 Gemini；按「保存計畫」才會留下。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
     <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
@@ -594,6 +591,9 @@ function jumpToSave() {
       <p class="planner-context" role="status">
         {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 ·
         每學期最多 {{ plan.max_credits }} 學分
+      </p>
+      <p class="planner-privacy planner-result-note">
+        依 112 部分規則、修課紀錄與歷年開課整理；歷史學期不保證未來開課，未對照規則仍須核對。
       </p>
       <div class="planner-result-summary" aria-label="候選結果摘要">
         <p>
@@ -943,6 +943,9 @@ function jumpToSave() {
   font-size: 0.875rem;
   font-weight: 700;
 }
+.planner-options .planner-start-term {
+  width: 280px;
+}
 .planner-options input {
   box-sizing: border-box;
   width: 100%;
@@ -968,6 +971,9 @@ function jumpToSave() {
   margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
+}
+.planner-result-note {
+  margin-top: 8px;
 }
 .saved-plans {
   margin-top: 28px;
@@ -1308,8 +1314,8 @@ function jumpToSave() {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 20px;
-  padding: 16px 18px;
+  margin-top: 14px;
+  padding: 12px 24px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--ink);
@@ -1351,9 +1357,11 @@ function jumpToSave() {
   white-space: nowrap;
 }
 .planner-default-term {
-  margin: 0 0 12px;
+  display: block;
+  margin-top: 4px;
   color: var(--muted);
   font-size: 0.875rem;
+  font-weight: 400;
 }
 .planner-selected-excluded {
   margin-top: 16px;
@@ -1375,8 +1383,8 @@ function jumpToSave() {
   opacity: 0.55;
 }
 .planner-options {
-  padding: 20px;
-  margin-top: 24px;
+  padding: 16px 24px;
+  margin-top: 18px;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);

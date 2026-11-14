@@ -407,27 +407,75 @@ async function decideMemoryProposal(approved: boolean) {
         <a href="#preferences-heading">規劃偏好</a>
       </nav>
       <section class="record-readiness" aria-labelledby="record-readiness-heading">
-        <h3 id="record-readiness-heading">先確認資料，再看畢業要求</h3>
+        <h3 id="record-readiness-heading">
+          {{
+            studentRecordsLoading
+              ? "正在確認修課資料"
+              : studentRecordsError
+                ? "修課資料暫時無法讀取"
+                : studentRecords?.status !== "imported" || !studentRecords.summary.record_count
+                  ? "先匯入修課紀錄"
+                  : studentRecords.summary.pending_status_count
+                    ? "先確認待確認課程"
+                    : "接著核對畢業要求"
+          }}
+        </h3>
         <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
         <p v-else-if="studentRecordsError" role="alert">
           {{ studentRecordsError }} 請在下方重新載入修課紀錄。
         </p>
-        <p v-else-if="studentRecords?.status === 'imported'">
+        <p
+          v-else-if="
+            studentRecords?.status === 'imported' &&
+            studentRecords.summary.record_count &&
+            studentRecords.summary.pending_status_count
+          "
+        >
           全部 {{ studentRecords.summary.record_count }} 筆修課紀錄中，
           <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>；其中
           {{ mappedPendingCount }} 筆屬於已對照的畢業要求。iSTU
           清單沒有通過狀態；待確認課程不計入已通過學分。
         </p>
+        <p v-else-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count">
+          {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態。可查看目前支援的 112
+          學年度部分要求對照；結果仍須依官方資料確認。
+        </p>
         <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
         <Button
-          v-if="studentRecords?.summary.pending_status_count"
+          v-if="
+            !studentRecordsLoading &&
+            !studentRecordsError &&
+            studentRecords?.status === 'imported' &&
+            studentRecords.summary.pending_status_count
+          "
           class="secondary-button"
           type="button"
           @click="showPendingRecords"
         >
           查看待確認的實際課程
         </Button>
-        <a v-else href="#record-manager-heading">前往確認修課紀錄</a>
+        <a
+          v-else-if="!studentRecordsLoading"
+          :href="
+            studentRecords?.status === 'imported' &&
+            studentRecords.summary.record_count &&
+            !studentRecords.summary.pending_status_count &&
+            !studentRecordsError
+              ? '#gaps-heading'
+              : '#record-manager-heading'
+          "
+        >
+          {{
+            studentRecords?.status === "imported" &&
+            studentRecords.summary.record_count &&
+            !studentRecords.summary.pending_status_count &&
+            !studentRecordsError
+              ? "查看要求對照"
+              : studentRecordsError
+                ? "前往重新載入紀錄"
+                : "前往匯入修課紀錄"
+          }}
+        </a>
       </section>
       <RecordManager ref="recordManager" @records-changed="recordsChanged" />
       <GraduationGaps
@@ -458,8 +506,8 @@ async function decideMemoryProposal(approved: boolean) {
           </Button>
         </div>
         <p class="intro">
-          本機模式依課綱文字找課；開啟 Gemini
-          可協助理解想法、排序候選，並提出需你批准的興趣記憶變更。
+          說說想學的主題或想做的作品，找出有課綱證據的候選課程，再比較並帶入修課計畫。
+          <span class="advisor-example">例如：「我想做互動作品，該先看圖學還是影像處理？」</span>
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
@@ -1011,6 +1059,11 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--muted);
   margin-bottom: 24px;
 }
+.advisor-example {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+}
 .planning-preview .form-note {
   color: var(--muted);
   margin-bottom: 16px;
@@ -1083,11 +1136,11 @@ async function decideMemoryProposal(approved: boolean) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(28px, 3.8vw, 52px);
+  padding: clamp(22px, 2.8vw, 36px);
 }
 .planning-preview .overview-hero h2 {
   margin: 0 0 14px;
-  font-size: clamp(2rem, 3.1vw, 2.75rem);
+  font-size: clamp(1.875rem, 2.5vw, 2.25rem);
   line-height: 1.18;
   letter-spacing: -0.03em;
 }
@@ -1126,7 +1179,7 @@ async function decideMemoryProposal(approved: boolean) {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(28px, 3.8vw, 44px);
+  padding: clamp(20px, 2.8vw, 32px);
   background: var(--surface-subtle);
   border-left: 1px solid var(--rule);
 }
@@ -1141,7 +1194,7 @@ async function decideMemoryProposal(approved: boolean) {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px;
-  padding: 10px 0;
+  padding: 6px 0;
 }
 .overview-planning-inputs dt {
   font-weight: 700;
@@ -1152,7 +1205,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .overview-planning-result {
   margin-top: auto;
-  padding: 12px 16px;
+  padding: 8px 20px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--accent);
@@ -1235,10 +1288,8 @@ async function decideMemoryProposal(approved: boolean) {
   display: flex;
   align-items: baseline;
   gap: 24px;
-  padding: 24px 28px;
-  border-radius: var(--radius-md);
-  corner-shape: superellipse(1.5);
-  background: var(--accent-soft);
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--rule);
 }
 .planning-preview .overview-status h3 {
   flex: 0 0 160px;
@@ -1893,7 +1944,7 @@ async function decideMemoryProposal(approved: boolean) {
     grid-template-columns: minmax(0, 1fr);
   }
   .overview-hero-copy {
-    min-height: 260px;
+    min-height: 0;
   }
   .overview-planning {
     min-height: 0;

@@ -107,6 +107,8 @@ test("graduation waits for local data before showing personal credit totals", as
   expect(html).toContain("載入偏好後顯示適用年度的待確認項目");
   expect(html).not.toContain("3 / 70 學分");
   expect(html).toContain("尚無可用的修課紀錄");
+  expect(html).toContain("先匯入修課紀錄");
+  expect(html).toContain("前往匯入修課紀錄");
   expect(html.indexOf('id="record-readiness-heading"')).toBeLessThan(
     html.indexOf('id="gaps-heading"'),
   );
@@ -125,11 +127,34 @@ test("graduation separates all unknown records from mapped unknown requirements"
   expect(html).toContain("2 筆狀態待確認");
   expect(html).toContain("1 筆屬於已對照的畢業要求");
   expect(html).toContain("查看待確認的實際課程");
+  expect(html).toContain("先確認待確認課程");
+  const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
+  expect(readiness).not.toContain("查看要求對照</a>");
+  expect(html).not.toContain("已通過 2 筆");
+});
+
+test("graduation moves to requirement comparison only after every imported status is marked", async () => {
+  const studentRecords = {
+    status: "imported",
+    summary: { record_count: 2, pending_status_count: 0 },
+    records: [
+      { record_status: "passed", curriculum_match: null },
+      { record_status: "failed", curriculum_match: null },
+    ],
+  } as StudentRecordsResponse;
+  const html = await renderPage("graduation", true, studentRecords);
+  const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
+  expect(html).toContain("接著核對畢業要求");
+  expect(readiness).toContain('href="#gaps-heading"');
+  expect(readiness).toContain("查看要求對照</a>");
+  expect(html).not.toContain("查看待確認的實際課程");
   expect(html).not.toContain("已通過 2 筆");
 });
 
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
   const html = await renderPage("advisor");
+  expect(html).toContain("找出有課綱證據的候選課程");
+  expect(html).toContain("我想做互動作品，該先看圖學還是影像處理？");
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');
