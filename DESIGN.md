@@ -5,22 +5,22 @@ colors:
   primary: "#526a4d"
   primary-hover: "#3f573b"
   primary-soft: "#e8eadf"
-  background: "#f7f1e7"
-  surface: "#fffaf2"
-  text: "#382f28"
-  text-secondary: "#655b4f"
-  border: "#d9cdbb"
+  background: "#f5f2eb"
+  surface: "#fffdf9"
+  text: "#302d28"
+  text-secondary: "#625f58"
+  border: "#e4dfd5"
   success: "#4c6545"
   success-soft: "#e7eddd"
   query-success: "#3f6b47"
   query-error: "#a53730"
   warning: "#81502b"
   warning-soft: "#f4e5d2"
-  dark-background: "#211e19"
-  dark-surface: "#2d2822"
+  dark-background: "#1f211e"
+  dark-surface: "#2b2d28"
   dark-text: "#f4eadc"
   dark-secondary: "#c8baa7"
-  dark-border: "#52483c"
+  dark-border: "#454840"
   dark-primary: "#b9cda9"
   dark-primary-hover: "#d0dfc1"
   dark-primary-soft: "#3b4336"
@@ -51,22 +51,28 @@ typography:
   data:
     fontFamily: "Inter, Source Han Sans TW, sans-serif"
 rounded:
-  sm: "8px"
-  md: "12px"
+  sm: "12px"
+  md: "16px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
     rounded: "{rounded.sm}"
-    padding: "10px 16px"
+    padding: "8px 20px"
   button-primary-dark:
     backgroundColor: "{colors.dark-primary}"
     textColor: "{colors.dark-background}"
     rounded: "{rounded.sm}"
-    padding: "10px 16px"
+    padding: "8px 20px"
 ---
 
 # Design System: NUTN 資工系課程理解與畢業規劃 Agent
+
+## 2026-11-14：溫潤的 SaaS 工作區
+
+參考 UI SDK Demo 的清楚元件狀態，以及 Lenso UI 的大字層級、寬留白與節制控制項；保留本產品的奶油米、深咖啡、鼠尾草綠和 Inter／思源黑體。頁面採稍深的暖色畫布、象牙白內容面與低對比分隔線，只有浮動 Agent 列與主要工作卡片使用柔和陰影。深色主題保留暖黑綠而非直接反相。
+
+主要導覽採安靜的側欄和帶底色的目前頁；頂列維持清楚頁名。圓角表面以 16px 為主、輸入和按鈕以 12px 為主，小型切換控件可用膠囊。操作框增加水平內距、縮減垂直留白，常用控制項約 40–42px 高；課程卡片減少空白但保留完整課名與來源入口。所有選取、待確認、成功與錯誤狀態仍由文字配合顏色表達；User 與 Dev 的資訊分層不變。動態只用於既有展開與狀態轉換，尊重減少動態偏好。
 
 ## 2026-10-27：暖色課程工作區
 

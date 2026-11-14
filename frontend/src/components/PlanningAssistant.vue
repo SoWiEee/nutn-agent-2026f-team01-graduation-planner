@@ -1,4 +1,16 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
+import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/vue/select";
 import { computed, nextTick, ref, watch } from "vue";
 import { planningWorkflow } from "../api";
 import type { AskExecutor, Course, PlanningSupplement, PlanningWorkflowResponse } from "../types";
@@ -139,7 +151,9 @@ async function submitResume() {
 async function focusNextQuestion() {
   await nextTick();
   document
-    .querySelector<HTMLElement>("#planning-followup input, #planning-followup select")
+    .querySelector<HTMLElement>(
+      "#planning-followup input, #planning-followup [data-slot='select-trigger']",
+    )
     ?.focus();
 }
 </script>
@@ -151,7 +165,7 @@ async function focusNextQuestion() {
         <h2 id="planning-assistant-heading">規劃與規則查詢</h2>
         <p>先描述需求；需要條件時會逐步詢問，再整理有來源的候選結果。</p>
       </div>
-      <button
+      <Button
         v-if="response"
         class="secondary-button"
         type="button"
@@ -159,13 +173,13 @@ async function focusNextQuestion() {
         @click="reset"
       >
         重新開始
-      </button>
+      </Button>
     </div>
     <div v-if="pendingInitialQuestion" class="assistant-handoff" role="status">
       <p>總覽帶入了新需求；目前顯示的規劃結果先保留。</p>
-      <button class="secondary-button" type="button" :disabled="busy" @click="usePendingQuestion">
+      <Button class="secondary-button" type="button" :disabled="busy" @click="usePendingQuestion">
         改用新需求重新開始
-      </button>
+      </Button>
     </div>
 
     <form v-if="!response" class="assistant-form" @submit.prevent="submitStart">
@@ -181,7 +195,7 @@ async function focusNextQuestion() {
         placeholder="例如：幫我規劃下一學期的候選課程"
       />
       <div class="examples" aria-label="問題範例">
-        <button
+        <Button
           v-for="example in examples"
           :key="example"
           type="button"
@@ -189,22 +203,27 @@ async function focusNextQuestion() {
           @click="question = example"
         >
           {{ example }}
-        </button>
+        </Button>
       </div>
       <fieldset v-if="developerMode" class="executor-choice" :disabled="busy">
         <legend>執行方式（Dev）</legend>
-        <label
-          ><input v-model="executor" type="radio" name="planning-executor" value="manual" />
-          手動流程</label
+        <RadioGroup
+          :value="executor"
+          name="planning-executor"
+          aria-label="執行方式"
+          @value-change="(value) => (executor = value === 'langgraph' ? 'langgraph' : 'manual')"
         >
-        <label
-          ><input v-model="executor" type="radio" name="planning-executor" value="langgraph" />
-          LangGraph</label
-        >
+          <label
+            ><Radio value="manual"><RadioIndicator /></Radio> 手動流程</label
+          >
+          <label
+            ><Radio value="langgraph"><RadioIndicator /></Radio> LangGraph</label
+          >
+        </RadioGroup>
       </fieldset>
-      <button class="primary-button" type="submit" :disabled="busy || !question.trim()">
+      <Button class="primary-button" type="submit" :disabled="busy || !question.trim()">
         {{ busy ? "正在查詢…" : "開始查詢" }}
-      </button>
+      </Button>
     </form>
 
     <div v-if="response" class="assistant-result">
@@ -219,7 +238,7 @@ async function focusNextQuestion() {
         <template v-for="(item, index) in response.questions" :key="item.field">
           <div v-if="item.kind === 'year'" class="field">
             <label :for="`planning-answer-${index}`">{{ item.label }}</label>
-            <input
+            <Input
               :id="`planning-answer-${index}`"
               v-model="entryYear"
               type="text"
@@ -234,7 +253,7 @@ async function focusNextQuestion() {
           </div>
           <div v-else-if="item.kind === 'credits'" class="field">
             <label :for="`planning-answer-${index}`">{{ item.label }}</label>
-            <input
+            <Input
               :id="`planning-answer-${index}`"
               v-model="maxCredits"
               type="number"
@@ -247,13 +266,27 @@ async function focusNextQuestion() {
             />
           </div>
           <div v-else-if="item.kind === 'course'" class="field">
-            <label :for="`planning-answer-${index}`">{{ item.label }}</label>
-            <select :id="`planning-answer-${index}`" v-model="courseId" required :disabled="busy">
-              <option value="" disabled>請選擇課程</option>
-              <option v-for="option in optionsFor(item)" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+            <Select
+              :items="optionsFor(item)"
+              :value="courseId || null"
+              required
+              :disabled="busy"
+              placeholder="請選擇課程"
+              @value-change="(value) => (courseId = value ?? '')"
+            >
+              <SelectLabel>{{ item.label }}</SelectLabel>
+              <SelectTrigger :id="`planning-answer-${index}`"
+                ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
+              >
+              <SelectContent class="assistant-select-content">
+                <SelectItem
+                  v-for="option in optionsFor(item)"
+                  :key="option.value"
+                  :value="option.value"
+                  >{{ option.label }}</SelectItem
+                >
+              </SelectContent>
+            </Select>
           </div>
           <fieldset
             v-else-if="item.kind === 'courses'"
@@ -264,27 +297,34 @@ async function focusNextQuestion() {
             <p class="hint">
               只勾選你自行確認已修畢的課程，用於排除候選；若不提供自述，選「本次不排除任何課程」。這不是完整修課紀錄，也不計算已得學分。
             </p>
-            <label v-for="option in optionsFor(item)" :key="option.value">
-              <input
-                v-model="completedCourseIds"
-                type="checkbox"
-                :value="option.value"
-                @change="noCourseExclusions = false"
-              />
-              {{ option.label }}
-            </label>
+            <CheckboxGroup
+              v-model:value="completedCourseIds"
+              :disabled="busy"
+              aria-label="已修畢課程"
+              @value-change="noCourseExclusions = false"
+            >
+              <label v-for="option in optionsFor(item)" :key="option.value">
+                <Checkbox :value="option.value"><CheckboxIndicator>✓</CheckboxIndicator></Checkbox>
+                {{ option.label }}
+              </label>
+            </CheckboxGroup>
             <label
-              ><input
-                v-model="noCourseExclusions"
-                type="checkbox"
-                @change="completedCourseIds = []"
-              />本次不排除任何課程</label
+              ><Checkbox
+                :checked="noCourseExclusions"
+                @checked-change="
+                  (checked) => {
+                    noCourseExclusions = checked === true;
+                    if (checked) completedCourseIds = [];
+                  }
+                "
+                ><CheckboxIndicator>✓</CheckboxIndicator></Checkbox
+              >本次不排除任何課程</label
             >
           </fieldset>
         </template>
-        <button class="primary-button" type="submit" :disabled="busy || !canResume">
+        <Button class="primary-button" type="submit" :disabled="busy || !canResume">
           {{ busy ? "正在整理…" : "送出補充條件" }}
-        </button>
+        </Button>
       </form>
 
       <template v-if="response.result">
@@ -429,6 +469,7 @@ async function focusNextQuestion() {
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
   corner-shape: superellipse(1.5);
   color: var(--ink);
 }
@@ -475,7 +516,7 @@ p {
 }
 .assistant-form :deep(textarea),
 .field > input,
-.field select {
+.field [data-slot="select-trigger"] {
   width: 100%;
   min-height: 44px;
   box-sizing: border-box;
@@ -509,20 +550,20 @@ p {
   gap: 8px;
 }
 button {
-  min-height: 44px;
+  min-height: 42px;
   font: inherit;
   cursor: pointer;
   border-radius: var(--radius-sm);
 }
 .examples button,
 .secondary-button {
-  padding: 8px 12px;
+  padding: 7px 18px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--rule);
 }
 .primary-button {
-  padding: 10px 18px;
+  padding: 8px 22px;
   color: var(--action-ink);
   background: var(--action);
   border: 1px solid var(--action);
@@ -544,9 +585,61 @@ button {
 .course-choices label {
   display: flex;
 }
-input[type="radio"],
-input[type="checkbox"] {
-  accent-color: var(--accent);
+.executor-choice [data-slot="radio"],
+.course-choices [data-slot="checkbox"] {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  background: var(--surface);
+  color: var(--action-ink);
+  font-size: 0.75rem;
+}
+.executor-choice [data-slot="radio"] {
+  border-radius: 50%;
+}
+.course-choices [data-slot="checkbox"] {
+  border-radius: 4px;
+}
+.executor-choice [data-slot="radio"][data-checked],
+.course-choices [data-slot="checkbox"][data-checked] {
+  background: var(--accent);
+}
+.executor-choice [data-slot="radio-indicator"] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.assistant-select-content {
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.assistant-select-content [data-slot="select-item"] {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.assistant-select-content [data-highlighted] {
+  background: var(--accent-soft);
+}
+.field [data-slot="select-trigger"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+}
+.field [data-slot="select-label"] {
+  font-weight: 700;
 }
 .assistant-result {
   margin-top: 20px;

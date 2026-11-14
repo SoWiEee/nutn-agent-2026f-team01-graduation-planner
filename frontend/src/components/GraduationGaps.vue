@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref, watch } from "vue";
 import { getGraduationGaps } from "../api";
 import { usePreferencesStore } from "../stores/preferences";
@@ -90,7 +91,7 @@ onMounted(async () => {
     </p>
     <p v-if="loading" role="status">正在整理待確認項目…</p>
     <p v-else-if="error" class="error" role="alert">
-      {{ error }} <button type="button" @click="load">重試</button>
+      {{ error }} <Button type="button" @click="load">重試</Button>
     </p>
     <template v-else-if="gaps">
       <p v-if="gaps.status === 'unsupported_cohort'" role="status">
@@ -134,7 +135,7 @@ onMounted(async () => {
                     <span>{{ item.credits }} 學分 · {{ statusText(item.status) }}</span>
                   </div>
                   <template v-if="item.status !== 'reported_passed'">
-                    <button
+                    <Button
                       v-if="matchingCourse(item.title, item.credits)"
                       type="button"
                       @click="
@@ -142,7 +143,7 @@ onMounted(async () => {
                       "
                     >
                       帶到修課計畫
-                    </button>
+                    </Button>
                     <span v-else class="missing-course">尚無收錄課綱，請核對官方開課資訊。</span>
                   </template>
                 </li>
@@ -236,7 +237,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  padding: 12px 16px;
+  padding: 9px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   font-size: 1rem;
@@ -280,7 +281,7 @@ onMounted(async () => {
   align-items: flex-start;
   gap: 10px;
   margin-top: 24px;
-  padding: 16px 20px;
+  padding: 13px 24px;
   color: var(--warning);
   background: var(--warning-soft);
   border-radius: var(--radius-sm);
@@ -306,8 +307,8 @@ onMounted(async () => {
 }
 .graduation-gaps button {
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 42px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);

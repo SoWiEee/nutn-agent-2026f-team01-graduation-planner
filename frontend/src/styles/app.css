@@ -13,7 +13,7 @@ body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font: 1rem/1.7 var(--font-body);
+  font: 1rem/1.65 var(--font-body);
   scrollbar-color: var(--rule) var(--paper);
 }
 p {
@@ -24,6 +24,16 @@ button,
 textarea,
 select {
   font: inherit;
+}
+[data-slot="button"],
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"],
+[data-slot="dialog-content"] {
+  border-radius: var(--radius-sm);
+}
+[data-slot="dialog-content"] {
+  border-radius: var(--radius-md);
 }
 button,
 summary {
@@ -84,13 +94,13 @@ h3 {
 .sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 216px;
-  background: var(--paper);
+  width: 224px;
+  background: var(--surface);
   border-right: 1px solid var(--rule);
   z-index: 30;
   display: flex;
   flex-direction: column;
-  padding: 10px 16px 0;
+  padding: 14px 14px 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -125,20 +135,20 @@ h3 {
   gap: 2px;
 }
 .sidebar > .navigation:first-of-type {
-  margin-top: 32px;
+  margin-top: 24px;
 }
 .navigation a {
   position: relative;
-  min-height: 48px;
+  min-height: 46px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 12px;
+  padding: 9px 14px;
   border-radius: var(--radius-sm);
   corner-shape: superellipse(1.5);
   text-decoration: none;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   transition:
     background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
@@ -149,18 +159,8 @@ h3 {
 }
 .navigation a[aria-current="page"] {
   background: var(--accent-soft);
-  color: var(--ink);
+  color: var(--accent);
   font-weight: 700;
-}
-.navigation a[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--accent);
 }
 .navigation a[aria-current="page"] svg {
   color: inherit;
@@ -203,7 +203,7 @@ h3 {
   margin-top: 3px;
 }
 .app-layout {
-  margin-left: 216px;
+  margin-left: 224px;
   min-height: 100vh;
   background: var(--paper);
 }
@@ -218,8 +218,8 @@ h3 {
   margin-left: 64px;
 }
 .topbar {
-  min-height: 64px;
-  padding: 0 28px;
+  min-height: 72px;
+  padding: 0 36px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   display: grid;
@@ -258,7 +258,8 @@ h3 {
   color: var(--accent);
 }
 .page-identity h1 {
-  font: 700 20px/1.4 var(--font-page-title);
+  font: 700 21px/1.35 var(--font-page-title);
+  letter-spacing: -0.025em;
   overflow-wrap: anywhere;
 }
 .answer-dev-details {
@@ -299,7 +300,7 @@ h3 {
   border: 1px solid var(--rule);
   border-radius: 24px;
   color: var(--muted);
-  background: var(--surface);
+  background: var(--surface-subtle);
 }
 .theme-switch::before {
   content: "";
@@ -340,10 +341,11 @@ h3 {
   text-underline-offset: 4px;
 }
 .course-catalog-disclosure {
-  padding: 14px 18px;
+  padding: 12px 24px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 .course-catalog-disclosure > summary {
   min-height: 44px;
@@ -423,7 +425,7 @@ h3 {
   margin: 12px auto;
   max-width: 1180px;
   padding: 14px 16px;
-  border: 1px solid var(--accent);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--ink);
@@ -450,12 +452,15 @@ h3 {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   transition:
     background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
 }
 .course-card:hover {
   border-color: var(--accent);
+  box-shadow: var(--shadow-float);
 }
 .course-card:has(input:checked) {
   background: var(--accent-soft);
@@ -465,8 +470,8 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-height: 126px;
-  padding: 18px 52px 18px 20px;
+  min-height: 112px;
+  padding: 14px 54px 14px 24px;
   cursor: pointer;
 }
 .course-choice:has(input:disabled) {
@@ -560,9 +565,9 @@ h3 {
   display: grid;
 }
 main {
-  width: min(1320px, 100%);
+  width: min(1280px, 100%);
   margin: 0 auto;
-  padding: 40px 36px 0;
+  padding: 36px 40px 0;
 }
 .source-button {
   min-height: 44px;
@@ -597,7 +602,7 @@ main {
   max-width: none;
 }
 .courses-page .qa-header {
-  padding: 14px 18px;
+  padding: 15px 26px;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
@@ -629,9 +634,10 @@ main {
   gap: 16px;
 }
 .qa-header h2 {
-  font-size: 1.375rem;
-  line-height: 1.5;
-  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.35;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 .qa-header p {
   color: var(--muted);
@@ -642,6 +648,7 @@ main {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   transition:
     border-color var(--dur-fast) var(--ease-out),
     outline-color var(--dur-fast) var(--ease-out);
@@ -705,7 +712,7 @@ main {
 }
 .composer > label {
   display: block;
-  padding: 16px 16px 0;
+  padding: 12px 20px 0;
   color: var(--muted);
   font-size: 0.8125rem;
 }
@@ -718,7 +725,7 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--ink);
-  padding: 8px 16px 16px;
+  padding: 8px 20px 12px;
   font-size: 1rem;
   line-height: 1.8;
   caret-color: var(--accent);
@@ -799,6 +806,7 @@ button[type="submit"].send-button {
   border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
+  box-shadow: var(--shadow-float);
 }
 .input-dialog[open] {
   animation: input-expand 160ms var(--ease-out);
@@ -855,10 +863,10 @@ button[type="submit"],
   border-radius: var(--radius-sm);
   background: var(--action);
   color: var(--action-ink);
-  min-height: 48px;
-  padding: 10px 16px;
+  min-height: 42px;
+  padding: 8px 20px;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 650;
   text-decoration: none;
   transition: background var(--dur-fast) var(--ease-out);
 }
@@ -1158,12 +1166,12 @@ textarea:disabled {
   margin-top: 8px;
 }
 #examples button {
-  min-height: 44px;
+  min-height: 40px;
   border: 1px solid var(--rule);
   background: var(--accent-soft);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  padding: 8px 12px;
+  padding: 6px 18px;
   font-size: 0.8125rem;
   text-align: left;
   transition:
@@ -1271,8 +1279,8 @@ textarea:disabled {
   background: transparent;
   color: var(--ink);
   font-size: 0.8125rem;
-  padding: 8px 12px;
-  min-height: 44px;
+  padding: 7px 18px;
+  min-height: 40px;
 }
 .secondary-button:hover {
   background: var(--accent-soft);

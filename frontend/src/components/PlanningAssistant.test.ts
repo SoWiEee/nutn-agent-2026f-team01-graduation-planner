@@ -23,7 +23,9 @@ test("Dev mode exposes a manual-default executor choice", async () => {
   );
 
   expect(html).toContain("執行方式（Dev）");
-  expect(html).toMatch(/<input checked type="radio" name="planning-executor" value="manual"/);
+  expect(html).toMatch(
+    /<input data-slot="radio-input" type="radio" name="planning-executor" value="manual" checked/,
+  );
   expect(html).toContain('value="langgraph"');
   expect(html).not.toContain("LIVE");
 });

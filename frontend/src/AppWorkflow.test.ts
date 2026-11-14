@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createPinia } from "pinia";
 import { createSSRApp } from "vue";
 import { renderToString } from "vue/server-renderer";
@@ -8,7 +9,6 @@ import { routes } from "./router";
 import { useDisplayModeStore } from "./stores/displayMode";
 
 test("course exploration keeps single-course choice and comparison near the question workspace", async () => {
-  vi.stubGlobal("document", { title: "" });
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push("/courses");
   await router.isReady();
@@ -30,7 +30,6 @@ test("course exploration keeps single-course choice and comparison near the ques
 });
 
 test("User hides execution controls while Dev keeps them beside the course question", async () => {
-  vi.stubGlobal("document", { title: "" });
   try {
     for (const developerMode of [false, true]) {
       const router = createRouter({ history: createMemoryHistory(), routes });

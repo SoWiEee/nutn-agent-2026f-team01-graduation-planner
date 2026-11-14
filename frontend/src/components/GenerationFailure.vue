@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed } from "vue";
 import { generationFailureMessage, selectedFailedEvidence } from "../answerPresentation";
 import type { AskResponse } from "../types";
@@ -26,8 +27,8 @@ const evidence = computed(() => selectedFailedEvidence(props.response));
       >
     </div>
     <div class="result-actions">
-      <button class="secondary-button" type="button" @click="emit('retry')">重新查詢</button>
-      <button class="secondary-button" type="button" @click="emit('edit')">修改問題</button>
+      <Button class="secondary-button" type="button" @click="emit('retry')">重新查詢</Button>
+      <Button class="secondary-button" type="button" @click="emit('edit')">修改問題</Button>
     </div>
   </section>
 </template>

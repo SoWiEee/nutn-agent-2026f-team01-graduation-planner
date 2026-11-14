@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { Button } from "@ui-sdk/vue/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
+import { Input, createInputController } from "@ui-sdk/vue/input";
 import { coordinateAgentTeam, routeAgentRequest } from "../api";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
@@ -13,8 +16,7 @@ const emit = defineEmits<{
 }>();
 
 const bar = ref<HTMLElement | null>(null);
-const questionInput = ref<HTMLInputElement | null>(null);
-const reopenButton = ref<HTMLButtonElement | null>(null);
+const questionController = createInputController();
 const hidden = ref(false);
 const expanded = ref(false);
 const question = ref("");
@@ -44,7 +46,9 @@ function onScroll() {
   else if (current > 160 && current > previousScrollY + 8 && !expanded.value) {
     hidden.value = true;
     if (bar.value?.contains(document.activeElement))
-      void nextTick(() => reopenButton.value?.focus());
+      void nextTick(() =>
+        bar.value?.querySelector<HTMLButtonElement>(".shared-agent-reopen")?.focus(),
+      );
   }
   if (Math.abs(current - previousScrollY) > 8) previousScrollY = current;
 }
@@ -62,21 +66,21 @@ async function reopen() {
   hidden.value = false;
   expanded.value = true;
   await nextTick();
-  questionInput.value?.focus();
+  questionController.focus();
 }
 
 async function hideBar() {
   expanded.value = false;
   hidden.value = true;
   await nextTick();
-  reopenButton.value?.focus();
+  bar.value?.querySelector<HTMLButtonElement>(".shared-agent-reopen")?.focus();
 }
 
 async function toggleConversation() {
   expanded.value = !expanded.value;
   if (expanded.value) {
     await nextTick();
-    questionInput.value?.focus();
+    questionController.focus();
   }
 }
 
@@ -155,6 +159,14 @@ function compareSelectedCourses() {
   });
   expanded.value = false;
 }
+
+function toggleComparison(courseId: string, checked: boolean) {
+  comparisonSelection.value = checked
+    ? comparisonSelection.value.length < 4
+      ? [...comparisonSelection.value, courseId]
+      : comparisonSelection.value
+    : comparisonSelection.value.filter((id) => id !== courseId);
+}
 </script>
 
 <template>
@@ -164,9 +176,8 @@ function compareSelectedCourses() {
     :class="{ 'is-hidden': hidden }"
     aria-label="跨頁 Agent 對話"
   >
-    <button
+    <Button
       v-if="hidden"
-      ref="reopenButton"
       class="shared-agent-reopen"
       type="button"
       aria-controls="shared-agent-conversation"
@@ -177,7 +188,7 @@ function compareSelectedCourses() {
         <path d="M4 5h16v12H8l-4 3V5Zm4 5h8m-8 4h5" />
       </svg>
       {{ loading ? "Agent 處理中 · 開啟對話" : "開啟 Agent 對話" }}
-    </button>
+    </Button>
     <div v-show="!hidden" class="shared-agent-shell">
       <div class="shared-agent-heading">
         <div>
@@ -185,7 +196,7 @@ function compareSelectedCourses() {
           <span>說明需求，確認後前往課程、方向探索、畢業進度或計畫。</span>
         </div>
         <div class="shared-agent-actions">
-          <button
+          <Button
             class="shared-agent-toggle"
             type="button"
             aria-controls="shared-agent-conversation"
@@ -193,8 +204,8 @@ function compareSelectedCourses() {
             @click="toggleConversation"
           >
             {{ expanded ? "收合對話" : "展開對話" }}
-          </button>
-          <button class="shared-agent-hide" type="button" @click="hideBar">隱藏</button>
+          </Button>
+          <Button class="shared-agent-hide" type="button" @click="hideBar">隱藏</Button>
         </div>
       </div>
       <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
@@ -205,13 +216,10 @@ function compareSelectedCourses() {
               : "先依本機規則分流；前往功能頁仍需你確認。"
           }}
         </p>
-        <label class="shared-agent-mode" for="shared-agent-gemini">
-          <input
-            id="shared-agent-gemini"
-            v-model="geminiEnabled"
-            type="checkbox"
-            :disabled="loading"
-          />
+        <label class="shared-agent-mode">
+          <Checkbox id="shared-agent-gemini" v-model:checked="geminiEnabled" :disabled="loading"
+            ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
+          >
           <span>使用 Gemini 協調</span>
         </label>
         <p class="shared-agent-scope">
@@ -252,15 +260,17 @@ function compareSelectedCourses() {
             <ul>
               <li v-for="match in courseMatches" :key="match.course_id">
                 <label v-if="courseMatches.length >= 2" class="shared-agent-match-select">
-                  <input
-                    v-model="comparisonSelection"
-                    type="checkbox"
-                    :value="match.course_id"
+                  <Checkbox
+                    :checked="comparisonSelection.includes(match.course_id)"
                     :disabled="
                       !comparisonSelection.includes(match.course_id) &&
                       comparisonSelection.length >= 4
                     "
-                  />
+                    @checked-change="
+                      (checked) => toggleComparison(match.course_id, checked === true)
+                    "
+                    ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
+                  >
                   <strong>{{ match.title }}</strong>
                 </label>
                 <strong v-else>{{ match.title }}</strong>
@@ -279,13 +289,13 @@ function compareSelectedCourses() {
             </ul>
             <div v-if="courseMatches.length >= 2" class="shared-agent-compare">
               <span>選擇 2–4 門課，再到比較頁確認。</span>
-              <button
+              <Button
                 type="button"
                 :disabled="comparisonSelection.length < 2 || comparisonSelection.length > 4"
                 @click="compareSelectedCourses"
               >
                 送這些課程到比較
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -301,7 +311,7 @@ function compareSelectedCourses() {
           }}
         </p>
         <div v-if="result" class="shared-agent-choices" aria-label="確認下一步">
-          <button
+          <Button
             v-for="choice in result.status === 'routed' ? [result.choice!] : result.choices"
             :key="choice.intent"
             class="shared-agent-choice"
@@ -311,7 +321,7 @@ function compareSelectedCourses() {
             <strong>{{ choice.label }}</strong>
             <span>{{ choice.description }}</span>
             <span v-if="choice.specialist_label">負責分支：{{ choice.specialist_label }}</span>
-          </button>
+          </Button>
         </div>
         <details v-if="displayMode.developerMode && result" class="shared-agent-trace">
           <summary>Dev · 中央分派紀錄</summary>
@@ -362,10 +372,10 @@ function compareSelectedCourses() {
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div>
-            <input
+            <Input
               id="shared-agent-question"
-              ref="questionInput"
-              v-model="question"
+              :controller="questionController"
+              v-model:value="question"
               name="agent-request"
               autocomplete="off"
               type="text"
@@ -374,9 +384,9 @@ function compareSelectedCourses() {
               required
               :disabled="loading"
             />
-            <button type="submit" :disabled="loading">
+            <Button type="submit" :disabled="loading">
               {{ loading ? "正在判斷…" : "送出需求" }}
-            </button>
+            </Button>
           </div>
         </form>
         <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
@@ -385,13 +395,13 @@ function compareSelectedCourses() {
   </section>
 </template>
 
-<style scoped>
+<style>
 .shared-agent-anchor {
   position: sticky;
-  top: 12px;
+  top: 16px;
   z-index: 25;
-  height: 72px;
-  margin: 12px 28px 0;
+  height: 70px;
+  margin: 16px 36px 0;
 }
 .shared-agent-anchor.is-hidden {
   position: static;
@@ -406,7 +416,7 @@ function compareSelectedCourses() {
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  box-shadow: 0 10px 28px -18px #382f2866;
+  box-shadow: var(--shadow-float);
 }
 .shared-agent-heading,
 .shared-agent-actions,
@@ -416,9 +426,9 @@ function compareSelectedCourses() {
   gap: 12px;
 }
 .shared-agent-heading {
-  min-height: 64px;
+  min-height: 62px;
   justify-content: space-between;
-  padding: 8px 16px;
+  padding: 8px 22px;
 }
 .shared-agent-heading > div:first-child {
   display: flex;
@@ -427,7 +437,8 @@ function compareSelectedCourses() {
   gap: 4px 12px;
 }
 .shared-agent-heading strong {
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
 }
 .shared-agent-heading span,
 .shared-agent-scope {
@@ -442,10 +453,10 @@ function compareSelectedCourses() {
 .shared-agent-choice,
 .shared-agent-form button {
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--ink);
-  padding: 7px 12px;
+  padding: 7px 20px;
 }
 .shared-agent-actions .shared-agent-toggle,
 .shared-agent-form button {
@@ -460,11 +471,11 @@ function compareSelectedCourses() {
   display: flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 8px 22px -14px #382f2866;
+  box-shadow: var(--shadow-float);
   pointer-events: auto;
 }
 .shared-agent-conversation {
-  padding: 0 16px 16px;
+  padding: 0 20px 18px;
   border-top: 1px solid var(--rule);
   min-height: 0;
   overflow-y: auto;
@@ -475,7 +486,7 @@ function compareSelectedCourses() {
   flex-shrink: 0;
 }
 .shared-agent-composer {
-  padding: 8px 16px 16px;
+  padding: 12px 20px 20px;
   border-top: 1px solid var(--rule);
   background: var(--surface);
   border-radius: 0 0 var(--radius-md) var(--radius-md);
@@ -503,10 +514,22 @@ function compareSelectedCourses() {
   gap: 8px;
   font-weight: 700;
 }
-.shared-agent-mode input {
+.shared-agent-mode [role="checkbox"],
+.shared-agent-match-select [role="checkbox"] {
   width: 18px;
   height: 18px;
-  accent-color: var(--accent);
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--surface);
+  padding: 0;
+  flex: none;
+}
+.shared-agent-mode [role="checkbox"][data-checked],
+.shared-agent-match-select [role="checkbox"][data-checked] {
+  background: var(--accent);
 }
 .shared-agent-turns {
   list-style: none;
@@ -514,8 +537,10 @@ function compareSelectedCourses() {
   margin: 12px 0;
 }
 .shared-agent-turns li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--rule);
+  padding: 12px 0;
+}
+.shared-agent-turns li + li {
+  border-top: 1px solid var(--rule);
 }
 .shared-agent-turns li strong {
   font-size: 0.8125rem;
@@ -571,11 +596,6 @@ function compareSelectedCourses() {
   align-items: center;
   gap: 8px;
 }
-.shared-agent-match-select input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-}
 .shared-agent-compare {
   display: flex;
   flex-wrap: wrap;
@@ -588,7 +608,7 @@ function compareSelectedCourses() {
   border-radius: var(--radius-sm);
   background: var(--action);
   color: var(--action-ink);
-  padding: 7px 12px;
+  padding: 7px 18px;
 }
 .shared-agent-compare button:disabled {
   opacity: 0.6;
@@ -604,6 +624,7 @@ function compareSelectedCourses() {
   display: grid;
   text-align: left;
   min-width: 150px;
+  border-radius: var(--radius-sm);
 }
 .shared-agent-choice:hover {
   background: var(--accent-soft);
@@ -620,10 +641,11 @@ function compareSelectedCourses() {
 .shared-agent-form input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
+  min-height: 44px;
+  padding: 9px 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background: var(--paper);
+  background: var(--surface-subtle);
   color: var(--ink);
 }
 .shared-agent-form button:disabled {

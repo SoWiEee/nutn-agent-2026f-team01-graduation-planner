@@ -73,6 +73,12 @@ test("comparison carries an edited goal and all compared courses to planning wit
       .click();
     expect(handed).toEqual([{ ids: ["a", "b"], goal: "優先看有作品成果的課" }]);
     expect(requests).toEqual(["/api/course-comparison"]);
+    root.querySelector<HTMLButtonElement>(".comparison-toggle")!.click();
+    await nextTick();
+    root.querySelectorAll<HTMLButtonElement>('.comparison-options [role="checkbox"]')[1].click();
+    await nextTick();
+    expect(root.textContent).toContain("已選 1 / 4 門");
+    expect(root.querySelector(".comparison-table-scroll")).toBeNull();
   } finally {
     app.unmount();
     root.remove();

@@ -115,21 +115,27 @@ test("course comparison offers public offerings and bounds selection instruction
   expect(html).toContain("不影響單門課提問");
 });
 
-test("comparison limits real checkbox selection to four and keeps long names and source evidence accessible", async () => {
+test("comparison limits checkbox selection to four and keeps long names and source evidence accessible", async () => {
   const { host, dispose } = mountComparison(["course-0", "course-1", "course-2", "course-3"]);
   try {
-    const boxes = [...host.querySelectorAll<HTMLInputElement>(".comparison-options input")];
+    const boxes = [
+      ...host.querySelectorAll<HTMLButtonElement>('.comparison-options [role="checkbox"]'),
+    ];
     expect(boxes).toHaveLength(5);
-    expect(boxes.slice(0, 4).every((box) => box.checked)).toBe(true);
+    expect(boxes.slice(0, 4).every((box) => box.getAttribute("aria-checked") === "true")).toBe(
+      true,
+    );
     expect(boxes[4].disabled).toBe(true);
     expect(host.textContent).toContain("已選 4 / 4 門");
-    boxes[3].checked = false;
-    boxes[3].dispatchEvent(new Event("change", { bubbles: true }));
+    boxes[3].focus();
+    expect(document.activeElement).toBe(boxes[3]);
+    boxes[3].click();
     await nextTick();
+    expect(boxes[3].getAttribute("aria-checked")).toBe("false");
     expect(boxes[4].disabled).toBe(false);
-    boxes[4].checked = true;
-    boxes[4].dispatchEvent(new Event("change", { bubbles: true }));
+    boxes[4].closest("label")!.click();
     await nextTick();
+    expect(boxes[4].getAttribute("aria-checked")).toBe("true");
     expect(host.textContent).toContain("已選 4 / 4 門");
     const ids = ["course-0", "course-1", "course-2", "course-4"];
     vi.mocked(compareCourses).mockResolvedValue(comparison(ids));

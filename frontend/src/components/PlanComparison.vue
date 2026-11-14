@@ -1,4 +1,13 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/vue/select";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { compareSemesterPlans } from "../api";
 import type {
@@ -18,6 +27,12 @@ const props = withDefaults(
 const emit = defineEmits<{ refresh: [] }>();
 const planA = ref("");
 const planB = ref("");
+const planOptions = computed(() =>
+  props.plans.map((plan) => ({
+    value: plan.id,
+    label: `${plan.title} · 第 ${plan.revision} 版${plan.stale ? " · 需要重新核對" : ""}`,
+  })),
+);
 const comparing = ref(false);
 const error = ref("");
 const result = ref<PlanComparisonResponse | null>(null);
@@ -107,7 +122,7 @@ function location(present: boolean, term: string | null) {
         <h3 id="plan-comparison-heading">比較兩份計畫</h3>
         <p>比較原本保存的快照與安排，不改寫任何計畫。先選 A、B，再開始比較。</p>
       </div>
-      <button type="button" :disabled="loading" @click="emit('refresh')">重新整理計畫清單</button>
+      <Button type="button" :disabled="loading" @click="emit('refresh')">重新整理計畫清單</Button>
     </header>
     <p v-if="loading" role="status">正在載入已保存計畫…</p>
     <p v-else-if="props.error" class="comparison-error" role="alert">
@@ -118,29 +133,49 @@ function location(present: boolean, term: string | null) {
     </p>
     <form v-else @submit.prevent="compare">
       <div class="comparison-selectors">
-        <label for="compare-plan-a"
-          >計畫 A
-          <select id="compare-plan-a" v-model="planA" :disabled="loading">
-            <option value="">請選擇計畫 A</option>
-            <option v-for="plan in plans" :key="plan.id" :value="plan.id">
-              {{ plan.title }} · 第 {{ plan.revision }} 版{{ plan.stale ? " · 需要重新核對" : "" }}
-            </option>
-          </select>
-        </label>
-        <label for="compare-plan-b"
-          >計畫 B
-          <select id="compare-plan-b" v-model="planB" :disabled="loading">
-            <option value="">請選擇計畫 B</option>
-            <option v-for="plan in plans" :key="plan.id" :value="plan.id">
-              {{ plan.title }} · 第 {{ plan.revision }} 版{{ plan.stale ? " · 需要重新核對" : "" }}
-            </option>
-          </select>
-        </label>
+        <div class="comparison-selector">
+          <Select
+            :items="planOptions"
+            :value="planA || null"
+            :disabled="loading"
+            placeholder="請選擇計畫 A"
+            @value-change="(value) => (planA = value ?? '')"
+          >
+            <SelectLabel>計畫 A</SelectLabel>
+            <SelectTrigger id="compare-plan-a"
+              ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
+            >
+            <SelectContent class="comparison-select-content">
+              <SelectItem v-for="plan in planOptions" :key="plan.value" :value="plan.value">{{
+                plan.label
+              }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div class="comparison-selector">
+          <Select
+            :items="planOptions"
+            :value="planB || null"
+            :disabled="loading"
+            placeholder="請選擇計畫 B"
+            @value-change="(value) => (planB = value ?? '')"
+          >
+            <SelectLabel>計畫 B</SelectLabel>
+            <SelectTrigger id="compare-plan-b"
+              ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
+            >
+            <SelectContent class="comparison-select-content">
+              <SelectItem v-for="plan in planOptions" :key="plan.value" :value="plan.value">{{
+                plan.label
+              }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
       <p v-if="planA && planA === planB">請選擇兩份不同的計畫。</p>
-      <button type="submit" :disabled="!canCompare">
+      <Button type="submit" :disabled="!canCompare">
         {{ comparing ? "正在比較…" : "開始比較" }}
-      </button>
+      </Button>
     </form>
     <p v-if="comparing" role="status">正在讀取兩份已保存的計畫並分析學分安排…</p>
     <p v-if="error" class="comparison-error" role="alert">
@@ -286,6 +321,7 @@ function location(present: boolean, term: string | null) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   color: var(--ink);
 }
 .comparison-header {
@@ -308,9 +344,9 @@ function location(present: boolean, term: string | null) {
   margin: 8px 0;
 }
 .plan-comparison button,
-.plan-comparison select {
-  min-height: 44px;
-  padding: 8px 12px;
+.plan-comparison [data-slot="select-trigger"] {
+  min-height: 42px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -332,14 +368,36 @@ function location(present: boolean, term: string | null) {
   gap: 24px;
   margin-top: 20px;
 }
-.comparison-selectors label {
+.comparison-selector {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
-.comparison-selectors select {
+.comparison-selector [data-slot="select-trigger"] {
   width: 100%;
   min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+}
+.comparison-select-content {
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.comparison-select-content [data-slot="select-item"] {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.comparison-select-content [data-highlighted] {
+  background: var(--accent-soft);
 }
 .comparison-result {
   margin-top: 24px;

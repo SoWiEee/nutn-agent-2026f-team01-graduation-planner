@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { onMounted, ref } from "vue";
 import { getSources } from "../api";
 import type { SourcesResponse } from "../types";
@@ -54,7 +55,7 @@ onMounted(load);
     <p v-if="loading" role="status">正在載入資料來源…</p>
     <div v-else-if="error" role="alert" class="sources-error">
       <p>{{ error }}</p>
-      <button class="secondary-button" type="button" @click="load">重新載入</button>
+      <Button class="secondary-button" type="button" @click="load">重新載入</Button>
     </div>
     <template v-else-if="sources">
       <section aria-labelledby="sources-public-heading">
@@ -222,8 +223,9 @@ onMounted(load);
   border-top: 1px solid var(--rule);
 }
 .sources-panel h2 {
-  font-size: 1.25rem;
-  line-height: 1.45;
+  font-size: 1.375rem;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
   margin-bottom: 8px;
 }
 .sources-panel h3 {
@@ -243,7 +245,7 @@ onMounted(load);
   list-style: none;
 }
 .sources-list li {
-  padding: 12px 0;
+  padding: 14px 0;
   border-top: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }

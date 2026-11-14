@@ -40,9 +40,7 @@ function submit(host: HTMLElement, message: string) {
   const input = host.querySelector<HTMLInputElement>("#shared-agent-question")!;
   input.value = message;
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  host
-    .querySelector<HTMLFormElement>(".shared-agent-form")!
-    .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
   return input;
 }
 
@@ -76,19 +74,19 @@ test("shared entry defaults to local routing and only sends Gemini after opt-in"
   vi.mocked(coordinateAgentTeam).mockResolvedValue({ ...integratedResponse(), status: "handoff" });
   const { host, dispose } = mountBar();
   try {
-    const consent = host.querySelector<HTMLInputElement>("#shared-agent-gemini")!;
+    const consent = host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!;
     const send = async () => {
       submit(host, "我不知道下一步該怎麼選");
       await vi.waitFor(() => expect(host.textContent).toContain(route.message));
       await nextTick();
     };
-    expect(consent.checked).toBe(false);
+    expect(consent.getAttribute("aria-checked")).toBe("false");
     await send();
     expect(routeAgentRequest).toHaveBeenCalledTimes(1);
     expect(coordinateAgentTeam).not.toHaveBeenCalled();
-    consent.checked = true;
-    consent.dispatchEvent(new Event("change", { bubbles: true }));
+    consent.click();
     await nextTick();
+    expect(consent.getAttribute("aria-checked")).toBe("true");
     await send();
     expect(coordinateAgentTeam).toHaveBeenCalledWith(
       expect.any(String),
@@ -160,10 +158,10 @@ test("course candidates retain long public evidence, keep an empty result empty,
   const handoffs: { courses?: string[] }[] = [];
   const { host, dispose } = mountBar((handoff) => handoffs.push(handoff));
   try {
-    const consent = host.querySelector<HTMLInputElement>("#shared-agent-gemini")!;
-    consent.checked = true;
-    consent.dispatchEvent(new Event("change", { bubbles: true }));
+    const consent = host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!;
+    consent.click();
     await nextTick();
+    expect(consent.getAttribute("aria-checked")).toBe("true");
     submit(host, "找課程");
     await vi.waitFor(() => expect(host.textContent).toContain("已整理公開課綱候選"));
     expect(host.querySelectorAll(".shared-agent-matches li")).toHaveLength(0);
@@ -176,21 +174,23 @@ test("course candidates retain long public evidence, keep an empty result empty,
     expect(host.querySelector<HTMLAnchorElement>(".shared-agent-matches a")?.href).toBe(
       "https://example.test/course-0",
     );
-    const boxes = [...host.querySelectorAll<HTMLInputElement>(".shared-agent-match-select input")];
+    const boxes = [
+      ...host.querySelectorAll<HTMLButtonElement>(".shared-agent-match-select [role='checkbox']"),
+    ];
     expect(boxes).toHaveLength(5);
-    expect(boxes.slice(0, 4).every((box) => box.checked)).toBe(true);
+    expect(boxes.slice(0, 4).every((box) => box.getAttribute("aria-checked") === "true")).toBe(
+      true,
+    );
     expect(boxes[4].disabled).toBe(true);
     expect(host.querySelector<HTMLButtonElement>(".shared-agent-compare button")?.disabled).toBe(
       false,
     );
-    boxes[0].checked = false;
-    boxes[0].dispatchEvent(new Event("change", { bubbles: true }));
+    boxes[0].click();
     await nextTick();
     expect(boxes[4].disabled).toBe(false);
-    boxes[4].checked = true;
-    boxes[4].dispatchEvent(new Event("change", { bubbles: true }));
+    boxes[4].click();
     await nextTick();
-    expect(boxes.filter((box) => box.checked)).toHaveLength(4);
+    expect(boxes.filter((box) => box.getAttribute("aria-checked") === "true")).toHaveLength(4);
     host.querySelector<HTMLButtonElement>(".shared-agent-compare button")!.click();
     expect(handoffs).toHaveLength(1);
     expect(handoffs[0].courses).toEqual(["course-1", "course-2", "course-3", "course-4"]);

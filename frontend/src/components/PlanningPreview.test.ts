@@ -133,7 +133,8 @@ test("advisor keeps a native topic choice and labels its local preview honestly"
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');
-  expect(html).toContain('aria-labelledby="exploration-text-dialog-title"');
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).toContain('aria-label="展開你的想法輸入區"');
   expect(html).toContain("本機模式依課綱文字比對找課");
   expect(html).toContain("搜尋本機課綱文字");
   expect(html).toContain("本機課綱文字搜尋結果");

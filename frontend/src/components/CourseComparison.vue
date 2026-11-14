@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
+import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
 import { explorationGoal } from "../stores/planSelection";
@@ -63,14 +66,9 @@ const aspectLabels: Record<string, string> = {
   weekly_sequence: "每週進度",
 };
 
-function toggle(courseId: string, checked: boolean) {
+function selectionChanged() {
   result.value = null;
   error.value = "";
-  selected.value = checked
-    ? selected.value.length < 4
-      ? [...selected.value, courseId]
-      : selected.value
-    : selected.value.filter((item) => item !== courseId);
 }
 
 async function runComparison() {
@@ -106,10 +104,10 @@ function requirementLabel(requirement?: string) {
     <p class="comparison-intro">並排核對課綱、學分、112 規則與歷年開課。</p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
       <p>方向探索帶來新的課程選擇。目前的比較結果仍保留；改用新選擇後，需重新建立比較。</p>
-      <button class="secondary-button" type="button" @click="usePendingCourses">改用新選擇</button>
+      <Button class="secondary-button" type="button" @click="usePendingCourses">改用新選擇</Button>
     </div>
     <div class="comparison-actions">
-      <button
+      <Button
         class="comparison-toggle"
         type="button"
         :aria-expanded="optionsOpen"
@@ -122,15 +120,15 @@ function requirementLabel(requirement?: string) {
         <span v-if="!optionsOpen && selectedNames.length" class="comparison-selected-names">
           已選：{{ selectedNames.join("、") }}
         </span>
-      </button>
-      <button
+      </Button>
+      <Button
         class="primary-button comparison-submit"
         type="button"
         :disabled="!canCompare || loading"
         @click="runComparison"
       >
         {{ loading ? "正在整理比較資料…" : result ? "更新課程比較" : "建立課程比較" }}
-      </button>
+      </Button>
     </div>
     <div
       id="comparison-picker"
@@ -140,18 +138,22 @@ function requirementLabel(requirement?: string) {
     >
       <div class="comparison-picker-inner">
         <p class="comparison-hint">選 2–4 門課；不影響單門課提問。</p>
-        <div class="comparison-options">
+        <CheckboxGroup
+          v-model:value="selected"
+          class="comparison-options"
+          aria-label="比較課程"
+          @value-change="selectionChanged"
+        >
           <label v-for="course in courses" :key="course.course_id">
-            <input
-              type="checkbox"
+            <Checkbox
               :value="course.course_id"
-              :checked="selected.includes(course.course_id)"
               :disabled="loading || (!selected.includes(course.course_id) && selected.length >= 4)"
-              @change="toggle(course.course_id, ($event.target as HTMLInputElement).checked)"
-            />
+            >
+              <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+            </Checkbox>
             <span>{{ course.title }}</span>
           </label>
-        </div>
+        </CheckboxGroup>
       </div>
     </div>
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
@@ -160,10 +162,10 @@ function requirementLabel(requirement?: string) {
       <p>要排進學期？可將本次比較課程一起帶入修課計畫，再確認並保存。</p>
       <div v-if="goalDraft || explorationGoal" class="comparison-goal">
         <label for="comparison-goal">本次探索目標或選課條件</label>
-        <textarea id="comparison-goal" v-model="goalDraft" maxlength="500" rows="2" />
+        <Textarea id="comparison-goal" v-model:value="goalDraft" maxlength="500" rows="2" />
         <p>可修改；按下帶入後，修課計畫仍可編輯並另行保存。</p>
       </div>
-      <button
+      <Button
         class="comparison-add"
         type="button"
         @click="
@@ -176,9 +178,9 @@ function requirementLabel(requirement?: string) {
       >
         {{ goalDraft || explorationGoal ? "確認目標並將" : "將" }}
         {{ result.courses.length }} 門帶到修課計畫
-      </button>
+      </Button>
       <div>
-        <button
+        <Button
           v-for="course in result.courses"
           :key="course.course_id"
           type="button"
@@ -190,7 +192,7 @@ function requirementLabel(requirement?: string) {
           "
         >
           帶到修課計畫：{{ course.title }}
-        </button>
+        </Button>
       </div>
     </div>
     <div v-if="result" class="comparison-table-scroll">
@@ -305,28 +307,30 @@ function requirementLabel(requirement?: string) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
+  box-shadow: var(--shadow-card);
   corner-shape: superellipse(1.5);
 }
 .course-comparison h3 {
   margin: 0 0 6px;
   font: 700 22px/1.4 var(--font-title);
+  letter-spacing: -0.025em;
 }
 .comparison-intro {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 .comparison-toggle {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   flex: 1 1 300px;
-  min-height: 48px;
+  min-height: 42px;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--surface-subtle);
   color: var(--ink);
   font: 700 14px var(--font-body);
   text-align: left;
@@ -345,7 +349,7 @@ function requirementLabel(requirement?: string) {
   background: var(--accent-soft);
 }
 .comparison-toggle:focus-visible,
-.comparison-options input:focus-visible,
+.comparison-options [data-slot="checkbox"]:focus-visible,
 .comparison-submit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -400,32 +404,45 @@ function requirementLabel(requirement?: string) {
   align-items: center;
   gap: 9px;
   min-width: 0;
-  min-height: 44px;
-  padding: 8px 10px;
+  min-height: 40px;
+  padding: 6px 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
   cursor: pointer;
   line-height: 1.45;
 }
-.comparison-options label:has(input:checked) {
+.comparison-options label:has([data-checked]) {
   border-color: var(--accent);
   background: var(--accent-soft);
   font-weight: 700;
 }
-.comparison-options label:has(input:disabled):not(:has(input:checked)) {
+.comparison-options label:has([data-disabled]):not(:has([data-checked])) {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.comparison-options input {
+.comparison-options [data-slot="checkbox"] {
   flex: none;
-  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--surface);
+  color: var(--action-ink);
+  font-size: 12px;
+  line-height: 1;
+}
+.comparison-options [data-slot="checkbox"][data-checked] {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .comparison-options span {
   overflow-wrap: anywhere;
 }
 .comparison-submit {
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 42px;
+  padding: 8px 20px;
   border: 1px solid var(--action);
   border-radius: var(--radius-sm);
   background: var(--action);
@@ -479,7 +496,7 @@ function requirementLabel(requirement?: string) {
   overflow-wrap: anywhere;
 }
 .course-comparison th {
-  background: var(--accent-soft);
+  background: var(--surface-subtle);
   font-weight: 700;
 }
 .course-comparison th:first-child {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
 import type { AskExecutor, Orchestration } from "../types";
 
 defineProps<{
@@ -8,34 +9,32 @@ defineProps<{
   resultsOnly?: boolean;
 }>();
 const emit = defineEmits<{ "update:modelValue": [value: AskExecutor] }>();
+
+function changeExecutor(value: string | null) {
+  if (value === "manual" || value === "langgraph") emit("update:modelValue", value);
+}
 </script>
 
 <template>
   <section class="orchestration-panel" aria-label="問答執行方式與紀錄">
     <fieldset v-if="!resultsOnly" :disabled="disabled">
-      <legend>下一次提問的執行方式</legend>
-      <div class="executor-choices">
+      <legend id="executor-legend">下一次提問的執行方式</legend>
+      <RadioGroup
+        class="executor-choices"
+        name="ask-executor"
+        aria-labelledby="executor-legend"
+        :value="modelValue"
+        @value-change="changeExecutor"
+      >
         <label>
-          <input
-            type="radio"
-            name="ask-executor"
-            value="manual"
-            :checked="modelValue === 'manual'"
-            @change="emit('update:modelValue', 'manual')"
-          />
+          <Radio value="manual"><RadioIndicator /></Radio>
           Manual
         </label>
         <label>
-          <input
-            type="radio"
-            name="ask-executor"
-            value="langgraph"
-            :checked="modelValue === 'langgraph'"
-            @change="emit('update:modelValue', 'langgraph')"
-          />
+          <Radio value="langgraph"><RadioIndicator /></Radio>
           LangGraph
         </label>
-      </div>
+      </RadioGroup>
     </fieldset>
     <p v-if="!resultsOnly" class="panel-note">
       切換只影響下一次提問，不會立即執行。啟用 Gemini 時送出提問會使用模型額度。
@@ -130,19 +129,35 @@ legend {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 6px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);
   cursor: pointer;
 }
-.executor-choices label:has(input:checked) {
+.executor-choices label:has([data-checked]) {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.executor-choices input {
-  accent-color: var(--accent);
+.executor-choices [data-slot="radio"] {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.executor-choices [data-slot="radio"][data-checked] {
+  border-color: var(--accent);
+}
+.executor-choices [data-slot="radio-indicator"] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 fieldset:disabled label {
   opacity: 0.6;

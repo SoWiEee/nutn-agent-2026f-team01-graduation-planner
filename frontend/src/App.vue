@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
+import { Radio, RadioGroup } from "@ui-sdk/vue/radio";
+import { Switch } from "@ui-sdk/vue/switch";
 import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
@@ -611,9 +615,7 @@ function clearCourseDraft() {
   } catch {
     /* Storage may be unavailable. */
   }
-  requestAnimationFrame(() =>
-    document.querySelector<HTMLInputElement>('input[name="course"]')?.focus(),
-  );
+  requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="radio"]')?.focus());
 }
 
 watch([question, selectedCourseId], saveCourseDraft);
@@ -663,14 +665,14 @@ onUnmounted(() => {
 
 <template>
   <a class="skip" href="#main-content">跳到主要內容</a>
-  <button
+  <Button
     v-if="isMobile"
     class="nav-backdrop"
     type="button"
     aria-label="關閉導覽"
     :hidden="!menuOpen"
     @click="closeNavigation(true)"
-  ></button>
+  ></Button>
   <aside
     id="sidebar"
     class="sidebar"
@@ -680,7 +682,7 @@ onUnmounted(() => {
     @keydown="handleNavigationKey"
   >
     <div v-if="!isMobile" class="sidebar-controls">
-      <button
+      <Button
         id="menu-toggle"
         class="icon-button menu-toggle"
         type="button"
@@ -696,7 +698,7 @@ onUnmounted(() => {
             "
           />
         </svg>
-      </button>
+      </Button>
     </div>
     <RouterLink
       v-if="isMobile"
@@ -737,7 +739,7 @@ onUnmounted(() => {
   >
     <header class="topbar">
       <div class="topbar-left">
-        <button
+        <Button
           v-if="isMobile"
           id="menu-toggle"
           class="icon-button menu-toggle"
@@ -756,7 +758,7 @@ onUnmounted(() => {
               "
             />
           </svg>
-        </button>
+        </Button>
         <div class="page-identity">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path :d="navigationIcons[currentPage]" />
@@ -767,14 +769,13 @@ onUnmounted(() => {
       <span v-if="!isMobile" class="topbar-brand">NUTN 畢業規劃</span>
       <div class="topbar-actions">
         <DevModeSwitch :enabled="developerMode" @toggle="displayMode.toggle" />
-        <button
+        <Switch
           class="theme-switch"
           type="button"
-          role="switch"
-          :aria-checked="theme === 'dark'"
+          :checked="theme === 'dark'"
           aria-label="深色模式"
           :title="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
-          @click="toggleTheme"
+          @checked-change="toggleTheme"
         >
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
@@ -784,7 +785,7 @@ onUnmounted(() => {
           ><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
           </svg>
-        </button>
+        </Switch>
       </div>
     </header>
 
@@ -852,23 +853,29 @@ onUnmounted(() => {
             </div>
             <div v-if="selectedCourse" class="course-next">
               <p>{{ courseNotice || `已選擇${selectedCourse.title}，可以開始詢問課程內容。` }}</p>
-              <button class="secondary-button" type="button" @click="startAsking">
+              <Button class="secondary-button" type="button" @click="startAsking">
                 前往提問
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" /></svg>
-              </button>
+              </Button>
             </div>
-            <div class="course-list">
+            <RadioGroup
+              class="course-list"
+              name="course"
+              :value="selectedCourseId"
+              :disabled="asking"
+              @value-change="
+                (value) => {
+                  if (value) selectCourse(value);
+                }
+              "
+            >
               <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
                 <label class="course-choice"
-                  ><input
+                  ><Radio
                     class="sr-only"
-                    type="radio"
-                    name="course"
                     :value="course.course_id"
-                    :checked="selectedCourseId === course.course_id"
                     :disabled="asking"
                     aria-controls="course-workspace"
-                    @change="selectCourse(course.course_id)"
                   /><span class="course-title-line"
                     ><strong>{{ course.title }}</strong
                     ><span>{{ course.category }}</span></span
@@ -894,7 +901,7 @@ onUnmounted(() => {
                   </svg>
                 </a>
               </div>
-            </div>
+            </RadioGroup>
             <p v-if="!loading && !error && !filteredCourses.length" class="selection-hint">
               目前沒有符合篩選的課程，請切換修課屬性。
             </p>
@@ -914,14 +921,14 @@ onUnmounted(() => {
         <p v-else-if="error" class="selection-hint query-error" role="alert">
           {{ error }} 請確認本機服務正在執行。
         </p>
-        <button v-if="error" class="secondary-button" type="button" @click="catalog.load">
+        <Button v-if="error" class="secondary-button" type="button" @click="catalog.load">
           重新載入課程
-        </button>
+        </Button>
         <div v-if="draftNotice" class="draft-notice">
           <p>{{ draftNotice }}</p>
-          <button class="secondary-button" type="button" @click="clearCourseDraft">
+          <Button class="secondary-button" type="button" @click="clearCourseDraft">
             清除問題與選課
-          </button>
+          </Button>
         </div>
 
         <div id="course-workspace" class="course-workspace">
@@ -957,7 +964,7 @@ onUnmounted(() => {
                 />
                 <div class="composer-bottom">
                   <div id="examples" class="example-section">
-                    <button
+                    <Button
                       v-for="example in courseExamples"
                       :key="example"
                       type="button"
@@ -981,9 +988,9 @@ onUnmounted(() => {
                                   ? "評量方式"
                                   : "課程內容"
                       }}
-                    </button>
+                    </Button>
                   </div>
-                  <button
+                  <Button
                     id="submit"
                     class="send-button"
                     type="submit"
@@ -994,7 +1001,7 @@ onUnmounted(() => {
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M5 12h14m-5-5 5 5-5 5" />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div class="composer-tools">
@@ -1047,14 +1054,14 @@ onUnmounted(() => {
                 <p class="query-error">{{ askError }}</p>
                 <p>問題仍保留，可修改後送出，或重新查詢。</p>
                 <div class="recovery-options">
-                  <button
+                  <Button
                     type="button"
                     class="secondary-button"
                     :disabled="!canAsk"
                     @click="retryQuestion"
                   >
                     重新查詢
-                  </button>
+                  </Button>
                 </div>
                 <p v-if="mode === 'gemini_enterprise'" class="composer-note">
                   重新查詢會再次嘗試 Gemini，可能使用額外額度。
@@ -1134,7 +1141,7 @@ onUnmounted(() => {
                     }}目前可查詢已收錄的官方課綱；畢業要求與其他課程請向系辦或授課教師確認。
                   </p>
                   <div class="recovery-options">
-                    <button
+                    <Button
                       v-for="suggestion in recoverySuggestions"
                       :key="suggestion.aspect"
                       class="secondary-button"
@@ -1142,7 +1149,7 @@ onUnmounted(() => {
                       @click="fillExample(suggestion.question)"
                     >
                       {{ suggestion.label }}
-                    </button>
+                    </Button>
                     <a
                       class="source-button"
                       :href="selectedSourceUrl"
@@ -1168,19 +1175,19 @@ onUnmounted(() => {
                 </p>
                 <div class="result-actions">
                   <template v-if="displayedAnswer">
-                    <button class="secondary-button" type="button" @click="copyAnswer">
+                    <Button class="secondary-button" type="button" @click="copyAnswer">
                       複製回答
-                    </button>
+                    </Button>
                     <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
                   </template>
-                  <button
+                  <Button
                     v-else-if="answerData.status !== 'generation_failed'"
                     class="secondary-button"
                     type="button"
                     @click="editQuestion"
                   >
                     修改問題
-                  </button>
+                  </Button>
                 </div>
                 <p
                   v-if="answerData.tool_use"
@@ -1459,7 +1466,7 @@ onUnmounted(() => {
                 規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
               </p>
               <label for="plan-semester">規劃學期</label>
-              <input
+              <Input
                 id="plan-semester"
                 v-model="semester"
                 name="semester"
@@ -1483,10 +1490,10 @@ onUnmounted(() => {
                 placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
                 :disabled="savingDraft"
               />
-              <button type="submit" :disabled="!canSaveDraft">
+              <Button type="submit" :disabled="!canSaveDraft">
                 {{ savingDraft ? "正在保存…" : "保存草稿" }}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
-              </button>
+              </Button>
               <p class="composer-note">
                 草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
               </p>

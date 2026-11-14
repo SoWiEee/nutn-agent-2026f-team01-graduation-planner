@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
 import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
@@ -101,7 +102,7 @@ onUnmounted(() => requestId++);
         <h3 id="overview-dashboard-heading">我的規劃概況</h3>
         <p>通過狀態依你回報的內容整理，並非正式畢業資格認定。</p>
       </div>
-      <button class="secondary-button" type="button" @click="refresh">重新整理概況</button>
+      <Button class="secondary-button" type="button" @click="refresh">重新整理概況</Button>
     </header>
 
     <div class="dashboard-data" :aria-busy="loading">
@@ -110,7 +111,7 @@ onUnmounted(() => requestId++);
         <p v-if="recordsLoading" role="status">正在載入修課紀錄…</p>
         <div v-else-if="recordsError" role="alert" class="dashboard-error">
           <p>修課紀錄載入失敗：{{ recordsError }}</p>
-          <button class="secondary-button" type="button" @click="refresh">重試修課紀錄</button>
+          <Button class="secondary-button" type="button" @click="refresh">重試修課紀錄</Button>
         </div>
         <template v-else-if="records">
           <p v-if="records.status === 'not_imported'" class="dashboard-empty">
@@ -141,7 +142,7 @@ onUnmounted(() => requestId++);
         <p v-if="plansLoading" role="status">正在載入修課計畫…</p>
         <div v-else-if="plansError" role="alert" class="dashboard-error">
           <p>修課計畫載入失敗：{{ plansError }}</p>
-          <button class="secondary-button" type="button" @click="refresh">重試修課計畫</button>
+          <Button class="secondary-button" type="button" @click="refresh">重試修課計畫</Button>
         </div>
         <template v-else-if="plans">
           <dl class="dashboard-metrics">
@@ -193,17 +194,18 @@ onUnmounted(() => requestId++);
 
 <style scoped>
 .overview-dashboard {
-  padding: 28px;
+  padding: clamp(24px, 3vw, 36px);
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
 }
 .dashboard-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 .dashboard-header button {
   flex-shrink: 0;
@@ -218,7 +220,7 @@ onUnmounted(() => requestId++);
 .dashboard-data {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 28px;
+  gap: 32px;
 }
 .dashboard-data > div {
   min-width: 0;
@@ -235,7 +237,7 @@ onUnmounted(() => requestId++);
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0;
+  padding: 15px 0;
   border-bottom: 1px solid var(--rule);
 }
 .dashboard-metrics dt {
@@ -243,7 +245,8 @@ onUnmounted(() => requestId++);
 }
 .dashboard-metrics dd {
   margin: 0;
-  font: 600 24px/1.4 var(--font-data);
+  font: 650 27px/1.3 var(--font-data);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -274,7 +277,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-plan-status {
   padding: 2px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--ink);
   font-size: 0.8125rem;
