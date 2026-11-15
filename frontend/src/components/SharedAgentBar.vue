@@ -19,12 +19,13 @@ const emit = defineEmits<{
 const bar = ref<HTMLElement | null>(null);
 const questionController = createInputController();
 const hidden = ref(false);
+const manuallyHidden = ref(false);
 const expanded = ref(false);
 watch(
   () => props.primary,
   (primary) => {
-    hidden.value = false;
-    expanded.value = primary;
+    if (!manuallyHidden.value) hidden.value = false;
+    expanded.value = primary && !manuallyHidden.value;
   },
   { immediate: true },
 );
@@ -51,6 +52,10 @@ let previousScrollY = 0;
 
 function onScroll() {
   const current = window.scrollY;
+  if (manuallyHidden.value) {
+    previousScrollY = current;
+    return;
+  }
   if (current < 120 || current < previousScrollY - 8) hidden.value = false;
   else if (current > 160 && current > previousScrollY + 8 && !expanded.value) {
     hidden.value = true;
@@ -72,6 +77,7 @@ onUnmounted(() => {
 });
 
 async function reopen() {
+  manuallyHidden.value = false;
   hidden.value = false;
   expanded.value = true;
   await nextTick();
@@ -79,6 +85,7 @@ async function reopen() {
 }
 
 async function hideBar() {
+  manuallyHidden.value = true;
   expanded.value = false;
   hidden.value = true;
   await nextTick();
@@ -438,6 +445,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-float);
+  transition: border-color 150ms var(--ease-out);
+}
+.is-primary .shared-agent-shell:focus-within {
+  border-color: var(--accent);
 }
 .is-primary .shared-agent-shell {
   max-width: 1180px;
@@ -707,6 +718,11 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-form button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shared-agent-shell {
+    transition: none;
+  }
 }
 .shared-agent-error {
   color: var(--query-error);

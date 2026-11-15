@@ -546,6 +546,16 @@ function jumpToSave() {
         </li>
       </ul>
     </section>
+    <p
+      v-if="preferencesStore.preferences && preferencesStore.preferences.entry_year !== 112"
+      class="planner-cohort-note"
+      role="status"
+    >
+      目前只支援 112 學年度入學的部分規則。你的規劃偏好為
+      {{ preferencesStore.preferences.entry_year }} 入學；若年度填錯，請前往
+      <RouterLink to="/graduation#preferences-heading">畢業進度的規劃偏好</RouterLink>
+      修正。若年度正確，目前無法建立此年度的個人候選。
+    </p>
     <form class="planner-options" @submit.prevent="createPlan">
       <label>
         每學期學分上限
@@ -568,17 +578,21 @@ function jumpToSave() {
           :disabled="loading"
           aria-describedby="default-start-term"
         />
-        <span id="default-start-term" class="planner-default-term">
-          <template v-if="inferredStartTerm"
-            >留空預設 {{ inferredStartTerm }}，依最新歷年開課
-            {{ latestHistoryTerm }} 推算；未來實際開課待確認。</template
-          >
-          <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
-        </span>
       </label>
-      <Button class="primary-button" type="submit" :disabled="loading">
+      <Button
+        class="primary-button"
+        type="submit"
+        :disabled="loading || preferencesStore.preferences?.entry_year !== 112"
+      >
         {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
       </Button>
+      <p id="default-start-term" class="planner-default-term">
+        <template v-if="inferredStartTerm"
+          >留空預設 {{ inferredStartTerm }}，依最新歷年開課
+          {{ latestHistoryTerm }} 推算；未來實際開課待確認。</template
+        >
+        <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
+      </p>
     </form>
     <p class="planner-privacy">本機建立，不送至 Gemini；按「保存計畫」才會留下。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
@@ -930,21 +944,17 @@ function jumpToSave() {
   line-height: 1.7;
 }
 .planner-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 148px 148px minmax(220px, 280px) max-content;
   align-items: end;
-  gap: 12px;
+  gap: 8px 16px;
   margin: 20px 0 8px;
 }
 .planner-options label {
   display: grid;
   gap: 8px;
-  width: 148px;
   font-size: 0.875rem;
   font-weight: 700;
-}
-.planner-options .planner-start-term {
-  width: 280px;
 }
 .planner-options input {
   box-sizing: border-box;
@@ -1357,11 +1367,20 @@ function jumpToSave() {
   white-space: nowrap;
 }
 .planner-default-term {
-  display: block;
-  margin-top: 4px;
+  grid-column: 3;
+  grid-row: 2;
+  margin: 0;
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 400;
+}
+.planner-cohort-note {
+  margin: 16px 0 0;
+  color: var(--warning);
+}
+.planner-cohort-note a {
+  color: var(--accent);
+  font-weight: 700;
 }
 .planner-selected-excluded {
   margin-top: 16px;
@@ -1388,7 +1407,16 @@ function jumpToSave() {
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  gap: 16px;
+  gap: 8px 16px;
+}
+@media (max-width: 900px) {
+  .planner-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .planner-default-term {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
 }
 .semester-planner button {
   min-height: 44px;

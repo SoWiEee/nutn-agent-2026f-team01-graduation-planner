@@ -135,6 +135,35 @@ test("overview opens the shared composer and keeps its turns when the page chang
   }
 });
 
+test("manual hiding persists across pages until the user reopens the Agent", async () => {
+  const primary = ref(true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp({ setup: () => () => h(SharedAgentBar, { primary: primary.value }) }).use(
+    createPinia(),
+  );
+  app.mount(host);
+  try {
+    host.querySelector<HTMLButtonElement>(".shared-agent-hide")!.click();
+    await nextTick();
+    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(true);
+    primary.value = false;
+    await nextTick();
+    primary.value = true;
+    await nextTick();
+    window.dispatchEvent(new Event("scroll"));
+    await nextTick();
+    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(true);
+    host.querySelector<HTMLButtonElement>(".shared-agent-reopen")!.click();
+    await nextTick();
+    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(false);
+    expect(host.querySelector(".shared-agent-toggle")?.getAttribute("aria-expanded")).toBe("true");
+  } finally {
+    app.unmount();
+    host.remove();
+  }
+});
+
 test("Gemini opt-in shows a send-time disclosure and expandable data scope", async () => {
   const { host, dispose } = mountBar();
   try {

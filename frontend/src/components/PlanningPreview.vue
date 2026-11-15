@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@ui-sdk/vue/select";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { decideAgentMemoryProposal, getAgentMemory } from "../api";
 import type {
   AgentMemoryResult,
@@ -30,6 +31,7 @@ import OverviewDashboard from "./OverviewDashboard.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { explorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
+const route = useRoute();
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
@@ -325,35 +327,16 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
+      <OverviewDashboard v-if="overviewActive !== false" />
       <section class="overview-hero" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">
           <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>
-          <p>對照你提供的修課進度，參考課程與興趣，整理有根據的候選學期計畫。</p>
-          <RouterLink class="overview-primary" to="/graduation">
-            整理畢業進度 <span aria-hidden="true">↗</span>
-          </RouterLink>
+          <p>從你提供的修課狀態出發，核對部分畢業要求，再整理供你確認的候選學期。</p>
         </div>
-        <div class="overview-planning" aria-labelledby="overview-planning-heading">
-          <h3 id="overview-planning-heading">從現在，到下一學期</h3>
-          <dl class="overview-planning-inputs">
-            <div>
-              <dt>畢業要求</dt>
-              <dd>已整理的 112 入學規則</dd>
-            </div>
-            <div>
-              <dt>目前進度</dt>
-              <dd>你提供的修課狀態</dd>
-            </div>
-            <div>
-              <dt>課程與興趣</dt>
-              <dd>課綱、歷年開課與你的選擇</dd>
-            </div>
-          </dl>
-          <p class="overview-planning-result">形成供你確認的候選學期計畫</p>
-          <p class="overview-planning-note">未對照的要求會保留待確認；這不是正式畢業資格認定。</p>
-        </div>
+        <RouterLink class="overview-primary" to="/graduation">
+          整理畢業進度 <span aria-hidden="true">↗</span>
+        </RouterLink>
       </section>
-      <OverviewDashboard v-if="overviewActive !== false" />
       <section class="overview-routes" aria-labelledby="overview-routes-heading">
         <div class="overview-routes-heading">
           <h3 id="overview-routes-heading">用這些工具繼續規劃</h3>
@@ -406,7 +389,21 @@ async function decideMemoryProposal(approved: boolean) {
         <a href="#gaps-heading">查看要求對照</a>
         <a href="#preferences-heading">規劃偏好</a>
       </nav>
-      <section class="record-readiness" aria-labelledby="record-readiness-heading">
+      <section
+        class="record-readiness"
+        :data-state="
+          studentRecordsLoading
+            ? 'loading'
+            : studentRecordsError
+              ? 'error'
+              : studentRecords?.status !== 'imported' || !studentRecords.summary.record_count
+                ? 'not-imported'
+                : studentRecords.summary.pending_status_count
+                  ? 'pending'
+                  : 'ready'
+        "
+        aria-labelledby="record-readiness-heading"
+      >
         <h3 id="record-readiness-heading">
           {{
             studentRecordsLoading
@@ -484,7 +481,10 @@ async function decideMemoryProposal(approved: boolean) {
         :records="studentRecords"
         @add-course="emit('addCourse', $event)"
       />
-      <UserPreferences @changed="recordRevision += 1" />
+      <UserPreferences
+        :reveal="route.hash === '#preferences-heading'"
+        @changed="recordRevision += 1"
+      />
     </template>
 
     <template v-else>
@@ -1121,43 +1121,35 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 24px;
 }
 .overview-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  min-height: 0;
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  corner-shape: superellipse(1.5);
-  background: var(--surface);
-  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 4px 0;
+  border-top: 1px solid var(--rule);
 }
 .overview-hero-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding: clamp(22px, 2.8vw, 36px);
+  min-width: 0;
 }
 .planning-preview .overview-hero h2 {
-  margin: 0 0 14px;
-  font-size: clamp(1.875rem, 2.5vw, 2.25rem);
-  line-height: 1.18;
+  margin: 0 0 6px;
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  line-height: 1.3;
   letter-spacing: -0.03em;
 }
 .overview-hero-copy > p {
-  max-width: 34ch;
-  font-size: 1.0625rem;
+  max-width: 72ch;
+  font-size: 1rem;
   color: var(--muted);
 }
 .planning-preview .overview-primary {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 32px;
-  min-width: 180px;
+  gap: 20px;
+  min-width: 168px;
   min-height: 44px;
-  margin-top: 20px;
-  padding: 8px 20px 8px 24px;
+  padding: 6px 20px;
   border-radius: 12px;
   corner-shape: superellipse(1.5);
   background: var(--action);
@@ -1174,48 +1166,6 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .overview-primary:is(:hover, :focus-visible) span {
   transform: translate(3px, -3px);
-}
-.overview-planning {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: clamp(20px, 2.8vw, 32px);
-  background: var(--surface-subtle);
-  border-left: 1px solid var(--rule);
-}
-.planning-preview .overview-planning h3 {
-  margin-bottom: 14px;
-  font-size: 1.375rem;
-}
-.overview-planning-inputs {
-  margin: 0 0 12px;
-}
-.overview-planning-inputs div {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: 12px;
-  padding: 6px 0;
-}
-.overview-planning-inputs dt {
-  font-weight: 700;
-}
-.overview-planning-inputs dd {
-  margin: 0;
-  color: var(--muted);
-}
-.planning-preview .overview-planning-result {
-  margin-top: auto;
-  padding: 8px 20px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-.planning-preview .overview-planning-note {
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 0.875rem;
 }
 .overview-agent-result {
   grid-column: 1 / -1;
@@ -1422,8 +1372,14 @@ async function decideMemoryProposal(approved: boolean) {
 .record-readiness {
   padding: 20px 24px;
   margin-bottom: 28px;
-  background: var(--warning-soft);
+  background: var(--surface-subtle);
   border-radius: var(--radius-md);
+}
+.record-readiness[data-state="pending"] {
+  background: var(--warning-soft);
+}
+.record-readiness[data-state="ready"] {
+  background: var(--accent-soft);
 }
 .record-readiness h3 {
   margin: 0 0 8px;
@@ -1941,25 +1897,14 @@ async function decideMemoryProposal(approved: boolean) {
 
 @media (max-width: 900px) {
   .overview-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .overview-hero-copy {
-    min-height: 0;
-  }
-  .overview-planning {
-    min-height: 0;
-    border-left: 0;
-    border-top: 1px solid var(--rule);
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 
 @media (max-width: 700px) {
   .preview-overview {
     margin-top: 0;
-  }
-  .overview-hero-copy {
-    min-height: 0;
-    padding: 32px 24px 36px;
   }
   .preview-overview section + section {
     margin-top: 28px;
@@ -1979,12 +1924,6 @@ async function decideMemoryProposal(approved: boolean) {
   }
   .memory-proposal-actions button {
     width: 100%;
-  }
-  .planning-preview .overview-hero h2 {
-    font-size: clamp(2.125rem, 9vw, 2.875rem);
-  }
-  .overview-planning {
-    padding: 28px 24px;
   }
   .overview-routes-heading,
   .overview-status {

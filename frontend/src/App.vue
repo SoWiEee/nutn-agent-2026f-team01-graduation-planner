@@ -537,6 +537,7 @@ function syncPlanTrace(event: Event) {
 async function submitQuestion() {
   if (!canAsk.value || !selectedCourse.value) return;
   asking.value = true;
+  courseNotice.value = "";
   submittedQuestion.value = question.value.trim();
   submittedMode.value = mode.value;
   submittedExecutor.value = executor.value;
@@ -837,7 +838,6 @@ onUnmounted(() => {
         :class="{ 'has-selection': selectedCourse }"
         aria-label="課程探索"
       >
-        <p class="sr-only" role="status" aria-live="polite">{{ courseNotice }}</p>
         <nav class="course-task-jump" aria-label="課程探索操作">
           <a href="#course-catalog" @click.prevent="openCourseCatalog">選一門課提問</a>
           <a href="#course-comparison-heading">比較 2–4 門課</a>
@@ -971,6 +971,13 @@ onUnmounted(() => {
                       : "先選擇上方課程，再輸入問題。"
                   }}
                 </p>
+                <p
+                  v-text="courseNotice"
+                  class="course-selection-feedback"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></p>
               </div>
             </div>
             <form id="ask-form" @submit.prevent="submitQuestion">

@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { getSources } from "../api";
 import type { SourcesResponse } from "../types";
 
 const sources = ref<SourcesResponse | null>(null);
 const loading = ref(true);
 const error = ref("");
+const publicTerms = computed(() => [
+  ...new Set(sources.value?.public_sources.map((item) => item.term) ?? []),
+]);
+
+function standardScope(term: string) {
+  const [year, semester] = term.split("-");
+  return `${year} 學年度第 ${semester} 學期；不可推論其他學期的課程內容或開課狀態`;
+}
+
+function recordSourceLabel(source: SourcesResponse["private_record"]["source"]) {
+  return source === "iSTU_student_page" ? "iSTU 即時清單" : "使用者匯入的 iSTU 清單或 JSON";
+}
 
 async function load() {
   loading.value = true;
@@ -60,7 +72,11 @@ onMounted(load);
     <template v-else-if="sources">
       <section aria-labelledby="sources-public-heading">
         <h2 id="sources-public-heading">官方課綱來源</h2>
-        <p>課綱只描述所列學期的課程；不能推論其他學期開課或採認學分。</p>
+        <p v-if="publicTerms.length === 1">
+          已收錄課綱皆屬
+          {{ publicTerms[0] }}；僅說明該學期的課程，不能推論其他學期開課或正式學分採認。
+        </p>
+        <p v-else>各來源的學期列於下方；課綱僅說明所列學期，不能推論其他學期開課或正式學分採認。</p>
         <p v-if="!sources.public_sources.length">目前沒有已收錄的公開課綱來源。</p>
         <ul v-else class="sources-list">
           <li v-for="item in sources.public_sources" :key="item.source_id">
@@ -76,7 +92,8 @@ onMounted(load);
               <strong v-else>{{ item.title }}</strong>
               <span>{{ statusLabel(item.status) }}</span>
             </div>
-            <p>課綱學期 {{ item.term }} · {{ item.scope }}</p>
+            <p v-if="publicTerms.length > 1">課綱學期 {{ item.term }}</p>
+            <p v-if="item.scope !== standardScope(item.term)">特殊適用範圍：{{ item.scope }}</p>
             <p>核對日期：{{ item.verified_at || "尚未核對" }}</p>
           </li>
         </ul>
@@ -201,9 +218,14 @@ onMounted(load);
           {{ sources.private_record.reported_passed_count }} 筆由使用者標示通過。時間
           {{ sources.private_record.imported_at || "未提供" }}。這不代表官方學分採認或畢業資格。
         </p>
+        <p v-if="sources.private_record.status === 'imported'">
+          資料來源：{{
+            recordSourceLabel(sources.private_record.source)
+          }}。修課明細只留在本機；本頁僅顯示筆數摘要。
+        </p>
         <p>
-          資料來源：iSTU 使用者匯出檔 ·
-          儲存範圍：僅本機。本頁只顯示筆數摘要；匯入與狀態確認請前往「畢業進度」。服務不會登入學生系統。
+          可由本機服務連接 iSTU（使用這台電腦設定的憑證，並由本人輸入驗證碼），或匯入
+          JSON；取得清單後須先預覽，再確認取代。請至「畢業進度」操作。
         </p>
       </section>
     </template>

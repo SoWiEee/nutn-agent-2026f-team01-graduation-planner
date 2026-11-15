@@ -50,7 +50,7 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).toContain("修課進度");
   expect(html).toContain("候選");
   expect(html).not.toContain('id="overview-agent-question"');
-  expect(html).toContain("不是正式畢業資格認定");
+  expect(html).toContain("並非正式畢業資格認定");
   expect(html).toContain('href="/graduation"');
   expect(html).toContain('href="/courses"');
   expect(html).toContain('href="/advisor"');
@@ -58,14 +58,15 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).not.toContain("計算機圖學");
 });
 
-test("integrated overview preserves the main navigation order and mounts one active dashboard", async () => {
+test("integrated overview puts personal progress before the compact guide", async () => {
   const html = await renderPage("overview");
   const guide = html.indexOf('id="overview-guide-heading"');
   const dashboard = html.indexOf('id="overview-dashboard-heading"');
   const routes = html.indexOf('class="overview-routes"');
   expect(guide).toBeGreaterThan(-1);
-  expect(dashboard).toBeGreaterThan(guide);
-  expect(routes).toBeGreaterThan(dashboard);
+  expect(dashboard).toBeLessThan(guide);
+  expect(routes).toBeGreaterThan(guide);
+  expect(html).toContain('<h2 id="overview-dashboard-heading"');
   expect(html.match(/id="overview-guide-heading"/g)).toHaveLength(1);
   expect(html.match(/id="overview-dashboard-heading"/g)).toHaveLength(1);
 
@@ -129,6 +130,7 @@ test("graduation separates all unknown records from mapped unknown requirements"
   expect(html).toContain("查看待確認的實際課程");
   expect(html).toContain("先確認待確認課程");
   const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
+  expect(readiness).toContain('data-state="pending"');
   expect(readiness).not.toContain("查看要求對照</a>");
   expect(html).not.toContain("已通過 2 筆");
 });
@@ -144,6 +146,7 @@ test("graduation moves to requirement comparison only after every imported statu
   } as StudentRecordsResponse;
   const html = await renderPage("graduation", true, studentRecords);
   const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
+  expect(readiness).toContain('data-state="ready"');
   expect(html).toContain("接著核對畢業要求");
   expect(readiness).toContain('href="#gaps-heading"');
   expect(readiness).toContain("查看要求對照</a>");

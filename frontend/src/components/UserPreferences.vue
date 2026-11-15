@@ -2,11 +2,13 @@
 import { Button } from "@ui-sdk/vue/button";
 import { Input } from "@ui-sdk/vue/input";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
-import { onMounted, reactive, ref } from "vue";
+import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import { usePreferencesStore } from "../stores/preferences";
 
 const emit = defineEmits<{ changed: [] }>();
+const props = defineProps<{ reveal?: boolean }>();
 const store = usePreferencesStore();
+const panel = ref<HTMLDetailsElement | null>(null);
 const form = reactive({
   entry_year: 112 as number | null,
   max_credits: 18 as number | null,
@@ -81,12 +83,24 @@ async function clear() {
   }
 }
 
+watch(
+  () => props.reveal,
+  async (reveal) => {
+    if (!reveal) return;
+    await nextTick();
+    if (panel.value) {
+      panel.value.open = true;
+      panel.value.scrollIntoView?.({ block: "start" });
+    }
+  },
+  { immediate: true },
+);
 onMounted(reload);
 </script>
 
 <template>
   <section class="preferences" aria-labelledby="preferences-heading">
-    <details class="preferences-panel">
+    <details ref="panel" class="preferences-panel">
       <summary>
         <h3 id="preferences-heading">規劃偏好</h3>
         <span v-if="store.preferences"
