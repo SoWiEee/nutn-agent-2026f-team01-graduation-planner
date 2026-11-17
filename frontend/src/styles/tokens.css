@@ -12,6 +12,13 @@
   font-weight: 250 900;
   font-display: swap;
 }
+@font-face {
+  font-family: "NUTN Editorial TC";
+  src: url("/fonts/nutn-editorial-tc.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
 :root {
   color-scheme: light;
   --paper: #f5f2eb;
@@ -32,11 +39,22 @@
   --font-page-title: "Inter", "NUTN UI TC", sans-serif;
   --warning: #81502b;
   --warning-soft: #f4e5d2;
+  --pencil: #756c60;
+  --pencil-soft: #c9beac;
+  --tape: #dfd2b2;
+  --notebook-frame: url("/notebook-frame-light.svg");
+  --notebook-underline: url("/notebook-underline-light.svg");
   --font-title: "Inter", "NUTN UI TC", sans-serif;
   --font-body: "Inter", "NUTN UI TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
   --font-data: "Inter", "NUTN UI TC", sans-serif;
+  --font-editorial: "NUTN Editorial TC", "Songti TC", "PMingLiU", Georgia, serif;
   --radius-sm: 12px;
   --radius-md: 16px;
+  --control-height: 40px;
+  --control-padding-inline: 20px;
+  --control-padding-block: 7px;
+  --space-control: 8px;
+  --space-section: 28px;
   --shadow-card: 0 10px 28px -22px rgb(49 43 32 / 32%);
   --shadow-float: 0 18px 48px -24px rgb(49 43 32 / 35%);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -62,6 +80,11 @@
   --query-error: #f3a09a;
   --warning: #efc493;
   --warning-soft: #493827;
+  --pencil: #c9bca7;
+  --pencil-soft: #877c6a;
+  --tape: #766b52;
+  --notebook-frame: url("/notebook-frame-dark.svg");
+  --notebook-underline: url("/notebook-underline-dark.svg");
   --shadow-card: 0 10px 28px -22px rgb(0 0 0 / 70%);
   --shadow-float: 0 18px 48px -24px rgb(0 0 0 / 75%);
 }

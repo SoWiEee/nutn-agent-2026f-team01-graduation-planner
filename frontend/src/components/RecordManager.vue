@@ -637,6 +637,12 @@ onMounted(reload);
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.record-manager .actions button:first-child:not(:disabled):hover,
+.record-import > button:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--action-ink);
+}
 .record-manager .actions button:first-child,
 .record-import > button:not(:disabled) {
   color: var(--action-ink);

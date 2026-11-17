@@ -205,7 +205,7 @@ function toggleComparison(courseId: string, checked: boolean) {
       </svg>
       {{ loading ? "Agent 處理中 · 開啟對話" : "開啟 Agent 對話" }}
     </Button>
-    <div v-show="!hidden" class="shared-agent-shell">
+    <div v-show="!hidden" class="shared-agent-shell notebook-frame">
       <div class="shared-agent-heading">
         <div>
           <strong>Agent 對話</strong>
@@ -490,16 +490,21 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-choice,
 .shared-agent-form button {
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  padding: 7px 20px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
 }
 .shared-agent-actions .shared-agent-toggle,
 .shared-agent-form button {
   background: var(--action);
   border-color: var(--action);
   color: var(--action-ink);
+}
+.shared-agent-hide,
+.shared-agent-choice {
+  border-color: var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
 }
 .shared-agent-reopen {
   position: fixed;
@@ -708,8 +713,8 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-form input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
-  padding: 9px 14px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);

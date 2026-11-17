@@ -1419,8 +1419,8 @@ function jumpToSave() {
   }
 }
 .semester-planner button {
-  min-height: 44px;
-  padding: 9px 14px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);

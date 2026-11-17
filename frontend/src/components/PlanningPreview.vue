@@ -328,7 +328,7 @@ async function decideMemoryProposal(approved: boolean) {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
-      <section class="overview-hero" aria-labelledby="overview-guide-heading">
+      <section class="overview-hero notebook-frame" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">
           <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>
           <p>從你提供的修課狀態出發，核對部分畢業要求，再整理供你確認的候選學期。</p>
@@ -1044,6 +1044,10 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: 1.625rem;
   letter-spacing: -0.025em;
 }
+.preview-advisor #advisor-heading {
+  font-family: var(--font-editorial);
+  font-weight: 600;
+}
 .planning-preview h3 {
   font-size: 1.1875rem;
 }
@@ -1107,7 +1111,8 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--action-ink);
 }
 .planning-preview .secondary-button {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
   background: var(--surface);
   color: var(--ink);
   margin-top: 12px;
@@ -1125,14 +1130,18 @@ async function decideMemoryProposal(approved: boolean) {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 18px 4px 0;
-  border-top: 1px solid var(--rule);
+  padding: 18px 24px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 .overview-hero-copy {
   min-width: 0;
 }
 .planning-preview .overview-hero h2 {
   margin: 0 0 6px;
+  font-family: var(--font-editorial);
+  font-weight: 600;
   font-size: clamp(1.375rem, 2vw, 1.75rem);
   line-height: 1.3;
   letter-spacing: -0.03em;
@@ -1148,9 +1157,9 @@ async function decideMemoryProposal(approved: boolean) {
   justify-content: space-between;
   gap: 20px;
   min-width: 168px;
-  min-height: 44px;
-  padding: 6px 20px;
-  border-radius: 12px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border-radius: var(--radius-sm);
   corner-shape: superellipse(1.5);
   background: var(--action);
   color: var(--action-ink);
@@ -1456,10 +1465,24 @@ async function decideMemoryProposal(approved: boolean) {
   margin-left: 8px;
 }
 .advisor-conversation-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.advisor-conversation-header::before {
+  content: "";
+  position: absolute;
+  top: -15px;
+  left: 28px;
+  width: 88px;
+  height: 24px;
+  background: var(--tape);
+  -webkit-mask: url("/notebook-tape.svg") center / 100% 100% no-repeat;
+  mask: url("/notebook-tape.svg") center / 100% 100% no-repeat;
+  transform: rotate(-5deg);
+  pointer-events: none;
 }
 .advisor-conversation {
   padding-block: 16px;
@@ -1707,7 +1730,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .memory-proposal-actions button,
 .advisor-memory-header button {
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 .memory-error {
   color: var(--query-error);

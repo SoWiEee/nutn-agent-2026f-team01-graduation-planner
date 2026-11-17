@@ -307,7 +307,6 @@ function requirementLabel(requirement?: string) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
   corner-shape: superellipse(1.5);
 }
 .course-comparison h3 {
@@ -325,11 +324,11 @@ function requirementLabel(requirement?: string) {
   flex-wrap: wrap;
   align-items: center;
   flex: 1 1 300px;
-  min-height: 42px;
+  min-height: var(--control-height);
   gap: 12px;
-  padding: 7px 18px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
   background: var(--surface-subtle);
   color: var(--ink);
   font: 700 14px var(--font-body);
@@ -441,8 +440,8 @@ function requirementLabel(requirement?: string) {
   overflow-wrap: anywhere;
 }
 .comparison-submit {
-  min-height: 42px;
-  padding: 8px 20px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--action);
   border-radius: var(--radius-sm);
   background: var(--action);
@@ -560,10 +559,10 @@ function requirementLabel(requirement?: string) {
   z-index: 2;
 }
 .comparison-add {
-  min-height: 44px;
-  padding: 9px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
@@ -620,10 +619,10 @@ function requirementLabel(requirement?: string) {
 
 <style scoped>
 .comparison-add {
-  min-height: 44px;
+  min-height: var(--control-height);
   display: block;
   margin-top: 0.75rem;
-  padding: 0.4rem 0.6rem;
+  padding: var(--control-padding-block) var(--control-padding-inline);
   font-size: 0.875rem;
 }
 </style>

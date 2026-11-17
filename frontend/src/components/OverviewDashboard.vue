@@ -198,7 +198,6 @@ onUnmounted(() => requestId++);
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
 }
 .dashboard-header {
   display: flex;

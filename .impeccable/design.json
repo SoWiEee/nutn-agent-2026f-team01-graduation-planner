@@ -1,32 +1,134 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-02",
+  "generatedAt": "2026-11-16",
   "title": "Design System: NUTN 修課規劃",
   "extensions": {
     "colorMeta": {
-      "primary": {"role":"primary","displayName":"暖褐"},
-      "background": {"role":"neutral","displayName":"暖紙"},
-      "dark-background": {"role":"neutral","displayName":"森林綠"},
-      "dark-primary": {"role":"primary","displayName":"暖金"}
+      "primary": {
+        "role": "primary",
+        "displayName": "鼠尾草綠"
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "奶油米"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "象牙白"
+      },
+      "dark-background": {
+        "role": "neutral",
+        "displayName": "暖黑綠"
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "明亮鼠尾草綠"
+      }
     },
-    "typographyMeta": {"body":{"displayName":"LINE Seed TW＋Geist","purpose":"中文使用 LINE Seed TW，英數使用 Geist；全站自帶 WOFF2"}},
-    "motion": [{"name":"navigation","value":"180ms cubic-bezier(.2,.8,.2,1)","purpose":"手機導覽開合，reduced-motion 時停用"}],
-    "breakpoints": [{"name":"narrow-desktop","value":"1190px"},{"name":"compact-navigation","value":"960px"},{"name":"single-column","value":"680px"}],
-    "themes": {"selector":"html[data-theme]","values":["light","dark"],"preferenceKey":"nutn-color-theme","default":"system"}
+    "typographyMeta": {
+      "body": {
+        "displayName": "Inter＋NUTN UI TC",
+        "purpose": "正文、表單、課程和數據；自行託管 WOFF2"
+      },
+      "editorial": {
+        "displayName": "NUTN Editorial TC",
+        "purpose": "總覽與方向探索兩處介紹性標題，Noto Serif TC 600 子集"
+      }
+    },
+    "motion": [
+      {
+        "name": "state-feedback",
+        "value": "180ms cubic-bezier(0.16,1,0.3,1)",
+        "purpose": "展開和操作狀態；prefers-reduced-motion 時停用"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow-desktop",
+        "value": "1190px"
+      },
+      {
+        "name": "compact-navigation",
+        "value": "960px"
+      },
+      {
+        "name": "single-column",
+        "value": "680px"
+      }
+    ],
+    "themes": {
+      "selector": "html[data-theme]",
+      "values": [
+        "light",
+        "dark"
+      ],
+      "preferenceKey": "nutn-color-theme",
+      "default": "system"
+    },
+    "notebook": {
+      "frame": "--notebook-frame: nine-slice open-corner pencil frame on Agent, overview guide and secondary controls",
+      "underline": "--notebook-underline: text links hover/focus and active navigation",
+      "tape": "--tape: decorative marker above exploration heading",
+      "icon": "Theme moon uses contour and short hatching; retains switch semantics",
+      "assets": "frontend/public/notebook-*.svg; original geometric linework, not copied reference assets"
+    }
   },
   "components": [
-    {"name":"查詢課綱","kind":"button","refersTo":"button-primary","description":"送出目前問題","html":"<button class='ds-primary'>查詢課綱</button>","css":".ds-primary{background:var(--action,#302d27);color:var(--action-ink,#fffaf1);border:0;border-radius:4px;padding:10px 16px;font:500 13px Geist,'LINE Seed TW',sans-serif;min-height:44px}.ds-primary:hover{background:var(--accent-hover,#59401f)}.ds-primary:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:4px}.ds-primary:active{filter:brightness(.9)}"},
-    {"name":"問題輸入","kind":"input","description":"標示用途的多行輸入","html":"<textarea class='ds-input' aria-label='你的問題' placeholder='想了解這門課的哪個部分？'></textarea>","css":".ds-input{width:100%;padding:14px 16px;color:var(--ink,#302d27);background:var(--surface,#fffaf1);border:1px solid var(--rule,#d3bc97);border-radius:8px;font:15px/1.8 Geist,'LINE Seed TW',sans-serif;caret-color:var(--accent,#79582b)}.ds-input:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:3px}"},
-    {"name":"目前分頁","kind":"nav","description":"目前所在功能","html":"<a class='ds-nav' href='#courses' aria-current='page'>課程探索</a>","css":".ds-nav{display:block;padding:11px 12px;color:var(--ink,#302d27);background:var(--accent-soft,#ecdfc8);border-radius:4px;text-decoration:none;font:600 14px Geist,'LINE Seed TW',sans-serif}.ds-nav:hover{text-decoration:underline}.ds-nav:focus-visible{outline:2px solid var(--accent,#79582b);outline-offset:4px}"},
-    {"name":"查詢結果框線","kind":"input","description":"成功綠框、失敗紅框；狀態透過 live region 提供，答案不放 debug 標籤","html":"<textarea class='ds-query-success' aria-label='你的問題'></textarea>","css":".ds-query-success{border:2px solid var(--query-success,#34744c);border-radius:8px;background:var(--surface,#fffaf1);color:var(--ink,#302d27);font:15px/1.8 Geist,'LINE Seed TW',sans-serif}"},
-    {"name":"開發中框","kind":"card","description":"尚未實作的功能頁","html":"<section class='ds-development'><h2>修課計畫正在開發中</h2><p>目前可使用課綱問答。</p></section>","css":".ds-development{padding:40px;color:var(--ink,#302d27);background:var(--surface,#fffaf1);border:1px solid var(--rule,#d3bc97);border-radius:8px;font:14px/1.9 Geist,'LINE Seed TW',sans-serif}.ds-development h2{font-size:26px;font-weight:400}.ds-development p{color:var(--muted,#72634e)}"}
+    {
+      "name": "主要操作",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "明確提交或確認，保留人為保存邊界",
+      "html": "<button class='ds-primary'>建立候選</button>",
+      "css": ".ds-primary{min-height:40px;padding:7px 20px;border:1px solid var(--action);border-radius:var(--radius-sm);background:var(--action);color:var(--action-ink);font:700 14px/1.45 var(--font-body)}.ds-primary:hover{background:var(--accent-hover)}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "次要操作",
+      "kind": "button",
+      "description": "不與主要任務搶層級",
+      "html": "<button class='ds-secondary'>查看來源</button>",
+      "css": ".ds-secondary{min-height:40px;padding:7px 20px;border:1px solid var(--rule);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:500 14px/1.45 var(--font-body)}.ds-secondary:hover{border-color:var(--accent);background:var(--accent-soft)}"
+    },
+    {
+      "name": "問題輸入",
+      "kind": "input",
+      "description": "柔和表面、清晰焦點與足夠閱讀空間",
+      "html": "<textarea class='ds-input' aria-label='你的問題'></textarea>",
+      "css": ".ds-input{min-height:40px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--radius-sm);background:var(--surface-subtle);color:var(--ink);font:16px/1.65 var(--font-body);caret-color:var(--accent)}.ds-input:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "閱讀面板",
+      "kind": "card",
+      "description": "用細線和留白承載可核對資料",
+      "html": "<section class='ds-panel'><h2>課程比較</h2></section>",
+      "css": ".ds-panel{padding:24px;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}"
+    }
   ],
   "narrative": {
-    "northStar":"可操作的修課筆記",
-    "overview":"側欄用簡潔票券感細框與圖示標示功能，保留暖紙／森林雙主題與小型分隔花飾，避免密集的邊框紋樣。介面以課程資訊、提問、答案和來源為中心；內文維持 LINE Seed TW＋Geist。",
-    "keyCharacteristics":["暖紙與森林雙主題","克制的票券卡片側欄","直接提問","來源可追溯","漸進展開的進階資訊"],
-    "rules":[{"name":"The Semantic Color Rule","body":"元件使用 web/tokens.css 的語意變數，不在個別元件重新指定淺色值。","section":"colors"}],
-    "dos":["新功能沿用同一導覽與標題結構。","未實作能力保持明確的開發中狀態。","官方事實附來源及適用學期。","讓檢索明細由使用者主動展開。","中文維持 LINE Seed TW、英數維持 Geist；配色切換不更換字型。"],
-    "donts":["不顯示虛構的學生身分、已修學分或畢業完成率。"]
+    "northStar": "可操作的修課筆記",
+    "overview": "奶油米和暖黑綠雙主題的學生規劃工作區。鼠尾草綠標示操作，來源與限制跟隨結果；兩處介紹性標題以小子集襯線建立編輯感，資料保持無襯線。",
+    "keyCharacteristics": [
+      "清楚的主次操作",
+      "寬而貼字的圓角控制",
+      "溫暖留白與細線面板",
+      "官方來源可追溯",
+      "人為確認保存"
+    ],
+    "rules": [
+      {
+        "name": "Semantic tokens",
+        "body": "色彩、字型、尺寸與動態由 frontend/src/styles/tokens.css 提供，淺暗主題共用語意。",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "保留公開來源與適用限制。",
+      "狀態以文字及顏色同時表達。",
+      "操作前顯示資料使用範圍，持久寫入需本人確認。"
+    ],
+    "donts": [
+      "不顯示虛構學生資料或正式畢業認定。",
+      "不把 Dev 模式當權限邊界。"
+    ]
   }
 }

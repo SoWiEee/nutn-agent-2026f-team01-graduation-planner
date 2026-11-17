@@ -300,8 +300,8 @@ onBeforeUnmount(() => {
 .istu-challenge input {
   box-sizing: border-box;
   width: 180px;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -309,7 +309,31 @@ onBeforeUnmount(() => {
   font: inherit;
 }
 .istu-challenge button {
-  min-height: 42px;
+  min-height: var(--control-height);
+}
+.istu-actions button,
+.istu-challenge button {
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.istu-actions button:not(.primary-button) {
+  border-color: var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+}
+.istu-actions .primary-button,
+.istu-challenge .primary-button {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+  font-weight: 700;
+}
+.istu-actions .primary-button:not(:disabled):hover,
+.istu-challenge .primary-button:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .istu-challenge :is(input, button):focus-visible {
   outline: 2px solid var(--accent);
