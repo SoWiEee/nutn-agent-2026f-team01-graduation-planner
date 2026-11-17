@@ -1,32 +1,32 @@
 <script setup lang="ts">
+import { Switch } from "@ui-sdk/vue/switch";
+
 defineProps<{ enabled: boolean }>();
 
 const emit = defineEmits<{ toggle: [] }>();
 </script>
 
 <template>
-  <button
+  <Switch
     class="dev-mode-switch"
-    type="button"
-    role="switch"
-    :aria-checked="enabled"
+    :checked="enabled"
     aria-label="Dev 開發模式"
     title="顯示本次操作與工具紀錄"
-    @click="emit('toggle')"
+    @checked-change="emit('toggle')"
   >
     <span>Dev</span>
     <span class="track" aria-hidden="true"><span class="thumb"></span></span>
-  </button>
+  </Switch>
 </template>
 
-<style scoped>
+<style>
 .dev-mode-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 10px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 1px solid var(--rule);
   border-radius: 24px;
   background: var(--surface);
@@ -50,7 +50,7 @@ const emit = defineEmits<{ toggle: [] }>();
   outline-offset: 2px;
 }
 
-.track {
+.dev-mode-switch .track {
   display: inline-flex;
   align-items: center;
   width: 32px;
@@ -62,7 +62,7 @@ const emit = defineEmits<{ toggle: [] }>();
   transition: background var(--dur-fast) var(--ease-out);
 }
 
-.thumb {
+.dev-mode-switch .thumb {
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -80,8 +80,8 @@ const emit = defineEmits<{ toggle: [] }>();
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .track,
-  .thumb {
+  .dev-mode-switch .track,
+  .dev-mode-switch .thumb {
     transition: none;
   }
 }

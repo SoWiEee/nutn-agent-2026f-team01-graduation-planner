@@ -431,12 +431,16 @@ export interface AgentRouteChoice {
   destination: "/courses" | "/graduation" | "/plan" | "/advisor";
   label: string;
   description: string;
+  specialist_id?: "course_research" | "degree_progress" | "study_planner" | "learning_advisor";
+  specialist_label?: string;
 }
 
 export interface AgentRouteResponse {
   status: "routed" | "needs_clarification";
+  run_id?: string;
   choice?: AgentRouteChoice;
   choices?: AgentRouteChoice[];
+  handoff_question?: string;
   course?: { course_id: string; title: string } | null;
   courses?: { course_id: string; title: string }[];
   message: string;
@@ -444,8 +448,51 @@ export interface AgentRouteResponse {
     phase: "route";
     result: string;
     stop_origin: "user_confirmation" | "branch_handoff" | "router";
-    model_requests: 0;
+    orchestration?: "central_assignment";
+    assigned_specialists?: AgentRouteChoice["specialist_id"][];
+    assignment_status?: "awaiting_user_choice" | "awaiting_user_confirmation";
+    source?: "local_rule_router" | "gemini_router" | "local_rule_fallback";
+    routing_diagnostic?: {
+      category: string;
+      reason?: string;
+      provider_code?: number | null;
+      error_type?: string;
+    };
+    model_requests: number;
     private_data_read: false;
+  };
+}
+
+export interface CentralAgentResponse {
+  status: "handoff" | "integrated" | "partial";
+  run_id: string;
+  intent?: "explore" | "courses";
+  route: AgentRouteResponse;
+  answer?: string;
+  session_id?: string;
+  matches?: (InterestMatchesResponse["matches"][number] & { source_id?: string })[];
+  notice?: string;
+  assignments: {
+    agent_id: string;
+    label: string;
+    status: "completed" | "failed";
+    model_requests: number;
+    elapsed_ms: number;
+    source?: "gemini_router" | "local_rule_router" | "local_rule_fallback";
+    source_ids?: string[];
+  }[];
+  trace: {
+    run_id: string;
+    orchestration: "centralized_assignment" | "centralized_parallel";
+    assignments: CentralAgentResponse["assignments"];
+    model_requests: number;
+    elapsed_ms: number;
+    private_data_read: boolean;
+    approved_interests_read: boolean;
+    approved_interests_sent_to_gemini: boolean;
+    student_records_read: false;
+    saved_plans_read: false;
+    stop_origin: "user_confirmation";
   };
 }
 

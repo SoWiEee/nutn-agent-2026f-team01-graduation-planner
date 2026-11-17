@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "scope": "Real configured ADC/Gemini. Fixed synthetic one-turn inputs; fresh advisor per arm; empty synthetic approved interests; same checked-in public catalog. Single is one LLM advisor with a verifier; Multi adds an LLM coordinator and a deterministic public-syllabus worker, not three LLM agents. No student records, saved plans, real preferences, raw answers, or prompts in artifact. Provider configuration may be read from local .env for ADC; its values are never saved.",
+  "comparison_limits": "Small fixed synthetic sample, one run per selected arm, sequential Single-first order; the SDK uses each workflow's existing generation settings with no explicit seed. Latency and answer differences cannot establish general quality or speed superiority.",
+  "selected_case_ids": [
+    "graphics_courses"
+  ],
+  "selected_arms": [
+    "central_team"
+  ],
+  "source_commit": "7f713fd15bd6138fb7c787f857e539ecf61b7eca",
+  "source_sha256": {
+    "scripts/compare_agent_team.py": "fb837eebd3e52578ebb6d4bedbd44af37130d071f9a1aec73be94be5d37e83a3",
+    "nutn_agent/central_agent.py": "8cea1fe07646edba38f2f48720a624c40150cd38851647c9e8bb5741d6a673ed",
+    "nutn_agent/agent_routing.py": "630b8b1161dd00405a57ddde030cd4c244b6d198ea58e273fb9aef106e765f89",
+    "nutn_agent/advisor_chat.py": "4b7d1ef6e428c9cce0bea28da5c7af7f25fec150541bd33d624a7ab797896130",
+    "nutn_agent/course_recommendation.py": "dd1660f7fea9d7eeb3ff626739de3967095d84cef04c2bb301b28efb7aabf060",
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "skills/nutn-study-advisor/SKILL.md": "e9ef631ffb65d567b6e98314f588b9d0cbb6643eefcd2a09d4796f72dc2e67af",
+    "skills/nutn-study-advisor/references/exploration.md": "ebc7243735206c346058d9fc7869ba4ea4a9e33636a177f27cf6c5fff1e9dafb",
+    "skills/nutn-study-advisor/references/learning-choices.md": "50dd435c91de66ffa4bb10a1cde5c98949459a7213a4c5a1594ac79b509ef78f"
+  },
+  "model": "gemini-3.8-flash",
+  "cases": [
+    {
+      "case_id": "graphics_courses",
+      "input_sha256": "f74012820c6455242688b7ec8800bf1b079b36574f397a7f121c4d3e50bb97e3",
+      "expected_intent": "courses",
+      "expected_course_id": "computer-graphics",
+      "arms": {
+        "single_advisor": {
+          "live_status": "LIVE_NOT_RUN"
+        },
+        "central_team": {
+          "arm": "central_team",
+          "live_status": "LIVE_PASS",
+          "input_sha256": "f74012820c6455242688b7ec8800bf1b079b36574f397a7f121c4d3e50bb97e3",
+          "synthetic_empty_approved_interests": true,
+          "private_student_files_read": false,
+          "team_status": "integrated",
+          "intent": "courses",
+          "route_status": "routed",
+          "route_intent": "interest_exploration",
+          "coordinator_source": "gemini_router",
+          "routing_diagnostic": null,
+          "answer_sha256": "18976df691373ea1bb0b59cb138a220623487a5a53d65bb59c1126b2301ccb8a",
+          "answer_char_count": 114,
+          "course_ids": [
+            "computer-graphics"
+          ],
+          "source_ids": [
+            "nutn-csie-cg-1151"
+          ],
+          "assignments": [
+            {
+              "agent_id": "central_coordinator",
+              "status": "completed",
+              "model_requests": 1,
+              "elapsed_ms": 8766.14,
+              "source": "gemini_router"
+            },
+            {
+              "agent_id": "learning_advisor",
+              "status": "completed",
+              "model_requests": 2,
+              "elapsed_ms": 18662.34
+            },
+            {
+              "agent_id": "course_evidence",
+              "status": "completed",
+              "model_requests": 0,
+              "elapsed_ms": 9.45,
+              "source_ids": [
+                "nutn-csie-algorithms-1151",
+                "nutn-csie-cg-1151",
+                "nutn-csie-database-systems-1151",
+                "nutn-csie-dm-1151",
+                "nutn-csie-ds-1151"
+              ]
+            }
+          ],
+          "reported_model_requests": 3,
+          "checks": {
+            "integrated": true,
+            "advisor_route": true,
+            "gemini_coordinator": true,
+            "expected_intent": true,
+            "expected_courses": true,
+            "deterministic_evidence_worker": true,
+            "request_count_matches_sdk": true,
+            "no_student_records_or_plans": true
+          },
+          "elapsed_ms": 27430.23,
+          "sdk_generate_requests": 3,
+          "observed_token_counts": {
+            "prompt_token_count": 6940,
+            "candidates_token_count": 323,
+            "total_token_count": 9281
+          }
+        }
+      },
+      "comparison": {
+        "status": "LIVE_NOT_RUN",
+        "reason": "one_arm_not_selected"
+      }
+    }
+  ],
+  "updated_at_utc": "2026-11-11T03:10:23.114846+00:00",
+  "live_status": "LIVE_PASS"
+}

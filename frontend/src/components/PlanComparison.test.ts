@@ -105,9 +105,16 @@ async function mount(
       ["#compare-plan-a", a],
       ["#compare-plan-b", b],
     ]) {
-      const input = root.querySelector<HTMLSelectElement>(selector!)!;
-      input.value = value!;
-      input.dispatchEvent(new Event("change"));
+      const trigger = root.querySelector<HTMLButtonElement>(selector!)!;
+      trigger.click();
+      await nextTick();
+      const content = document.getElementById(trigger.getAttribute("aria-controls")!);
+      const option = [
+        ...(content?.querySelectorAll<HTMLElement>('[data-slot="select-item"]') ?? []),
+      ].find((item) => item.textContent?.includes(`計畫 ${value}`));
+      expect(option).toBeDefined();
+      option!.click();
+      await nextTick();
     }
     await nextTick();
   }
@@ -285,7 +292,7 @@ test("library refresh and deleting a selected plan clear results and ignore late
   expect(root.textContent).not.toContain("older failure");
   props.value = { ...props.value, loading: false, plans: [plans[0]!, plans[2]!] };
   await nextTick();
-  expect(root.querySelector<HTMLSelectElement>("#compare-plan-b")!.value).toBe("");
+  expect(root.querySelector("#compare-plan-b")?.textContent).toContain("請選擇計畫 B");
   expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
 });
 

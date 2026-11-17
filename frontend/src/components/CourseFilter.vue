@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Radio, RadioGroup } from "@ui-sdk/vue/radio";
+
 defineProps<{ disabled?: boolean }>();
 const model = defineModel<"all" | "required" | "elective">({ required: true });
 const options = [
@@ -9,22 +11,15 @@ const options = [
 </script>
 
 <template>
-  <div class="course-filter" role="radiogroup" aria-label="修課屬性">
+  <RadioGroup v-model:value="model" class="course-filter" aria-label="修課屬性">
     <label v-for="option in options" :key="option.value" class="filter-option">
-      <input
-        v-model="model"
-        class="sr-only"
-        type="radio"
-        name="course-filter"
-        :value="option.value"
-        :disabled="disabled"
-      />
+      <Radio class="sr-only" name="course-filter" :value="option.value" :disabled="disabled" />
       <span>{{ option.label }}</span>
     </label>
-  </div>
+  </RadioGroup>
 </template>
 
-<style scoped>
+<style>
 .course-filter {
   display: inline-flex;
   flex-wrap: wrap;
@@ -34,39 +29,39 @@ const options = [
   border-radius: var(--radius-md);
   background: var(--paper);
 }
-.filter-option {
+.course-filter .filter-option {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 40px;
+  padding: 6px 18px;
   border-radius: var(--radius-sm);
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
-.filter-option:hover:not(:has(input:disabled)) {
+.course-filter .filter-option:hover:not(:has([data-disabled])) {
   background: var(--accent-soft);
   color: var(--ink);
 }
-.filter-option:has(input:checked) {
+.course-filter .filter-option:has([data-checked]) {
   background: var(--surface);
   color: var(--ink);
   font-weight: 700;
 }
-.filter-option:has(input:focus-visible) {
+.course-filter .filter-option:has([role="radio"]:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.filter-option:has(input:disabled) {
+.course-filter .filter-option:has([data-disabled]) {
   opacity: 0.6;
   cursor: wait;
 }
 @media (prefers-reduced-motion: reduce) {
-  .filter-option {
+  .course-filter .filter-option {
     transition: none;
   }
 }

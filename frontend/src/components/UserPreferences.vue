@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from "vue";
+import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
+import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
+import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import { usePreferencesStore } from "../stores/preferences";
-import type { PlanningPreferences } from "../types";
 
 const emit = defineEmits<{ changed: [] }>();
+const props = defineProps<{ reveal?: boolean }>();
 const store = usePreferencesStore();
-const form = reactive<PlanningPreferences>({
-  entry_year: 112,
-  max_credits: 18,
-  term_count: 4,
+const panel = ref<HTMLDetailsElement | null>(null);
+const form = reactive({
+  entry_year: 112 as number | null,
+  max_credits: 18 as number | null,
+  term_count: 4 as number | null,
   start_term: null,
 });
 const startTermText = ref("");
@@ -37,11 +41,23 @@ async function reload() {
 }
 
 async function save() {
-  if (store.loading || !store.preferences) return;
+  if (
+    store.loading ||
+    !store.preferences ||
+    form.entry_year === null ||
+    form.max_credits === null ||
+    form.term_count === null
+  )
+    return;
   notice.value = "";
   clearPending.value = false;
   try {
-    await store.save({ ...form, start_term: startTermText.value.trim() || null });
+    await store.save({
+      entry_year: form.entry_year,
+      max_credits: form.max_credits,
+      term_count: form.term_count,
+      start_term: startTermText.value.trim() || null,
+    });
     copySaved();
     notice.value = "偏好設定已保存，後續建立計畫時可使用這些預設值。";
     emit("changed");
@@ -67,12 +83,24 @@ async function clear() {
   }
 }
 
+watch(
+  () => props.reveal,
+  async (reveal) => {
+    if (!reveal) return;
+    await nextTick();
+    if (panel.value) {
+      panel.value.open = true;
+      panel.value.scrollIntoView?.({ block: "start" });
+    }
+  },
+  { immediate: true },
+);
 onMounted(reload);
 </script>
 
 <template>
   <section class="preferences" aria-labelledby="preferences-heading">
-    <details class="preferences-panel">
+    <details ref="panel" class="preferences-panel">
       <summary>
         <h3 id="preferences-heading">規劃偏好</h3>
         <span v-if="store.preferences"
@@ -87,39 +115,39 @@ onMounted(reload);
         </p>
         <p v-if="store.loading && !store.preferences" role="status">正在載入偏好…</p>
         <p v-if="store.error" class="error" role="alert">
-          {{ store.error }} <button type="button" @click="reload">重新載入</button>
+          {{ store.error }} <Button type="button" @click="reload">重新載入</Button>
         </p>
         <form v-if="store.preferences" class="preferences-form" @submit.prevent="save">
           <label
-            >入學年度（民國）<input
-              v-model.number="form.entry_year"
-              type="number"
-              min="100"
-              max="199"
+            >入學年度（民國）<NumberInput
+              v-model:value="form.entry_year"
+              :min="100"
+              :max="199"
               required
               :disabled="store.loading"
-          /></label>
+              ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
+          ></label>
           <div class="preferences-row">
             <label
-              >每學期學分上限<input
-                v-model.number="form.max_credits"
-                type="number"
-                min="3"
-                max="24"
+              >每學期學分上限<NumberInput
+                v-model:value="form.max_credits"
+                :min="3"
+                :max="24"
                 required
                 :disabled="store.loading"
-            /></label>
+                ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
+            ></label>
             <label
-              >規劃學期數<input
-                v-model.number="form.term_count"
-                type="number"
-                min="1"
-                max="8"
+              >規劃學期數<NumberInput
+                v-model:value="form.term_count"
+                :min="1"
+                :max="8"
                 required
                 :disabled="store.loading"
-            /></label>
+                ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
+            ></label>
             <label
-              >開始學期（選填）<input
+              >開始學期（選填）<Input
                 v-model="startTermText"
                 type="text"
                 pattern="[0-9]{3}-[12]"
@@ -128,13 +156,13 @@ onMounted(reload);
             /></label>
           </div>
           <div class="preferences-actions">
-            <button class="primary-button" type="submit" :disabled="store.loading">
+            <Button class="primary-button" type="submit" :disabled="store.loading">
               保存規劃預設值
-            </button>
-            <button type="button" :disabled="store.loading" @click="clear">
+            </Button>
+            <Button type="button" :disabled="store.loading" @click="clear">
               {{ clearPending ? "確認恢復規劃預設值" : "恢復規劃預設值" }}
-            </button>
-            <button v-if="clearPending" type="button" @click="clearPending = false">取消</button>
+            </Button>
+            <Button v-if="clearPending" type="button" @click="clearPending = false">取消</Button>
           </div>
           <p v-if="clearPending">
             只會恢復入學年度、學分上限、規劃學期數與起始學期；不會更動 Agent 保存的課程興趣。
@@ -153,11 +181,11 @@ onMounted(reload);
 }
 .preferences h3 {
   margin: 0 0 6px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .preferences p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .preferences-form {
   display: grid;
@@ -168,7 +196,7 @@ onMounted(reload);
 .preferences-form label {
   display: grid;
   gap: 5px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .preferences-row {
@@ -197,8 +225,8 @@ onMounted(reload);
 }
 .preferences-actions button,
 .error button {
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 42px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);
@@ -241,11 +269,11 @@ onMounted(reload);
 }
 .preferences-panel h3 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .preferences-panel summary span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 .preferences-panel summary svg {

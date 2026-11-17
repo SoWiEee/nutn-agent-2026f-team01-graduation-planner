@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
   cancelIStuImport,
@@ -190,15 +191,15 @@ onBeforeUnmount(() => {
       連接後由本機服務使用這台電腦設定的憑證登入。驗證圖片會顯示在這裡，請你親自輸入；取得清單後先預覽，再確認是否取代現有紀錄。
     </p>
     <div class="istu-actions">
-      <button
+      <Button
         type="button"
         class="primary-button"
         :disabled="disabled || starting || !!active"
         @click="start"
       >
         {{ starting ? "正在連接 iSTU…" : active ? "正在連接 iSTU…" : "連接 iSTU 並取得清單" }}
-      </button>
-      <button v-if="active" type="button" @click="cancel">取消連接</button>
+      </Button>
+      <Button v-if="active" type="button" @click="cancel">取消連接</Button>
     </div>
     <p v-if="state" class="istu-status" role="status" aria-live="polite">{{ state.message }}</p>
     <form v-if="challengeVisible" class="istu-challenge" @submit.prevent="submitVerification">
@@ -226,20 +227,20 @@ onBeforeUnmount(() => {
           :disabled="disabled || verifying || refreshing || state?.submitting"
           required
         />
-        <button
+        <Button
           type="submit"
           class="primary-button"
           :disabled="disabled || verifying || refreshing || state?.submitting || !canSubmitCode"
         >
           {{ verifying ? "正在送出驗證碼…" : "送出驗證碼" }}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           :disabled="disabled || verifying || refreshing || state?.submitting"
           @click="refreshCaptcha"
         >
           {{ refreshing ? "正在更新圖片…" : "重新取得驗證圖片" }}
-        </button>
+        </Button>
       </div>
     </form>
     <p v-else-if="state?.status === 'waiting_verification'" role="status">
@@ -278,7 +279,7 @@ onBeforeUnmount(() => {
   display: grid;
   justify-items: start;
   gap: 10px;
-  padding: 16px;
+  padding: 14px 20px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -299,8 +300,8 @@ onBeforeUnmount(() => {
 .istu-challenge input {
   box-sizing: border-box;
   width: 180px;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -308,7 +309,31 @@ onBeforeUnmount(() => {
   font: inherit;
 }
 .istu-challenge button {
-  min-height: 44px;
+  min-height: var(--control-height);
+}
+.istu-actions button,
+.istu-challenge button {
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+}
+.istu-actions button:not(.primary-button) {
+  border-color: var(--pencil-soft);
+  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+}
+.istu-actions .primary-button,
+.istu-challenge .primary-button {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--action-ink);
+  font-weight: 700;
+}
+.istu-actions .primary-button:not(:disabled):hover,
+.istu-challenge .primary-button:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .istu-challenge :is(input, button):focus-visible {
   outline: 2px solid var(--accent);

@@ -135,16 +135,18 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
   expect(root.textContent).toContain("第二輪可優先看圖學課綱。");
   expect(proposals).toBe(1);
 
-  const sort = root.querySelector<HTMLSelectElement>("#advisor-sort")!;
-  sort.value = "credits";
-  sort.dispatchEvent(new Event("change"));
+  root.querySelector<HTMLButtonElement>("#advisor-sort")!.click();
+  await nextTick();
+  [...document.body.querySelectorAll<HTMLElement>('[data-slot="select-item"]')]
+    .find((item) => item.textContent?.includes("低學分優先"))!
+    .click();
   await nextTick();
   expect([...root.querySelectorAll(".interest-match h4")].map((node) => node.textContent)).toEqual([
     "計算機圖學",
     "程式設計",
     "資料探勘",
   ]);
-  root.querySelector<HTMLButtonElement>(".interest-match button:last-of-type")!.click();
+  root.querySelector<HTMLButtonElement>(".interest-match .secondary-button")!.click();
   await nextTick();
   expect(root.querySelectorAll(".interest-match")).toHaveLength(2);
   root.querySelector<HTMLButtonElement>(".advisor-excluded button")!.click();
@@ -154,9 +156,9 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
   const goal = root.querySelector<HTMLTextAreaElement>("#advisor-handoff-goal")!;
   goal.value = "優先安排有實作成果的課";
   goal.dispatchEvent(new Event("input"));
-  root.querySelector<HTMLInputElement>(".interest-match input[type=checkbox]")!.click();
+  root.querySelector<HTMLButtonElement>('.interest-match [data-slot="checkbox"]')!.click();
   await nextTick();
-  root.querySelectorAll<HTMLInputElement>(".interest-match input[type=checkbox]")[1]!.click();
+  root.querySelectorAll<HTMLButtonElement>('.interest-match [data-slot="checkbox"]')[1]!.click();
   await nextTick();
   [...root.querySelectorAll<HTMLButtonElement>(".comparison-handoff button")]
     .find((button) => button.textContent?.includes("修課計畫"))!

@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
+import { Radio, RadioGroup } from "@ui-sdk/vue/radio";
+import { Switch } from "@ui-sdk/vue/switch";
+import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -20,17 +24,20 @@ import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
-import PlanningPreview from "./components/PlanningPreview.vue";
-import PlanningAssistant from "./components/PlanningAssistant.vue";
+const PlanningPreview = defineAsyncComponent(() => import("./components/PlanningPreview.vue"));
+import SharedAgentBar from "./components/SharedAgentBar.vue";
+const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
 import GenerationFailure from "./components/GenerationFailure.vue";
-import OrchestrationPanel from "./components/OrchestrationPanel.vue";
-import SourcesPanel from "./components/SourcesPanel.vue";
+const OrchestrationPanel = defineAsyncComponent(
+  () => import("./components/OrchestrationPanel.vue"),
+);
+const SourcesPanel = defineAsyncComponent(() => import("./components/SourcesPanel.vue"));
 import CourseFilter from "./components/CourseFilter.vue";
-import CourseComparison from "./components/CourseComparison.vue";
-import SemesterPlanner from "./components/SemesterPlanner.vue";
+const CourseComparison = defineAsyncComponent(() => import("./components/CourseComparison.vue"));
+const SemesterPlanner = defineAsyncComponent(() => import("./components/SemesterPlanner.vue"));
 import type {
   AgentRouteChoice,
   AskExecutor,
@@ -190,6 +197,16 @@ async function followAgentRoute(handoff: {
   } else if (choice.intent === "interest_exploration") {
     agentExplorationQuestion.value = routedQuestion;
   }
+  if (choice.intent === "semester_plan") {
+    await Promise.all([
+      import("./components/SemesterPlanner.vue"),
+      import("./components/PlanningAssistant.vue"),
+    ]);
+  } else if (choice.intent === "course_compare") {
+    await import("./components/CourseComparison.vue");
+  } else if (choice.intent === "interest_exploration" || choice.intent === "graduation_progress") {
+    await import("./components/PlanningPreview.vue");
+  }
   await router.push(choice.destination);
   await nextTick();
   if (choice.intent === "semester_plan" && planningHelpDetails.value)
@@ -213,6 +230,10 @@ function recordsChanged() {
   void loadStudentRecords();
 }
 const currentPage = computed(() => route.path.slice(1) as Page);
+const planVisited = ref(currentPage.value === "plan");
+watch(currentPage, (page) => {
+  if (page === "plan") planVisited.value = true;
+});
 const studentRecords = ref<StudentRecordsResponse | null>(null);
 const studentRecordsLoading = ref(false);
 const studentRecordsError = ref("");
@@ -231,13 +252,18 @@ const menuOpen = ref(false);
 const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
 const courseFilter = ref<"all" | "required" | "elective">("all");
-const filteredCourses = computed(() =>
-  courses.value.filter(
+const courseSearch = ref("");
+const filteredCourses = computed(() => {
+  const query = courseSearch.value.trim().toLocaleLowerCase();
+  return courses.value.filter(
     (course) =>
-      courseFilter.value === "all" ||
-      (courseFilter.value === "required" ? course.category === "必修" : course.category !== "必修"),
-  ),
-);
+      (courseFilter.value === "all" ||
+        (courseFilter.value === "required"
+          ? course.category === "必修"
+          : course.category !== "必修")) &&
+      (!query || `${course.title} ${course.title_en}`.toLocaleLowerCase().includes(query)),
+  );
+});
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
 const mode = ref("offline");
@@ -451,6 +477,8 @@ function selectCourse(courseId: string) {
   draftNotice.value = "";
   catalog.select(courseId);
   courseNotice.value = `已選擇${selectedCourse.value?.title || "課程"}。${clearedQuestion ? "原問題已清空，請為這門課重新提問。" : "可以開始詢問課程內容。"}`;
+  if (courseCatalogDetails.value) courseCatalogDetails.value.open = false;
+  void nextTick(startAsking);
 }
 
 function startAsking() {
@@ -509,6 +537,7 @@ function syncPlanTrace(event: Event) {
 async function submitQuestion() {
   if (!canAsk.value || !selectedCourse.value) return;
   asking.value = true;
+  courseNotice.value = "";
   submittedQuestion.value = question.value.trim();
   submittedMode.value = mode.value;
   submittedExecutor.value = executor.value;
@@ -594,9 +623,7 @@ function clearCourseDraft() {
   } catch {
     /* Storage may be unavailable. */
   }
-  requestAnimationFrame(() =>
-    document.querySelector<HTMLInputElement>('input[name="course"]')?.focus(),
-  );
+  requestAnimationFrame(() => document.querySelector<HTMLElement>('[role="radio"]')?.focus());
 }
 
 watch([question, selectedCourseId], saveCourseDraft);
@@ -646,14 +673,14 @@ onUnmounted(() => {
 
 <template>
   <a class="skip" href="#main-content">跳到主要內容</a>
-  <button
+  <Button
     v-if="isMobile"
     class="nav-backdrop"
     type="button"
     aria-label="關閉導覽"
     :hidden="!menuOpen"
     @click="closeNavigation(true)"
-  ></button>
+  ></Button>
   <aside
     id="sidebar"
     class="sidebar"
@@ -663,7 +690,7 @@ onUnmounted(() => {
     @keydown="handleNavigationKey"
   >
     <div v-if="!isMobile" class="sidebar-controls">
-      <button
+      <Button
         id="menu-toggle"
         class="icon-button menu-toggle"
         type="button"
@@ -679,7 +706,7 @@ onUnmounted(() => {
             "
           />
         </svg>
-      </button>
+      </Button>
     </div>
     <RouterLink
       v-if="isMobile"
@@ -720,7 +747,7 @@ onUnmounted(() => {
   >
     <header class="topbar">
       <div class="topbar-left">
-        <button
+        <Button
           v-if="isMobile"
           id="menu-toggle"
           class="icon-button menu-toggle"
@@ -739,7 +766,7 @@ onUnmounted(() => {
               "
             />
           </svg>
-        </button>
+        </Button>
         <div class="page-identity">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path :d="navigationIcons[currentPage]" />
@@ -750,14 +777,13 @@ onUnmounted(() => {
       <span v-if="!isMobile" class="topbar-brand">NUTN 畢業規劃</span>
       <div class="topbar-actions">
         <DevModeSwitch :enabled="developerMode" @toggle="displayMode.toggle" />
-        <button
+        <Switch
           class="theme-switch"
           type="button"
-          role="switch"
-          :aria-checked="theme === 'dark'"
+          :checked="theme === 'dark'"
           aria-label="深色模式"
           :title="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
-          @click="toggleTheme"
+          @checked-change="toggleTheme"
         >
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
@@ -765,16 +791,22 @@ onUnmounted(() => {
               d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
             /></svg
           ><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M20 15.5A9 9 0 0 1 8.5 4 9 9 0 1 0 20 15.5Z" />
+            <path
+              d="M19.7 16.5c-2.7 1-5.6.2-7.5-1.6-2.5-2.4-3.1-6.2-1.3-9.8.2-.5.5-.9.8-1.3-4.2.2-7.5 3.7-7.5 7.9 0 4.7 3.7 8.3 8.2 8.3 3 0 5.7-1.7 7-4.2Z"
+            />
+            <path d="m6.2 15.3 2.2-1.8m-.9 4.2 2.6-2.1m-.2 3.4 2.1-1.6m2.2 1.2 1.7-1.3" />
           </svg>
-        </button>
+        </Switch>
       </div>
     </header>
+
+    <SharedAgentBar :primary="currentPage === 'overview'" @route-agent="followAgentRoute" />
 
     <main id="main-content" :data-page="currentPage" tabindex="-1">
       <p class="sr-only">{{ pageInfo.description }}</p>
       <p
         v-if="agentHandoffMessage && agentHandoffPage === currentPage"
+        :key="agentHandoffMessage"
         class="agent-handoff-message"
         role="status"
         aria-live="polite"
@@ -800,7 +832,6 @@ onUnmounted(() => {
         @add-courses="addCoursesToPlan"
         @compare-courses="compareCoursesFromAdvisor"
         @new-conversation="clearAdvisorHandoff"
-        @route-agent="followAgentRoute"
       />
 
       <section
@@ -810,7 +841,6 @@ onUnmounted(() => {
         :class="{ 'has-selection': selectedCourse }"
         aria-label="課程探索"
       >
-        <p class="sr-only" role="status" aria-live="polite">{{ courseNotice }}</p>
         <nav class="course-task-jump" aria-label="課程探索操作">
           <a href="#course-catalog" @click.prevent="openCourseCatalog">選一門課提問</a>
           <a href="#course-comparison-heading">比較 2–4 門課</a>
@@ -826,36 +856,50 @@ onUnmounted(() => {
             <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
           </summary>
           <fieldset class="course-picker">
-            <legend>選擇單門課提問（與下方比較選課分開）</legend>
+            <legend>選擇要提問的課程</legend>
             <div class="course-toolbar">
               <CourseFilter v-model="courseFilter" :disabled="asking" />
-              <span role="status">{{ filteredCourses.length }} 門課</span>
+              <label class="course-search" for="course-search-input">
+                課名搜尋
+                <Input
+                  id="course-search-input"
+                  v-model="courseSearch"
+                  type="search"
+                  maxlength="80"
+                  autocomplete="off"
+                  placeholder="輸入課程名稱"
+                  :disabled="asking"
+                />
+              </label>
+              <span id="course-search-count" role="status" aria-live="polite"
+                >{{ filteredCourses.length }} 門課</span
+              >
             </div>
-            <div v-if="selectedCourse" class="course-next">
-              <p>{{ courseNotice || `已選擇${selectedCourse.title}，可以開始詢問課程內容。` }}</p>
-              <button class="secondary-button" type="button" @click="startAsking">
-                前往提問
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-5-5 5 5 5-5" /></svg>
-              </button>
-            </div>
-            <div class="course-list">
+            <RadioGroup
+              class="course-list"
+              name="course"
+              :value="selectedCourseId"
+              :disabled="asking"
+              @value-change="
+                (value) => {
+                  if (value) selectCourse(value);
+                }
+              "
+            >
               <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
                 <label class="course-choice"
-                  ><input
+                  ><Radio
                     class="sr-only"
-                    type="radio"
-                    name="course"
                     :value="course.course_id"
-                    :checked="selectedCourseId === course.course_id"
                     :disabled="asking"
                     aria-controls="course-workspace"
-                    @change="selectCourse(course.course_id)"
                   /><span class="course-title-line"
                     ><strong>{{ course.title }}</strong
                     ><span>{{ course.category }}</span></span
                   >
-                  <span class="course-credits">{{ course.credits }} 學分</span>
-                  <span class="course-term">課綱學期 {{ course.term.replace("-", "–") }}</span>
+                  <span class="course-meta"
+                    >{{ course.credits }} 學分 · 課綱學期 {{ course.term.replace("-", "–") }}</span
+                  >
                   <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12l4 4L19 6" />
                   </svg>
@@ -875,34 +919,45 @@ onUnmounted(() => {
                   </svg>
                 </a>
               </div>
+            </RadioGroup>
+            <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
+              <p v-if="courseSearch.trim()">
+                沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
+              </p>
+              <p v-else-if="courseFilter !== 'all'">目前沒有符合修課屬性的課程；可查看全部課程。</p>
+              <p v-else>目前沒有可選課程，請重新載入課程資料。</p>
+              <Button
+                v-if="courseSearch.trim()"
+                class="secondary-button"
+                type="button"
+                @click="courseSearch = ''"
+                >清除課名搜尋</Button
+              >
+              <Button
+                v-else-if="courseFilter !== 'all'"
+                class="secondary-button"
+                type="button"
+                @click="courseFilter = 'all'"
+                >查看全部課程</Button
+              >
+              <Button v-else class="secondary-button" type="button" @click="catalog.load">
+                重新載入課程
+              </Button>
             </div>
-            <p v-if="!loading && !error && !filteredCourses.length" class="selection-hint">
-              目前沒有符合篩選的課程，請切換修課屬性。
-            </p>
           </fieldset>
         </details>
-        <CourseComparison
-          :courses="courses"
-          :initial-course-ids="agentComparisonCourseIds"
-          @add-course="addCourseToPlan"
-          @add-courses="addCoursesToPlan"
-        />
-        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
-        <p v-if="!selectedCourse" class="selection-hint">
-          選取課程後，即可套用預設問題或自行提問。
-        </p>
         <p v-if="loading" class="selection-hint" role="status">正在載入課程資料…</p>
         <p v-else-if="error" class="selection-hint query-error" role="alert">
           {{ error }} 請確認本機服務正在執行。
         </p>
-        <button v-if="error" class="secondary-button" type="button" @click="catalog.load">
+        <Button v-if="error" class="secondary-button" type="button" @click="catalog.load">
           重新載入課程
-        </button>
+        </Button>
         <div v-if="draftNotice" class="draft-notice">
           <p>{{ draftNotice }}</p>
-          <button class="secondary-button" type="button" @click="clearCourseDraft">
+          <Button class="secondary-button" type="button" @click="clearCourseDraft">
             清除問題與選課
-          </button>
+          </Button>
         </div>
 
         <div id="course-workspace" class="course-workspace">
@@ -919,6 +974,13 @@ onUnmounted(() => {
                       : "先選擇上方課程，再輸入問題。"
                   }}
                 </p>
+                <p
+                  v-text="courseNotice"
+                  class="course-selection-feedback"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></p>
               </div>
             </div>
             <form id="ask-form" @submit.prevent="submitQuestion">
@@ -938,7 +1000,7 @@ onUnmounted(() => {
                 />
                 <div class="composer-bottom">
                   <div id="examples" class="example-section">
-                    <button
+                    <Button
                       v-for="example in courseExamples"
                       :key="example"
                       type="button"
@@ -962,9 +1024,9 @@ onUnmounted(() => {
                                   ? "評量方式"
                                   : "課程內容"
                       }}
-                    </button>
+                    </Button>
                   </div>
-                  <button
+                  <Button
                     id="submit"
                     class="send-button"
                     type="submit"
@@ -975,7 +1037,7 @@ onUnmounted(() => {
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M5 12h14m-5-5 5 5-5 5" />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div class="composer-tools">
@@ -1028,14 +1090,14 @@ onUnmounted(() => {
                 <p class="query-error">{{ askError }}</p>
                 <p>問題仍保留，可修改後送出，或重新查詢。</p>
                 <div class="recovery-options">
-                  <button
+                  <Button
                     type="button"
                     class="secondary-button"
                     :disabled="!canAsk"
                     @click="retryQuestion"
                   >
                     重新查詢
-                  </button>
+                  </Button>
                 </div>
                 <p v-if="mode === 'gemini_enterprise'" class="composer-note">
                   重新查詢會再次嘗試 Gemini，可能使用額外額度。
@@ -1115,7 +1177,7 @@ onUnmounted(() => {
                     }}目前可查詢已收錄的官方課綱；畢業要求與其他課程請向系辦或授課教師確認。
                   </p>
                   <div class="recovery-options">
-                    <button
+                    <Button
                       v-for="suggestion in recoverySuggestions"
                       :key="suggestion.aspect"
                       class="secondary-button"
@@ -1123,7 +1185,7 @@ onUnmounted(() => {
                       @click="fillExample(suggestion.question)"
                     >
                       {{ suggestion.label }}
-                    </button>
+                    </Button>
                     <a
                       class="source-button"
                       :href="selectedSourceUrl"
@@ -1149,19 +1211,19 @@ onUnmounted(() => {
                 </p>
                 <div class="result-actions">
                   <template v-if="displayedAnswer">
-                    <button class="secondary-button" type="button" @click="copyAnswer">
+                    <Button class="secondary-button" type="button" @click="copyAnswer">
                       複製回答
-                    </button>
+                    </Button>
                     <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
                   </template>
-                  <button
+                  <Button
                     v-else-if="answerData.status !== 'generation_failed'"
                     class="secondary-button"
                     type="button"
                     @click="editQuestion"
                   >
                     修改問題
-                  </button>
+                  </Button>
                 </div>
                 <p
                   v-if="answerData.tool_use"
@@ -1370,9 +1432,17 @@ onUnmounted(() => {
             </div>
           </section>
         </div>
+        <CourseComparison
+          :courses="courses"
+          :initial-course-ids="agentComparisonCourseIds"
+          @add-course="addCourseToPlan"
+          @add-courses="addCoursesToPlan"
+        />
+        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
       </section>
 
       <section
+        v-if="planVisited"
         v-show="currentPage === 'plan'"
         class="plan-page"
         aria-labelledby="semester-planner-heading"
@@ -1439,7 +1509,7 @@ onUnmounted(() => {
                 規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
               </p>
               <label for="plan-semester">規劃學期</label>
-              <input
+              <Input
                 id="plan-semester"
                 v-model="semester"
                 name="semester"
@@ -1463,10 +1533,10 @@ onUnmounted(() => {
                 placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
                 :disabled="savingDraft"
               />
-              <button type="submit" :disabled="!canSaveDraft">
+              <Button type="submit" :disabled="!canSaveDraft">
                 {{ savingDraft ? "正在保存…" : "保存草稿" }}
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
-              </button>
+              </Button>
               <p class="composer-note">
                 草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
               </p>
@@ -1560,7 +1630,7 @@ onUnmounted(() => {
 <style scoped>
 .plan-secondary {
   margin-top: 24px;
-  padding: 18px 20px;
+  padding: 14px 24px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -1568,7 +1638,7 @@ onUnmounted(() => {
 
 .plan-secondary > summary {
   cursor: pointer;
-  font-size: 18px;
+  font-size: 1.125rem;
   font-weight: 700;
 }
 

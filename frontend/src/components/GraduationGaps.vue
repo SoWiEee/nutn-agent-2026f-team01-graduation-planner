@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref, watch } from "vue";
 import { getGraduationGaps } from "../api";
 import { usePreferencesStore } from "../stores/preferences";
@@ -90,7 +91,7 @@ onMounted(async () => {
     </p>
     <p v-if="loading" role="status">正在整理待確認項目…</p>
     <p v-else-if="error" class="error" role="alert">
-      {{ error }} <button type="button" @click="load">重試</button>
+      {{ error }} <Button type="button" @click="load">重試</Button>
     </p>
     <template v-else-if="gaps">
       <p v-if="gaps.status === 'unsupported_cohort'" role="status">
@@ -134,7 +135,7 @@ onMounted(async () => {
                     <span>{{ item.credits }} 學分 · {{ statusText(item.status) }}</span>
                   </div>
                   <template v-if="item.status !== 'reported_passed'">
-                    <button
+                    <Button
                       v-if="matchingCourse(item.title, item.credits)"
                       type="button"
                       @click="
@@ -142,7 +143,7 @@ onMounted(async () => {
                       "
                     >
                       帶到修課計畫
-                    </button>
+                    </Button>
                     <span v-else class="missing-course">尚無收錄課綱，請核對官方開課資訊。</span>
                   </template>
                 </li>
@@ -176,16 +177,16 @@ onMounted(async () => {
 }
 .graduation-gaps h3 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .graduation-gaps h4 {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .graduation-gaps > p:first-of-type {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .gap-categories {
   margin-top: 24px;
@@ -203,12 +204,12 @@ onMounted(async () => {
 }
 .gap-category-heading p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 .gap-state {
   color: var(--warning);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -220,7 +221,7 @@ onMounted(async () => {
   min-height: 44px;
   padding: 12px 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 .gap-categories summary:hover {
@@ -236,10 +237,10 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  padding: 12px 16px;
+  padding: 9px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .gap-course-copy {
   display: grid;
@@ -251,7 +252,7 @@ onMounted(async () => {
 .gap-course-copy span,
 .missing-course {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .missing-course {
   max-width: 22ch;
@@ -260,13 +261,13 @@ onMounted(async () => {
   margin-top: 28px;
 }
 .unresolved h4 {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .unresolved ul {
   margin: 10px 0 0;
   padding-left: 20px;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .unresolved li + li {
   margin-top: 8px;
@@ -280,11 +281,11 @@ onMounted(async () => {
   align-items: flex-start;
   gap: 10px;
   margin-top: 24px;
-  padding: 16px 20px;
+  padding: 13px 24px;
   color: var(--warning);
   background: var(--warning-soft);
   border-radius: var(--radius-sm);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .next-action svg {
   flex: none;
@@ -299,15 +300,15 @@ onMounted(async () => {
   display: inline-block;
   margin-top: 16px;
   color: var(--accent);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .graduation-gaps .error {
   color: var(--query-error);
 }
 .graduation-gaps button {
   flex-shrink: 0;
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: 42px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);

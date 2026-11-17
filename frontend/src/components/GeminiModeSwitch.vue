@@ -1,19 +1,19 @@
 <script setup lang="ts">
+import { Switch } from "@ui-sdk/vue/switch";
+
 defineProps<{ enabled: boolean; disabled: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
 </script>
 
 <template>
-  <button
+  <Switch
     class="gemini-switch"
-    type="button"
-    role="switch"
-    :aria-checked="enabled"
+    :checked="enabled"
     aria-label="Gemini 回答模式"
     :aria-describedby="'mode-help'"
     :title="enabled ? '關閉 Gemini，改用證據摘要' : '開啟 Gemini，依課綱證據生成說明'"
     :disabled="disabled"
-    @click="emit('toggle')"
+    @checked-change="emit('toggle')"
   >
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path
@@ -22,22 +22,22 @@ const emit = defineEmits<{ toggle: [] }>();
       <path d="M19 2v3m-1.5-1.5h3M4.5 18v2m-1-1h2" />
     </svg>
     <span>Gemini {{ enabled ? "開啟" : "關閉" }}</span>
-  </button>
+  </Switch>
 </template>
 
-<style scoped>
+<style>
 .gemini-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 40px;
+  padding: 6px 18px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   transition:
@@ -57,7 +57,7 @@ const emit = defineEmits<{ toggle: [] }>();
   color: #225a90;
   fill: currentColor;
 }
-:global(:root[data-theme="dark"]) .gemini-switch[aria-checked="true"] svg {
+:root[data-theme="dark"] .gemini-switch[aria-checked="true"] svg {
   color: #98c6f2;
 }
 .gemini-switch:hover:not(:disabled) {

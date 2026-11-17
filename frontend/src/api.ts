@@ -7,6 +7,7 @@ import type {
   AskExecutor,
   AskResponse,
   AgentRouteResponse,
+  CentralAgentResponse,
   CourseComparisonResponse,
   InterestMatchesResponse,
   MetaResponse,
@@ -233,11 +234,29 @@ export function askQuestion(
   });
 }
 
-export function routeAgentRequest(question: string) {
+export function routeAgentRequest(question: string, context = "") {
   return request<AgentRouteResponse>("/api/agent/route", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify(context ? { question, context } : { question }),
+  });
+}
+
+export function coordinateAgentTeam(
+  message: string,
+  sessionId: string | undefined,
+  context: string,
+  geminiEnabled: boolean,
+) {
+  return request<CentralAgentResponse>("/api/agent/team", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      context,
+      gemini_enabled: geminiEnabled,
+      ...(sessionId ? { session_id: sessionId } : {}),
+    }),
   });
 }
 

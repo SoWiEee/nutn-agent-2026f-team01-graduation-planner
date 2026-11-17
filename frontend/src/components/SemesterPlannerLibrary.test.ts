@@ -121,7 +121,11 @@ test.each(["success", "failure"])(
     await settle();
     await settle();
     expect(current.learning_goal).toBe("優先實作成果");
-    expect(root.querySelector("#compare-plan-a")?.textContent).toContain("更新後計畫 · 第 2 版");
+    root.querySelector<HTMLButtonElement>("#compare-plan-a")!.click();
+    await nextTick();
+    expect(document.body.querySelector(".comparison-select-content")?.textContent).toContain(
+      "更新後計畫 · 第 2 版",
+    );
 
     resolveOld(
       oldOutcome === "success"
@@ -130,7 +134,9 @@ test.each(["success", "failure"])(
     );
     await settle();
     await settle();
-    expect(root.querySelector("#compare-plan-a")?.textContent).toContain("更新後計畫 · 第 2 版");
+    expect(document.body.querySelector(".comparison-select-content")?.textContent).toContain(
+      "更新後計畫 · 第 2 版",
+    );
     expect(root.querySelector(".plan-comparison")?.textContent).not.toContain("計畫清單載入失敗");
     expect(reads).toBe(3);
   },

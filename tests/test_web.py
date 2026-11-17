@@ -148,12 +148,62 @@ class WebStaticRouteTests(unittest.TestCase):
                     response = self.client.get(path)
                     self.assertEqual(response.status_code, 200)
                     self.assertIn("text/html", response.headers["Content-Type"])
+                    self.assertEqual(response.headers["Cache-Control"], "no-cache")
                     self.assertEqual(response.content, b"<html>planner</html>")
             for path in ("/assets/missing.js", "/unknown", "/api/unknown", "/mcp"):
                 with self.subTest(path=path):
                     response = self.client.get(path)
                     self.assertEqual(response.status_code, 404)
                     self.assertNotIn("text/html", response.headers["Content-Type"])
+
+    def test_static_compression_font_revalidation_and_private_no_store(self):
+        with TemporaryDirectory() as temp_dir, patch("nutn_agent.web.FRONTEND_DIST", Path(temp_dir)):
+            root = Path(temp_dir)
+            (root / "assets").mkdir()
+            (root / "fonts").mkdir()
+            static_files = {
+                "/assets/index-test.js": b"export const course = 'graphics';\n" * 200,
+                "/assets/index-test.css": b".course { color: #123456; }\n" * 200,
+            }
+            for path, content in static_files.items():
+                (root / path.lstrip("/")).write_bytes(content)
+                response = self.client.get(path, headers={"Accept-Encoding": "gzip"})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.content, content)
+                self.assertEqual(response.headers["Content-Encoding"], "gzip")
+                self.assertIn("Accept-Encoding", response.headers["Vary"])
+                self.assertEqual(response.headers["Cache-Control"], "public, max-age=31536000, immutable")
+                self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+
+            (root / "fonts" / "inter-variable.woff2").write_bytes(b"wOF2" + b"x" * 2048)
+            font = self.client.get("/fonts/inter-variable.woff2", headers={"Accept-Encoding": "gzip"})
+            self.assertEqual(font.status_code, 200)
+            self.assertEqual(font.headers["Cache-Control"], "public, max-age=86400, must-revalidate")
+            self.assertNotIn("immutable", font.headers["Cache-Control"])
+            self.assertNotIn("Content-Encoding", font.headers)
+            self.assertIn("ETag", font.headers)
+            revalidated = self.client.get("/fonts/inter-variable.woff2", headers={
+                "If-None-Match": font.headers["ETag"],
+            })
+            self.assertEqual(revalidated.status_code, 304)
+            self.assertEqual(revalidated.content, b"")
+            self.assertEqual(revalidated.headers["ETag"], font.headers["ETag"])
+            self.assertEqual(revalidated.headers["Cache-Control"], font.headers["Cache-Control"])
+            self.assertEqual(revalidated.headers["X-Content-Type-Options"], "nosniff")
+
+            with patch("nutn_agent.web.student_records_payload", return_value={
+                "status": "imported", "records": [{"title": "Private test course", "note": "x" * 2000}],
+            }):
+                private = self.client.get("/api/student-records", headers={
+                    "Origin": str(self.client.base_url).rstrip("/"),
+                    "Sec-Fetch-Site": "same-origin",
+                    "Accept-Encoding": "gzip",
+                })
+            self.assertEqual(private.status_code, 200)
+            self.assertEqual(private.headers["Content-Encoding"], "gzip")
+            self.assertEqual(private.headers["Cache-Control"], "no-store")
+            self.assertEqual(private.headers["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(private.json()["records"][0]["title"], "Private test course")
 
 
 if __name__ == "__main__":

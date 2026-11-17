@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
+import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/vue/select";
+import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import {
   buildSemesterPlan,
@@ -45,13 +50,15 @@ const inferredStartTerm = computed(() => {
   const [year, semester] = term.split("-").map(Number);
   return semester === 1 ? `${year}-2` : `${year + 1}-1`;
 });
-const stage = computed(() => (saved.value ? "saved" : plan.value ? "review" : "setup"));
+const stage = computed(() =>
+  saved.value && !dirty.value ? "saved" : plan.value ? "review" : "setup",
+);
 const queuedCourses = computed(() =>
   props.courses.filter((course) => selectedPlanCourses.value.includes(course.course_id)),
 );
 const startTerm = ref("");
-const maxCredits = ref(15);
-const termCount = ref(6);
+const maxCredits = ref<number | null>(15);
+const termCount = ref<number | null>(6);
 const loading = ref(false);
 const error = ref("");
 const plan = ref<SemesterPlanResponse | null>(null);
@@ -66,6 +73,15 @@ const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
 const dirty = ref(false);
+function warnUnsaved(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = "";
+}
+watch(dirty, (unsaved) => {
+  if (unsaved) window.addEventListener("beforeunload", warnUnsaved);
+  else window.removeEventListener("beforeunload", warnUnsaved);
+});
+onUnmounted(() => window.removeEventListener("beforeunload", warnUnsaved));
 const assignmentDetails = ref<HTMLDetailsElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
 const saveButton = ref<HTMLButtonElement | null>(null);
@@ -315,6 +331,7 @@ onMounted(async () => {
 });
 
 async function createPlan() {
+  if (maxCredits.value === null || termCount.value === null) return;
   if (
     dirty.value &&
     !selectedPlanCourses.value.length &&
@@ -494,7 +511,6 @@ function jumpToSave() {
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
-    <p class="planner-intro">依 112 規則、修課紀錄與歷年開課整理候選學期。</p>
     <Transition name="planner-stage" mode="out-in">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
@@ -506,7 +522,7 @@ function jumpToSave() {
                 ? "核對候選與安排"
                 : "計畫已保存在本機"
           }}</strong>
-          <p v-if="stage === 'setup'">設定學分與學期後建立候選；尚未保存任何安排。</p>
+          <p v-if="stage === 'setup'">設定範圍後建立候選，確認安排再保存。</p>
           <p v-else-if="stage === 'review'">
             查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
           </p>
@@ -520,44 +536,42 @@ function jumpToSave() {
       <p v-if="explorationGoal">
         已確認的探索目標：{{ explorationGoal }}。建立候選後可再編輯，保存計畫時才會寫入。
       </p>
-      <p>
-        這些課程正在等待納入候選；請建立或更新候選、確認安排後保存計畫。學分與來源由伺服器核對，尚未對應規則的課程不計入畢業進度。
-      </p>
+      <p>這些課程正等待納入候選；建立或更新候選後核對安排，再保存計畫。</p>
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
           {{ course.title }} · {{ course.credits }} 學分
-          <button type="button" :disabled="loading" @click="removePlanCourse(course.course_id)">
+          <Button type="button" :disabled="loading" @click="removePlanCourse(course.course_id)">
             移除
-          </button>
+          </Button>
         </li>
       </ul>
     </section>
+    <p
+      v-if="preferencesStore.preferences && preferencesStore.preferences.entry_year !== 112"
+      class="planner-cohort-note"
+      role="status"
+    >
+      目前只支援 112 學年度入學的部分規則。你的規劃偏好為
+      {{ preferencesStore.preferences.entry_year }} 入學；若年度填錯，請前往
+      <RouterLink to="/graduation#preferences-heading">畢業進度的規劃偏好</RouterLink>
+      修正。若年度正確，目前無法建立此年度的個人候選。
+    </p>
     <form class="planner-options" @submit.prevent="createPlan">
       <label>
         每學期學分上限
-        <input
-          v-model.number="maxCredits"
-          type="number"
-          min="3"
-          max="24"
-          :disabled="loading"
-          required
-        />
+        <NumberInput v-model:value="maxCredits" :min="3" :max="24" :disabled="loading" required>
+          <NumberInputGroup><NumberInputControl /></NumberInputGroup>
+        </NumberInput>
       </label>
       <label>
         規劃學期數
-        <input
-          v-model.number="termCount"
-          type="number"
-          min="1"
-          max="8"
-          :disabled="loading"
-          required
-        />
+        <NumberInput v-model:value="termCount" :min="1" :max="8" :disabled="loading" required>
+          <NumberInputGroup><NumberInputControl /></NumberInputGroup>
+        </NumberInput>
       </label>
-      <label
+      <label class="planner-start-term"
         >起始學期（可留空）
-        <input
+        <Input
           v-model="startTerm"
           placeholder="例如 115-2"
           pattern="[0-9]{3}-[12]"
@@ -565,26 +579,35 @@ function jumpToSave() {
           aria-describedby="default-start-term"
         />
       </label>
-      <button class="primary-button" type="submit" :disabled="loading">
-        {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
-      </button>
-    </form>
-    <p id="default-start-term" class="planner-default-term">
-      <template v-if="inferredStartTerm"
-        >留空預設 {{ inferredStartTerm }}（根據可用歷年開課最新
-        {{ latestHistoryTerm }} 推算）；不保證該學期實際開課。</template
+      <Button
+        class="primary-button"
+        type="submit"
+        :disabled="loading || preferencesStore.preferences?.entry_year !== 112"
       >
-      <template v-else>留空時由可用歷年開課的最新學期推算；建立候選後顯示實際起點。</template>
-    </p>
-    <p class="planner-privacy">規劃與保存都在本機完成，不送至 Gemini。候選只在你按下保存後留下。</p>
+        {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
+      </Button>
+      <p id="default-start-term" class="planner-default-term">
+        <template v-if="inferredStartTerm"
+          >留空預設 {{ inferredStartTerm }}，依最新歷年開課
+          {{ latestHistoryTerm }} 推算；未來實際開課待確認。</template
+        >
+        <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
+      </p>
+    </form>
+    <p class="planner-privacy">本機建立，不送至 Gemini；按「保存計畫」才會留下。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
-    <p v-if="notice" role="status" class="planner-privacy">{{ notice }}</p>
+    <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
+      {{ notice }}
+    </p>
     <div v-if="plan" class="planner-result">
       <h3>候選結果</h3>
       <p class="planner-context" role="status">
         {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 ·
         每學期最多 {{ plan.max_credits }} 學分
+      </p>
+      <p class="planner-privacy planner-result-note">
+        依 112 部分規則、修課紀錄與歷年開課整理；歷史學期不保證未來開課，未對照規則仍須核對。
       </p>
       <div class="planner-result-summary" aria-label="候選結果摘要">
         <p>
@@ -618,17 +641,17 @@ function jumpToSave() {
         </ul>
       </section>
       <div class="planner-shortcuts">
-        <button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
+        <Button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
           調整課程安排
-        </button>
-        <button type="button" @click="jumpToSave">前往保存計畫</button>
+        </Button>
+        <Button type="button" @click="jumpToSave">前往保存計畫</Button>
       </div>
       <p v-if="saved?.stale" class="planner-warnings" role="status">
         資料或規則已更新，這份計畫需要重新核對。原安排仍保留，可匯出；請建立新候選後另存，不會自動覆寫。
       </p>
-      <button v-if="saved" type="button" :disabled="loading" @click="compareCurrentPlan">
+      <Button v-if="saved" type="button" :disabled="loading" @click="compareCurrentPlan">
         比較目前資料與原計畫
-      </button>
+      </Button>
       <section v-if="comparison" class="saved-plans plan-diff" aria-label="計畫差異">
         <h3>這次資料變動</h3>
         <p>
@@ -655,9 +678,9 @@ function jumpToSave() {
           </li>
         </ul>
         <p>比較不會改寫原計畫。仍符合學期與學分限制的手動安排會沿用。</p>
-        <button type="button" :disabled="loading" @click="useComparedCopy">
+        <Button type="button" :disabled="loading" @click="useComparedCopy">
           沿用有效安排，建立新版本候選
-        </button>
+        </Button>
       </section>
       <p class="planner-caution">
         這是條件式安排，不能作為畢業資格判定。
@@ -780,7 +803,7 @@ function jumpToSave() {
       <div class="plan-editor">
         <h4 ref="planEditorHeading" tabindex="-1">調整與保存</h4>
         <label for="semester-plan-title">計畫名稱</label>
-        <input
+        <Input
           id="semester-plan-title"
           v-model="planTitle"
           maxlength="100"
@@ -788,7 +811,7 @@ function jumpToSave() {
           @input="dirty = true"
         />
         <label for="semester-plan-goal">探索目標或選課條件（可留空）</label>
-        <textarea
+        <Textarea
           id="semester-plan-goal"
           v-model="planGoal"
           maxlength="500"
@@ -797,7 +820,7 @@ function jumpToSave() {
           @input="dirty = true"
         />
         <div class="plan-actions">
-          <button
+          <Button
             ref="saveButton"
             type="button"
             class="primary-button"
@@ -805,21 +828,21 @@ function jumpToSave() {
             @click="savePlan"
           >
             {{ saved ? "保存修改" : "保存計畫" }}
-          </button>
-          <button v-if="saved" type="button" :disabled="loading" @click="exportPlan">
+          </Button>
+          <Button v-if="saved" type="button" :disabled="loading" @click="exportPlan">
             匯出已保存版本
-          </button>
-          <button v-if="saved" type="button" :disabled="loading" @click="removePlan">
+          </Button>
+          <Button v-if="saved" type="button" :disabled="loading" @click="removePlan">
             {{ deletePending ? "確認刪除這份計畫" : "刪除計畫" }}
-          </button>
-          <button
+          </Button>
+          <Button
             v-if="deletePending"
             type="button"
             :disabled="loading"
             @click="deletePending = false"
           >
             取消刪除
-          </button>
+          </Button>
         </div>
         <p v-if="deletePending">只刪除「{{ saved?.title }}」，不會刪除修課紀錄。</p>
         <p v-if="dirty" class="planner-privacy">有尚未保存的修改。</p>
@@ -831,21 +854,40 @@ function jumpToSave() {
           </p>
           <label v-for="course in candidates" :key="course.course_key" class="assignment-row">
             <span>{{ course.title }} · {{ course.credits }} 學分</span>
-            <select
-              v-model="assignments[course.course_key]"
+            <Select
+              :value="assignments[course.course_key]"
+              :items="[
+                { value: '', label: '暫不安排' },
+                ...plan.terms.map((term) => ({
+                  value: term.term,
+                  label: `${term.term} 學期`,
+                  disabled: !course.eligible_semesters.includes(term.term.split('-')[1]!),
+                })),
+              ]"
               :disabled="loading || saved?.stale"
-              @change="dirty = true"
+              placeholder="暫不安排"
+              @value-change="
+                (value) => {
+                  assignments[course.course_key] = value || null;
+                  dirty = true;
+                  notice = `${course.title}：${assignments[course.course_key] ? `已安排到 ${assignments[course.course_key]} 學期` : '暫不安排'}。學分小計已更新，請確認後保存。`;
+                }
+              "
             >
-              <option :value="null">暫不安排</option>
-              <option
-                v-for="term in plan.terms"
-                :key="term.term"
-                :value="term.term"
-                :disabled="!course.eligible_semesters.includes(term.term.split('-')[1]!)"
+              <SelectTrigger :aria-label="`${course.title} 安排學期`"
+                ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
               >
-                {{ term.term }} 學期
-              </option>
-            </select>
+              <SelectContent class="planner-select-content">
+                <SelectItem value="">暫不安排</SelectItem>
+                <SelectItem
+                  v-for="term in plan.terms"
+                  :key="term.term"
+                  :value="term.term"
+                  :disabled="!course.eligible_semesters.includes(term.term.split('-')[1]!)"
+                  >{{ term.term }} 學期</SelectItem
+                >
+              </SelectContent>
+            </Select>
           </label>
         </details>
       </div>
@@ -855,14 +897,14 @@ function jumpToSave() {
       <p v-if="!savedPlans.length">尚未保存計畫。先建立候選，調整後即可保存。</p>
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
-          <button
+          <Button
             type="button"
             :disabled="loading"
             :aria-current="saved?.id === item.id ? 'true' : undefined"
             @click="loadPlan(item.id)"
           >
             {{ item.title }}
-          </button>
+          </Button>
           <span
             >{{ item.stale ? "需要重新核對" : "已保存"
             }}<template v-if="displayMode.developerMode">
@@ -891,44 +933,44 @@ function jumpToSave() {
 }
 .semester-planner h2 {
   margin: 0 0 6px;
-  font: 700 24px/1.4 var(--font-title);
+  font: 700 27px/1.3 var(--font-title);
+  letter-spacing: -0.025em;
 }
 .planner-intro {
   max-width: 72ch;
   margin: 0;
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .planner-options {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 148px 148px minmax(220px, 280px) max-content;
   align-items: end;
-  gap: 12px;
+  gap: 8px 16px;
   margin: 20px 0 8px;
 }
 .planner-options label {
   display: grid;
   gap: 8px;
-  width: 148px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .planner-options input {
   box-sizing: border-box;
   width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
+  min-height: 42px;
+  padding: 7px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  font: 16px var(--font-data);
+  font: 1rem var(--font-data);
   font-variant-numeric: tabular-nums;
 }
 .planner-options button {
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 42px;
+  padding: 8px 20px;
 }
 .planner-options :is(input, button):focus-visible,
 .planner-gaps summary:focus-visible {
@@ -938,7 +980,10 @@ function jumpToSave() {
 .planner-privacy {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
+}
+.planner-result-note {
+  margin-top: 8px;
 }
 .saved-plans {
   margin-top: 28px;
@@ -947,12 +992,12 @@ function jumpToSave() {
 }
 .saved-plans h3 {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .saved-plans p,
 .saved-plans span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .saved-plans ul {
   list-style: none;
@@ -986,7 +1031,7 @@ function jumpToSave() {
 }
 .plan-editor input,
 .plan-editor textarea,
-.plan-editor select {
+.plan-editor [data-slot="select-trigger"] {
   box-sizing: border-box;
   min-height: 44px;
   max-width: 100%;
@@ -1007,6 +1052,32 @@ function jumpToSave() {
   margin-bottom: 14px;
   resize: none;
 }
+.assignment-row [data-slot="select-trigger"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 10rem;
+  text-align: left;
+}
+.planner-select-content {
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+.planner-select-content [data-slot="select-item"] {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.planner-select-content [data-highlighted] {
+  background: var(--accent-soft);
+}
 .plan-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1015,8 +1086,8 @@ function jumpToSave() {
 }
 .saved-plans button,
 .plan-actions button {
-  min-height: 44px;
-  padding: 9px 14px;
+  min-height: 42px;
+  padding: 8px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1025,8 +1096,9 @@ function jumpToSave() {
   cursor: pointer;
 }
 .plan-actions .primary-button {
-  background: var(--ink);
-  color: var(--surface);
+  background: var(--action);
+  color: var(--action-ink);
+  border-color: var(--action);
 }
 .saved-plans button:hover,
 .plan-actions button:hover {
@@ -1053,7 +1125,7 @@ function jumpToSave() {
   gap: 10px;
   border-bottom: 1px solid var(--rule);
   padding: 10px 0;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .semester-planner :is(button, input, select, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -1089,6 +1161,7 @@ function jumpToSave() {
   margin-top: 18px;
   padding: 16px 20px;
   background: var(--warning-soft);
+  border-radius: var(--radius-md);
 }
 .planner-key-gaps h4 {
   margin: 0 0 8px;
@@ -1097,7 +1170,7 @@ function jumpToSave() {
 .planner-key-gaps ul {
   margin: 0;
   padding-left: 20px;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
 }
 .planner-shortcuts {
@@ -1110,13 +1183,13 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 18px 0 0;
   color: var(--warning);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.7;
 }
 .planner-context {
   margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .planned-terms {
@@ -1139,12 +1212,12 @@ function jumpToSave() {
 }
 .planned-term h4 span {
   flex: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
 }
 .planned-term > p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .planned-term ul,
 .planner-gaps ul {
@@ -1165,12 +1238,12 @@ function jumpToSave() {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 .offering-evidence {
   margin: 5px 0 0 !important;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .offering-evidence a,
 .planner-source a {
@@ -1183,7 +1256,7 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .planner-warnings li + li {
@@ -1204,7 +1277,7 @@ function jumpToSave() {
 .planner-gaps ul {
   padding-bottom: 12px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
 }
 .planner-gaps li + li {
@@ -1213,7 +1286,7 @@ function jumpToSave() {
 .planner-source {
   margin: 22px 0 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 @keyframes plan-reveal {
   from {
@@ -1244,15 +1317,15 @@ function jumpToSave() {
   margin-inline: auto;
 }
 .semester-planner h2 {
-  font-size: clamp(26px, 2.4vw, 32px);
+  font-size: clamp(1.625rem, 2.4vw, 2rem);
   letter-spacing: -0.025em;
 }
 .planner-stage {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 20px;
-  padding: 16px 18px;
+  margin-top: 14px;
+  padding: 12px 24px;
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
   color: var(--ink);
@@ -1279,7 +1352,7 @@ function jumpToSave() {
   stroke: var(--success);
 }
 .planner-stage strong {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .planner-stage p {
   margin: 4px 0 0;
@@ -1294,9 +1367,20 @@ function jumpToSave() {
   white-space: nowrap;
 }
 .planner-default-term {
-  margin: 0 0 12px;
+  grid-column: 3;
+  grid-row: 2;
+  margin: 0;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.planner-cohort-note {
+  margin: 16px 0 0;
+  color: var(--warning);
+}
+.planner-cohort-note a {
+  color: var(--accent);
+  font-weight: 700;
 }
 .planner-selected-excluded {
   margin-top: 16px;
@@ -1318,16 +1402,25 @@ function jumpToSave() {
   opacity: 0.55;
 }
 .planner-options {
-  padding: 20px;
-  margin-top: 24px;
+  padding: 16px 24px;
+  margin-top: 18px;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  gap: 16px;
+  gap: 8px 16px;
+}
+@media (max-width: 900px) {
+  .planner-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .planner-default-term {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
 }
 .semester-planner button {
-  min-height: 44px;
-  padding: 9px 14px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1394,7 +1487,7 @@ function jumpToSave() {
   min-height: 36px;
   width: fit-content;
   padding: 4px 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   cursor: pointer;
 }

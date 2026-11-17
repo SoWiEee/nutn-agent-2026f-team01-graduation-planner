@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import {
   ApiError,
@@ -221,7 +222,7 @@ onMounted(reload);
     </p>
     <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
     <p v-if="error" class="error" role="alert">
-      {{ error }} <button type="button" :disabled="loading" @click="reload">重新載入</button>
+      {{ error }} <Button type="button" :disabled="loading" @click="reload">重新載入</Button>
     </p>
     <p v-if="notice" role="status" class="record-notice">{{ notice }}</p>
     <template v-if="editor">
@@ -261,9 +262,9 @@ onMounted(reload);
             @change="chooseFile"
           />
           <p>支援 UTF-8 JSON，最多 256 KiB、500 筆。預覽不會改動已保存清單。</p>
-          <button type="button" :disabled="!sourceJson || loading" @click="inspectImport">
+          <Button type="button" :disabled="!sourceJson || loading" @click="inspectImport">
             {{ loading ? "處理中…" : "預覽匯入內容" }}
-          </button>
+          </Button>
         </div>
         <div v-if="preview" class="record-preview">
           <p class="sr-only" role="status">
@@ -308,17 +309,17 @@ onMounted(reload);
             {{ preview.record_count }} 筆取代；原清單無法在頁面還原。
           </p>
           <div v-if="editor.status !== 'invalid'" class="actions">
-            <button type="button" :disabled="loading" @click="replaceImport">
+            <Button type="button" :disabled="loading" @click="replaceImport">
               {{ replacePending ? "確認取代修課紀錄" : "準備取代現有紀錄" }}
-            </button>
-            <button v-if="replacePending" type="button" @click="replacePending = false">
+            </Button>
+            <Button v-if="replacePending" type="button" @click="replacePending = false">
               取消
-            </button>
+            </Button>
           </div>
         </div>
       </details>
       <template v-if="editor.status === 'imported'">
-        <button
+        <Button
           v-if="pendingCount"
           id="record-pending-filter"
           class="pending-filter"
@@ -327,7 +328,7 @@ onMounted(reload);
           @click="pendingOnly = !pendingOnly"
         >
           {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認課程 · ${pendingCount} 筆` }}
-        </button>
+        </Button>
         <details
           v-for="[term, records] in visibleGroups"
           :key="term"
@@ -385,10 +386,10 @@ onMounted(reload);
         </details>
       </template>
       <div v-if="editor.status === 'imported'" class="clear-actions">
-        <button type="button" :disabled="loading" @click="clear">
+        <Button type="button" :disabled="loading" @click="clear">
           {{ clearPending ? "確認清除修課紀錄" : "清除修課紀錄" }}
-        </button>
-        <button v-if="clearPending" type="button" @click="clearPending = false">取消</button>
+        </Button>
+        <Button v-if="clearPending" type="button" @click="clearPending = false">取消</Button>
         <p v-if="clearPending">
           會移除本機保存的整份修課清單；已保存計畫仍保留當時課程與狀態，請到修課計畫另行刪除。
         </p>
@@ -404,11 +405,11 @@ onMounted(reload);
 }
 .record-manager h3 {
   margin: 0 0 8px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 .record-manager h4 {
   margin: 0 0 8px;
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-manager p {
   line-height: 1.7;
@@ -418,7 +419,7 @@ onMounted(reload);
 .record-import p,
 .record-preview p {
   color: var(--muted);
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-import {
   display: grid;
@@ -439,8 +440,8 @@ onMounted(reload);
 }
 .record-manager button,
 .record-manager select {
-  min-height: 44px;
-  padding: 8px 12px;
+  min-height: 42px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -470,7 +471,7 @@ onMounted(reload);
 .table-scroll table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .table-scroll th,
 .table-scroll td {
@@ -508,7 +509,7 @@ onMounted(reload);
   padding-top: 28px;
 }
 .record-manager h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 .record-source {
   margin-top: 10px;
@@ -535,7 +536,7 @@ onMounted(reload);
   display: none;
 }
 .record-import-disclosure > summary {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .record-import-disclosure summary svg,
@@ -553,9 +554,9 @@ onMounted(reload);
   margin-top: 0;
 }
 .record-import input::file-selector-button {
-  min-height: 44px;
+  min-height: 42px;
   margin-right: 12px;
-  padding: 8px 12px;
+  padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);
@@ -580,10 +581,10 @@ onMounted(reload);
   min-height: 64px;
 }
 .record-group > summary strong {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .record-group > summary span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .table-scroll {
@@ -599,7 +600,7 @@ onMounted(reload);
   background: var(--accent-soft);
 }
 .table-scroll th {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .table-scroll td:first-child {
@@ -610,7 +611,7 @@ onMounted(reload);
 }
 .table-scroll td:nth-child(3) {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .record-manager select[data-status="passed"] {
   color: var(--success);
@@ -636,6 +637,12 @@ onMounted(reload);
   border-color: var(--accent);
   background: var(--accent-soft);
 }
+.record-manager .actions button:first-child:not(:disabled):hover,
+.record-import > button:not(:disabled):hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--action-ink);
+}
 .record-manager .actions button:first-child,
 .record-import > button:not(:disabled) {
   color: var(--action-ink);
@@ -652,7 +659,7 @@ onMounted(reload);
   border-radius: var(--radius-sm);
   color: var(--success);
   background: var(--success-soft);
-  font-size: 14px;
+  font-size: 0.875rem;
   animation: record-saved 700ms var(--ease-out);
 }
 @keyframes record-saved {
@@ -691,7 +698,7 @@ onMounted(reload);
     padding: 12px 0;
   }
   .record-group > summary span {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .record-group .table-scroll {
     max-height: none;
@@ -725,7 +732,7 @@ onMounted(reload);
   }
   .record-group tbody td:nth-child(2) {
     grid-column: 1;
-    font-size: 13px;
+    font-size: 0.8125rem;
     color: var(--muted);
   }
   .record-group tbody td:nth-child(2)::after {

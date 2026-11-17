@@ -9,8 +9,8 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from) {
-    if (to.path !== from.path) return { top: 0 };
     if (to.hash) return { el: to.hash };
+    if (to.path !== from.path) return { top: 0 };
   },
 });
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
 import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
@@ -98,19 +99,19 @@ onUnmounted(() => requestId++);
   <section class="overview-dashboard" aria-labelledby="overview-dashboard-heading">
     <header class="dashboard-header">
       <div>
-        <h3 id="overview-dashboard-heading">我的規劃概況</h3>
+        <h2 id="overview-dashboard-heading">我的規劃概況</h2>
         <p>通過狀態依你回報的內容整理，並非正式畢業資格認定。</p>
       </div>
-      <button class="secondary-button" type="button" @click="refresh">重新整理概況</button>
+      <Button class="secondary-button" type="button" @click="refresh">重新整理概況</Button>
     </header>
 
     <div class="dashboard-data" :aria-busy="loading">
       <div class="dashboard-records">
-        <h4>修課紀錄</h4>
+        <h3>修課紀錄</h3>
         <p v-if="recordsLoading" role="status">正在載入修課紀錄…</p>
         <div v-else-if="recordsError" role="alert" class="dashboard-error">
           <p>修課紀錄載入失敗：{{ recordsError }}</p>
-          <button class="secondary-button" type="button" @click="refresh">重試修課紀錄</button>
+          <Button class="secondary-button" type="button" @click="refresh">重試修課紀錄</Button>
         </div>
         <template v-else-if="records">
           <p v-if="records.status === 'not_imported'" class="dashboard-empty">
@@ -137,11 +138,11 @@ onUnmounted(() => requestId++);
       </div>
 
       <div class="dashboard-plans">
-        <h4>修課計畫</h4>
+        <h3>修課計畫</h3>
         <p v-if="plansLoading" role="status">正在載入修課計畫…</p>
         <div v-else-if="plansError" role="alert" class="dashboard-error">
           <p>修課計畫載入失敗：{{ plansError }}</p>
-          <button class="secondary-button" type="button" @click="refresh">重試修課計畫</button>
+          <Button class="secondary-button" type="button" @click="refresh">重試修課計畫</Button>
         </div>
         <template v-else-if="plans">
           <dl class="dashboard-metrics">
@@ -154,7 +155,7 @@ onUnmounted(() => requestId++);
               <dd>{{ staleCount }} <small>份</small></dd>
             </div>
           </dl>
-          <h4 class="dashboard-recent-heading">最近保存的計畫</h4>
+          <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
           <p v-if="plans.length === 0" class="dashboard-empty">
             尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
           </p>
@@ -177,7 +178,7 @@ onUnmounted(() => requestId++);
     </div>
 
     <div class="dashboard-next" aria-labelledby="overview-next-heading">
-      <h4 id="overview-next-heading">下一步建議</h4>
+      <h3 id="overview-next-heading">下一步建議</h3>
       <p v-if="loading" role="status">正在確認下一步…</p>
       <template v-else>
         <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
@@ -193,7 +194,7 @@ onUnmounted(() => requestId++);
 
 <style scoped>
 .overview-dashboard {
-  padding: 28px;
+  padding: clamp(24px, 3vw, 36px);
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
@@ -203,7 +204,7 @@ onUnmounted(() => requestId++);
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 .dashboard-header button {
   flex-shrink: 0;
@@ -213,17 +214,17 @@ onUnmounted(() => requestId++);
 .dashboard-empty,
 .dashboard-next p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .dashboard-data {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 28px;
+  gap: 32px;
 }
 .dashboard-data > div {
   min-width: 0;
 }
-.overview-dashboard h4 {
+.overview-dashboard h3 {
   margin: 0 0 12px;
   font: 600 16px/1.5 var(--font-title);
 }
@@ -235,7 +236,7 @@ onUnmounted(() => requestId++);
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0;
+  padding: 15px 0;
   border-bottom: 1px solid var(--rule);
 }
 .dashboard-metrics dt {
@@ -243,7 +244,8 @@ onUnmounted(() => requestId++);
 }
 .dashboard-metrics dd {
   margin: 0;
-  font: 600 24px/1.4 var(--font-data);
+  font: 650 27px/1.3 var(--font-data);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -270,14 +272,14 @@ onUnmounted(() => requestId++);
 }
 .dashboard-recent time {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboard-plan-status {
   padding: 2px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .dashboard-plan-status.is-stale {
   background: var(--warning-soft);
