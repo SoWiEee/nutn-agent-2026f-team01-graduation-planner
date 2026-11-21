@@ -1,0 +1,21 @@
+{
+  "checked_at_utc": "2026-11-21T09:48:46.037879+00:00",
+  "endpoint": "/api/agent/team",
+  "input": "我想先了解計算機圖學的課綱主題。",
+  "http_status": 200,
+  "cache_control": "no-store",
+  "status": "handoff",
+  "route_status": "routed",
+  "intent": "course_question",
+  "course_id": "computer-graphics",
+  "source": "gemini_router",
+  "assignment_status": "awaiting_user_confirmation",
+  "stop_origin": "user_confirmation",
+  "model_requests": 1,
+  "private_data_read": false,
+  "assignments": [
+    "central_coordinator"
+  ],
+  "diagnostic": null,
+  "live_status": "LIVE_PASS"
+}

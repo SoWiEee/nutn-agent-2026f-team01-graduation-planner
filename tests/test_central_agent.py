@@ -7,9 +7,10 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from nutn_agent.central_agent import _gemini_route, coordinate
+from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
 from nutn_agent.web import app
+from scripts.compare_week11_router_prompts import grade_route
 
 
 class CentralAgentTests(unittest.TestCase):
@@ -113,6 +114,51 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual(2, calls)
         self.assertIsNone(diagnostic)
         pause.assert_called_once()
+
+    def test_few_shot_variant_only_appends_two_synthetic_examples(self):
+        baseline = _route_instruction()
+        candidate = _route_instruction(few_shot=True)
+        self.assertEqual(2, len(ROUTER_FEW_SHOTS))
+        self.assertEqual(baseline + "\n" + "\n".join(ROUTER_FEW_SHOTS), candidate)
+
+        class FakeClient:
+            def __init__(self):
+                self.models = self
+                self.instructions = []
+
+            def generate_content(self, **kwargs):
+                self.instructions.append(kwargs["config"].system_instruction)
+                return SimpleNamespace(text=json.dumps({"intent": "course_question",
+                                                        "choices": [], "question": ""}),
+                                       function_calls=[])
+
+            def close(self):
+                pass
+
+        client = FakeClient()
+        with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
+                patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client):
+            for few_shot in (False, True):
+                route, calls, diagnostic = _gemini_route("計算機圖學課綱有哪些主題？", "", few_shot=few_shot)
+                self.assertEqual("course_question", route["choice"]["intent"])
+                self.assertEqual(1, calls)
+                self.assertIsNone(diagnostic)
+        self.assertEqual([baseline, candidate], client.instructions)
+
+    def test_week11_grader_rejects_schema_valid_wrong_route_and_wrong_clarification(self):
+        case = {"status": "needs_clarification",
+                "choices": ["course_question", "graduation_progress"]}
+        route = {"status": "needs_clarification", "message": "先看課綱還是畢業進度？",
+                 "choices": [{"intent": "course_question"}, {"intent": "graduation_progress"}],
+                 "trace": {"source": "gemini_router", "private_data_read": False}}
+        self.assertTrue(all(grade_route(case, route).values()))
+        wrong = {**route, "choices": [{"intent": "course_question"},
+                                      {"intent": "semester_plan"}]}
+        self.assertFalse(grade_route(case, wrong)["expected_choice"])
+        self.assertFalse(grade_route(case, {**route, "message": ""})["expected_choice"])
+        explicit = {"status": "routed", "intent": "course_question"}
+        self.assertFalse(grade_route(explicit, {**route, "status": "routed",
+                                                "choice": {"intent": "course_compare"}})["expected_choice"])
 
     def test_router_does_not_retry_malformed_or_nontransient_response(self):
         class FakeClient:

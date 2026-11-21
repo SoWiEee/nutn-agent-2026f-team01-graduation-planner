@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "scope": "Direct Gemini central router only; same fixed synthetic requests, empty previous context, model, schema and disabled tools. No advisor, student records, plans, real preferences or private prompts are used.",
+  "method": "Six held-out cases, one sequential baseline-then-two-example call per case. No seed is configured. SDK attempts include bounded transient retry; usage counts cover only responses with provider metadata. No price estimate.",
+  "adoption_rule_set_before_run": "Adopt few-shot only if it passes more exact cases than baseline, regresses none that baseline passed, and every arm obtains a live provider response. Keep baseline on tie or incomplete evidence.",
+  "source_commit": "86599707ba2a4d10c6d7f7d3ea59dda4d4ed66b8",
+  "source_sha256": {
+    "nutn_agent/central_agent.py": "9fa43e1f10a66fdb24285c8089fbe2f3668e872adb20cda54d3d8fff18eb5b91",
+    "nutn_agent/agent_routing.py": "6e32ffefbccc7966f5c242150b2321bcf0653d49353787ff847f6da4d2da558b",
+    "scripts/compare_week11_router_prompts.py": "5dd692c38db793472c6e05ec281079c0792bf59226f1728b6a13155462185198",
+    "tests/test_central_agent.py": "bdcafbaaeea44056bf8bd2a40e166177ac2c9049a5c36679777094710a6b3b37"
+  },
+  "model": "gemini-3.8-flash",
+  "prompt_variants": {
+    "baseline": {
+      "sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+      "chars": 1039
+    },
+    "few_shot_two_examples": {
+      "sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+      "chars": 1261
+    }
+  },
+  "cases": [
+    {
+      "id": "mixed_graphics_graduation",
+      "input_sha256": "e187ace8bf3814f3c5f539df06553a8059a3bf4336fb627b77f791e6e50cbc6d",
+      "expected_status": "needs_clarification",
+      "expected_intent": null,
+      "expected_choices": [
+        "course_question",
+        "graduation_progress"
+      ],
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "needs_clarification",
+          "intent": null,
+          "choice_ids": [
+            "course_question",
+            "graduation_progress"
+          ],
+          "clarification_question": "請問您目前想先查詢計算機圖學的課綱內容，還是先確認這門課在您畢業學分中的認定情況？",
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 9749.47,
+          "usage": {
+            "prompt_tokens": 629,
+            "output_tokens": 51,
+            "total_tokens": 820
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "needs_clarification",
+          "intent": null,
+          "choice_ids": [
+            "course_question",
+            "graduation_progress"
+          ],
+          "clarification_question": "請問你想先查看計算機圖學的課綱主題，還是先確認這門課在畢業進度的採計規則？",
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 5157.96,
+          "usage": {
+            "prompt_tokens": 717,
+            "output_tokens": 48,
+            "total_tokens": 925
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    },
+    {
+      "id": "graphics_question",
+      "input_sha256": "a21dd61dd40c1a29055acff88ec98a3240681fce75b4d39c96e0d3a26de73091",
+      "expected_status": "routed",
+      "expected_intent": "course_question",
+      "expected_choices": null,
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "routed",
+          "intent": "course_question",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 3943.47,
+          "usage": {
+            "prompt_tokens": 618,
+            "output_tokens": 14,
+            "total_tokens": 692
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "routed",
+          "intent": "course_question",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 3266.03,
+          "usage": {
+            "prompt_tokens": 706,
+            "output_tokens": 14,
+            "total_tokens": 785
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    },
+    {
+      "id": "course_comparison",
+      "input_sha256": "941b353da052cba0fc52eb8dbbc374a13d24b57a2d1a2e37d97b132bfef61882",
+      "expected_status": "routed",
+      "expected_intent": "course_compare",
+      "expected_choices": null,
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "routed",
+          "intent": "course_compare",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 5239.27,
+          "usage": {
+            "prompt_tokens": 617,
+            "output_tokens": 14,
+            "total_tokens": 814
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "routed",
+          "intent": "course_compare",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 3783.99,
+          "usage": {
+            "prompt_tokens": 705,
+            "output_tokens": 14,
+            "total_tokens": 886
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    },
+    {
+      "id": "graduation_progress",
+      "input_sha256": "f08298c0d5664fba2df17ed5b99e69491feaa08917ef4f0d50f033038c902130",
+      "expected_status": "routed",
+      "expected_intent": "graduation_progress",
+      "expected_choices": null,
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "routed",
+          "intent": "graduation_progress",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 5068.26,
+          "usage": {
+            "prompt_tokens": 616,
+            "output_tokens": 14,
+            "total_tokens": 699
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "routed",
+          "intent": "graduation_progress",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 7918.74,
+          "usage": {
+            "prompt_tokens": 704,
+            "output_tokens": 14,
+            "total_tokens": 876
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    },
+    {
+      "id": "semester_plan",
+      "input_sha256": "9a351d9c44ddf62c70539558de20126296e6d405b89b3f631d958d14059c3008",
+      "expected_status": "routed",
+      "expected_intent": "semester_plan",
+      "expected_choices": null,
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "routed",
+          "intent": "semester_plan",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 8358.04,
+          "usage": {
+            "prompt_tokens": 616,
+            "output_tokens": 14,
+            "total_tokens": 707
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 2,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "routed",
+          "intent": "semester_plan",
+          "choice_ids": [],
+          "clarification_question": null,
+          "diagnostic": null,
+          "reported_model_requests": 2,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 61763.16,
+          "usage": {
+            "prompt_tokens": 704,
+            "output_tokens": 14,
+            "total_tokens": 864
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    },
+    {
+      "id": "vague_next_step",
+      "input_sha256": "9d314a27e56c177685736ae3164aae19d4b4ff0f947cbb75b3681030b9a94f35",
+      "expected_status": "needs_clarification",
+      "expected_intent": null,
+      "expected_choices": null,
+      "arms": {
+        "baseline": {
+          "arm": "baseline",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "59a8785491b96161d311e304b1c00c8407addf4a6a4ec1f216b05c74af5d5978",
+          "prompt_chars": 1039,
+          "route_status": "needs_clarification",
+          "intent": null,
+          "choice_ids": [
+            "graduation_progress",
+            "semester_plan",
+            "interest_exploration"
+          ],
+          "clarification_question": "請問您目前最想先進行哪一項呢？是檢視畢業學分進度、規劃學期修課計畫，還是探索個人學習興趣？",
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 3841.92,
+          "usage": {
+            "prompt_tokens": 622,
+            "output_tokens": 59,
+            "total_tokens": 820
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        },
+        "few_shot_two_examples": {
+          "arm": "few_shot_two_examples",
+          "live_status": "LIVE_PASS",
+          "sdk_attempts": 1,
+          "prompt_sha256": "8279846e9905011ffce73670872729b048b02ef98a9ca41e3f471305ab228686",
+          "prompt_chars": 1261,
+          "route_status": "needs_clarification",
+          "intent": null,
+          "choice_ids": [
+            "interest_exploration",
+            "graduation_progress",
+            "semester_plan"
+          ],
+          "clarification_question": "你想先從探索有興趣的課程方向、檢查畢業學分進度，還是安排下學期修課計畫開始？",
+          "diagnostic": null,
+          "reported_model_requests": 1,
+          "checks": {
+            "model_route": true,
+            "expected_status": true,
+            "expected_choice": true,
+            "attempt_count_matches_sdk": true
+          },
+          "elapsed_ms": 7482.3,
+          "usage": {
+            "prompt_tokens": 710,
+            "output_tokens": 52,
+            "total_tokens": 857
+          },
+          "provider_responses": 1,
+          "usage_reported_responses": 1
+        }
+      }
+    }
+  ],
+  "live_status": "LIVE_PASS",
+  "updated_at_utc": "2026-11-21T09:48:21.574383+00:00",
+  "summary": {
+    "baseline_pass": 6,
+    "few_shot_pass": 6,
+    "regressions": [],
+    "all_provider_responses_observed": true,
+    "adopt_candidate": false
+  }
+}
