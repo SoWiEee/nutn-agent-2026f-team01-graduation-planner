@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
@@ -782,15 +783,17 @@ async function decideMemoryProposal(approved: boolean) {
             v-if="explorationMatches && explorationMatches.matches.length"
             class="comparison-handoff"
           >
-            <label for="advisor-handoff-goal">這次要達成的探索目標或選課條件</label>
-            <Textarea
-              id="advisor-handoff-goal"
-              v-model="handoffGoal"
-              maxlength="500"
-              rows="2"
-              placeholder="例如：想做互動作品，優先看有實作成果的課程"
-            />
-            <p>可修改後確認帶入比較或規劃；保存計畫前仍可再編輯。</p>
+            <Field>
+              <FieldLabel>這次要達成的探索目標或選課條件</FieldLabel>
+              <Textarea
+                id="advisor-handoff-goal"
+                v-model="handoffGoal"
+                maxlength="500"
+                rows="2"
+                placeholder="例如：想做互動作品，優先看有實作成果的課程"
+              />
+              <FieldDescription>保存計畫前仍可修改目標。</FieldDescription>
+            </Field>
             <p>
               選擇 1–4 門帶到修課計畫，或選 2–4 門帶到比較頁；已選
               {{ comparisonSelection.length }} / 4 門。

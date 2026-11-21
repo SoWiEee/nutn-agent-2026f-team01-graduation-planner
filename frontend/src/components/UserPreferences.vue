@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { Field, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
@@ -118,42 +119,46 @@ onMounted(reload);
           {{ store.error }} <Button type="button" @click="reload">重新載入</Button>
         </p>
         <form v-if="store.preferences" class="preferences-form" @submit.prevent="save">
-          <label
-            >入學年度（民國）<NumberInput
+          <Field
+            ><FieldLabel>入學年度（民國）</FieldLabel
+            ><NumberInput
               v-model:value="form.entry_year"
               :min="100"
               :max="199"
               required
               :disabled="store.loading"
               ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
-          ></label>
+          ></Field>
           <div class="preferences-row">
-            <label
-              >每學期學分上限<NumberInput
+            <Field
+              ><FieldLabel>每學期學分上限</FieldLabel
+              ><NumberInput
                 v-model:value="form.max_credits"
                 :min="3"
                 :max="24"
                 required
                 :disabled="store.loading"
                 ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
-            ></label>
-            <label
-              >規劃學期數<NumberInput
+            ></Field>
+            <Field
+              ><FieldLabel>規劃學期數</FieldLabel
+              ><NumberInput
                 v-model:value="form.term_count"
                 :min="1"
                 :max="8"
                 required
                 :disabled="store.loading"
                 ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
-            ></label>
-            <label
-              >開始學期（選填）<Input
+            ></Field>
+            <Field
+              ><FieldLabel>開始學期（選填）</FieldLabel
+              ><Input
                 v-model="startTermText"
                 type="text"
                 pattern="[0-9]{3}-[12]"
                 placeholder="例如 115-1"
                 :disabled="store.loading"
-            /></label>
+            /></Field>
           </div>
           <div class="preferences-actions">
             <Button class="primary-button" type="submit" :disabled="store.loading">
@@ -193,7 +198,7 @@ onMounted(reload);
   margin-top: 18px;
   max-width: 720px;
 }
-.preferences-form label {
+.preferences-form [data-slot="field"] {
   display: grid;
   gap: 5px;
   font-size: 0.875rem;
@@ -204,7 +209,7 @@ onMounted(reload);
   flex-wrap: wrap;
   gap: 12px;
 }
-.preferences-row label {
+.preferences-row [data-slot="field"] {
   flex: 1 1 150px;
 }
 .preferences-form :is(input, textarea) {

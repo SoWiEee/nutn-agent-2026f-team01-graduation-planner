@@ -30,6 +30,10 @@ test("numeric preferences save as numbers through the SDK controls", async () =>
     await nextTick();
     const inputs = root.querySelectorAll<HTMLInputElement>('[data-slot="number-input-control"]');
     expect(inputs).toHaveLength(3);
+    const labels = [...root.querySelectorAll<HTMLLabelElement>("form label")];
+    expect(labels.slice(0, 3).map((label) => label.htmlFor)).toEqual(
+      [...inputs].map((input) => input.id),
+    );
     for (const [input, value] of [...inputs].map(
       (input, index) => [input, [113, 20, 5][index]!] as const,
     )) {

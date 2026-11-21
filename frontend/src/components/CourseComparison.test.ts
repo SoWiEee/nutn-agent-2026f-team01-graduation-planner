@@ -155,7 +155,10 @@ test("comparison limits checkbox selection to four and keeps long names and sour
       ),
     ).toHaveLength(8);
     expect(host.textContent).toContain("涵蓋學期內沒有精確課名與學分紀錄");
-    expect(host.querySelector(".comparison-picker")?.hasAttribute("inert")).toBe(true);
+    const trigger = host.querySelector(".comparison-toggle");
+    expect(trigger?.getAttribute("aria-expanded")).toBe("false");
+    const panel = host.querySelector(".comparison-picker");
+    expect(!panel || panel.hasAttribute("inert") || panel.hasAttribute("hidden")).toBe(true);
   } finally {
     dispose();
   }

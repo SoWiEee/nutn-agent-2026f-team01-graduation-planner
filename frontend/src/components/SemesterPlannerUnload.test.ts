@@ -73,8 +73,6 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
       throw new Error(`Unexpected request: ${path}`);
     }),
   );
-  const confirm = vi.fn(() => true);
-  vi.stubGlobal("confirm", confirm);
   const root = document.createElement("div");
   document.body.append(root);
   const app = createApp(SemesterPlanner, { courses: [] }).use(createPinia());
@@ -89,6 +87,7 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
     await settle();
     const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
     expect(title.value).toBe("原計畫");
+    expect(title.labels?.[0]?.textContent).toBe("計畫名稱");
     expect(beforeUnloadPrevented()).toBe(false);
 
     title.value = "尚未保存的修改";
@@ -97,10 +96,29 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
     expect(root.textContent).toContain("有尚未保存的修改");
     expect(beforeUnloadPrevented()).toBe(true);
 
-    savedButtons[0].click();
+    savedButtons[1].focus();
+    savedButtons[1].click();
     await settle();
-    expect(confirm).toHaveBeenCalledWith("尚有未保存的修改。要放棄修改並載入另一份計畫嗎？");
-    expect(title.value).toBe("原計畫");
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      "繼續載入計畫會捨棄目前的修改",
+    );
+    const dialogActions = () => [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-close"]'),
+    ];
+    expect(document.activeElement).toBe(dialogActions()[0]);
+    dialogActions()[0]!.click();
+    await settle();
+    expect(title.value).toBe("尚未保存的修改");
+    expect(beforeUnloadPrevented()).toBe(true);
+    expect(requests).not.toContain("/api/semester-plans/other");
+    expect(document.activeElement).toBe(savedButtons[1]);
+
+    savedButtons[1].click();
+    await settle();
+    dialogActions()[1]!.click();
+    await settle();
+    expect(title.value).toBe("另一份計畫");
+    expect(requests.filter((path) => path === "/api/semester-plans/other")).toHaveLength(1);
     expect(beforeUnloadPrevented()).toBe(false);
 
     title.value = "仍未保存";

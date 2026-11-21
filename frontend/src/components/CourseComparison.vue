@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/vue/collapsible";
+import { Field, FieldLabel } from "@ui-sdk/vue/field";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
@@ -106,65 +108,57 @@ function requirementLabel(requirement?: string) {
       <p>方向探索帶來新的課程選擇。目前的比較結果仍保留；改用新選擇後，需重新建立比較。</p>
       <Button class="secondary-button" type="button" @click="usePendingCourses">改用新選擇</Button>
     </div>
-    <div class="comparison-actions">
-      <Button
-        class="comparison-toggle"
-        type="button"
-        :aria-expanded="optionsOpen"
-        aria-controls="comparison-picker"
-        @click="optionsOpen = !optionsOpen"
-      >
-        <span>{{ optionsOpen ? "收合課程清單" : "選擇比較課程" }}</span>
-        <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        <span v-if="!optionsOpen && selectedNames.length" class="comparison-selected-names">
-          已選：{{ selectedNames.join("、") }}
-        </span>
-      </Button>
-      <Button
-        class="primary-button comparison-submit"
-        type="button"
-        :disabled="!canCompare || loading"
-        @click="runComparison"
-      >
-        {{ loading ? "正在整理比較資料…" : result ? "更新課程比較" : "建立課程比較" }}
-      </Button>
-    </div>
-    <div
-      id="comparison-picker"
-      class="comparison-picker"
-      :class="{ 'is-open': optionsOpen }"
-      :inert="!optionsOpen"
-    >
-      <div class="comparison-picker-inner">
-        <p class="comparison-hint">選 2–4 門課；不影響單門課提問。</p>
-        <CheckboxGroup
-          v-model:value="selected"
-          class="comparison-options"
-          aria-label="比較課程"
-          @value-change="selectionChanged"
+    <Collapsible v-model:open="optionsOpen">
+      <div class="comparison-actions">
+        <CollapsibleTrigger class="comparison-toggle">
+          <span>{{ optionsOpen ? "收合課程清單" : "選擇比較課程" }}</span>
+          <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <span v-if="!optionsOpen && selectedNames.length" class="comparison-selected-names">
+            已選：{{ selectedNames.join("、") }}
+          </span>
+        </CollapsibleTrigger>
+        <Button
+          class="primary-button comparison-submit"
+          type="button"
+          :disabled="!canCompare || loading"
+          @click="runComparison"
         >
-          <label v-for="course in courses" :key="course.course_id">
-            <Checkbox
-              :value="course.course_id"
-              :disabled="loading || (!selected.includes(course.course_id) && selected.length >= 4)"
-            >
-              <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
-            </Checkbox>
-            <span>{{ course.title }}</span>
-          </label>
-        </CheckboxGroup>
+          {{ loading ? "正在整理比較資料…" : result ? "更新課程比較" : "建立課程比較" }}
+        </Button>
       </div>
-    </div>
+      <CollapsiblePanel class="comparison-picker">
+        <div class="comparison-picker-inner">
+          <p class="comparison-hint">選 2–4 門課；不影響單門課提問。</p>
+          <CheckboxGroup
+            v-model:value="selected"
+            class="comparison-options"
+            aria-label="比較課程"
+            @value-change="selectionChanged"
+          >
+            <label v-for="course in courses" :key="course.course_id">
+              <Checkbox
+                :value="course.course_id"
+                :disabled="
+                  loading || (!selected.includes(course.course_id) && selected.length >= 4)
+                "
+              >
+                <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+              </Checkbox>
+              <span>{{ course.title }}</span>
+            </label>
+          </CheckboxGroup>
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
     <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
     <div v-if="result" class="comparison-next">
       <p>要排進學期？可將本次比較課程一起帶入修課計畫，再確認並保存。</p>
-      <div v-if="goalDraft || explorationGoal" class="comparison-goal">
-        <label for="comparison-goal">本次探索目標或選課條件</label>
+      <Field v-if="goalDraft || explorationGoal" class="comparison-goal">
+        <FieldLabel>本次探索目標或選課條件</FieldLabel>
         <Textarea id="comparison-goal" v-model:value="goalDraft" maxlength="500" rows="2" />
-        <p>可修改；按下帶入後，修課計畫仍可編輯並另行保存。</p>
-      </div>
+      </Field>
       <Button
         class="comparison-add"
         type="button"
@@ -378,12 +372,12 @@ function requirementLabel(requirement?: string) {
   transform: rotate(180deg);
 }
 .comparison-picker {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  height: var(--collapsible-panel-height);
+  overflow: clip;
+  transition: height 240ms var(--ease-out);
 }
-.comparison-picker.is-open {
-  grid-template-rows: 1fr;
+.comparison-picker:is([data-starting-style], [data-ending-style]) {
+  height: 0;
 }
 .comparison-picker-inner {
   min-height: 0;

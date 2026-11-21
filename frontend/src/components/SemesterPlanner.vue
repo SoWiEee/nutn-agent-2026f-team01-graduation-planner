@@ -1,6 +1,17 @@
 <script setup lang="ts">
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  createConfirm,
+} from "@ui-sdk/vue/alert-dialog";
 import { Button } from "@ui-sdk/vue/button";
+import { Field, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/vue/menu";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/vue/select";
 import { Textarea } from "@ui-sdk/vue/textarea";
@@ -73,6 +84,19 @@ const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
 const dirty = ref(false);
+const confirmDiscard = createConfirm<{ action: string }>();
+const DiscardDialogContent = AlertDialogContent<{ action: string }>;
+const discardPromptOpen = ref(false);
+
+async function allowDiscard(action: string) {
+  if (discardPromptOpen.value) return false;
+  discardPromptOpen.value = true;
+  try {
+    return await confirmDiscard({ action });
+  } finally {
+    discardPromptOpen.value = false;
+  }
+}
 function warnUnsaved(event: BeforeUnloadEvent) {
   event.preventDefault();
   event.returnValue = "";
@@ -222,7 +246,7 @@ function openSaved(value: SavedSemesterPlan) {
 }
 
 async function loadPlan(id: string) {
-  if (dirty.value && !window.confirm("尚有未保存的修改。要放棄修改並載入另一份計畫嗎？")) return;
+  if (loading.value || (dirty.value && !(await allowDiscard("載入計畫")))) return;
   loading.value = true;
   error.value = "";
   notice.value = "";
@@ -274,11 +298,7 @@ async function savePlan() {
 }
 
 async function removePlan() {
-  if (!saved.value) return;
-  if (!deletePending.value) {
-    deletePending.value = true;
-    return;
-  }
+  if (!saved.value || !deletePending.value || loading.value) return;
   loading.value = true;
   error.value = "";
   try {
@@ -308,6 +328,11 @@ function exportPlan() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function handlePlanAction(action: string) {
+  if (action === "export") exportPlan();
+  if (action === "delete") deletePending.value = true;
+}
+
 onMounted(async () => {
   void getSources()
     .then((sources) => {
@@ -331,12 +356,8 @@ onMounted(async () => {
 });
 
 async function createPlan() {
-  if (maxCredits.value === null || termCount.value === null) return;
-  if (
-    dirty.value &&
-    !selectedPlanCourses.value.length &&
-    !window.confirm("尚有未保存的修改。要放棄修改並建立新候選嗎？")
-  )
+  if (loading.value || maxCredits.value === null || termCount.value === null) return;
+  if (dirty.value && !selectedPlanCourses.value.length && !(await allowDiscard("建立新候選")))
     return;
   const previousTitle = planTitle.value;
   const previousAssignments = { ...assignments.value };
@@ -453,9 +474,9 @@ async function compareCurrentPlan() {
     loading.value = false;
   }
 }
-function useComparedCopy() {
-  if (!comparison.value || !saved.value) return;
-  if (dirty.value && !window.confirm("要以比較結果建立新候選？尚未保存的修改將放棄。")) return;
+async function useComparedCopy() {
+  if (loading.value || !comparison.value || !saved.value) return;
+  if (dirty.value && !(await allowDiscard("以比較結果建立新候選"))) return;
   const result = comparison.value;
   planTitle.value = `${saved.value.title}（更新）`.slice(0, 100);
   plan.value = result.preview;
@@ -557,20 +578,20 @@ function jumpToSave() {
       修正。若年度正確，目前無法建立此年度的個人候選。
     </p>
     <form class="planner-options" @submit.prevent="createPlan">
-      <label>
-        每學期學分上限
+      <Field class="planner-field">
+        <FieldLabel>每學期學分上限</FieldLabel>
         <NumberInput v-model:value="maxCredits" :min="3" :max="24" :disabled="loading" required>
           <NumberInputGroup><NumberInputControl /></NumberInputGroup>
         </NumberInput>
-      </label>
-      <label>
-        規劃學期數
+      </Field>
+      <Field class="planner-field">
+        <FieldLabel>規劃學期數</FieldLabel>
         <NumberInput v-model:value="termCount" :min="1" :max="8" :disabled="loading" required>
           <NumberInputGroup><NumberInputControl /></NumberInputGroup>
         </NumberInput>
-      </label>
-      <label class="planner-start-term"
-        >起始學期（可留空）
+      </Field>
+      <Field class="planner-field">
+        <FieldLabel>起始學期（可留空）</FieldLabel>
         <Input
           v-model="startTerm"
           placeholder="例如 115-2"
@@ -578,7 +599,7 @@ function jumpToSave() {
           :disabled="loading"
           aria-describedby="default-start-term"
         />
-      </label>
+      </Field>
       <Button
         class="primary-button"
         type="submit"
@@ -802,23 +823,27 @@ function jumpToSave() {
       </p>
       <div class="plan-editor">
         <h4 ref="planEditorHeading" tabindex="-1">調整與保存</h4>
-        <label for="semester-plan-title">計畫名稱</label>
-        <Input
-          id="semester-plan-title"
-          v-model="planTitle"
-          maxlength="100"
-          :disabled="loading || saved?.stale"
-          @input="dirty = true"
-        />
-        <label for="semester-plan-goal">探索目標或選課條件（可留空）</label>
-        <Textarea
-          id="semester-plan-goal"
-          v-model="planGoal"
-          maxlength="500"
-          rows="2"
-          :disabled="loading || saved?.stale"
-          @input="dirty = true"
-        />
+        <Field class="plan-editor-field">
+          <FieldLabel>計畫名稱</FieldLabel>
+          <Input
+            id="semester-plan-title"
+            v-model="planTitle"
+            maxlength="100"
+            :disabled="loading || saved?.stale"
+            @input="dirty = true"
+          />
+        </Field>
+        <Field class="plan-editor-field">
+          <FieldLabel>探索目標或選課條件（可留空）</FieldLabel>
+          <Textarea
+            id="semester-plan-goal"
+            v-model="planGoal"
+            maxlength="500"
+            rows="2"
+            :disabled="loading || saved?.stale"
+            @input="dirty = true"
+          />
+        </Field>
         <div class="plan-actions">
           <Button
             ref="saveButton"
@@ -829,11 +854,15 @@ function jumpToSave() {
           >
             {{ saved ? "保存修改" : "保存計畫" }}
           </Button>
-          <Button v-if="saved" type="button" :disabled="loading" @click="exportPlan">
-            匯出已保存版本
-          </Button>
-          <Button v-if="saved" type="button" :disabled="loading" @click="removePlan">
-            {{ deletePending ? "確認刪除這份計畫" : "刪除計畫" }}
+          <Menu v-if="saved" @action="handlePlanAction">
+            <MenuTrigger type="button" :disabled="loading">更多計畫操作</MenuTrigger>
+            <MenuContent class="planner-menu" align="end" :side-offset="6">
+              <MenuItem value="export">匯出已保存版本</MenuItem>
+              <MenuItem value="delete">刪除計畫</MenuItem>
+            </MenuContent>
+          </Menu>
+          <Button v-if="deletePending" type="button" :disabled="loading" @click="removePlan">
+            確認刪除這份計畫
           </Button>
           <Button
             v-if="deletePending"
@@ -914,6 +943,19 @@ function jumpToSave() {
         </li>
       </ul>
     </section>
+    <AlertDialog :controller="confirmDiscard.controller">
+      <AlertDialogBackdrop class="planner-dialog-backdrop" />
+      <DiscardDialogContent v-slot="{ state }" class="planner-discard-dialog">
+        <AlertDialogTitle>放棄尚未保存的修改？</AlertDialogTitle>
+        <AlertDialogDescription>
+          繼續{{ state.payload?.action }}會捨棄目前的修改。
+        </AlertDialogDescription>
+        <div class="plan-actions">
+          <AlertDialogClose>繼續編輯</AlertDialogClose>
+          <AlertDialogClose class="primary-button" value="confirm">放棄修改</AlertDialogClose>
+        </div>
+      </DiscardDialogContent>
+    </AlertDialog>
     <PlanComparison
       :plans="savedPlans"
       :loading="libraryLoading"
@@ -950,7 +992,7 @@ function jumpToSave() {
   gap: 8px 16px;
   margin: 20px 0 8px;
 }
-.planner-options label {
+.planner-options .planner-field {
   display: grid;
   gap: 8px;
   font-size: 0.875rem;
@@ -1024,7 +1066,7 @@ function jumpToSave() {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.plan-editor > label {
+.plan-editor-field label {
   display: block;
   margin-bottom: 6px;
   font-weight: 700;
@@ -1042,10 +1084,10 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   font: inherit;
 }
-.plan-editor > input {
+.plan-editor-field input {
   width: min(100%, 420px);
 }
-.plan-editor > textarea {
+.plan-editor-field textarea {
   display: block;
   width: min(100%, 72ch);
   min-height: 80px;
@@ -1060,7 +1102,8 @@ function jumpToSave() {
   min-width: 10rem;
   text-align: left;
 }
-.planner-select-content {
+.planner-select-content,
+.planner-menu {
   max-height: 240px;
   overflow: auto;
   padding: 4px;
@@ -1070,13 +1113,33 @@ function jumpToSave() {
   color: var(--ink);
   box-shadow: var(--shadow-float);
 }
-.planner-select-content [data-slot="select-item"] {
+.planner-select-content [data-slot="select-item"],
+.planner-menu [data-slot="menu-item"] {
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.planner-select-content [data-highlighted] {
+.planner-select-content [data-highlighted],
+.planner-menu [data-highlighted] {
   background: var(--accent-soft);
+}
+.planner-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+}
+.planner-discard-dialog {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overflow: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  translate: -50% -50%;
 }
 .plan-actions {
   display: flex;
@@ -1299,7 +1362,7 @@ function jumpToSave() {
   }
 }
 @media (max-width: 520px) {
-  .planner-options label {
+  .planner-options .planner-field {
     flex: 1 1 120px;
   }
   .planner-options button {
@@ -1501,7 +1564,7 @@ function jumpToSave() {
   .planner-options {
     padding: 16px;
   }
-  .planner-options label {
+  .planner-options .planner-field {
     flex: 1 1 120px;
     width: auto;
   }

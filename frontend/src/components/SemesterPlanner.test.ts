@@ -18,7 +18,7 @@ test("semester planner offers explicit local saving and a clear empty library", 
   expect(html).toContain("建立候選規劃");
   expect(html).toContain("設定候選範圍");
   expect(html).toContain("留空時依最新歷年開課推算；未來實際開課待確認");
-  expect(html).toContain('aria-describedby="default-start-term"');
+  expect(html).toMatch(/aria-describedby="[^"]*\bdefault-start-term\b[^"]*"/);
   expect(html).toContain('<p id="default-start-term"');
   expect(html).not.toContain("計畫已保存在本機");
   expect(html).not.toContain("確認刪除這份計畫");

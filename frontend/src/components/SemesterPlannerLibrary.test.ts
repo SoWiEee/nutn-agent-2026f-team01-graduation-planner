@@ -49,6 +49,53 @@ function savedPlan(): SavedSemesterPlan {
   };
 }
 
+test("the saved-plan menu opens deletion confirmation without deleting the plan", async () => {
+  const original = savedPlan();
+  const requests: RequestInit[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string, init?: RequestInit) => {
+      if (path === "/api/sources")
+        return Response.json({ offering_history: { covered_terms: ["114-1"] } });
+      if (path === "/api/preferences") return Response.json({ entry_year: 112 });
+      if (path === "/api/semester-plans") return Response.json({ plans: [original] });
+      if (path === "/api/semester-plans/a") {
+        if (init) requests.push(init);
+        return Response.json(original);
+      }
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  const root = document.createElement("div");
+  document.body.append(root);
+  const app = createApp(SemesterPlanner, { courses: [] }).use(createPinia());
+  app.mount(root);
+  cleanups.push(() => {
+    app.unmount();
+    root.remove();
+  });
+  await settle();
+  root.querySelector<HTMLButtonElement>(".saved-plans button")!.click();
+  await settle();
+  const trigger = root.querySelector<HTMLButtonElement>('[data-slot="menu-trigger"]')!;
+  trigger.click();
+  await settle();
+  const menu = document.querySelector('[role="menu"]')!;
+  const entries = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+  expect(entries.map((item) => item.textContent?.trim())).toEqual(["匯出已保存版本", "刪除計畫"]);
+  entries[1]!.click();
+  await settle();
+  expect(root.textContent).toContain("確認刪除這份計畫");
+  expect(requests.some((request) => request.method === "DELETE")).toBe(false);
+  const cancel = [...root.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "取消刪除",
+  )!;
+  cancel.click();
+  await settle();
+  expect(root.textContent).not.toContain("確認刪除這份計畫");
+  expect(requests.some((request) => request.method === "DELETE")).toBe(false);
+});
+
 test.each(["success", "failure"])(
   "a delayed library %s cannot replace a newer post-save library",
   async (oldOutcome) => {

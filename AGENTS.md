@@ -14,3 +14,5 @@ Install project skills at project scope, not globally.
 
 ui-sdk is unstyled. Preserve the existing palette, typography and rounded
 `--radius-sm` / `--radius-md` tokens when composing its parts.
+
+避免不必要的次要標籤或說明。讓版面設計來說話。

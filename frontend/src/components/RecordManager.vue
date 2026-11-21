@@ -1,5 +1,14 @@
 <script setup lang="ts">
+import { createFileInputController } from "@ui-sdk/core/file-input";
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/vue/accordion";
 import { Button } from "@ui-sdk/vue/button";
+import { FileInput, FileInputTrigger } from "@ui-sdk/vue/file-input";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import {
   ApiError,
@@ -17,13 +26,15 @@ const editor = ref<RecordEditor | null>(null);
 const preview = ref<RecordImportPreview | null>(null);
 const sourceJson = ref("");
 const fileName = ref("");
-const fileInput = ref<HTMLInputElement | null>(null);
+const fileInput = createFileInputController();
 const loading = ref(false);
 const error = ref("");
 const notice = ref("");
 const replacePending = ref(false);
 const clearPending = ref(false);
 const pendingOnly = ref(false);
+const openTerms = ref<string[]>([]);
+let fileReadVersion = 0;
 const groups = computed(() => {
   const byTerm = new Map<string, EditableStudentRecord[]>();
   for (const record of editor.value?.records ?? []) {
@@ -44,12 +55,20 @@ const visibleGroups = computed(() =>
         .filter(([, records]) => records.length > 0)
     : groups.value,
 );
+watch(visibleGroups, (next) => {
+  const terms = next.map(([term]) => term);
+  openTerms.value = pendingOnly.value
+    ? terms
+    : openTerms.value.filter((term) => terms.includes(term));
+  if (terms.length === 1 && openTerms.value.length === 0) openTerms.value = terms;
+});
 watch(pendingCount, (count) => {
   if (count === 0) pendingOnly.value = false;
 });
 async function showPendingRecords() {
   if (!editor.value) await reload();
   pendingOnly.value = true;
+  openTerms.value = visibleGroups.value.map(([term]) => term);
   await nextTick();
   document.getElementById("record-pending-filter")?.focus({ preventScroll: true });
   document.getElementById("record-pending-filter")?.scrollIntoView({ block: "center" });
@@ -96,23 +115,41 @@ async function reload() {
   }
 }
 
-async function chooseFile(event: Event) {
+async function chooseFile(files: File[]) {
+  const version = ++fileReadVersion;
   preview.value = null;
   replacePending.value = false;
   sourceJson.value = "";
   error.value = "";
-  const file = (event.target as HTMLInputElement).files?.[0];
+  const file = files[0];
   fileName.value = file?.name ?? "";
   if (!file) return;
   if (file.size > 256 * 1024) {
     error.value = "檔案超過 256 KiB，請選擇較小的 JSON 匯出檔。";
+    fileInput.clear();
     return;
   }
   try {
-    sourceJson.value = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer();
+    if (version !== fileReadVersion) return;
+    sourceJson.value = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
+    if (version !== fileReadVersion) return;
+    fileInput.clear();
     error.value = "檔案須為 UTF-8 編碼的 JSON，請重新匯出後選取。";
   }
+}
+
+function rejectFile(rejected: readonly { file: File }[]) {
+  fileReadVersion++;
+  fileInput.clear();
+  preview.value = null;
+  replacePending.value = false;
+  sourceJson.value = "";
+  fileName.value = "";
+  error.value = rejected.some(({ file }) => file.size > 256 * 1024)
+    ? "檔案超過 256 KiB，請選擇較小的 JSON 匯出檔。"
+    : "請選取 JSON 匯出檔。";
 }
 
 async function inspectImport() {
@@ -131,9 +168,10 @@ async function inspectImport() {
 }
 
 async function receiveIStuRecords(json: string) {
+  fileReadVersion++;
+  fileInput.clear();
   sourceJson.value = json;
   fileName.value = "iSTU 即時取得的修課清單";
-  if (fileInput.value) fileInput.value.value = "";
   preview.value = null;
   replacePending.value = false;
   await inspectImport();
@@ -156,7 +194,8 @@ async function replaceImport() {
     preview.value = null;
     sourceJson.value = "";
     fileName.value = "";
-    if (fileInput.value) fileInput.value.value = "";
+    fileReadVersion++;
+    fileInput.clear();
     replacePending.value = false;
     notice.value = "修課紀錄已取代；請逐筆確認通過狀態與待對照項目。";
     emit("recordsChanged");
@@ -200,7 +239,8 @@ async function clear() {
     preview.value = null;
     sourceJson.value = "";
     fileName.value = "";
-    if (fileInput.value) fileInput.value.value = "";
+    fileReadVersion++;
+    fileInput.clear();
     notice.value = "本機保存的修課紀錄已清除。";
     emit("recordsChanged");
   } catch (cause) {
@@ -252,15 +292,18 @@ onMounted(reload);
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </summary>
         <div class="record-import">
-          <label for="record-file">選取 iSTU 清單或整理後的 JSON 匯出檔</label>
-          <input
-            id="record-file"
-            ref="fileInput"
-            type="file"
-            accept=".json,application/json"
+          <p class="record-file-label">選取 iSTU 清單或整理後的 JSON 匯出檔</p>
+          <FileInput
+            :controller="fileInput"
+            :accept="['.json', 'application/json']"
+            :max-size="256 * 1024"
             :disabled="loading"
-            @change="chooseFile"
-          />
+            @value-change="chooseFile"
+            @reject="rejectFile"
+          >
+            <FileInputTrigger class="record-file-trigger">選取 JSON 檔案</FileInputTrigger>
+            <span v-if="fileName" class="record-file-name">{{ fileName }}</span>
+          </FileInput>
           <p>支援 UTF-8 JSON，最多 256 KiB、500 筆。預覽不會改動已保存清單。</p>
           <Button type="button" :disabled="!sourceJson || loading" @click="inspectImport">
             {{ loading ? "處理中…" : "預覽匯入內容" }}
@@ -329,61 +372,70 @@ onMounted(reload);
         >
           {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認課程 · ${pendingCount} 筆` }}
         </Button>
-        <details
-          v-for="[term, records] in visibleGroups"
-          :key="term"
-          class="record-group"
-          :open="pendingOnly || visibleGroups.length === 1"
-        >
-          <summary>
-            <strong>{{ term }} 學期</strong
-            ><span
-              >{{ records.length }} 門 ·
-              {{ records.filter((record) => record.status === "unknown").length }} 門待確認</span
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
-          </summary>
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">課程</th>
-                  <th scope="col">學分</th>
-                  <th scope="col">來源</th>
-                  <th scope="col">使用者回報狀態</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="record in records" :key="record.id">
-                  <td>
-                    {{ record.course_code ? `${record.course_code} ` : "" }}{{ record.title }}
-                  </td>
-                  <td>{{ record.credits }}</td>
-                  <td>
-                    {{
-                      record.provenance === "user_reported"
-                        ? "使用者修正"
-                        : sourceName(record.provenance)
-                    }}
-                  </td>
-                  <td>
-                    <select
-                      :aria-label="`${record.title} 修課狀態`"
-                      :value="record.status"
-                      :data-status="record.status"
-                      :disabled="loading"
-                      @change="changeStatus(record, $event)"
-                    >
-                      <option value="unknown">待確認</option>
-                      <option value="passed">通過</option>
-                      <option value="failed">未通過</option>
-                      <option value="in_progress">修課中</option>
-                    </select>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </details>
+        <Accordion v-model:value="openTerms" multiple class="record-groups">
+          <AccordionItem v-for="[term, records] in visibleGroups" :key="term" :value="term">
+            <div class="record-group">
+              <AccordionHeader>
+                <template #render="{ props }">
+                  <h4 v-bind="props" class="record-group-heading">
+                    <AccordionTrigger>
+                      <strong>{{ term }} 學期</strong>
+                      <span
+                        >{{ records.length }} 門 ·
+                        {{ records.filter((record) => record.status === "unknown").length }}
+                        門待確認</span
+                      >
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                    </AccordionTrigger>
+                  </h4>
+                </template>
+              </AccordionHeader>
+              <AccordionPanel>
+                <div class="table-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">課程</th>
+                        <th scope="col">學分</th>
+                        <th scope="col">來源</th>
+                        <th scope="col">使用者回報狀態</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="record in records" :key="record.id">
+                        <td>
+                          {{ record.course_code ? `${record.course_code} ` : "" }}{{ record.title }}
+                        </td>
+                        <td>{{ record.credits }}</td>
+                        <td>
+                          {{
+                            record.provenance === "user_reported"
+                              ? "使用者修正"
+                              : sourceName(record.provenance)
+                          }}
+                        </td>
+                        <td>
+                          <select
+                            :aria-label="`${record.title} 修課狀態`"
+                            :value="record.status"
+                            :data-status="record.status"
+                            :disabled="loading"
+                            @change="changeStatus(record, $event)"
+                          >
+                            <option value="unknown">待確認</option>
+                            <option value="passed">通過</option>
+                            <option value="failed">未通過</option>
+                            <option value="in_progress">修課中</option>
+                          </select>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </AccordionPanel>
+            </div>
+          </AccordionItem>
+        </Accordion>
       </template>
       <div v-if="editor.status === 'imported'" class="clear-actions">
         <Button type="button" :disabled="loading" @click="clear">
@@ -429,14 +481,13 @@ onMounted(reload);
   gap: 8px;
   margin: 20px 0;
 }
-.record-import label {
+.record-file-label {
   font-weight: 700;
+  margin: 0;
 }
-.record-import input {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  max-width: 100%;
+.record-file-name {
+  margin-left: 12px;
+  overflow-wrap: anywhere;
 }
 .record-manager button,
 .record-manager select {
@@ -523,16 +574,17 @@ onMounted(reload);
   border-radius: var(--radius-md);
 }
 .record-import-disclosure > summary,
-.record-group > summary {
+.record-group :deep([data-slot="accordion-trigger"]) {
   display: flex;
   align-items: center;
   min-height: 56px;
   gap: 12px;
   list-style: none;
   cursor: pointer;
+  width: 100%;
+  text-align: left;
 }
-.record-import-disclosure summary::-webkit-details-marker,
-.record-group summary::-webkit-details-marker {
+.record-import-disclosure summary::-webkit-details-marker {
   display: none;
 }
 .record-import-disclosure > summary {
@@ -540,22 +592,21 @@ onMounted(reload);
   font-weight: 700;
 }
 .record-import-disclosure summary svg,
-.record-group summary svg {
+.record-group :deep([data-slot="accordion-trigger"]) svg {
   margin-left: auto;
   width: 16px;
   height: 16px;
   transition: transform 180ms var(--ease-out);
 }
 .record-import-disclosure[open] > summary svg,
-.record-group[open] > summary svg {
+.record-group :deep([data-slot="accordion-trigger"][data-open]) svg {
   transform: rotate(90deg);
 }
 .record-import {
   margin-top: 0;
 }
-.record-import input::file-selector-button {
+.record-import :deep([data-slot="file-input-trigger"]) {
   min-height: 42px;
-  margin-right: 12px;
   padding: 7px 18px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -568,6 +619,9 @@ onMounted(reload);
   margin-top: 0;
   padding-top: 0;
 }
+.record-group-heading {
+  margin: 0;
+}
 .record-manager .pending-filter {
   margin: 8px 0 16px;
   border-color: var(--warning);
@@ -577,13 +631,13 @@ onMounted(reload);
 .record-manager .pending-filter[aria-pressed="true"] {
   background: var(--warning-soft);
 }
-.record-group > summary {
+.record-group :deep([data-slot="accordion-trigger"]) {
   min-height: 64px;
 }
-.record-group > summary strong {
+.record-group :deep([data-slot="accordion-trigger"]) strong {
   font-size: 1rem;
 }
-.record-group > summary span {
+.record-group :deep([data-slot="accordion-trigger"]) span {
   font-size: 0.8125rem;
   color: var(--muted);
 }
@@ -675,7 +729,6 @@ onMounted(reload);
   .record-import-disclosure {
     interpolate-size: allow-keywords;
   }
-  .record-group::details-content,
   .record-import-disclosure::details-content {
     block-size: 0;
     overflow: clip;
@@ -683,7 +736,6 @@ onMounted(reload);
       block-size 220ms var(--ease-out),
       content-visibility 220ms allow-discrete;
   }
-  .record-group[open]::details-content,
   .record-import-disclosure[open]::details-content {
     block-size: auto;
   }
@@ -692,12 +744,12 @@ onMounted(reload);
   .record-import-disclosure {
     padding: 0 14px;
   }
-  .record-group > summary {
+  .record-group :deep([data-slot="accordion-trigger"]) {
     flex-wrap: wrap;
     gap: 4px 12px;
     padding: 12px 0;
   }
-  .record-group > summary span {
+  .record-group :deep([data-slot="accordion-trigger"]) span {
     font-size: 0.75rem;
   }
   .record-group .table-scroll {
@@ -752,7 +804,6 @@ onMounted(reload);
   .record-notice {
     animation: none;
   }
-  .record-group::details-content,
   .record-import-disclosure::details-content,
   .record-manager :is(button, summary svg, tbody tr) {
     transition: none;
