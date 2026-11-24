@@ -5,19 +5,23 @@ colors:
   primary: "#526a4d"
   primary-hover: "#3f573b"
   primary-soft: "#e8eee5"
-  background: "#f5f2eb"
-  surface: "#fffdf9"
+  background: "#f8f0e5"
+  surface: "#fffaf2"
   text: "#302d28"
   text-secondary: "#625f58"
-  border: "#e4dfd5"
+  border: "#e5dbcb"
+  cozy-sage: "#cbd4c4"
+  cozy-peach-soft: "#f7dfcd"
   success: "#4c6545"
   warning: "#81502b"
   error: "#a53730"
-  dark-background: "#1f211e"
-  dark-surface: "#2b2d28"
+  dark-background: "#20231f"
+  dark-surface: "#2c3029"
   dark-text: "#f4eadc"
   dark-secondary: "#c8baa7"
-  dark-border: "#454840"
+  dark-border: "#495045"
+  dark-cozy-sage: "#364237"
+  dark-cozy-peach-soft: "#42332c"
   dark-primary: "#b9cda9"
   dark-primary-hover: "#d0dfc1"
   dark-success: "#b9d0a8"
@@ -54,13 +58,15 @@ components:
 
 ## Colors
 
-淺色以奶油米畫布、象牙白表面、深咖啡文字承載閱讀，鼠尾草綠專用於主要操作、選取、連結和焦點。深色使用暖黑綠畫布、深綠灰表面、暖白文字和明亮鼠尾草綠；各狀態獨立配置，不做機械反相。成功用綠色、待確認用琥珀色、失敗用紅色，均須有文字標示。語意值集中在 `frontend/src/styles/tokens.css`，元件不得寫入新的主題硬編碼色。
+淺色以奶油米畫布、象牙白表面與深咖啡文字承載閱讀。深鼠尾草綠標示主要操作、連結與焦點，淺鼠尾草綠和暖桃色用於區分面板。深色使用暖黑綠畫布、深綠灰表面、暖白文字和明亮鼠尾草綠。成功、待確認與失敗各有文字標示。色彩由 `frontend/src/styles/tokens.css` 定義。
 
 ## Typography
 
 正文、表單、按鈕、課名及數據使用自行託管的 Inter／NUTN UI TC。正文為 16px；重要狀態與操作說明以至少 14px 為設計目標，次要註記可較小。只有總覽的「從修課進度走到下學期安排」與方向探索的「和 Agent 探索課程方向」使用 NUTN Editorial TC 600；這是 Noto Serif TC 小子集，其他標題和儀表數據維持無襯線。正文閱讀寬度約 72ch，學分與學期採 tabular numerals。字型來源、授權和缺字 fallback 見 `frontend/public/fonts/README.md`。
 
 ## Layout
+
+桌面工作區採內縮的鼠尾草綠側欄與奶油色畫布。總覽用暖桃色標示 Agent 對話區，以鼠尾草綠區分修課紀錄、以奶油白承載已保存計畫。沿用面板本身的色彩與間距區分內容，減少外框和重複的說明。這輪的配色與布局參考 [Code and Chill 的音樂儀表板影片](https://www.threads.com/@_code_and_chill_/post/Df4sWAYj-Qr)。
 
 桌面側欄與頂列維持目前頁名和任務導航；總覽先顯示跨頁 Agent 輸入與個人概況，其他頁保留同一對話入口。課程先選單門再提問，比較為獨立的 2–4 門任務；畢業進度按未匯入、待確認與可規劃狀態提供下一步；規劃依設定、候選核對、人工保存、保存後讀回排序。來源連結、適用學期與未核定限制靠近結果，未支持的回答不顯示成成功。
 

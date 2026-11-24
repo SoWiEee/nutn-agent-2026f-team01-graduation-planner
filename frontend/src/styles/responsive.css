@@ -4,7 +4,7 @@
     padding-inline: 16px;
   }
   .app-layout {
-    margin-left: 208px;
+    margin-left: 236px;
   }
   .topbar {
     padding-inline: 28px;
@@ -18,7 +18,7 @@
 }
 @media (max-width: 960px) {
   .sidebar {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% - 14px));
     transition: transform var(--dur-fast) var(--ease-out);
     width: 260px;
   }
