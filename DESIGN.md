@@ -14,7 +14,7 @@ colors:
   cozy-peach-soft: "#f7dfcd"
   success: "#4c6545"
   warning: "#81502b"
-  error: "#a53730"
+  error: "#9d302b"
   dark-background: "#20231f"
   dark-surface: "#2c3029"
   dark-text: "#f4eadc"
