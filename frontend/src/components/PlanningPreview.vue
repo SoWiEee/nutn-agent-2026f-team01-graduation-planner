@@ -96,6 +96,7 @@ function startNewConversation() {
   explorationError.value = "";
   memoryActionError.value = "";
   explorationText.value = "";
+  topic.value = "";
   explorationMatches.value = null;
   advisorResponse.value = null;
   explorationSummary.value = null;
@@ -135,7 +136,7 @@ const topics = [
   { value: "coursecomparison", label: "課綱主題" },
 ] as const;
 type Topic = (typeof topics)[number]["value"];
-const topic = ref<Topic | "">("interest");
+const topic = ref<Topic | "">("");
 const explorationText = ref("");
 const explorationSummary = ref<{
   topic: string;
@@ -170,7 +171,7 @@ const explorationError = ref("");
 const geminiInterestEnabled = ref(false);
 const pendingExploration = ref("");
 const canSummarize = computed(
-  () => Boolean(topic.value && explorationText.value.trim()) && explorationText.value.length <= 500,
+  () => Boolean(explorationText.value.trim()) && explorationText.value.length <= 500,
 );
 onMounted(() => {
   if (props.page === "advisor") void refreshAgentMemory();
@@ -199,7 +200,7 @@ function applyExploration(value: string) {
   chatSessionId.value = undefined;
   memorySessionId.value = undefined;
   advisorTurns.value = [];
-  topic.value = "interest";
+  topic.value = "";
   explorationText.value = value;
   explorationMatches.value = null;
   advisorResponse.value = null;
@@ -227,11 +228,11 @@ function usePendingExploration() {
 async function summarizeExploration() {
   if (!canSummarize.value || explorationLoading.value) return;
   const message = explorationText.value.trim();
-  const currentTopic = topics.find((item) => item.value === topic.value)?.label || "";
+  const currentTopic = topics.find((item) => item.value === topic.value)?.label || "自由輸入";
   explorationLoading.value = true;
   const manageMemory =
     geminiInterestEnabled.value &&
-    topic.value === "interest" &&
+    (topic.value === "interest" || !topic.value) &&
     !memoryInterpretLoading.value &&
     !pendingMemoryProposal.value;
   if (manageMemory) memoryInterpretLoading.value = true;
@@ -407,75 +408,83 @@ async function decideMemoryProposal(approved: boolean) {
         "
         aria-labelledby="record-readiness-heading"
       >
-        <h3 id="record-readiness-heading">
-          {{
-            studentRecordsLoading
-              ? "正在確認修課資料"
-              : studentRecordsError
-                ? "修課資料暫時無法讀取"
-                : studentRecords?.status !== "imported" || !studentRecords.summary.record_count
-                  ? "先匯入修課紀錄"
-                  : studentRecords.summary.pending_status_count
-                    ? "先確認待確認課程"
-                    : "接著核對畢業要求"
-          }}
-        </h3>
-        <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
-        <p v-else-if="studentRecordsError" role="alert">
-          {{ studentRecordsError }} 請在下方重新載入修課紀錄。
-        </p>
-        <p
-          v-else-if="
-            studentRecords?.status === 'imported' &&
-            studentRecords.summary.record_count &&
-            studentRecords.summary.pending_status_count
-          "
-        >
-          全部 {{ studentRecords.summary.record_count }} 筆修課紀錄中，
-          <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>；其中
-          {{ mappedPendingCount }} 筆屬於已對照的畢業要求。iSTU
-          清單沒有通過狀態；待確認課程不計入已通過學分。
-        </p>
-        <p v-else-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count">
-          {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態。可查看目前支援的 112
-          學年度部分要求對照；結果仍須依官方資料確認。
-        </p>
-        <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
-        <Button
-          v-if="
-            !studentRecordsLoading &&
-            !studentRecordsError &&
-            studentRecords?.status === 'imported' &&
-            studentRecords.summary.pending_status_count
-          "
-          class="secondary-button"
-          type="button"
-          @click="showPendingRecords"
-        >
-          查看待確認的實際課程
-        </Button>
-        <a
-          v-else-if="!studentRecordsLoading"
-          :href="
-            studentRecords?.status === 'imported' &&
-            studentRecords.summary.record_count &&
-            !studentRecords.summary.pending_status_count &&
-            !studentRecordsError
-              ? '#gaps-heading'
-              : '#record-manager-heading'
-          "
-        >
-          {{
-            studentRecords?.status === "imported" &&
-            studentRecords.summary.record_count &&
-            !studentRecords.summary.pending_status_count &&
-            !studentRecordsError
-              ? "查看要求對照"
-              : studentRecordsError
-                ? "前往重新載入紀錄"
-                : "前往匯入修課紀錄"
-          }}
-        </a>
+        <div class="record-readiness-progress">
+          <p class="record-readiness-label">目前資料</p>
+          <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
+          <p v-else-if="studentRecordsError" role="alert">
+            {{ studentRecordsError }} 請在下方重新載入修課紀錄。
+          </p>
+          <p
+            v-else-if="
+              studentRecords?.status === 'imported' &&
+              studentRecords.summary.record_count &&
+              studentRecords.summary.pending_status_count
+            "
+          >
+            全部 {{ studentRecords.summary.record_count }} 筆修課紀錄中，
+            <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>；其中
+            {{ mappedPendingCount }} 筆屬於已對照的畢業要求。iSTU
+            清單沒有通過狀態；待確認課程不計入已通過學分。
+          </p>
+          <p
+            v-else-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count"
+          >
+            {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態。可查看目前支援的 112
+            學年度部分要求對照；結果仍須依官方資料確認。
+          </p>
+          <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
+        </div>
+        <div class="record-readiness-next">
+          <p class="record-readiness-label">建議下一步</p>
+          <h3 id="record-readiness-heading">
+            {{
+              studentRecordsLoading
+                ? "正在確認修課資料"
+                : studentRecordsError
+                  ? "修課資料暫時無法讀取"
+                  : studentRecords?.status !== "imported" || !studentRecords.summary.record_count
+                    ? "先匯入修課紀錄"
+                    : studentRecords.summary.pending_status_count
+                      ? "先確認待確認課程"
+                      : "接著核對畢業要求"
+            }}
+          </h3>
+          <Button
+            v-if="
+              !studentRecordsLoading &&
+              !studentRecordsError &&
+              studentRecords?.status === 'imported' &&
+              studentRecords.summary.pending_status_count
+            "
+            class="secondary-button"
+            type="button"
+            @click="showPendingRecords"
+          >
+            查看待確認的實際課程
+          </Button>
+          <a
+            v-else-if="!studentRecordsLoading"
+            :href="
+              studentRecords?.status === 'imported' &&
+              studentRecords.summary.record_count &&
+              !studentRecords.summary.pending_status_count &&
+              !studentRecordsError
+                ? '#gaps-heading'
+                : '#record-manager-heading'
+            "
+          >
+            {{
+              studentRecords?.status === "imported" &&
+              studentRecords.summary.record_count &&
+              !studentRecords.summary.pending_status_count &&
+              !studentRecordsError
+                ? "查看要求對照"
+                : studentRecordsError
+                  ? "前往重新載入紀錄"
+                  : "前往匯入修課紀錄"
+            }}
+          </a>
+        </div>
       </section>
       <RecordManager ref="recordManager" @records-changed="recordsChanged" />
       <GraduationGaps
@@ -524,27 +533,6 @@ async function decideMemoryProposal(approved: boolean) {
           </Button>
         </div>
         <form class="preview-form advisor-form" @submit.prevent="summarizeExploration">
-          <fieldset>
-            <legend>想從哪個主題開始？</legend>
-            <RadioGroup
-              class="topic-options"
-              :value="topic || null"
-              name="exploration-topic"
-              aria-label="想從哪個主題開始？"
-              required
-              @value-change="
-                (value) => {
-                  if (value === 'interest' || value === 'skills' || value === 'coursecomparison')
-                    topic = value;
-                }
-              "
-            >
-              <label v-for="item in topics" :key="item.value">
-                <Radio :value="item.value"><RadioIndicator /></Radio>
-                <span>{{ item.label }}</span>
-              </label>
-            </RadioGroup>
-          </fieldset>
           <label for="exploration-text">你的想法</label>
           <ExpandableTextarea
             id="exploration-text"
@@ -557,12 +545,41 @@ async function decideMemoryProposal(approved: boolean) {
             :placeholder="
               topic === 'interest'
                 ? '例如：我喜歡 3D 圖學，想找能做出互動作品的課程'
-                : '例如：哪些課程會教 OpenGL 或互動作品？'
+                : topic === 'skills'
+                  ? '例如：我想培養做互動作品的能力，該先學什麼？'
+                  : topic === 'coursecomparison'
+                    ? '例如：哪些課程會教 OpenGL 或互動作品？'
+                    : '直接寫你的問題，例如：我想做互動作品，該先看圖學還是影像處理？'
             "
           />
           <p id="exploration-hint" class="field-hint">
             {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
           </p>
+          <fieldset>
+            <legend>想從哪個主題開始？（可略過）</legend>
+            <p id="topic-hint" class="field-hint">主題是可選捷徑；直接寫想法並送出也可以。</p>
+            <RadioGroup
+              class="topic-options"
+              :value="topic || null"
+              name="exploration-topic"
+              aria-label="想從哪個主題開始？可略過"
+              aria-describedby="topic-hint"
+              @value-change="
+                (value) => {
+                  if (value === 'interest' || value === 'skills' || value === 'coursecomparison')
+                    topic = value;
+                }
+              "
+            >
+              <label v-for="item in topics" :key="item.value">
+                <Radio :value="item.value"><RadioIndicator /></Radio>
+                <span>{{ item.label }}</span>
+              </label>
+            </RadioGroup>
+            <button v-if="topic" type="button" class="topic-clear" @click="topic = ''">
+              不使用主題捷徑
+            </button>
+          </fieldset>
           <div class="advisor-submit-row">
             <div class="exploration-mode">
               <GeminiModeSwitch
@@ -819,7 +836,7 @@ async function decideMemoryProposal(approved: boolean) {
           </div>
         </div>
         <p v-else-if="!explorationLoading && !explorationError && !pendingMemoryProposal">
-          選擇主題並輸入想法後，這裡會顯示詞彙匹配結果與課綱證據。
+          直接輸入想法並送出後，這裡會顯示詞彙匹配結果與課綱證據；主題捷徑可略過。
         </p>
       </section>
 
@@ -1384,10 +1401,29 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 16px;
 }
 .record-readiness {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.8fr);
+  gap: clamp(16px, 3vw, 36px);
   padding: 20px 24px;
   margin-bottom: 28px;
   background: var(--surface-subtle);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
+}
+.record-readiness-progress {
+  min-width: 0;
+  padding-right: clamp(16px, 2vw, 28px);
+  border-right: 1px solid var(--rule);
+}
+.record-readiness-next {
+  align-self: center;
+  min-width: 0;
+}
+.record-readiness .record-readiness-label {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  margin-bottom: 10px;
 }
 .record-readiness[data-state="pending"] {
   background: var(--warning-soft);
@@ -1414,6 +1450,16 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 12px;
   border-color: var(--warning);
   color: var(--warning);
+}
+.topic-clear {
+  margin-top: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 .comparison-choice {
   display: flex;
@@ -1581,6 +1627,9 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-form legend {
   margin-bottom: 10px;
+}
+.advisor-form fieldset > .field-hint {
+  margin: -4px 0 10px;
 }
 .topic-options {
   display: flex;
@@ -1927,6 +1976,15 @@ async function decideMemoryProposal(approved: boolean) {
   .overview-hero {
     align-items: flex-start;
     flex-direction: column;
+  }
+  .record-readiness {
+    grid-template-columns: 1fr;
+  }
+  .record-readiness-progress {
+    padding-right: 0;
+    padding-bottom: 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
   }
 }
 

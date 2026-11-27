@@ -323,7 +323,9 @@ async function savePlan() {
             start_term: plan.value.start_term,
             completed_course_ids: [...completedIds.value],
             ...(selectedOptionPresent.value ? { selected_course_ids: [...extraIds.value] } : {}),
-            ...(taskPriority.value === "selected_first" ? { priority_policy: taskPriority.value } : {}),
+            ...(taskPriority.value === "selected_first"
+              ? { priority_policy: taskPriority.value }
+              : {}),
           },
         });
     openSaved(value);
@@ -638,8 +640,9 @@ function jumpToSave() {
       </ul>
     </section>
     <p v-if="activeTaskTitle" class="planner-privacy" role="status">
-      接續任務「{{ activeTaskTitle }}」：{{ taskPriority === "selected_first" ? "先排挑選課程" : "先排畢業要求候選" }}。
-      仍依學分上限與歷年開課核對；不能排入的課程會顯示原因。
+      接續任務「{{ activeTaskTitle }}」：{{
+        taskPriority === "selected_first" ? "先排挑選課程" : "先排畢業要求候選"
+      }}。 仍依學分上限與歷年開課核對；不能排入的課程會顯示原因。
     </p>
     <p
       v-if="preferencesStore.preferences && preferencesStore.preferences.entry_year !== 112"

@@ -15,15 +15,15 @@ colors:
   success: "#4c6545"
   warning: "#81502b"
   error: "#9d302b"
-  dark-background: "#20231f"
-  dark-surface: "#2c3029"
-  dark-text: "#f4eadc"
-  dark-secondary: "#c8baa7"
-  dark-border: "#495045"
-  dark-cozy-sage: "#364237"
-  dark-cozy-peach-soft: "#42332c"
-  dark-primary: "#b9cda9"
-  dark-primary-hover: "#d0dfc1"
+  dark-background: "#1d1e1c"
+  dark-surface: "#272924"
+  dark-text: "#f1eee3"
+  dark-secondary: "#c1bbac"
+  dark-border: "#aaa18d65"
+  dark-cozy-sage: "#272b30"
+  dark-cozy-peach-soft: "#2a303d"
+  dark-primary: "#a7bfff"
+  dark-primary-hover: "#cbd8ff"
   dark-success: "#b9d0a8"
   dark-warning: "#efc493"
 typography:
@@ -58,13 +58,15 @@ components:
 
 ## Colors
 
-淺色以奶油米畫布、象牙白表面與深咖啡文字承載閱讀。深鼠尾草綠標示主要操作、連結與焦點，淺鼠尾草綠和暖桃色用於區分面板。深色使用暖黑綠畫布、深綠灰表面、暖白文字和明亮鼠尾草綠。成功、待確認與失敗各有文字標示。色彩由 `frontend/src/styles/tokens.css` 定義。
+淺色以奶油米畫布、象牙白表面與深咖啡文字承載閱讀。深鼠尾草綠標示主要操作、連結與焦點，淺鼠尾草綠和暖桃色用於區分面板。深色借用 [Awesome UI SDK](https://awesome-ui-sdk.dev/) 的炭黑紙面、暖白墨色、石墨線與粉筆藍。頁名以馬克筆標示，鉛筆線用於目前分頁與主要段落。成功、待確認與失敗各有文字標示。色彩由 `frontend/src/styles/tokens.css` 定義。
 
 ## Typography
 
 正文、表單、按鈕、課名及數據使用自行託管的 Inter／NUTN UI TC。正文為 16px；重要狀態與操作說明以至少 14px 為設計目標，次要註記可較小。只有總覽的「從修課進度走到下學期安排」與方向探索的「和 Agent 探索課程方向」使用 NUTN Editorial TC 600；這是 Noto Serif TC 小子集，其他標題和儀表數據維持無襯線。正文閱讀寬度約 72ch，學分與學期採 tabular numerals。字型來源、授權和缺字 fallback 見 `frontend/public/fonts/README.md`。
 
 ## Layout
+
+筆記標記用在需要辨認位置的地方。課程探索用色塊與雙筆觸標出目前入口；畢業進度把目前資料和建議下一步放在一起；修課計畫以鉛筆線分隔候選和保存區。方向探索從自由輸入開始，主題捷徑可略過。資料來源提供分類跳轉，總覽的下一步集中在概況下方。
 
 桌面工作區採內縮的鼠尾草綠側欄與奶油色畫布。總覽用暖桃色標示 Agent 對話區，以鼠尾草綠區分修課紀錄、以奶油白承載已保存計畫。沿用面板本身的色彩與間距區分內容，減少外框和重複的說明。這輪的配色與布局參考 [Code and Chill 的音樂儀表板影片](https://www.threads.com/@_code_and_chill_/post/Df4sWAYj-Qr)。
 

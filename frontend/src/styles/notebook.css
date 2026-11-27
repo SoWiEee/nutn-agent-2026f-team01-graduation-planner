@@ -1,0 +1,98 @@
+/* Marks follow the notebook hierarchy: page heading, current tab, section edge. */
+:root {
+  --notebook-marker: #e4c678;
+  --notebook-graphite: #756c60;
+}
+
+.page-identity h1 {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  font-family: var(--font-editorial);
+}
+
+.page-identity h1::after {
+  position: absolute;
+  z-index: -1;
+  inset: 61% -5px 0;
+  background: var(--notebook-marker);
+  clip-path: polygon(
+    0 21%,
+    19% 13%,
+    43% 17%,
+    76% 6%,
+    98% 13%,
+    100% 75%,
+    83% 84%,
+    51% 81%,
+    18% 95%,
+    2% 84%
+  );
+  transform: rotate(-1.5deg);
+  pointer-events: none;
+  content: "";
+}
+
+.navigation a[aria-current="page"] {
+  border-radius: 5px 12px 8px 10px / 8px 6px 11px 7px;
+}
+
+.course-task-jump a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 12px;
+  border-radius: 5px 10px 6px 9px;
+  text-decoration: none;
+}
+
+.course-task-jump a:not([aria-current="location"]) {
+  color: var(--muted);
+}
+
+.course-task-jump a[aria-current="location"] {
+  color: var(--ink);
+  background:
+    var(--notebook-underline) left 8px bottom 3px / calc(100% - 16px) 7px no-repeat,
+    var(--accent-soft);
+}
+
+.overview-dashboard .dashboard-header,
+.study-task-board > header,
+.course-comparison > h3,
+.qa-header,
+.semester-planner > h2,
+.planner-result > h3,
+.semester-planner #saved-plans-heading,
+.sources-panel section > h2 {
+  padding-bottom: 12px;
+  background: var(--notebook-underline) left bottom / 100% 7px no-repeat;
+}
+
+#course-comparison-heading,
+#course-catalog,
+.sources-panel section > h2 {
+  scroll-margin-top: 72px;
+}
+
+.overview-dashboard .dashboard-next {
+  border-top: 0;
+  padding-inline-start: 16px;
+  border-inline-start: 3px solid var(--notebook-graphite);
+}
+
+.shared-agent-anchor.is-primary .shared-agent-shell,
+.dashboard-data > div,
+.study-task-board {
+  border-radius: 15px 12px 17px 10px / 11px 17px 12px 15px;
+}
+
+.app-layout > .shared-agent-anchor.is-primary .shared-agent-shell {
+  border-color: var(--notebook-graphite);
+}
+
+@media (forced-colors: active) {
+  .page-identity h1::after {
+    display: none;
+  }
+}

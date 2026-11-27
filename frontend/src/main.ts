@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import { createRouter, createWebHistory, RouterView } from "vue-router";
 import "./styles/app.css";
 import "./styles/responsive.css";
+import "./styles/notebook.css";
 import { routes } from "./router";
 
 const router = createRouter({
