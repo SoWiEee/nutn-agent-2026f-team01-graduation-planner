@@ -29,6 +29,7 @@ import RecordManager from "./RecordManager.vue";
 import UserPreferences from "./UserPreferences.vue";
 import GraduationGaps from "./GraduationGaps.vue";
 import OverviewDashboard from "./OverviewDashboard.vue";
+import StudyTaskBoard from "./StudyTaskBoard.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { explorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
@@ -329,6 +330,7 @@ async function decideMemoryProposal(approved: boolean) {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
+      <StudyTaskBoard v-if="overviewActive !== false" />
       <section class="overview-hero notebook-frame" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">
           <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>

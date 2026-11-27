@@ -160,10 +160,9 @@ onUnmounted(() => requestId++);
             尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
           </p>
           <template v-else>
-            <p>點選後前往修課計畫頁，再從「已保存的計畫」選擇要查看的計畫。</p>
             <ul class="dashboard-recent">
               <li v-for="plan in recentPlans" :key="plan.id">
-                <RouterLink to="/plan">
+                <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
                   <strong>{{ plan.title }}</strong>
                   <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
                   <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">

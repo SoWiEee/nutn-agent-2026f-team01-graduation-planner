@@ -138,7 +138,11 @@ test("uses API summary counts, sorts the newest three plans, and only reads priv
   expect(find(root, "dd").map(text)).toEqual(["12 筆", "7 筆", "3 筆", "4 份", "1 份"]);
   const recent = find(root, "ul").find((n) => n.getAttribute("class") === "dashboard-recent")!;
   expect(find(recent, "strong").map(text)).toEqual(["計畫 newest", "計畫 second", "計畫 third"]);
-  expect(find(recent, "a").map((n) => n.getAttribute("href"))).toEqual(["/plan", "/plan", "/plan"]);
+  expect(find(recent, "a").map((n) => n.getAttribute("href"))).toEqual([
+    "/plan?plan_id=newest",
+    "/plan?plan_id=second",
+    "/plan?plan_id=third",
+  ]);
   expect(find(recent, "time")[0]!.getAttribute("datetime")).toBe("2026-11-02T04:00:00Z");
   expect(text(recent)).toContain("需要重新核對");
   expect(text(recent)).toContain("與目前資料版本一致");

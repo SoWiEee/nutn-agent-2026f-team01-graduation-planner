@@ -242,6 +242,7 @@ export interface IStuImportState {
 
 export interface SemesterPlanResponse {
   selected_course_ids?: string[];
+  priority_policy?: "required_first" | "selected_first";
   status: "conditional_preview";
   basis_version: string;
   verification?: {
@@ -296,6 +297,23 @@ export interface SemesterPlanOptions {
   start_term: string;
   completed_course_ids: string[];
   selected_course_ids?: string[];
+  priority_policy?: "required_first" | "selected_first";
+}
+
+export interface StudyTask {
+  id: string;
+  kind: "directed" | "exploratory";
+  title: string;
+  goal: string;
+  selected_course_ids: string[];
+  proposed_priority: "required_first" | "selected_first";
+  confirmed_priority: "required_first" | "selected_first" | null;
+  confirmed_at: string | null;
+  actions: string[];
+  review: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface SavedSemesterPlanSummary {

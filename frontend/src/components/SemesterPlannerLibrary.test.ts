@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
 import { createApp, nextTick } from "vue";
 import { createPinia } from "pinia";
+import { createMemoryHistory, createRouter } from "vue-router";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import SemesterPlanner from "./SemesterPlanner.vue";
-import type { SavedSemesterPlan } from "../types";
+import type { Course, PlannedCourseCandidate, SavedSemesterPlan } from "../types";
 
 const cleanups: (() => void)[] = [];
 afterEach(() => {
@@ -48,6 +49,110 @@ function savedPlan(): SavedSemesterPlan {
     },
   };
 }
+
+test("a recent-plan URL loads its exact plan and shows selected course placement and recovery", async () => {
+  const original = savedPlan();
+  const candidate = (course_key: string, title: string): PlannedCourseCandidate => ({
+    course_key,
+    code: null,
+    title,
+    credits: 3,
+    category: "public_catalog",
+    basis: "public_catalog",
+    record_status: "no_matching_record",
+    eligible_semesters: ["1"],
+    offerings: [],
+  });
+  const graphics = candidate("public:computer-graphics", "計算機圖學");
+  const mining = candidate("public:data-mining", "資料探勘");
+  const selected = ["computer-graphics", "data-mining"];
+  const linked: SavedSemesterPlan = {
+    ...original,
+    id: "b",
+    title: "指定計畫",
+    options: { ...original.options, selected_course_ids: selected },
+    snapshot: {
+      ...original.snapshot,
+      selected_course_ids: selected,
+      terms: [
+        { term: "115-1", status: "conditional", total_credits: 3, courses: [graphics] },
+        { term: "115-2", status: "conditional", total_credits: 0, courses: [] },
+      ],
+      unscheduled: [{ ...mining, reason: "學分上限不足，尚未排入。" }],
+    },
+  };
+  const courses: Course[] = selected.map((id, index) => ({
+    course_id: id,
+    title: index ? "資料探勘" : "計算機圖學",
+    title_en: "",
+    course_code: "",
+    credits: 3,
+    category: "系選修",
+    term: "115-1",
+    url: "https://example.test/syllabus",
+  }));
+  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === "/api/sources")
+      return Response.json({ offering_history: { covered_terms: ["114-1", "114-2"] } });
+    if (path === "/api/preferences")
+      return Response.json({
+        version: 0,
+        entry_year: 112,
+        max_credits: 15,
+        term_count: 2,
+        start_term: "115-1",
+      });
+    if (path === "/api/semester-plans") return Response.json({ plans: [original, linked] });
+    if (path === "/api/semester-plans/a") return Response.json(original);
+    if (path === "/api/semester-plans/b") return Response.json(linked);
+    throw new Error(`Unexpected request: ${path} ${init?.method ?? "GET"}`);
+  });
+  vi.stubGlobal("fetch", fetch);
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/:pathMatch(.*)*", component: { render: () => null } }],
+  });
+  await router.push("/plan?plan_id=b");
+  const root = document.createElement("div");
+  document.body.append(root);
+  const app = createApp(SemesterPlanner, { courses }).use(createPinia()).use(router);
+  app.mount(root);
+  cleanups.push(() => {
+    app.unmount();
+    root.remove();
+  });
+  await vi.waitFor(() =>
+    expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("指定計畫"),
+  );
+  const outcomes = root.querySelector(".planner-selected-outcomes")!;
+  expect(outcomes.textContent).toContain("計算機圖學已排入 115-1 學期");
+  expect(outcomes.textContent).toContain("資料探勘未排入：學分上限不足，尚未排入。");
+  const settings = [...outcomes.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
+    button.textContent?.includes("調整規劃設定"),
+  )!;
+  settings.click();
+  await nextTick();
+  expect(document.activeElement).toBe(root.querySelector(".planner-options input"));
+  const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
+  title.value = "尚未保存的修改";
+  title.dispatchEvent(new Event("input", { bubbles: true }));
+  await nextTick();
+  await router.push("/plan?plan_id=a");
+  await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"]')).not.toBeNull());
+  document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-close"]')[0]!.click();
+  await vi.waitFor(() => expect(router.currentRoute.value.query.plan_id).toBe("b"));
+  expect(title.value).toBe("尚未保存的修改");
+  expect(fetch.mock.calls.filter(([path]) => path === "/api/semester-plans/a")).toHaveLength(0);
+  await router.push("/plan?plan_id=a");
+  await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"]')).not.toBeNull());
+  document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-close"]')[1]!.click();
+  await vi.waitFor(() =>
+    expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("原計畫"),
+  );
+  expect(fetch.mock.calls.filter(([path]) => path === "/api/semester-plans/b")).toHaveLength(1);
+  expect(fetch.mock.calls.filter(([path]) => path === "/api/semester-plans/a")).toHaveLength(1);
+  expect(fetch.mock.calls.every(([, init]) => !init?.method || init.method === "GET")).toBe(true);
+});
 
 test("the saved-plan menu opens deletion confirmation without deleting the plan", async () => {
   const original = savedPlan();

@@ -28,7 +28,10 @@ def build_semester_plan(
     history: dict | None = None,
     completed_course_ids: list[str] | tuple[str, ...] = (),
     selected_course_ids: list[str] | tuple[str, ...] | None = None,
+    priority_policy: str = "required_first",
 ) -> dict:
+    if priority_policy not in {"required_first", "selected_first"}:
+        raise ValueError("priority_policy 須為 required_first 或 selected_first。")
     if type(max_credits) is not int or not 3 <= max_credits <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
     if type(term_count) is not int or not 1 <= term_count <= 8:
@@ -154,6 +157,12 @@ def build_semester_plan(
             }
 
     remaining = list(by_rule.values())
+    if priority_policy == "selected_first" and selected_course_ids:
+        selected_pairs = {
+            (row["course_title"], row["credits"])
+            for row in registry["sources"] if row["course_id"] in selected_course_ids
+        }
+        remaining.sort(key=lambda course: (course["title"], course["credits"]) not in selected_pairs)
     plan_terms = []
     for term in semesters:
         semester_number = term.split("-")[1]
@@ -205,6 +214,8 @@ def build_semester_plan(
     if selected_course_ids is not None:
         basis["options"]["selected_course_ids"] = sorted(selected_course_ids)
         basis["selected_sources"] = [row for row in registry["sources"] if row["course_id"] in selected_course_ids]
+    if priority_policy != "required_first":
+        basis["options"]["priority_policy"] = priority_policy
     basis_version = sha256(json.dumps(basis, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
                                     allow_nan=False).encode("utf-8")).hexdigest()
     result = {
@@ -224,6 +235,8 @@ def build_semester_plan(
     }
     if selected_course_ids is not None:
         result["selected_course_ids"] = sorted(selected_course_ids)
+    if priority_policy != "required_first":
+        result["priority_policy"] = priority_policy
     result["verification"] = verify_semester_plan(result)
     return result
 
