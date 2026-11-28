@@ -57,8 +57,10 @@ def _learning_goal(value: object) -> str:
 
 def _options(value: object) -> dict:
     required = {"max_credits", "term_count", "start_term", "completed_course_ids"}
-    if not isinstance(value, dict) or not required <= set(value) or set(value) - (required | {"selected_course_ids"}):
+    if not isinstance(value, dict) or not required <= set(value) or set(value) - (required | {"selected_course_ids", "priority_policy"}):
         raise ValueError("options 欄位不完整或包含不支援的欄位。")
+    if value.get("priority_policy", "required_first") not in {"required_first", "selected_first"}:
+        raise ValueError("priority_policy 格式無效。")
     if type(value["max_credits"]) is not int or not 3 <= value["max_credits"] <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
     if type(value["term_count"]) is not int or not 1 <= value["term_count"] <= 8:
@@ -156,12 +158,14 @@ def _snapshot(item: dict) -> None:
     required = {"status", "basis_version", "cohort", "start_term", "max_credits", "term_count",
                 "history_terms", "history_source", "terms", "pending_confirmation",
                 "unscheduled", "unresolved_requirements", "warnings", "verification"}
-    if not isinstance(plan, dict) or set(plan) not in (required, required | {"selected_course_ids"}):
+    if not isinstance(plan, dict) or required - set(plan) or set(plan) - (required | {"selected_course_ids", "priority_policy"}):
         raise ValueError
     options = item["options"]
     if ("selected_course_ids" in options) != ("selected_course_ids" in plan):
         raise ValueError
     if "selected_course_ids" in options and plan["selected_course_ids"] != options["selected_course_ids"]:
+        raise ValueError
+    if plan.get("priority_policy", "required_first") != options.get("priority_policy", "required_first"):
         raise ValueError
     if (plan["status"] != "conditional_preview" or plan["basis_version"] != item["basis_version"]
             or type(plan["cohort"]) is not int or not 100 <= plan["cohort"] <= 199

@@ -142,6 +142,7 @@ function openCourseCatalog() {
   courseCatalogDetails.value.open = true;
   courseCatalogDetails.value.querySelector("summary")?.focus();
   courseCatalogDetails.value.scrollIntoView({ block: "start" });
+  void router.push({ hash: "#course-catalog" });
 }
 async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   explorationGoal.value = goal;
@@ -150,7 +151,7 @@ async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   agentComparisonCourseIds.value = [...ids];
   agentHandoffMessage.value = `已帶入 ${ids.length} 門課程。確認選擇後按「建立課程比較」。`;
   agentHandoffPage.value = "courses";
-  await router.push("/courses");
+  await router.push({ path: "/courses", hash: "#course-comparison-heading" });
   await nextTick();
   document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
   document.getElementById("course-comparison-heading")?.scrollIntoView({ block: "center" });
@@ -207,7 +208,10 @@ async function followAgentRoute(handoff: {
   } else if (choice.intent === "interest_exploration" || choice.intent === "graduation_progress") {
     await import("./components/PlanningPreview.vue");
   }
-  await router.push(choice.destination);
+  await router.push({
+    path: choice.destination,
+    hash: choice.intent === "course_compare" ? "#course-comparison-heading" : "",
+  });
   await nextTick();
   if (choice.intent === "semester_plan" && planningHelpDetails.value)
     planningHelpDetails.value.open = true;
@@ -842,8 +846,24 @@ onUnmounted(() => {
         aria-label="課程探索"
       >
         <nav class="course-task-jump" aria-label="課程探索操作">
-          <a href="#course-catalog" @click.prevent="openCourseCatalog">選一門課提問</a>
-          <a href="#course-comparison-heading">比較 2–4 門課</a>
+          <a
+            href="#course-catalog"
+            :aria-current="route.hash !== '#course-comparison-heading' ? 'location' : undefined"
+            @click.prevent="openCourseCatalog"
+            >選一門課提問</a
+          >
+          <RouterLink
+            v-slot="{ href, navigate }"
+            :to="{ hash: '#course-comparison-heading' }"
+            custom
+          >
+            <a
+              :href="href"
+              :aria-current="route.hash === '#course-comparison-heading' ? 'location' : undefined"
+              @click="navigate"
+              >比較 2–4 門課</a
+            >
+          </RouterLink>
         </nav>
         <details
           id="course-catalog"

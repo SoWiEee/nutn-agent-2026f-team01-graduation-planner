@@ -160,10 +160,9 @@ onUnmounted(() => requestId++);
             尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
           </p>
           <template v-else>
-            <p>點選後前往修課計畫頁，再從「已保存的計畫」選擇要查看的計畫。</p>
             <ul class="dashboard-recent">
               <li v-for="plan in recentPlans" :key="plan.id">
-                <RouterLink to="/plan">
+                <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
                   <strong>{{ plan.title }}</strong>
                   <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
                   <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
@@ -194,17 +193,19 @@ onUnmounted(() => requestId++);
 
 <style scoped>
 .overview-dashboard {
-  padding: clamp(24px, 3vw, 36px);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
+  padding-block: clamp(12px, 2vw, 22px);
 }
 .dashboard-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
+}
+.dashboard-header h2 {
+  margin-bottom: 6px;
+  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
+  letter-spacing: -0.025em;
 }
 .dashboard-header button {
   flex-shrink: 0;
@@ -219,10 +220,16 @@ onUnmounted(() => requestId++);
 .dashboard-data {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
+  gap: 16px;
 }
 .dashboard-data > div {
   min-width: 0;
+  padding: clamp(16px, 2.2vw, 26px);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.dashboard-data > .dashboard-records {
+  background: var(--cozy-sage, var(--accent-soft));
 }
 .overview-dashboard h3 {
   margin: 0 0 12px;
@@ -237,10 +244,16 @@ onUnmounted(() => requestId++);
   justify-content: space-between;
   gap: 12px;
   padding: 15px 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.dashboard-metrics > div:last-child {
+  border-bottom: 0;
 }
 .dashboard-metrics dt {
   color: var(--muted);
+}
+.dashboard-records :is(dt, a, .dashboard-empty) {
+  color: var(--ink);
 }
 .dashboard-metrics dd {
   margin: 0;
@@ -302,15 +315,12 @@ onUnmounted(() => requestId++);
   margin-top: 8px;
 }
 @media (max-width: 700px) {
-  .overview-dashboard {
-    padding: 20px;
-  }
   .dashboard-header {
     flex-direction: column;
   }
   .dashboard-data {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: 12px;
   }
 }
 </style>

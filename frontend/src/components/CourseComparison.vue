@@ -46,15 +46,15 @@ function applyInitialCourses(ids: string[]) {
   selected.value = ids
     .filter((id) => props.courses.some((course) => course.course_id === id))
     .slice(0, 4);
-  result.value = null;
-  error.value = "";
+  selectionChanged();
   optionsOpen.value = true;
 }
 
-function usePendingCourses() {
-  if (!pendingCourseIds.value.length) return;
+async function usePendingCourses() {
+  if (!pendingCourseIds.value.length || loading.value) return;
   applyInitialCourses(pendingCourseIds.value);
   pendingCourseIds.value = [];
+  if (canCompare.value) await runComparison();
 }
 
 const aspectLabels: Record<string, string> = {
@@ -105,8 +105,15 @@ function requirementLabel(requirement?: string) {
     <h3 id="course-comparison-heading" tabindex="-1">並排比較官方課綱</h3>
     <p class="comparison-intro">並排核對課綱、學分、112 規則與歷年開課。</p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
-      <p>方向探索帶來新的課程選擇。目前的比較結果仍保留；改用新選擇後，需重新建立比較。</p>
-      <Button class="secondary-button" type="button" @click="usePendingCourses">改用新選擇</Button>
+      <p>方向探索帶回的課程</p>
+      <Button class="secondary-button" type="button" :disabled="loading" @click="usePendingCourses"
+        >{{ pendingCourseIds.length >= 2 ? "比較" : "選取"
+        }}{{
+          pendingCourseIds
+            .map((id) => courses.find((course) => course.course_id === id)?.title ?? id)
+            .join("、")
+        }}</Button
+      >
     </div>
     <Collapsible v-model:open="optionsOpen">
       <div class="comparison-actions">
@@ -154,13 +161,14 @@ function requirementLabel(requirement?: string) {
     <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
     <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
     <div v-if="result" class="comparison-next">
-      <p>要排進學期？可將本次比較課程一起帶入修課計畫，再確認並保存。</p>
+      <p>目前比較：{{ result.courses.map((course) => course.title).join("、") }}</p>
       <Field v-if="goalDraft || explorationGoal" class="comparison-goal">
         <FieldLabel>本次探索目標或選課條件</FieldLabel>
         <Textarea id="comparison-goal" v-model:value="goalDraft" maxlength="500" rows="2" />
       </Field>
       <Button
         class="comparison-add"
+        :disabled="loading"
         type="button"
         @click="
           emit(
@@ -179,6 +187,7 @@ function requirementLabel(requirement?: string) {
           :key="course.course_id"
           type="button"
           class="comparison-add"
+          :disabled="loading"
           @click="
             goalDraft.trim()
               ? emit('addCourses', [course.course_id], goalDraft.trim())

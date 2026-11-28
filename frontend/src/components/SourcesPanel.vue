@@ -70,6 +70,13 @@ onMounted(load);
       <Button class="secondary-button" type="button" @click="load">重新載入</Button>
     </div>
     <template v-else-if="sources">
+      <nav class="sources-index" aria-label="來源分類">
+        <a href="#sources-public-heading">官方課綱</a>
+        <a href="#sources-rules-heading">畢業規則</a>
+        <a href="#sources-offering-heading">開課資料</a>
+        <a href="#sources-mapping-heading">課程代碼</a>
+        <a href="#sources-private-heading">本機紀錄</a>
+      </nav>
       <section aria-labelledby="sources-public-heading">
         <h2 id="sources-public-heading">官方課綱來源</h2>
         <p v-if="publicTerms.length === 1">
@@ -239,6 +246,15 @@ onMounted(load);
 .sources-intro {
   max-width: 72ch;
   margin-bottom: 30px;
+}
+.sources-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 14px;
+}
+.sources-index a {
+  padding-block: 6px;
 }
 .sources-panel section {
   padding: 26px 0;

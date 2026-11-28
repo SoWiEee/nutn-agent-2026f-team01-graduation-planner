@@ -15,7 +15,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/vue/menu";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/vue/select";
 import { Textarea } from "@ui-sdk/vue/textarea";
-import { computed, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
+import { routeLocationKey, routerKey } from "vue-router";
 import {
   buildSemesterPlan,
   createSemesterPlan,
@@ -25,6 +26,7 @@ import {
   listSemesterPlans,
   updateSemesterPlan,
   getSemesterPlanDiff,
+  getStudyTask,
 } from "../api";
 import {
   explorationGoal,
@@ -45,6 +47,16 @@ import type {
 } from "../types";
 
 const props = defineProps<{ courses: Course[] }>();
+const route = inject(routeLocationKey, null);
+const router = inject(routerKey, null);
+const requestedPlanId = computed(() =>
+  typeof route?.query.plan_id === "string" ? route.query.plan_id : null,
+);
+const requestedTaskId = computed(() =>
+  typeof route?.query.task_id === "string" ? route.query.task_id : null,
+);
+const taskPriority = ref<"required_first" | "selected_first">("required_first");
+const activeTaskTitle = ref("");
 const preferencesStore = usePreferencesStore();
 const displayMode = useDisplayModeStore();
 const comparison = ref<SemesterPlanDiff | null>(null);
@@ -107,29 +119,13 @@ watch(dirty, (unsaved) => {
 });
 onUnmounted(() => window.removeEventListener("beforeunload", warnUnsaved));
 const assignmentDetails = ref<HTMLDetailsElement | null>(null);
+const plannerOptions = ref<HTMLFormElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
 const saveButton = ref<HTMLButtonElement | null>(null);
 const candidates = computed(() =>
   plan.value
     ? [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled]
     : [],
-);
-const selectedWithoutCandidate = computed(() =>
-  (plan.value?.selected_course_ids ?? [])
-    .map((id) => props.courses.find((course) => course.course_id === id))
-    .filter(
-      (course) =>
-        course &&
-        !candidates.value.some(
-          (item) => item.title === course.title && item.credits === course.credits,
-        ),
-    )
-    .map((course) => ({
-      title: course!.title,
-      reason: plan.value?.pending_confirmation.some((item) => item.title === course!.title)
-        ? "修課紀錄狀態待確認，暫不重複排入；請先核對紀錄。"
-        : "伺服器未列為可安排候選；請核對已修狀態與規則。",
-    })),
 );
 const noMatchingRecordCount = computed(() => countCandidatesWithoutRecords(candidates.value));
 const noImportedRecords = computed(
@@ -178,6 +174,33 @@ const unarrangedCourses = computed(() =>
               ?.reason ?? "你選擇暫不安排；可重新指定有歷年開課依據的學期。"),
     })),
 );
+const selectedCourseOutcomes = computed(() =>
+  (plan.value?.selected_course_ids ?? []).map((id) => {
+    const selected = props.courses.find((course) => course.course_id === id);
+    const candidate = candidates.value.find(
+      (course) =>
+        course.course_key === `public:${id}` ||
+        (selected && course.title === selected.title && course.credits === selected.credits),
+    );
+    const term = candidate ? assignments.value[candidate.course_key] : null;
+    const reason = candidate
+      ? (unarrangedCourses.value.find((course) => course.course_key === candidate.course_key)
+          ?.reason ?? "尚未排入學期；請核對安排。")
+      : plan.value?.pending_confirmation.some((item) => item.title === selected?.title)
+        ? "修課紀錄狀態待確認，暫不重複排入；請先核對紀錄。"
+        : "目前未列為可安排候選；請核對已修狀態與課程來源。";
+    return {
+      id,
+      title: selected?.title ?? candidate?.title ?? id,
+      term: term || null,
+      reason,
+      canAdjust: !!candidate && !term && candidate.eligible_semesters.length > 0,
+    };
+  }),
+);
+const selectedNeedsSettings = computed(() =>
+  selectedCourseOutcomes.value.some((outcome) => outcome.canAdjust),
+);
 const editError = computed(() => {
   if (!plan.value) return "";
   if (arrangedTerms.value.some((term) => term.total_credits > plan.value!.max_credits))
@@ -220,7 +243,22 @@ async function retryLibrary() {
   }
 }
 
+function syncPlanUrl(id: string | null) {
+  if (!router || !route || route.path !== "/plan") return;
+  if (route.query.plan_id === (id ?? undefined) && !("task_id" in route.query)) return;
+  void router.replace({
+    path: route.path,
+    query: { ...route.query, plan_id: id ?? undefined, task_id: undefined },
+    hash: route.hash,
+  });
+}
+
 function openSaved(value: SavedSemesterPlan) {
+  if (activeTaskTitle.value) {
+    selectedPlanCourses.value = [];
+    explorationGoal.value = null;
+    activeTaskTitle.value = "";
+  }
   comparison.value = null;
   extraIds.value = [...(value.options.selected_course_ids ?? [])];
   completedIds.value = [...value.options.completed_course_ids];
@@ -228,6 +266,7 @@ function openSaved(value: SavedSemesterPlan) {
   maxCredits.value = value.options.max_credits;
   termCount.value = value.options.term_count;
   startTerm.value = value.options.start_term;
+  taskPriority.value = value.options.priority_policy ?? "required_first";
   saved.value = value;
   plan.value = value.snapshot;
   planTitle.value = value.title;
@@ -243,10 +282,15 @@ function openSaved(value: SavedSemesterPlan) {
   };
   dirty.value = false;
   deletePending.value = false;
+  syncPlanUrl(value.id);
 }
 
-async function loadPlan(id: string) {
-  if (loading.value || (dirty.value && !(await allowDiscard("載入計畫")))) return;
+async function loadPlan(id: string, fromRoute = false) {
+  if (loading.value) return;
+  if (dirty.value && !(await allowDiscard("載入計畫"))) {
+    if (fromRoute) syncPlanUrl(saved.value?.id ?? null);
+    return;
+  }
   loading.value = true;
   error.value = "";
   notice.value = "";
@@ -285,6 +329,9 @@ async function savePlan() {
             start_term: plan.value.start_term,
             completed_course_ids: [...completedIds.value],
             ...(selectedOptionPresent.value ? { selected_course_ids: [...extraIds.value] } : {}),
+            ...(taskPriority.value === "selected_first"
+              ? { priority_policy: taskPriority.value }
+              : {}),
           },
         });
     openSaved(value);
@@ -305,6 +352,7 @@ async function removePlan() {
     await deleteSemesterPlan(saved.value.id);
     saved.value = null;
     plan.value = null;
+    syncPlanUrl(null);
     dirty.value = false;
     deletePending.value = false;
     notice.value = "已刪除選定計畫；修課紀錄和其他計畫保留。";
@@ -334,6 +382,8 @@ function handlePlanAction(action: string) {
 }
 
 onMounted(async () => {
+  if (requestedPlanId.value) void loadPlan(requestedPlanId.value, true);
+  else if (requestedTaskId.value) void loadTask(requestedTaskId.value);
   void getSources()
     .then((sources) => {
       historyTerms.value = sources.offering_history.covered_terms ?? [];
@@ -354,6 +404,28 @@ onMounted(async () => {
     error.value = caught instanceof Error ? caught.message : "無法載入已保存計畫，請重新整理。";
   }
 });
+watch(requestedPlanId, (id) => {
+  if (id && id !== saved.value?.id) void loadPlan(id, true);
+});
+watch(requestedTaskId, (id) => {
+  if (id && !requestedPlanId.value) void loadTask(id);
+});
+
+async function loadTask(id: string) {
+  if (dirty.value && !(await allowDiscard("接續學習任務"))) return;
+  try {
+    const task = await getStudyTask(id);
+    if (requestedTaskId.value !== id || requestedPlanId.value) return;
+    if (!task.confirmed_priority) throw new Error("請先在總覽確認學習任務的優先順序。");
+    selectedPlanCourses.value = [...task.selected_course_ids];
+    explorationGoal.value = task.goal;
+    taskPriority.value = task.confirmed_priority;
+    activeTaskTitle.value = task.title;
+    notice.value = `已接續「${task.title}」；優先順序已確認。建立候選並核對安排後，仍需人工保存計畫。`;
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "無法載入學習任務。";
+  }
+}
 
 async function createPlan() {
   if (loading.value || maxCredits.value === null || termCount.value === null) return;
@@ -369,12 +441,14 @@ async function createPlan() {
       throw new Error("目前只有 112 入學規則可供規劃；請先在畢業進度確認入學年度。");
     }
     const selectedIds = [...new Set([...extraIds.value, ...selectedPlanCourses.value])];
-    const pendingGoal = selectedPlanCourses.value.length ? explorationGoal.value : null;
+    const pendingGoal =
+      activeTaskTitle.value || selectedPlanCourses.value.length ? explorationGoal.value : null;
     plan.value = await buildSemesterPlan({
       max_credits: maxCredits.value,
       term_count: termCount.value,
       ...(startTerm.value ? { start_term: startTerm.value } : {}),
       selected_course_ids: selectedIds,
+      priority_policy: taskPriority.value,
     });
     completedIds.value = [];
     selectedOptionPresent.value = true;
@@ -382,8 +456,10 @@ async function createPlan() {
     if (pendingGoal !== null) planGoal.value = pendingGoal;
     selectedPlanCourses.value = [];
     explorationGoal.value = null;
+    activeTaskTitle.value = "";
     comparison.value = null;
     saved.value = null;
+    syncPlanUrl(null);
     newPlanId.value = crypto.randomUUID();
     planTitle.value = preserveMoves
       ? `${previousTitle}（加入探索課程）`.slice(0, 100)
@@ -485,6 +561,7 @@ async function useComparedCopy() {
   completedIds.value = [...result.original.options.completed_course_ids];
   selectedOptionPresent.value = result.original.options.selected_course_ids !== undefined;
   saved.value = null;
+  syncPlanUrl(null);
   newPlanId.value = crypto.randomUUID();
   dirty.value = true;
   comparison.value = null;
@@ -521,6 +598,10 @@ function jumpToAssignments() {
   if (!assignmentDetails.value) return;
   assignmentDetails.value.open = true;
   assignmentDetails.value.querySelector("summary")?.focus();
+}
+
+function focusPlanSettings() {
+  plannerOptions.value?.querySelector<HTMLInputElement>("input")?.focus();
 }
 
 function jumpToSave() {
@@ -567,6 +648,11 @@ function jumpToSave() {
         </li>
       </ul>
     </section>
+    <p v-if="activeTaskTitle" class="planner-privacy" role="status">
+      接續任務「{{ activeTaskTitle }}」：{{
+        taskPriority === "selected_first" ? "先排挑選課程" : "先排畢業要求候選"
+      }}。 仍依學分上限與歷年開課核對；不能排入的課程會顯示原因。
+    </p>
     <p
       v-if="preferencesStore.preferences && preferencesStore.preferences.entry_year !== 112"
       class="planner-cohort-note"
@@ -577,7 +663,7 @@ function jumpToSave() {
       <RouterLink to="/graduation#preferences-heading">畢業進度的規劃偏好</RouterLink>
       修正。若年度正確，目前無法建立此年度的個人候選。
     </p>
-    <form class="planner-options" @submit.prevent="createPlan">
+    <form ref="plannerOptions" class="planner-options" @submit.prevent="createPlan">
       <Field class="planner-field">
         <FieldLabel>每學期學分上限</FieldLabel>
         <NumberInput v-model:value="maxCredits" :min="3" :max="24" :disabled="loading" required>
@@ -641,14 +727,28 @@ function jumpToSave() {
           {{ plan.pending_confirmation.length }} 門
         </p>
       </div>
-      <div v-if="selectedWithoutCandidate.length" class="planner-selected-excluded" role="status">
-        <strong>已選但未列入安排的探索課程</strong>
+      <section
+        v-if="selectedCourseOutcomes.length"
+        class="planner-selected-outcomes"
+        aria-labelledby="planner-selected-heading"
+      >
+        <h4 id="planner-selected-heading">本次帶入的課程</h4>
         <ul>
-          <li v-for="course in selectedWithoutCandidate" :key="course.title">
-            {{ course.title }}：{{ course.reason }}
+          <li v-for="course in selectedCourseOutcomes" :key="course.id">
+            <strong>{{ course.title }}</strong>
+            <span v-if="course.term" class="planner-selected-scheduled"
+              >已排入 {{ course.term }} 學期</span
+            >
+            <span v-else class="planner-selected-unarranged">未排入：{{ course.reason }}</span>
           </li>
         </ul>
-      </div>
+        <p v-if="selectedNeedsSettings">
+          可調整學分上限或規劃學期後重建候選；仍須核對歷年開課與未來課表。
+        </p>
+        <Button v-if="selectedNeedsSettings" type="button" @click="focusPlanSettings">
+          調整規劃設定
+        </Button>
+      </section>
       <section class="planner-key-gaps" aria-labelledby="planner-key-gaps-heading">
         <h4 id="planner-key-gaps-heading">先核對</h4>
         <ul>
@@ -1445,16 +1545,32 @@ function jumpToSave() {
   color: var(--accent);
   font-weight: 700;
 }
-.planner-selected-excluded {
-  margin-top: 16px;
-  padding: 14px 18px;
-  border-radius: var(--radius-sm);
-  background: var(--warning-soft);
+.planner-selected-outcomes {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.planner-selected-outcomes h4 {
+  margin: 0 0 8px;
+}
+.planner-selected-outcomes ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+.planner-selected-outcomes li strong {
+  margin-right: 10px;
+}
+.planner-selected-scheduled {
+  color: var(--success);
+}
+.planner-selected-unarranged {
   color: var(--warning);
 }
-.planner-selected-excluded ul {
-  margin: 6px 0 0;
-  padding-left: 20px;
+.planner-selected-outcomes p {
+  margin: 12px 0 8px;
+  color: var(--muted);
 }
 .planner-stage-enter-active,
 .planner-stage-leave-active {

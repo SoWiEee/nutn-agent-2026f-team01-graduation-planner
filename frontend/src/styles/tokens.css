@@ -21,12 +21,16 @@
 }
 :root {
   color-scheme: light;
-  --paper: #f5f2eb;
-  --surface: #fffdf9;
-  --surface-subtle: #f9f7f2;
+  --paper: #f8f0e5;
+  --surface: #fffaf2;
+  --surface-subtle: #fcf5e9;
   --ink: #302d28;
   --muted: #625f58;
-  --rule: #e4dfd5;
+  --rule: #e5dbcb;
+  --cozy-sage: #cbd4c4;
+  --cozy-sage-deep: #405740;
+  --cozy-peach: #e6a181;
+  --cozy-peach-soft: #f7dfcd;
   --accent: #526a4d;
   --accent-hover: #3f573b;
   --accent-soft: #e8eee5;
@@ -35,7 +39,7 @@
   --success: #4c6545;
   --success-soft: #e7eddd;
   --query-success: #3f6b47;
-  --query-error: #a53730;
+  --query-error: #9d302b;
   --font-page-title: "Inter", "NUTN UI TC", sans-serif;
   --warning: #81502b;
   --warning-soft: #f4e5d2;
@@ -63,24 +67,30 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #1f211e;
-  --surface: #2b2d28;
-  --surface-subtle: #252822;
-  --ink: #f4eadc;
-  --muted: #c8baa7;
-  --rule: #454840;
-  --accent: #b9cda9;
-  --accent-hover: #d0dfc1;
-  --accent-soft: #3b4336;
-  --action: #b9cda9;
-  --action-ink: #211e19;
+  --notebook-marker: #3a4660;
+  --notebook-graphite: #aaa18d;
+  --paper: #1d1e1c;
+  --surface: #272924;
+  --surface-subtle: #23241f;
+  --ink: #f1eee3;
+  --muted: #c1bbac;
+  --rule: #aaa18d65;
+  --cozy-sage: #272b30;
+  --cozy-sage-deep: #c4d4ff;
+  --cozy-peach: #a7bfff;
+  --cozy-peach-soft: #2a303d;
+  --accent: #a7bfff;
+  --accent-hover: #cbd8ff;
+  --accent-soft: #313a4c;
+  --action: #a7bfff;
+  --action-ink: #1d1e1c;
   --success: #b9d0a8;
   --success-soft: #344634;
   --query-success: #a4d3a9;
   --query-error: #f3a09a;
   --warning: #efc493;
   --warning-soft: #493827;
-  --pencil: #c9bca7;
+  --pencil: #a6a293;
   --pencil-soft: #877c6a;
   --tape: #766b52;
   --notebook-frame: url("/notebook-frame-dark.svg");

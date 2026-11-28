@@ -24,7 +24,47 @@ import type {
   AgentMemoryResult,
   AdvisorChatResponse,
   IStuImportState,
+  StudyTask,
 } from "./types";
+
+export function listStudyTasks() {
+  return request<{ tasks: StudyTask[] }>("/api/study-tasks", { cache: "no-store" });
+}
+
+export function getStudyTask(id: string) {
+  return request<StudyTask>(`/api/study-tasks/${encodeURIComponent(id)}`, { cache: "no-store" });
+}
+
+export function createStudyTask(
+  payload: Pick<StudyTask, "kind" | "title" | "goal" | "selected_course_ids" | "proposed_priority">,
+) {
+  return request<StudyTask>("/api/study-tasks", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteStudyTask(id: string, revision: number) {
+  return request<void>(`/api/study-tasks/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_revision: revision }),
+  });
+}
+
+export function transitionStudyTask(
+  id: string,
+  payload:
+    | { expected_revision: number; operation: "confirm" }
+    | { expected_revision: number; operation: "add_action" | "review"; text: string },
+) {
+  return request<StudyTask>(`/api/study-tasks/${encodeURIComponent(id)}/transition`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
 
 export class ApiError extends Error {
   readonly code: string;
@@ -146,6 +186,7 @@ export function buildSemesterPlan(options: {
   term_count: number;
   start_term?: string;
   selected_course_ids?: string[];
+  priority_policy?: "required_first" | "selected_first";
 }) {
   return request<SemesterPlanResponse>("/api/semester-plan", {
     method: "POST",

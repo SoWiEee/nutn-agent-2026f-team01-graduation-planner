@@ -164,14 +164,14 @@ h3 {
 }
 .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  inset: 14px auto 14px 14px;
   width: 224px;
-  background: var(--surface);
-  border-right: 1px solid var(--rule);
+  background: var(--cozy-sage);
+  border-radius: 24px;
   z-index: 30;
   display: flex;
   flex-direction: column;
-  padding: 14px 14px 0;
+  padding: 16px 14px 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -187,7 +187,7 @@ h3 {
   display: block;
   color: var(--ink);
   text-decoration: none;
-  padding: 0 12px 32px;
+  padding: 0 12px 24px;
 }
 .brand strong {
   display: block;
@@ -198,7 +198,7 @@ h3 {
   display: block;
   margin-top: 8px;
   font-size: 0.8125rem;
-  color: var(--muted);
+  color: var(--ink);
 }
 .navigation {
   display: flex;
@@ -218,19 +218,19 @@ h3 {
   border-radius: var(--radius-sm);
   corner-shape: superellipse(1.5);
   text-decoration: none;
-  color: var(--muted);
+  color: var(--ink);
   font-size: 0.9375rem;
   transition:
     background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
 .navigation a:hover {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--surface) 66%, transparent);
   color: var(--ink);
 }
 .navigation a[aria-current="page"] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--surface);
+  color: var(--cozy-sage-deep);
   font-weight: 700;
 }
 .navigation a[aria-current="page"] svg {
@@ -249,7 +249,7 @@ h3 {
 .navigation a svg {
   width: 19px;
   height: 19px;
-  color: var(--accent);
+  color: var(--cozy-sage-deep);
 }
 .future-navigation {
   margin-top: 24px;
@@ -270,7 +270,7 @@ h3 {
 }
 .sidebar-footer {
   margin-top: auto;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid color-mix(in srgb, var(--cozy-sage-deep) 28%, transparent);
   padding: 22px 12px;
   font-size: 0.75rem;
 }
@@ -280,11 +280,11 @@ h3 {
   font-weight: 400;
 }
 .sidebar-footer span {
-  color: var(--muted);
+  color: var(--ink);
   margin-top: 3px;
 }
 .app-layout {
-  margin-left: 224px;
+  margin-left: 252px;
   min-height: 100vh;
   background: var(--paper);
 }
@@ -296,13 +296,12 @@ h3 {
   display: none;
 }
 .app-layout.navigation-hidden {
-  margin-left: 64px;
+  margin-left: 92px;
 }
 .topbar {
   min-height: 72px;
   padding: 0 36px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--rule);
+  background: transparent;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -644,7 +643,18 @@ h3 {
 main {
   width: min(1280px, 100%);
   margin: 0 auto;
-  padding: 36px 40px 0;
+  padding: 28px 40px 0;
+}
+.app-layout > .shared-agent-anchor.is-primary .shared-agent-shell {
+  background: var(--cozy-peach-soft);
+  border-color: color-mix(in srgb, var(--cozy-peach) 42%, var(--cozy-peach-soft));
+  box-shadow: 0 14px 32px -28px rgb(78 53 37 / 42%);
+}
+.app-layout > .shared-agent-anchor.is-primary .shared-agent-composer {
+  background: transparent;
+}
+.app-layout > .shared-agent-anchor.is-primary .shared-agent-conversation {
+  border-top-color: color-mix(in srgb, var(--cozy-peach) 35%, transparent);
 }
 .source-button {
   min-height: 44px;

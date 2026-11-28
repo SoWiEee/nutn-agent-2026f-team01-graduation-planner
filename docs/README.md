@@ -6,6 +6,8 @@
 
 **2026-11-10 產品更新：**方向探索已接入顧問 Skill 的多輪對話、候選排序與排除；確認的目標可帶到比較及計畫，並隨明確保存讀回。真實 Gemini 與 iSTU 的最新成功／失敗狀態見[本輪驗證](student-workflow-validation.md)，不以早期成功替代修正後結果。產品後續見[待辦](next-weeks-backlog.md)與[資料狀態](data-readiness.md)；耐久會話及多人隔離仍未完成。
 
+**Week 12 可重播流程：**[合成學生流程紀錄](week12-student-workflow-record.md)列出八個 HTTP 步驟、保存前後界線與可重跑指令；實際 Gemini、iSTU 和瀏覽器操作標示為 `LIVE_NOT_RUN`。
+
 建議先用 5–10 分鐘看下列四項，再視問題讀細節：
 
 1. [Week 8 Memory 設計與驗收](week08-agent-memory.md)：Agent 提出興趣記憶的新增、修改、撤回，使用者批准後才寫入，以及方向探索下方的記憶檢視。

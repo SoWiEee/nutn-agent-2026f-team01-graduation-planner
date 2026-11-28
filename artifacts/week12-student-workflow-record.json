@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "created_at_utc": "2026-11-24T15:19:30.646004+00:00",
+  "test_kind": "synthetic_in_process_http",
+  "live_status": "LIVE_NOT_RUN",
+  "offline_status": "PASS",
+  "scope": "One fixed 112-cohort synthetic record; public catalog; local TestClient; temporary private storage; offline answer. No real student data, Gemini, iSTU or browser.",
+  "source_commit_before_record": "e01a16acbde2a16bc199b1c99bdda6ce0f2d479c",
+  "source_sha256": {
+    "scripts/record_week12_student_flow.py": "2e41c032314dbbeb66e84c969e944cf4f4f7ee5a2477c802e3a476596c94bb3c",
+    "nutn_agent/web.py": "85ea84246b3fb4f9d4110a29bfed9a5e8fd5c37382223f98c3f38633f5d9a6e3",
+    "nutn_agent/student_records.py": "cd41a51c5ad17c3ebc7f19757bdd95d07d59ba63ab9e951cec9568c8dbfbbaf6",
+    "nutn_agent/graduation_gaps.py": "f55eef3a308a3c2786f1d218f16e31de7aec234b253e9e1be9f8f02be64783c8",
+    "nutn_agent/course_comparison.py": "d7f7a98e0e87b00155d06d6cb8fab727b61845484807cccac00c6c0fe91081ef",
+    "nutn_agent/semester_planner.py": "30936078a9c55a083208c19320d5d1bf363238dfdb987195aff6e9ac182bb1dc",
+    "nutn_agent/plan_store.py": "61a2a2469ae2f47a5873be666681bbc418cf55b07e92d4f3cada3c77126d28ae",
+    "nutn_agent/service.py": "e49c994d88a7e7eb5b2d0b85dcc83ff0171ff02541c934adadd9692c79af0ed3",
+    "nutn_agent/retrieval.py": "7fc4fb37a5ff13112fc5bdaa9b4628646efdbb406681db997bdcd6a7a1d053c0",
+    "nutn_agent/tool_use.py": "8548317bb089896f678eee7ced688d3bd7aace2c0f3e5ffcb0bad03ddd0e2853",
+    "nutn_agent/orchestration.py": "927fae94008baac4ad87b69b53f1352e169cce8644dcff66d4d29ac96890d521",
+    "nutn_agent/generation.py": "85110100a5bc45a2e744c91e4ba7e5e26dcadbfbbb93f9b4bc11f6b8c3bdbd2c",
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "eval/fixed_queries.json": "a7896622ccf13556b10f4e5fe0a38d4e66d209ddd7161d1ba965ab270d43bf4c",
+    "data/planning/graduation_rules_112.json": "60e8b426ef27e785391de30fc970a93aaaa8a6d1510517b80d32fdae30c6121e",
+    "data/planning/course_offerings_history.json": "9c516c07635193dff82924dc5c03fc6cfd7b1713e876876f2353fefd6bb537f4",
+    "data/planning/course_code_map.json": "009660921bdb1191489d0f0d33d58980e21bc24dc0af9b206babf4e15f43ff0f"
+  },
+  "steps": [
+    {
+      "step": "read_synthetic_record",
+      "status": "PASS",
+      "elapsed_ms": 9.64,
+      "record_count": 1,
+      "pending_status_count": 1,
+      "storage": "local_only"
+    },
+    {
+      "step": "check_graduation_progress",
+      "status": "PASS",
+      "elapsed_ms": 3.48,
+      "gap_status": "ready",
+      "unresolved_categories": [
+        "field_programs",
+        "free_electives",
+        "general_education_electives",
+        "noncredit_conditions",
+        "unknown_status"
+      ]
+    },
+    {
+      "step": "ask_public_syllabus",
+      "status": "PASS",
+      "elapsed_ms": 4.49,
+      "answer_status": "answered",
+      "selected_chunk_ids": [
+        "cg-final-project",
+        "cg-topics"
+      ],
+      "cited_chunk_ids": [
+        "cg-final-project",
+        "cg-topics"
+      ],
+      "source_ids": [
+        "nutn-csie-cg-1151"
+      ],
+      "model_requests": 0
+    },
+    {
+      "step": "compare_public_courses",
+      "status": "PASS",
+      "elapsed_ms": 2.8,
+      "course_ids": [
+        "computer-graphics",
+        "data-mining"
+      ],
+      "source_ids": [
+        "nutn-csie-cg-1151",
+        "nutn-csie-dm-1151"
+      ]
+    },
+    {
+      "step": "preview_candidate_plan",
+      "status": "PASS",
+      "elapsed_ms": 5.79,
+      "plan_status": "conditional_preview",
+      "verification": "conditional",
+      "basis_version": "724711d76a0d103fa344685674393626e5e05de6a6699144128ffbf6494f5f67",
+      "selected_course_ids": [
+        "computer-graphics",
+        "data-mining"
+      ],
+      "selected_course_outcomes": {
+        "計算機圖學": "unscheduled",
+        "資料探勘": "unscheduled"
+      },
+      "selected_course_unplaced_reasons": {
+        "計算機圖學": "2 學期範圍或每學期學分上限不足。",
+        "資料探勘": "2 學期範圍或每學期學分上限不足。"
+      },
+      "scheduled_course_count": 10
+    },
+    {
+      "step": "confirm_no_automatic_save",
+      "status": "PASS",
+      "elapsed_ms": 2.82,
+      "saved_plan_count": 0
+    },
+    {
+      "step": "explicit_save",
+      "status": "PASS",
+      "elapsed_ms": 10.73,
+      "saved_revision": 1,
+      "snapshot_status": "conditional_preview"
+    },
+    {
+      "step": "reload_saved_plan",
+      "status": "PASS",
+      "elapsed_ms": 15.0,
+      "saved_revision": 1,
+      "stale": false,
+      "saved_plan_count": 1
+    }
+  ]
+}

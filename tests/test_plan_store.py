@@ -84,6 +84,17 @@ class PlanStoreTests(unittest.TestCase):
             "basis_version": first["basis_version"], "title": "更新名稱", "assignments": {}}, self.records)
         self.assertEqual(changed["learning_goal"], preserved["learning_goal"])
 
+    def test_confirmed_priority_policy_is_saved_in_options_and_snapshot(self):
+        preview = build_semester_plan(self.records, history=self.history, max_credits=15,
+                                      term_count=4, priority_policy="selected_first")
+        payload = {**self.payload, "options": {**self.options, "priority_policy": "selected_first"},
+                   "basis_version": preview["basis_version"]}
+        saved = self.store.create(payload, self.records)
+        loaded = PlanStore(self.storage).get(saved["id"], self.records)
+        self.assertEqual("selected_first", loaded["options"]["priority_policy"])
+        self.assertEqual("selected_first", loaded["snapshot"]["priority_policy"])
+        self.assertFalse(loaded["stale"])
+
     def test_legacy_plan_without_goal_loads_and_invalid_goal_never_writes(self):
         first = self.store.create(self.payload, self.records)
         data = json.loads(self.storage.read_text(encoding="utf-8"))

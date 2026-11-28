@@ -26,6 +26,7 @@ from .course_comparison import compare_courses
 from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
+from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import compare_saved_plans, comparison_ids
 from .semester_planner import build_semester_plan
 from .service import run_query
@@ -784,7 +785,7 @@ async def post_interest_matches(request: Request):
 async def post_semester_plan(request: Request):
     _private_plan_request(request)
     data = await _read_plan_json(request)
-    if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids"}:
+    if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids", "priority_policy"}:
         raise ValueError("規劃參數包含不支援的欄位。")
     records = await run_in_threadpool(student_records_payload)
     return await run_in_threadpool(
@@ -794,6 +795,7 @@ async def post_semester_plan(request: Request):
         term_count=data.get("term_count", 6),
         start_term=data.get("start_term"),
         selected_course_ids=data.get("selected_course_ids"),
+        priority_policy=data.get("priority_policy", "required_first"),
     )
 
 
@@ -802,6 +804,53 @@ async def list_semester_plans(request: Request):
     _private_plan_request(request)
     records = await run_in_threadpool(student_records_payload)
     return {"plans": await run_in_threadpool(PlanStore().list, records)}
+
+
+@app.get("/api/study-tasks")
+async def list_study_tasks(request: Request):
+    _private_plan_request(request)
+    return {"tasks": await run_in_threadpool(StudyTaskStore().list)}
+
+
+@app.post("/api/study-tasks")
+async def create_study_task(request: Request):
+    _private_plan_request(request)
+    return await run_in_threadpool(StudyTaskStore().create, await _read_plan_json(request))
+
+
+@app.get("/api/study-tasks/{task_id}")
+async def get_study_task(request: Request, task_id: str):
+    _private_plan_request(request)
+    try:
+        return await run_in_threadpool(StudyTaskStore().get, task_id)
+    except TaskNotFound:
+        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+
+
+@app.delete("/api/study-tasks/{task_id}")
+async def delete_study_task(request: Request, task_id: str):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request, 128)
+    if set(payload) != {"expected_revision"}:
+        raise ValueError("刪除學習任務的欄位無效。")
+    try:
+        await run_in_threadpool(StudyTaskStore().delete, task_id, payload["expected_revision"])
+    except TaskConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except TaskNotFound:
+        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+    return Response(status_code=204)
+
+
+@app.post("/api/study-tasks/{task_id}/transition")
+async def transition_study_task(request: Request, task_id: str):
+    _private_plan_request(request)
+    try:
+        return await run_in_threadpool(StudyTaskStore().transition, task_id, await _read_plan_json(request))
+    except TaskConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except TaskNotFound:
+        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
 
 
 @app.post("/api/semester-plans")
