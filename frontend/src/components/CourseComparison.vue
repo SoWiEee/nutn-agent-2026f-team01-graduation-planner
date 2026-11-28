@@ -46,7 +46,7 @@ function applyInitialCourses(ids: string[]) {
   selected.value = ids
     .filter((id) => props.courses.some((course) => course.course_id === id))
     .slice(0, 4);
-  error.value = "";
+  selectionChanged();
   optionsOpen.value = true;
 }
 

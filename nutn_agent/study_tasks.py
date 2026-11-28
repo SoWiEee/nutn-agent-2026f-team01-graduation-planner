@@ -118,7 +118,7 @@ class StudyTaskStore:
         data = json.dumps({"version": 1, "tasks": tasks}, ensure_ascii=False, allow_nan=False,
                           separators=(",", ":")).encode("utf-8")
         if len(tasks) > MAX_TASKS or len(data) > MAX_BYTES:
-            raise ValueError("學習任務儲存空間已滿。")
+            raise ValueError("學習任務儲存空間已滿，請先刪除不再需要的任務。")
         self.storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         self._safe_path()
         temporary = None
@@ -168,6 +168,20 @@ class StudyTaskStore:
             tasks.append(item)
             self._write(tasks)
         return deepcopy(item)
+
+    def delete(self, task_id: str, expected_revision: object) -> None:
+        _id(task_id)
+        expected = _revision(expected_revision)
+        with _LOCK:
+            tasks = self._read()
+            for index, item in enumerate(tasks):
+                if item["id"] == task_id:
+                    if item["revision"] != expected:
+                        raise TaskConflict("任務版本已更新，請重新載入後確認。")
+                    del tasks[index]
+                    self._write(tasks)
+                    return
+            raise TaskNotFound
 
     def transition(self, task_id: str, payload: object) -> dict:
         _id(task_id)

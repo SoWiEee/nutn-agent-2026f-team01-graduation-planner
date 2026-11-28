@@ -50,6 +50,68 @@ function savedPlan(): SavedSemesterPlan {
   };
 }
 
+test("an exploratory task without courses saves its goal and consumes the task link", async () => {
+  const saved = savedPlan();
+  const learningGoal = "先整理感興趣的課綱主題";
+  const fetch = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path === "/api/study-tasks/explore")
+      return Response.json({
+        title: "探索方向",
+        goal: learningGoal,
+        selected_course_ids: [],
+        confirmed_priority: "required_first",
+      });
+    if (path === "/api/sources") return Response.json({ offering_history: { covered_terms: [] } });
+    if (path === "/api/preferences")
+      return Response.json({
+        entry_year: 112,
+        max_credits: 15,
+        term_count: 2,
+        start_term: "115-1",
+      });
+    if (path === "/api/semester-plan") return Response.json(saved.snapshot);
+    if (path === "/api/semester-plans" && init?.method === "POST")
+      return Response.json({ ...saved, learning_goal: learningGoal });
+    if (path === "/api/semester-plans") return Response.json({ plans: [] });
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  vi.stubGlobal("fetch", fetch);
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/plan", component: { render: () => null } }],
+  });
+  await router.push("/plan?task_id=explore");
+  const root = document.createElement("div");
+  document.body.append(root);
+  const app = createApp(SemesterPlanner, { courses: [] }).use(createPinia()).use(router);
+  app.mount(root);
+  cleanups.push(() => {
+    app.unmount();
+    root.remove();
+  });
+  await vi.waitFor(() => {
+    expect(root.textContent).toContain("接續任務「探索方向」");
+    expect(
+      root.querySelector<HTMLButtonElement>(".planner-options button[type=submit]")?.disabled,
+    ).toBe(false);
+  });
+  root.querySelector<HTMLFormElement>(".planner-options")!.requestSubmit();
+  await vi.waitFor(() => {
+    expect(root.querySelector<HTMLTextAreaElement>("#semester-plan-goal")?.value).toBe(
+      learningGoal,
+    );
+    expect(router.currentRoute.value.query.task_id).toBeUndefined();
+  });
+  [...root.querySelectorAll("button")]
+    .find((button) => button.textContent?.trim() === "保存計畫")!
+    .click();
+  await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/plan?plan_id=a"));
+  const save = fetch.mock.calls.find(
+    ([path, init]) => path === "/api/semester-plans" && init?.method === "POST",
+  );
+  expect(JSON.parse(String(save?.[1]?.body)).learning_goal).toBe(learningGoal);
+});
+
 test("a recent-plan URL loads its exact plan and shows selected course placement and recovery", async () => {
   const original = savedPlan();
   const candidate = (course_key: string, title: string): PlannedCourseCandidate => ({
@@ -112,7 +174,7 @@ test("a recent-plan URL loads its exact plan and shows selected course placement
     history: createMemoryHistory(),
     routes: [{ path: "/:pathMatch(.*)*", component: { render: () => null } }],
   });
-  await router.push("/plan?plan_id=b");
+  await router.push("/plan?plan_id=b&task_id=obsolete");
   const root = document.createElement("div");
   document.body.append(root);
   const app = createApp(SemesterPlanner, { courses }).use(createPinia()).use(router);
@@ -124,6 +186,8 @@ test("a recent-plan URL loads its exact plan and shows selected course placement
   await vi.waitFor(() =>
     expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("指定計畫"),
   );
+  await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/plan?plan_id=b"));
+  expect(fetch.mock.calls.some(([path]) => path.startsWith("/api/study-tasks/"))).toBe(false);
   const outcomes = root.querySelector(".planner-selected-outcomes")!;
   expect(outcomes.textContent).toContain("計算機圖學已排入 115-1 學期");
   expect(outcomes.textContent).toContain("資料探勘未排入：學分上限不足，尚未排入。");

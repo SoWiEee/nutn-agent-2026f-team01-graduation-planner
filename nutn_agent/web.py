@@ -827,6 +827,21 @@ async def get_study_task(request: Request, task_id: str):
         raise HTTPException(status_code=404, detail="找不到學習任務。") from None
 
 
+@app.delete("/api/study-tasks/{task_id}")
+async def delete_study_task(request: Request, task_id: str):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request, 128)
+    if set(payload) != {"expected_revision"}:
+        raise ValueError("刪除學習任務的欄位無效。")
+    try:
+        await run_in_threadpool(StudyTaskStore().delete, task_id, payload["expected_revision"])
+    except TaskConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    except TaskNotFound:
+        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+    return Response(status_code=204)
+
+
 @app.post("/api/study-tasks/{task_id}/transition")
 async def transition_study_task(request: Request, task_id: str):
     _private_plan_request(request)
