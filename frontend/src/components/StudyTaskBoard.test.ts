@@ -65,6 +65,10 @@ test("a resumed task requires explicit priority confirmation before plan handoff
       task.revision = 2;
       return Response.json(task);
     }
+    if (url === `/api/study-tasks/${task.id}` && init?.method === "DELETE") {
+      expect(JSON.parse(String(init.body))).toEqual({ expected_revision: 2 });
+      return new Response(null, { status: 204 });
+    }
     throw new Error(`Unexpected request ${url}`);
   });
   vi.stubGlobal("fetch", fetch);
@@ -90,4 +94,14 @@ test("a resumed task requires explicit priority confirmation before plan handoff
   handoff!.click();
   await settle();
   expect(router.currentRoute.value.fullPath).toBe(`/plan?task_id=${task.id}`);
+  const confirmDelete = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal("confirm", confirmDelete);
+  const remove = [...root.querySelectorAll("button")].find(
+    (button) => button.textContent?.trim() === "刪除任務",
+  )!;
+  remove.click();
+  expect(fetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
+  remove.click();
+  await vi.waitFor(() => expect(root.textContent).toContain("尚未建立任務"));
+  expect(fetch.mock.calls.filter(([, init]) => init?.method === "DELETE")).toHaveLength(1);
 });

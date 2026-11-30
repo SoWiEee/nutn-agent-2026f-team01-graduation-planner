@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { createStudyTask, getMeta, listStudyTasks, transitionStudyTask } from "../api";
+import {
+  createStudyTask,
+  deleteStudyTask,
+  getMeta,
+  listStudyTasks,
+  transitionStudyTask,
+} from "../api";
 import type { Course, StudyTask } from "../types";
 
 const router = useRouter();
@@ -93,6 +99,25 @@ async function transition(operation: "confirm" | "add_action" | "review") {
     loading.value = false;
   }
 }
+async function removeTask() {
+  const task = active.value;
+  if (!task || loading.value || !window.confirm(`要永久刪除「${task.title}」及其行動與回顧嗎？`))
+    return;
+  loading.value = true;
+  error.value = "";
+  try {
+    await deleteStudyTask(task.id, task.revision);
+    tasks.value = tasks.value.filter((item) => item.id !== task.id);
+    active.value = null;
+    actionText.value = "";
+    reviewText.value = "";
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : "任務未刪除。";
+  } finally {
+    loading.value = false;
+  }
+}
+
 function openPlan() {
   if (active.value?.confirmed_priority) {
     void router.push({ path: "/plan", query: { task_id: active.value.id } });
@@ -178,6 +203,7 @@ function openPlan() {
             <button
               type="button"
               :aria-current="active?.id === task.id ? 'true' : undefined"
+              :disabled="loading"
               @click="active = task"
             >
               <strong>{{ task.title }}</strong>
@@ -197,6 +223,9 @@ function openPlan() {
     </div>
     <section v-if="active" class="study-task-active" aria-label="目前任務">
       <h3>{{ active.title }}</h3>
+      <button type="button" class="secondary-button" :disabled="loading" @click="removeTask">
+        刪除任務
+      </button>
       <p>{{ active.goal }}</p>
       <p>
         任務方式：{{ active.kind === "directed" ? "已有方向" : "仍在探索" }} · 保存版本

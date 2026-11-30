@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createApp, nextTick } from "vue";
+import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import CourseComparison from "./CourseComparison.vue";
@@ -53,10 +53,14 @@ test("comparison carries an edited goal and all compared courses to planning wit
   const handed: { ids: string[]; goal: string }[] = [];
   const root = document.createElement("div");
   document.body.append(root);
-  const app = createApp(CourseComparison, {
-    courses,
-    initialCourseIds: ["a", "b"],
-    onAddCourses: (ids: string[], goal: string) => handed.push({ ids, goal }),
+  const initialCourseIds = ref(["a", "b"]);
+  const app = createApp({
+    render: () =>
+      h(CourseComparison, {
+        courses,
+        initialCourseIds: initialCourseIds.value,
+        onAddCourses: (ids: string[], goal: string) => handed.push({ ids, goal }),
+      }),
   }).use(createPinia());
   app.mount(root);
   try {
@@ -79,6 +83,16 @@ test("comparison carries an edited goal and all compared courses to planning wit
     await nextTick();
     expect(root.textContent).toContain("已選 1 / 4 門");
     expect(root.querySelector(".comparison-table-scroll")).toBeNull();
+    root.querySelectorAll<HTMLButtonElement>('.comparison-options [role="checkbox"]')[1].click();
+    await nextTick();
+    root.querySelector<HTMLButtonElement>(".comparison-submit")!.click();
+    await vi.waitFor(() => expect(root.querySelector(".comparison-next")).not.toBeNull());
+    initialCourseIds.value = ["b"];
+    await nextTick();
+    root.querySelector<HTMLButtonElement>(".comparison-handoff button")!.click();
+    await nextTick();
+    expect(root.querySelector(".comparison-next")).toBeNull();
+    expect(requests).toHaveLength(2);
   } finally {
     app.unmount();
     root.remove();

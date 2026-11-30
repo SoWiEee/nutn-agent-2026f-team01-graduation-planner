@@ -7,7 +7,9 @@
 3. 按「帶到修課計畫建立候選」時，計畫頁以任務 ID 向本機伺服器重新讀取已確認的目標與課程，並將 `required_first`／`selected_first` 策略套入候選排課。後者只改候選處理次序，仍受學分上限、歷年開課季節與現有驗證約束；排不進的課程顯示原因。學生須再核對並明確按「保存計畫」；已保存計畫包含所用策略及版本依據。
 4. 行動與回顧是學生自行撰寫的紀錄，最多 5 項行動，至少 1 項才能回顧。保存回顧不表示學校已採認、課程已選上或行動已完成。
 
-API 是本機同源私有路由：`GET/POST /api/study-tasks`、`GET /api/study-tasks/{id}`、`POST /api/study-tasks/{id}/transition`。讀回應 `no-store`；目前沒有跨裝置同步或多人資料隔離。
+5. 任務最多保存 30 筆。選取不再需要的任務後，可按「刪除任務」並確認，以釋出空間。刪除會一併移除該任務的行動與回顧。
+
+API 是本機同源私有路由：`GET/POST /api/study-tasks`、`GET/DELETE /api/study-tasks/{id}`、`POST /api/study-tasks/{id}/transition`。刪除請求須提供目前的 `expected_revision`。讀回應 `no-store`；目前沒有跨裝置同步或多人資料隔離。
 
 ## 可重現驗證
 

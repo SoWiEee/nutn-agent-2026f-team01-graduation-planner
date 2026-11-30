@@ -8,7 +8,7 @@ from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from nutn_agent.semester_planner import build_semester_plan
-from nutn_agent.study_tasks import StudyTaskStore
+from nutn_agent.study_tasks import MAX_TASKS, StudyTaskStore
 from nutn_agent.web import app
 
 
@@ -73,6 +73,30 @@ class StudyTaskFlowTests(unittest.TestCase):
         task = self._step(task, "review", "更想先看專題形式，暫不選課").json()
         self.assertEqual("required_first", task["confirmed_priority"])
         self.assertEqual("更想先看專題形式，暫不選課", StudyTaskStore(self.storage).get(task["id"])["review"])
+
+    def test_delete_frees_capacity_and_requires_current_revision(self):
+        store = StudyTaskStore(self.storage)
+        payload = {"kind": "exploratory", "title": "探索", "goal": "先看課綱",
+                   "selected_course_ids": [], "proposed_priority": "required_first"}
+        tasks = [store.create(payload) for _ in range(MAX_TASKS)]
+        task = self._step(tasks[0], "confirm").json()
+        url = f"/api/study-tasks/{task['id']}"
+        with self.assertRaisesRegex(ValueError, "儲存空間已滿"):
+            store.create(payload)
+        self.assertEqual(409, self.client.request(
+            "DELETE", url, headers=self.headers, json={"expected_revision": 1}
+        ).status_code)
+        self.assertEqual(403, self.client.request(
+            "DELETE", url, headers={**self.headers, "Sec-Fetch-Site": "cross-site"},
+            json={"expected_revision": task["revision"]}
+        ).status_code)
+        self.assertEqual(204, self.client.request(
+            "DELETE", url, headers=self.headers, json={"expected_revision": task["revision"]}
+        ).status_code)
+        self.assertEqual(404, self.client.get(url).status_code)
+        replacement = store.create(payload)
+        self.assertEqual([item["id"] for item in tasks[1:]] + [replacement["id"]],
+                         [item["id"] for item in store.list()])
 
     def test_private_boundary_validation_and_no_store(self):
         task = self._create("directed", "課程方向", "了解圖學", [], "required_first")

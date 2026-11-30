@@ -45,6 +45,14 @@ export function createStudyTask(
   });
 }
 
+export function deleteStudyTask(id: string, revision: number) {
+  return request<void>(`/api/study-tasks/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expected_revision: revision }),
+  });
+}
+
 export function transitionStudyTask(
   id: string,
   payload:

@@ -244,15 +244,21 @@ async function retryLibrary() {
 }
 
 function syncPlanUrl(id: string | null) {
-  if (!router || !route || route.path !== "/plan" || route.query.plan_id === id) return;
+  if (!router || !route || route.path !== "/plan") return;
+  if (route.query.plan_id === (id ?? undefined) && !("task_id" in route.query)) return;
   void router.replace({
     path: route.path,
-    query: { ...route.query, plan_id: id || undefined },
+    query: { ...route.query, plan_id: id ?? undefined, task_id: undefined },
     hash: route.hash,
   });
 }
 
 function openSaved(value: SavedSemesterPlan) {
+  if (activeTaskTitle.value) {
+    selectedPlanCourses.value = [];
+    explorationGoal.value = null;
+    activeTaskTitle.value = "";
+  }
   comparison.value = null;
   extraIds.value = [...(value.options.selected_course_ids ?? [])];
   completedIds.value = [...value.options.completed_course_ids];
@@ -377,7 +383,7 @@ function handlePlanAction(action: string) {
 
 onMounted(async () => {
   if (requestedPlanId.value) void loadPlan(requestedPlanId.value, true);
-  if (requestedTaskId.value) void loadTask(requestedTaskId.value);
+  else if (requestedTaskId.value) void loadTask(requestedTaskId.value);
   void getSources()
     .then((sources) => {
       historyTerms.value = sources.offering_history.covered_terms ?? [];
@@ -402,13 +408,14 @@ watch(requestedPlanId, (id) => {
   if (id && id !== saved.value?.id) void loadPlan(id, true);
 });
 watch(requestedTaskId, (id) => {
-  if (id) void loadTask(id);
+  if (id && !requestedPlanId.value) void loadTask(id);
 });
 
 async function loadTask(id: string) {
   if (dirty.value && !(await allowDiscard("接續學習任務"))) return;
   try {
     const task = await getStudyTask(id);
+    if (requestedTaskId.value !== id || requestedPlanId.value) return;
     if (!task.confirmed_priority) throw new Error("請先在總覽確認學習任務的優先順序。");
     selectedPlanCourses.value = [...task.selected_course_ids];
     explorationGoal.value = task.goal;
@@ -434,7 +441,8 @@ async function createPlan() {
       throw new Error("目前只有 112 入學規則可供規劃；請先在畢業進度確認入學年度。");
     }
     const selectedIds = [...new Set([...extraIds.value, ...selectedPlanCourses.value])];
-    const pendingGoal = selectedPlanCourses.value.length ? explorationGoal.value : null;
+    const pendingGoal =
+      activeTaskTitle.value || selectedPlanCourses.value.length ? explorationGoal.value : null;
     plan.value = await buildSemesterPlan({
       max_credits: maxCredits.value,
       term_count: termCount.value,
@@ -448,6 +456,7 @@ async function createPlan() {
     if (pendingGoal !== null) planGoal.value = pendingGoal;
     selectedPlanCourses.value = [];
     explorationGoal.value = null;
+    activeTaskTitle.value = "";
     comparison.value = null;
     saved.value = null;
     syncPlanUrl(null);
