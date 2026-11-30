@@ -384,9 +384,7 @@ async function decideMemoryProposal(approved: boolean) {
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
         <h2 id="graduation-heading">核對修課進度</h2>
-        <p class="intro">
-          先匯入並確認修課紀錄，再依 112 學年度部分規則查看待確認項目。這不是官方畢業資格認定。
-        </p>
+        <p class="intro">先匯入並確認修課紀錄，再查看畢業要求對照。這不是官方畢業資格認定。</p>
       </section>
       <nav class="graduation-sections" aria-label="畢業進度頁內導覽">
         <a href="#record-manager-heading">確認修課紀錄</a>
@@ -429,8 +427,7 @@ async function decideMemoryProposal(approved: boolean) {
           <p
             v-else-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count"
           >
-            {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態。可查看目前支援的 112
-            學年度部分要求對照；結果仍須依官方資料確認。
+            {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態，可以核對畢業要求。
           </p>
           <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
         </div>
@@ -557,13 +554,11 @@ async function decideMemoryProposal(approved: boolean) {
           </p>
           <fieldset>
             <legend>想從哪個主題開始？（可略過）</legend>
-            <p id="topic-hint" class="field-hint">主題是可選捷徑；直接寫想法並送出也可以。</p>
             <RadioGroup
               class="topic-options"
               :value="topic || null"
               name="exploration-topic"
               aria-label="想從哪個主題開始？可略過"
-              aria-describedby="topic-hint"
               @value-change="
                 (value) => {
                   if (value === 'interest' || value === 'skills' || value === 'coursecomparison')
@@ -836,7 +831,7 @@ async function decideMemoryProposal(approved: boolean) {
           </div>
         </div>
         <p v-else-if="!explorationLoading && !explorationError && !pendingMemoryProposal">
-          直接輸入想法並送出後，這裡會顯示詞彙匹配結果與課綱證據；主題捷徑可略過。
+          送出想法後，符合的課程與課綱證據會列在這裡。
         </p>
       </section>
 
@@ -1067,6 +1062,8 @@ async function decideMemoryProposal(approved: boolean) {
   letter-spacing: -0.025em;
 }
 .preview-advisor #advisor-heading {
+  word-break: keep-all;
+  text-wrap: balance;
   font-family: var(--font-editorial);
   font-weight: 600;
 }
@@ -1174,6 +1171,8 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--muted);
 }
 .planning-preview .overview-primary {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -1521,6 +1520,10 @@ async function decideMemoryProposal(approved: boolean) {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.advisor-conversation-header > button {
+  flex: none;
+  white-space: nowrap;
 }
 .advisor-conversation-header::before {
   content: "";

@@ -11,9 +11,31 @@ const publicTerms = computed(() => [
   ...new Set(sources.value?.public_sources.map((item) => item.term) ?? []),
 ]);
 
-function standardScope(term: string) {
+// Both wordings say "this term only"; anything else is a real exception worth showing.
+function isStandardScope(scope: string, term: string) {
   const [year, semester] = term.split("-");
-  return `${year} 學年度第 ${semester} 學期；不可推論其他學期的課程內容或開課狀態`;
+  const prefix = `${year} 學年度第 ${semester} 學期；`;
+  return [
+    `${prefix}不可推論其他學期的課程內容或開課狀態`,
+    `${prefix}只代表該學期課綱與開課資料`,
+  ].includes(scope);
+}
+const sharedPublicStatus = computed(() => {
+  const statuses = new Set(sources.value?.public_sources.map((item) => item.status) ?? []);
+  return statuses.size === 1 ? [...statuses][0] : null;
+});
+const publicAllUnverified = computed(
+  () =>
+    !!sources.value?.public_sources.length &&
+    sources.value.public_sources.every((item) => !item.verified_at),
+);
+
+function displayTime(value: string | null | undefined) {
+  if (!value) return "未提供";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
 function recordSourceLabel(source: SourcesResponse["private_record"]["source"]) {
@@ -63,7 +85,7 @@ onMounted(load);
 
 <template>
   <div class="sources-panel">
-    <p class="sources-intro">查看已收錄資料的來源、適用範圍與待核對缺口；本頁不會判定畢業資格。</p>
+    <p class="sources-intro">每項資料的出處、適用範圍與待核對缺口。</p>
     <p v-if="loading" role="status">正在載入資料來源…</p>
     <div v-else-if="error" role="alert" class="sources-error">
       <p>{{ error }}</p>
@@ -82,6 +104,16 @@ onMounted(load);
         <p v-if="publicTerms.length === 1">
           已收錄課綱皆屬
           {{ publicTerms[0] }}；僅說明該學期的課程，不能推論其他學期開課或正式學分採認。
+          <template v-if="sharedPublicStatus || publicAllUnverified">
+            <br /><span class="sources-shared-status">{{
+              [
+                sharedPublicStatus && statusLabel(sharedPublicStatus),
+                publicAllUnverified && "皆尚未核對",
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            }}</span>
+          </template>
         </p>
         <p v-else>各來源的學期列於下方；課綱僅說明所列學期，不能推論其他學期開課或正式學分採認。</p>
         <p v-if="!sources.public_sources.length">目前沒有已收錄的公開課綱來源。</p>
@@ -97,11 +129,11 @@ onMounted(load);
                 {{ item.title }}<span class="sr-only">（另開分頁）</span>
               </a>
               <strong v-else>{{ item.title }}</strong>
-              <span>{{ statusLabel(item.status) }}</span>
+              <span v-if="!sharedPublicStatus">{{ statusLabel(item.status) }}</span>
             </div>
             <p v-if="publicTerms.length > 1">課綱學期 {{ item.term }}</p>
-            <p v-if="item.scope !== standardScope(item.term)">特殊適用範圍：{{ item.scope }}</p>
-            <p>核對日期：{{ item.verified_at || "尚未核對" }}</p>
+            <p v-if="!isStandardScope(item.scope, item.term)">特殊適用範圍：{{ item.scope }}</p>
+            <p v-if="!publicAllUnverified">核對日期：{{ item.verified_at || "尚未核對" }}</p>
           </li>
         </ul>
       </section>
@@ -222,8 +254,8 @@ onMounted(load);
             sources.private_record.unmatched_count
           }}
           筆尚未對照，{{ sources.private_record.pending_status_count }} 筆沒有通過狀態；
-          {{ sources.private_record.reported_passed_count }} 筆由使用者標示通過。時間
-          {{ sources.private_record.imported_at || "未提供" }}。這不代表官方學分採認或畢業資格。
+          {{ sources.private_record.reported_passed_count }} 筆由使用者標示通過。匯入時間
+          {{ displayTime(sources.private_record.imported_at) }}。這不代表官方學分採認或畢業資格。
         </p>
         <p v-if="sources.private_record.status === 'imported'">
           資料來源：{{
@@ -231,8 +263,8 @@ onMounted(load);
           }}。修課明細只留在本機；本頁僅顯示筆數摘要。
         </p>
         <p>
-          可由本機服務連接 iSTU（使用這台電腦設定的憑證，並由本人輸入驗證碼），或匯入
-          JSON；取得清單後須先預覽，再確認取代。請至「畢業進度」操作。
+          更新紀錄請至<RouterLink to="/graduation">畢業進度</RouterLink>：可由本機服務連接
+          iSTU（使用這台電腦設定的憑證，並由本人輸入驗證碼），或匯入 JSON，先預覽再確認取代。
         </p>
       </section>
     </template>

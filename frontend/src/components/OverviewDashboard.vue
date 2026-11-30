@@ -126,10 +126,10 @@ onUnmounted(() => requestId++);
               <dd>{{ records.summary.record_count }} <small>筆</small></dd>
             </div>
             <div>
-              <dt>使用者回報通過</dt>
+              <dt>已標示通過</dt>
               <dd>{{ records.summary.reported_passed_count }} <small>筆</small></dd>
             </div>
-            <div>
+            <div :data-attention="records.summary.pending_status_count > 0 || undefined">
               <dt>通過狀態待確認</dt>
               <dd>{{ records.summary.pending_status_count }} <small>筆</small></dd>
             </div>
@@ -144,34 +144,32 @@ onUnmounted(() => requestId++);
           <p>修課計畫載入失敗：{{ plansError }}</p>
           <Button class="secondary-button" type="button" @click="refresh">重試修課計畫</Button>
         </div>
+        <p v-else-if="plans && plans.length === 0" class="dashboard-empty">
+          尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
+        </p>
         <template v-else-if="plans">
           <dl class="dashboard-metrics">
             <div>
               <dt>已保存的修課計畫</dt>
               <dd>{{ plans.length }} <small>份</small></dd>
             </div>
-            <div>
+            <div :data-attention="staleCount > 0 || undefined">
               <dt>需要重新核對</dt>
               <dd>{{ staleCount }} <small>份</small></dd>
             </div>
           </dl>
           <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
-          <p v-if="plans.length === 0" class="dashboard-empty">
-            尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
-          </p>
-          <template v-else>
-            <ul class="dashboard-recent">
-              <li v-for="plan in recentPlans" :key="plan.id">
-                <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
-                  <strong>{{ plan.title }}</strong>
-                  <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
-                  <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
-                    {{ plan.stale ? "需要重新核對" : "與目前資料版本一致" }}
-                  </span>
-                </RouterLink>
-              </li>
-            </ul>
-          </template>
+          <ul class="dashboard-recent">
+            <li v-for="plan in recentPlans" :key="plan.id">
+              <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
+                <strong>{{ plan.title }}</strong>
+                <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
+                <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
+                  {{ plan.stale ? "需要重新核對" : "與目前資料版本一致" }}
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
         </template>
       </div>
     </div>
@@ -228,6 +226,16 @@ onUnmounted(() => requestId++);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
+/* An empty plan card centres its one call to action instead of leaving a blank panel. */
+.dashboard-plans:has(> .dashboard-empty) {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.dashboard-plans > .dashboard-empty {
+  font-size: 1rem;
+}
 .dashboard-data > .dashboard-records {
   background: var(--cozy-sage, var(--accent-soft));
 }
@@ -261,6 +269,9 @@ onUnmounted(() => requestId++);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.dashboard-metrics > [data-attention] dd {
+  color: var(--warning);
 }
 .dashboard-metrics small {
   font: 400 14px var(--font-body);

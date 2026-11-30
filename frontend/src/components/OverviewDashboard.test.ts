@@ -110,7 +110,8 @@ test("distinguishes first load, missing import and known zero counts without gue
   await settle();
   expect(text(root)).toContain("尚未匯入修課紀錄");
   expect(text(root)).toContain("尚未保存計畫");
-  expect(find(root, "dd").map(text)).toEqual(["0 筆", "0 筆", "0 筆", "0 份", "0 份"]);
+  // With no saved plan the plan card shows only its empty state, not zero metrics.
+  expect(find(root, "dd").map(text)).toEqual(["0 筆", "0 筆", "0 筆"]);
   expect(
     text(find(root, "div").find((n) => n.getAttribute("class") === "dashboard-next")!),
   ).toContain("建立候選計畫");
@@ -221,7 +222,7 @@ test("an invalid import is an error rather than an empty or zero record snapshot
   await settle();
   expect(text(root)).toContain("修課紀錄格式無效");
   expect(text(root)).not.toContain("尚未匯入修課紀錄");
-  expect(find(root, "dd")).toHaveLength(2);
+  expect(find(root, "dd")).toHaveLength(0);
 });
 
 test("refresh ignores older successes, errors, and finalizers while a newer request is pending", async () => {

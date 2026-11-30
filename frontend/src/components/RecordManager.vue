@@ -380,9 +380,13 @@ onMounted(reload);
                   <h4 v-bind="props" class="record-group-heading">
                     <AccordionTrigger>
                       <strong>{{ term }} 學期</strong>
+                      <span>{{ records.length }} 門</span>
                       <span
-                        >{{ records.length }} 門 ·
-                        {{ records.filter((record) => record.status === "unknown").length }}
+                        v-if="records.some((record) => record.status === 'unknown')"
+                        class="record-group-pending"
+                        >{{
+                          records.filter((record) => record.status === "unknown").length
+                        }}
                         門待確認</span
                       >
                       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
@@ -640,6 +644,13 @@ onMounted(reload);
 .record-group :deep([data-slot="accordion-trigger"]) span {
   font-size: 0.8125rem;
   color: var(--muted);
+}
+.record-group :deep([data-slot="accordion-trigger"]) .record-group-pending {
+  padding: 1px 8px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: 999px;
+  font-weight: 700;
 }
 .table-scroll {
   scrollbar-color: var(--rule) var(--surface);

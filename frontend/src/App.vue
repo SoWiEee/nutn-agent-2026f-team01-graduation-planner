@@ -76,7 +76,6 @@ const pages = {
   overview: {
     title: "總覽",
     description: "整理畢業要求與修課進度，再安排後續學期。",
-    development: "這裡將整理你的修課計畫、畢業進度與待確認事項，讓你一眼看見接下來要做的事。",
   },
   plan: {
     title: "修課計畫",
@@ -85,13 +84,10 @@ const pages = {
   graduation: {
     title: "畢業進度",
     description: "對照入學年度的要求，確認還有哪些門檻。",
-    development:
-      "這裡將對照畢業要求與已修課程，整理學分、學程與各項門檻。需要先完成資料匯入及規則核對。",
   },
   advisor: {
     title: "方向探索",
     description: "從興趣與想培養的能力，找到值得探索的課程。",
-    development: "這裡將協助你釐清興趣、想培養的能力與未來方向，再把這些想法連結到可能的修課選擇。",
   },
   sources: {
     title: "資料來源",
@@ -257,6 +253,7 @@ const isMobile = ref(false);
 const desktopNavigationHidden = ref(false);
 const courseFilter = ref<"all" | "required" | "elective">("all");
 const courseSearch = ref("");
+const catalogTerms = computed(() => [...new Set(courses.value.map((course) => course.term))]);
 const filteredCourses = computed(() => {
   const query = courseSearch.value.trim().toLocaleLowerCase();
   return courses.value.filter(
@@ -892,7 +889,9 @@ onUnmounted(() => {
                 />
               </label>
               <span id="course-search-count" role="status" aria-live="polite"
-                >{{ filteredCourses.length }} 門課</span
+                >{{ filteredCourses.length }} 門課<template v-if="catalogTerms.length === 1">
+                  · 課綱 {{ catalogTerms[0].replace("-", "–") }}</template
+                ></span
               >
             </div>
             <RadioGroup
@@ -915,10 +914,22 @@ onUnmounted(() => {
                     aria-controls="course-workspace"
                   /><span class="course-title-line"
                     ><strong>{{ course.title }}</strong
-                    ><span>{{ course.category }}</span></span
+                    ><span
+                      class="course-kind"
+                      :data-kind="
+                        course.category === '必修'
+                          ? 'required'
+                          : course.category.includes('待確認')
+                            ? 'pending'
+                            : 'elective'
+                      "
+                      >{{ course.category }}</span
+                    ></span
                   >
                   <span class="course-meta"
-                    >{{ course.credits }} 學分 · 課綱學期 {{ course.term.replace("-", "–") }}</span
+                    >{{ course.credits }} 學分<template v-if="catalogTerms.length > 1">
+                      · 課綱學期 {{ course.term.replace("-", "–") }}</template
+                    ></span
                   >
                   <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M5 12l4 4L19 6" />

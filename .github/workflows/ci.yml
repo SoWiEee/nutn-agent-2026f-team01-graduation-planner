@@ -13,6 +13,7 @@ jobs:
   backend:
     name: Python and FastAPI
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -33,6 +34,7 @@ jobs:
   frontend:
     name: Vue and Vite+
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -61,3 +63,28 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: vp build
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+
+      - name: Install Chromium for browser verification
+        run: uv run --locked playwright install --with-deps chromium
+
+      - name: Verify student workflows through the built app
+        timeout-minutes: 3
+        run: uv run --locked python scripts/verify_student_browser.py --failure-trace .local/verification/browser-trace.zip
+
+      - name: Upload failed browser verification trace
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: student-browser-failure
+          path: .local/verification/browser-trace.zip
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

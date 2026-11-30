@@ -245,6 +245,13 @@ h3 {
   height: 6px;
   background: var(--notebook-underline) left center / 100% 100% no-repeat;
   pointer-events: none;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 360ms var(--ease-out) 80ms;
+}
+@starting-style {
+  .navigation a[aria-current="page"]::after {
+    clip-path: inset(0 100% 0 0);
+  }
 }
 .navigation a svg {
   width: 19px;
@@ -573,6 +580,31 @@ h3 {
 .course-title-line > span {
   font-size: 0.875rem;
   color: var(--muted);
+}
+.course-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.course-kind::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.course-title-line > .course-kind[data-kind="required"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.course-kind[data-kind="required"]::before {
+  background: currentColor;
+}
+.course-title-line > .course-kind[data-kind="pending"] {
+  color: var(--warning);
+}
+.course-kind[data-kind="pending"]::before {
+  border-style: dashed;
 }
 .course-selection {
   position: absolute;
@@ -1713,12 +1745,50 @@ td details p {
 .plan-page > .qa-panel {
   corner-shape: superellipse(1.5);
 }
+#main-content {
+  view-transition-name: page;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(page) {
+  animation: page-out 110ms ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 260ms var(--ease-out) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+/* Reduced motion drops movement but keeps colour and opacity feedback on state changes. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
-    transition: none !important;
+    transition-property: color, background-color, border-color, opacity !important;
     scroll-behavior: auto !important;
+  }
+  ::view-transition-new(page) {
+    animation: page-fade 160ms linear both !important;
+  }
+  @keyframes page-fade {
+    from {
+      opacity: 0;
+    }
   }
 }

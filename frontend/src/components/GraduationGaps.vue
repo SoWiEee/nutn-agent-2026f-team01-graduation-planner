@@ -86,8 +86,7 @@ onMounted(async () => {
   <section class="graduation-gaps" aria-labelledby="gaps-heading">
     <h3 id="gaps-heading">畢業要求待確認項目</h3>
     <p>
-      目前只支援 112
-      學年度入學的部分規則。通過學分採你提供的狀態，仍須以正式紀錄及適用公告核實；這不是官方畢業資格認定。
+      目前只支援 112 學年度入學的部分規則；通過學分採你提供的狀態，仍須以正式紀錄及適用公告核實。
     </p>
     <p v-if="loading" role="status">正在整理待確認項目…</p>
     <p v-else-if="error" class="error" role="alert">
@@ -99,29 +98,45 @@ onMounted(async () => {
       </p>
       <template v-else>
         <div class="gap-categories">
-          <section v-for="category in gaps.categories" :key="category.category">
+          <section
+            v-for="category in gaps.categories"
+            :key="category.category"
+            :data-state="
+              !recordsConfirmed ? 'unknown' : category.remaining_credits === 0 ? 'met' : 'short'
+            "
+          >
             <div class="gap-category-heading">
               <h4>{{ categoryNames[category.category] ?? category.category }}</h4>
               <p v-if="recordsConfirmed">
-                使用者標示通過 {{ category.reported_passed_credits }} /
-                {{ category.required_credits }} 學分；依目前紀錄尚差
-                {{ category.remaining_credits }} 學分。
+                已標示通過 <strong>{{ category.reported_passed_credits }}</strong> /
+                {{ category.required_credits }} 學分
               </p>
               <p v-else>
-                規則門檻
-                {{ category.required_credits }} 學分。修課狀態尚未確認完整，暫不估算剩餘學分。
+                門檻 {{ category.required_credits }} 學分；修課狀態確認完整後才估算剩餘學分。
               </p>
-              <span
-                v-if="recordsConfirmed"
-                class="gap-state"
-                :class="{ 'is-complete': category.remaining_credits === 0 }"
-              >
+              <span v-if="recordsConfirmed" class="gap-state">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path v-if="category.remaining_credits === 0" d="M5 12.5l4.5 4.5L19 7" />
+                  <path v-else d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+                </svg>
                 {{
                   category.remaining_credits === 0
-                    ? "自述學分已達門檻，仍需正式核對"
-                    : "待核對與安排"
+                    ? "已達門檻，待正式核對"
+                    : `尚差 ${category.remaining_credits} 學分`
                 }}
               </span>
+              <span
+                v-if="recordsConfirmed && category.required_credits > 0"
+                class="gap-meter"
+                aria-hidden="true"
+                ><span
+                  :style="{
+                    '--fill': Math.min(
+                      1,
+                      category.reported_passed_credits / category.required_credits,
+                    ),
+                  }"
+              /></span>
             </div>
             <details v-if="category.items.length">
               <summary>查看課程狀態 · {{ category.items.length }} 項</summary>
@@ -198,7 +213,7 @@ onMounted(async () => {
 }
 .gap-category-heading {
   display: grid;
-  grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.5fr) auto;
+  grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.5fr) 12rem;
   align-items: baseline;
   gap: 8px 20px;
 }
@@ -207,14 +222,60 @@ onMounted(async () => {
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
+.gap-categories > section {
+  --state: var(--warning);
+  --state-soft: var(--warning-soft);
+}
+.gap-categories > section[data-state="met"] {
+  --state: var(--success);
+  --state-soft: var(--success-soft);
+}
+.gap-category-heading strong {
+  color: var(--ink);
+  font-weight: 700;
+}
 .gap-state {
-  color: var(--warning);
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  color: var(--state);
+  background: var(--state-soft);
+  border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }
-.gap-state.is-complete {
-  color: var(--success);
+.gap-state svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gap-meter {
+  grid-column: 2 / -1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--state-soft);
+  border-radius: 999px;
+}
+.gap-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--state);
+  border-radius: inherit;
+  transform: scaleX(var(--fill));
+  transform-origin: left;
+  transition: transform 520ms var(--ease-out);
+}
+@starting-style {
+  .gap-meter > span {
+    transform: scaleX(0);
+  }
 }
 .gap-categories summary {
   width: fit-content;
@@ -347,9 +408,9 @@ onMounted(async () => {
   .gap-category-heading {
     grid-template-columns: 1fr auto;
   }
-  .gap-category-heading p {
+  .gap-category-heading p,
+  .gap-meter {
     grid-column: 1 / -1;
-    grid-row: 2;
   }
 }
 @media (max-width: 560px) {
@@ -369,7 +430,8 @@ onMounted(async () => {
   .gap-categories details::details-content {
     transition: none;
   }
-  .graduation-gaps button {
+  .graduation-gaps button,
+  .gap-meter > span {
     transition: none;
   }
 }

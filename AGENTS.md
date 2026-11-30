@@ -1,5 +1,11 @@
 # Project agent guidance
 
+## Verification
+
+Use the [feature and verification map](docs/verification.md) to find the
+student entry point and its existing check. For changes to study tasks or
+planning, run the built-app browser check documented there.
+
 ## ui-sdk
 
 Before using ui-sdk, follow the `ui-sdk` skill if it is installed (including

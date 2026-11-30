@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
+from .planning_priority import validate_priority_policy
 
 
 PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "study_tasks.json"
@@ -87,15 +88,14 @@ class StudyTaskStore:
             if len({_id(item["id"]) for item in tasks}) != len(tasks):
                 raise ValueError
             for item in tasks:
-                if item["kind"] not in {"directed", "exploratory"}:
+                if type(item["kind"]) is not str or item["kind"] not in {"directed", "exploratory"}:
                     raise ValueError
                 _text_field(item["title"], "title", 100)
                 _text_field(item["goal"], "goal", 500)
                 _course_ids(item["selected_course_ids"])
-                if item["proposed_priority"] not in {"required_first", "selected_first"}:
-                    raise ValueError
-                if item["confirmed_priority"] not in {None, "required_first", "selected_first"}:
-                    raise ValueError
+                validate_priority_policy(item["proposed_priority"])
+                if item["confirmed_priority"] is not None:
+                    validate_priority_policy(item["confirmed_priority"])
                 if type(item["actions"]) is not list or len(item["actions"]) > 5:
                     raise ValueError
                 for action in item["actions"]:
@@ -150,14 +150,13 @@ class StudyTaskStore:
     def create(self, payload: object) -> dict:
         if type(payload) is not dict or set(payload) != {"kind", "title", "goal", "selected_course_ids", "proposed_priority"}:
             raise ValueError("建立學習任務的欄位無效。")
-        if payload["kind"] not in {"directed", "exploratory"}:
+        if type(payload["kind"]) is not str or payload["kind"] not in {"directed", "exploratory"}:
             raise ValueError("任務類型無效。")
         title = _text_field(payload["title"], "title", 100)
         goal = _text_field(payload["goal"], "goal", 500)
         ids = _course_ids(payload["selected_course_ids"])
         priority = payload["proposed_priority"]
-        if priority not in {"required_first", "selected_first"}:
-            raise ValueError("優先順序無效。")
+        priority = validate_priority_policy(priority)
         now = datetime.now(timezone.utc).isoformat()
         item = {"id": str(uuid4()), "kind": payload["kind"], "title": title, "goal": goal,
                 "selected_course_ids": ids, "proposed_priority": priority,
@@ -178,7 +177,7 @@ class StudyTaskStore:
         fields = {"confirm": {"expected_revision", "operation"},
                   "add_action": {"expected_revision", "operation", "text"},
                   "review": {"expected_revision", "operation", "text"}}
-        if operation not in fields or set(payload) != fields[operation]:
+        if type(operation) is not str or operation not in fields or set(payload) != fields[operation]:
             raise ValueError("任務更新欄位無效。")
         value = _text_field(payload["text"], operation, 500 if operation == "review" else 300) if operation != "confirm" else None
         with _LOCK:

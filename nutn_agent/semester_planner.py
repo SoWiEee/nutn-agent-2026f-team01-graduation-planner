@@ -8,6 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .tool_use import COURSE_IDS
+from .planning_priority import DEFAULT_PRIORITY_POLICY, PriorityPolicy, validate_priority_policy
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,10 +29,9 @@ def build_semester_plan(
     history: dict | None = None,
     completed_course_ids: list[str] | tuple[str, ...] = (),
     selected_course_ids: list[str] | tuple[str, ...] | None = None,
-    priority_policy: str = "required_first",
+    priority_policy: PriorityPolicy = DEFAULT_PRIORITY_POLICY,
 ) -> dict:
-    if priority_policy not in {"required_first", "selected_first"}:
-        raise ValueError("priority_policy 須為 required_first 或 selected_first。")
+    priority_policy = validate_priority_policy(priority_policy)
     if type(max_credits) is not int or not 3 <= max_credits <= 24:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
     if type(term_count) is not int or not 1 <= term_count <= 8:

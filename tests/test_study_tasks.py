@@ -85,6 +85,25 @@ class StudyTaskFlowTests(unittest.TestCase):
         }).status_code)
         self.assertEqual(1, StudyTaskStore(self.storage).get(task["id"])["revision"])
 
+    def test_malformed_priority_types_return_400_and_do_not_mutate(self):
+        for invalid in (None, [], {}, 1, True):
+            with self.subTest(invalid=invalid):
+                response = self.client.post("/api/study-tasks", headers=self.headers, json={
+                    "kind": "directed", "title": "合成任務", "goal": "比較公開課程",
+                    "selected_course_ids": [], "proposed_priority": invalid,
+                })
+                self.assertEqual(400, response.status_code, response.text)
+                self.assertEqual([], StudyTaskStore(self.storage).list())
+
+    def test_planner_http_rejects_malformed_priority_without_private_records(self):
+        with patch("nutn_agent.web.student_records_payload", return_value={}) as records:
+            for invalid in (None, [], {}, 1, True):
+                with self.subTest(invalid=invalid):
+                    response = self.client.post("/api/semester-plan", headers=self.headers,
+                                                json={"priority_policy": invalid})
+                    self.assertEqual(400, response.status_code, response.text)
+            self.assertEqual(5, records.call_count)
+
     def test_confirmed_priority_changes_conditional_order_but_not_eligibility(self):
         records = {"status": "imported", "source": "synthetic", "progress": {"professional_elective": {"completed_credits": 10}},
                    "requirement_checklist": [{"code": "NN1001", "title": "微積分(一)", "credits": 3,

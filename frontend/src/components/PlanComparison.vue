@@ -120,7 +120,7 @@ function location(present: boolean, term: string | null) {
     <header class="comparison-header">
       <div>
         <h3 id="plan-comparison-heading">比較兩份計畫</h3>
-        <p>比較原本保存的快照與安排，不改寫任何計畫。先選 A、B，再開始比較。</p>
+        <p v-if="plans.length >= 2">選擇 A、B 兩份保存的計畫並排比較，不會改寫任何計畫。</p>
       </div>
       <Button type="button" :disabled="loading" @click="emit('refresh')">重新整理計畫清單</Button>
     </header>
@@ -129,7 +129,9 @@ function location(present: boolean, term: string | null) {
       計畫清單載入失敗：{{ props.error }}。請重新整理。
     </p>
     <p v-else-if="plans.length < 2" class="comparison-empty">
-      目前有 {{ plans.length }} 份已保存計畫，至少需要兩份才能比較。請先使用原有功能另存候選計畫。
+      目前有
+      {{ plans.length }}
+      份已保存計畫，至少需要兩份才能比較。在上方建立候選後按「保存計畫」即可新增。
     </p>
     <form v-else @submit.prevent="compare">
       <div class="comparison-selectors">

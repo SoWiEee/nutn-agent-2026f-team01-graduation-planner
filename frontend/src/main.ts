@@ -1,4 +1,4 @@
-import { createApp, h } from "vue";
+import { createApp, h, nextTick } from "vue";
 import { createPinia } from "pinia";
 import { createRouter, createWebHistory, RouterView } from "vue-router";
 import "./styles/app.css";
@@ -13,6 +13,19 @@ const router = createRouter({
     if (to.hash) return { el: to.hash };
     if (to.path !== from.path) return { top: 0 };
   },
+});
+
+// Cross-page swaps get a short view transition; same-page hash jumps stay instant.
+router.beforeResolve((to, from) => {
+  if (!from.matched.length || to.path === from.path || !document.startViewTransition) return;
+  return new Promise<void>((resolve) => {
+    const transition = document.startViewTransition(async () => {
+      resolve();
+      await nextTick();
+    });
+    // A quick second click skips the running transition; the route still changes.
+    transition.ready.catch(() => {});
+  });
 });
 
 createApp({ render: () => h(RouterView) })

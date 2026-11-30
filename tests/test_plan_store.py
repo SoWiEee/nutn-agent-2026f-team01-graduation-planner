@@ -95,6 +95,17 @@ class PlanStoreTests(unittest.TestCase):
         self.assertEqual("selected_first", loaded["snapshot"]["priority_policy"])
         self.assertFalse(loaded["stale"])
 
+    def test_malformed_priority_types_fail_before_writing_and_legacy_default_survives(self):
+        for invalid in (None, [], {}, 1, True):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                self.store.create({**self.payload,
+                                   "options": {**self.options, "priority_policy": invalid}}, self.records)
+            self.assertFalse(self.storage.exists())
+        saved = self.store.create(self.payload, self.records)
+        loaded = PlanStore(self.storage).get(saved["id"], self.records)
+        self.assertNotIn("priority_policy", loaded["options"])
+        self.assertNotIn("priority_policy", loaded["snapshot"])
+
     def test_legacy_plan_without_goal_loads_and_invalid_goal_never_writes(self):
         first = self.store.create(self.payload, self.records)
         data = json.loads(self.storage.read_text(encoding="utf-8"))

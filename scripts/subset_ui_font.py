@@ -1,11 +1,12 @@
 """Build the self-hosted UI font; missing characters use the system CJK fallback.
 
-Run: uv run --with 'fonttools[woff]' python scripts/subset_ui_font.py SOURCE.woff2
+Run: uv run --with 'fonttools[woff]' python scripts/subset_ui_font.py ZevHeiTC-F-VF.ttf
 """
 from pathlib import Path
 import sys
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -19,13 +20,17 @@ def main():
         if path.suffix in {".vue", ".ts", ".css", ".json"}
     )
     font = TTFont(source)
+    # The UI only varies weight; pinning width and ideograph spacing keeps the file small.
+    pinned = {"wdth": 100, "IDSP": 0}
+    axes = {a.axisTag: pinned[a.axisTag] for a in font["fvar"].axes if a.axisTag in pinned}
+    font = instancer.instantiateVariableFont(font, axes)
     required = set(map(ord, text)) & set(font.getBestCmap())
     options = subset.Options()
     options.flavor = "woff2"
     worker = subset.Subsetter(options=options)
     worker.populate(unicodes=set(map(ord, text)) | set(range(32, 127)))
     worker.subset(font)
-    # The upstream OFL reserves "Source"; modified fonts use our own family name.
+    # Zev Hei's OFL reserves "Source" and "Mona"; modified fonts use our own family name.
     names = {1: "NUTN UI TC", 2: "Regular", 3: "NUTN-UI-TC-Subset",
              4: "NUTN UI TC", 6: "NUTNUITC", 16: "NUTN UI TC", 17: "Regular", 25: "NUTNUITC"}
     for row in font["name"].names:

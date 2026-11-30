@@ -46,6 +46,15 @@ class SemesterPlannerTests(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 build_semester_plan(self.records, history=self.history, **kwargs)
 
+    def test_priority_policy_rejects_non_string_types_and_preserves_legacy_default(self):
+        default = build_semester_plan(self.records, history=self.history)
+        explicit = build_semester_plan(self.records, history=self.history, priority_policy="required_first")
+        self.assertEqual(default["basis_version"], explicit["basis_version"])
+        self.assertNotIn("priority_policy", default)
+        for invalid in (None, [], {}, 1, True, "selected-first"):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                build_semester_plan(self.records, history=self.history, priority_policy=invalid)
+
     def test_unscheduled_reason_uses_selected_term_count(self):
         result = build_semester_plan(self.records, term_count=1, history=self.history)
         calculus = next(item for item in result["unscheduled"] if item["code"] == "NN1001")

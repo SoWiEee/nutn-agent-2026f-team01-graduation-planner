@@ -1,16 +1,25 @@
-Copyright 2012 Google Inc. All Rights Reserved.
+Copyright 2026 Tamcy (https://github.com/chiron-fonts/zev-hei-tc).
+
+This font is based on Source Han Sans, Copyright 2014-2025 Adobe
+(http://www.adobe.com/), with Reserved Font Name 'Source'.
+
+Incorporates Mona Sans, Copyright 2022 The Mona Sans Project Authors
+(https://github.com/github/mona-sans), with Reserved Font Name "Mona".
 
 This Font Software is licensed under the SIL Open Font License,
 Version 1.1.
 
 This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
+https://openfontlicense.org
 
 -----------------------------------------------------------
+
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
+====================================================
 
 PREAMBLE
+--------
+
 The goals of the Open Font License (OFL) are to stimulate worldwide
 development of collaborative font projects, to support the font
 creation efforts of academic and linguistic communities, and to
@@ -27,6 +36,8 @@ requirement for fonts to remain under this license does not apply to
 any document created using the fonts or their derivatives.
 
 DEFINITIONS
+-----------
+
 "Font Software" refers to the set of files released by the Copyright
 Holder(s) under this license and clearly marked as such. This may
 include source files, build scripts and documentation.
@@ -79,10 +90,14 @@ remain under this license does not apply to any document created using
 the Font Software.
 
 TERMINATION
+-----------
+
 This license becomes null and void if any of the above conditions are
 not met.
 
 DISCLAIMER
+----------
+
 THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
 EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
 MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT

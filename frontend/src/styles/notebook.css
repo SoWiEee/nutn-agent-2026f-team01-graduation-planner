@@ -75,12 +75,6 @@
   scroll-margin-top: 72px;
 }
 
-.overview-dashboard .dashboard-next {
-  border-top: 0;
-  padding-inline-start: 16px;
-  border-inline-start: 3px solid var(--notebook-graphite);
-}
-
 .shared-agent-anchor.is-primary .shared-agent-shell,
 .dashboard-data > div,
 .study-task-board {
