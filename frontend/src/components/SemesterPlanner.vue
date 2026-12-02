@@ -811,9 +811,7 @@ function jumpToSave() {
       </p>
       <div class="planned-terms">
         <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
-          <h4>
-            {{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span>
-          </h4>
+          <h4>{{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span></h4>
           <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
           <ul v-else>
             <li

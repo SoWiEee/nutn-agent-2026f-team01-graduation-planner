@@ -335,9 +335,7 @@ async function focusNextQuestion() {
           <table>
             <caption>
               候選課程（目前收錄的
-              {{
-                courses.length
-              }}
+              {{ courses.length }}
               門課）
             </caption>
             <thead>

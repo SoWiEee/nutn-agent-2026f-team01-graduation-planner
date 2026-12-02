@@ -10,7 +10,32 @@ const backendProxy = {
 // https://vite.dev/config/
 export default defineConfig({
   fmt: {},
-  lint: {},
+  lint: {
+    plugins: ["typescript", "unicorn", "oxc", "vitest", "vue"],
+    rules: {
+      "eslint/no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Use the shared request functions in src/api.ts." },
+      ],
+      "vue/no-import-compiler-macros": "error",
+      "vitest/require-mock-type-parameters": "off",
+    },
+    overrides: [
+      {
+        files: ["src/api.ts"],
+        rules: { "eslint/no-restricted-globals": "off" },
+      },
+      {
+        files: ["**/*.test.ts"],
+        rules: { "vitest/no-focused-tests": "error", "vitest/no-disabled-tests": "error" },
+      },
+      {
+        files: ["src/components/StudyTaskBoard.test.ts"],
+        // The mock asserts each request body in the corresponding method branch.
+        rules: { "vitest/no-conditional-expect": "off" },
+      },
+    ],
+  },
   plugins: [vue()],
   server: {
     proxy: {

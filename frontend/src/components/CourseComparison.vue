@@ -203,9 +203,7 @@ function requirementLabel(requirement?: string) {
       <table :style="{ minWidth: `${112 + result.courses.length * 220}px` }">
         <caption>
           公開課綱內容與 112 學年度課程表對照 ·
-          {{
-            result.courses.length
-          }}
+          {{ result.courses.length }}
           門課
         </caption>
         <thead>

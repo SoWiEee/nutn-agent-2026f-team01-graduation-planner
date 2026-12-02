@@ -170,8 +170,9 @@ onMounted(async () => {
           <h4>仍需人工分類與核對</h4>
           <ul>
             <li v-for="(item, index) in gaps.unresolved" :key="`${item.category}:${index}`">
-              <strong>{{ categoryNames[item.category] ?? item.category }}</strong
-              >：{{ item.reason }}
+              <strong>{{ categoryNames[item.category] ?? item.category }}</strong>：{{
+                item.reason
+              }}
             </li>
           </ul>
         </section>

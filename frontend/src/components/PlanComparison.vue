@@ -34,14 +34,14 @@ const planOptions = computed(() =>
   })),
 );
 const comparing = ref(false);
-const error = ref("");
+const comparisonError = ref("");
 const result = ref<PlanComparisonResponse | null>(null);
 let requestId = 0;
 function invalidate() {
   requestId++;
   comparing.value = false;
   result.value = null;
-  error.value = "";
+  comparisonError.value = "";
 }
 watch([planA, planB], invalidate);
 watch(
@@ -71,14 +71,14 @@ async function compare() {
   if (!canCompare.value) return;
   const id = ++requestId;
   comparing.value = true;
-  error.value = "";
+  comparisonError.value = "";
   result.value = null;
   try {
     const response = await compareSemesterPlans(planA.value, planB.value);
     if (id === requestId) result.value = response;
   } catch (cause) {
     if (id === requestId)
-      error.value = cause instanceof Error ? cause.message : "比較暫時無法完成。";
+      comparisonError.value = cause instanceof Error ? cause.message : "比較暫時無法完成。";
   } finally {
     if (id === requestId) comparing.value = false;
   }
@@ -180,8 +180,8 @@ function location(present: boolean, term: string | null) {
       </Button>
     </form>
     <p v-if="comparing" role="status">正在讀取兩份已保存的計畫並分析學分安排…</p>
-    <p v-if="error" class="comparison-error" role="alert">
-      比較失敗：{{ error }}。可再次按「開始比較」重試；若計畫已刪除，請重新整理清單。
+    <p v-if="comparisonError" class="comparison-error" role="alert">
+      比較失敗：{{ comparisonError }}。可再次按「開始比較」重試；若計畫已刪除，請重新整理清單。
     </p>
     <div v-if="result" class="comparison-result" aria-live="polite">
       <p>{{ result.notice }}</p>
@@ -308,7 +308,7 @@ function location(present: boolean, term: string | null) {
       </section>
     </div>
     <p
-      v-else-if="!comparing && !error && !loading && !props.error && plans.length >= 2"
+      v-else-if="!comparing && !comparisonError && !loading && !props.error && plans.length >= 2"
       class="comparison-empty"
     >
       尚未比較。結果只在本頁記憶體中顯示，不保存私人計畫至瀏覽器儲存空間。

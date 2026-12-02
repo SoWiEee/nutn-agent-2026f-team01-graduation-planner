@@ -10,7 +10,9 @@
 從專案根目錄建置前端。
 
 ```powershell
-pnpm --dir frontend build
+cd frontend
+vp run build
+cd ..
 ```
 
 安裝 Playwright Chromium，再執行與 CI 相同的驗證。已有 Microsoft Edge 時，可加 `--channel msedge`。

@@ -1355,9 +1355,7 @@ onUnmounted(() => {
                 </details>
                 <details v-if="developerMode && answerData.retrieval" class="inspector">
                   <summary>
-                    <span
-                      >檢索證據<small>{{ answerData.retrieval.index_version }}</small></span
-                    >
+                    <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
                     <span class="inspector-summary"
                       >證據覆蓋 {{ answerData.retrieval.covered }} /
                       {{ answerData.retrieval.total }}</span
@@ -1536,9 +1534,7 @@ onUnmounted(() => {
               <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
             </div>
             <form class="plan-form" @submit.prevent="submitPlan">
-              <p>
-                規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
-              </p>
+              <p>規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong></p>
               <label for="plan-semester">規劃學期</label>
               <Input
                 id="plan-semester"

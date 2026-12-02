@@ -180,7 +180,7 @@ uv sync --locked
 
 ```powershell
 vp install --frozen-lockfile
-vp build
+vp run build
 ```
 
 3. 回到專案根目錄啟動服務，再開啟 [http://127.0.0.1:8765/](http://127.0.0.1:8765/)：
@@ -199,8 +199,7 @@ vp dev --host 127.0.0.1
 
 ```powershell
 vp check
-vp exec vue-tsc -b
-vp build
+vp run build
 ```
 
 Gemini 由後端透過 Google Cloud／ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。憑證不放入前端或 Git。
