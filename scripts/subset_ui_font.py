@@ -4,9 +4,9 @@ Run: uv run --with 'fonttools[woff]' python scripts/subset_ui_font.py ZevHeiTC-F
 """
 from pathlib import Path
 import sys
-from fontTools import subset
-from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
+from fontTools import subset  # ty: ignore[import-not-found]
+from fontTools.ttLib import TTFont  # ty: ignore[import-not-found]
+from fontTools.varLib import instancer  # ty: ignore[import-not-found]
 
 ROOT = Path(__file__).resolve().parents[1]
 

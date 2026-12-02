@@ -16,7 +16,7 @@ class PlanStoreTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         self.storage = Path(self.directory.name) / "private" / "semester_plans.json"
         self.store = PlanStore(self.storage)
-        self.records = {
+        self.records: dict = {
             "status": "imported", "source": "iSTU_user_export", "captured_at": "2026-10-15T00:00:00+00:00",
             "summary": {"record_count": 1},
             "progress": {"professional_elective": {"completed_credits": 0}},

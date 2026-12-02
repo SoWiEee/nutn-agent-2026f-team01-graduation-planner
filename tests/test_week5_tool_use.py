@@ -174,6 +174,7 @@ class Week5ToolUseTests(unittest.TestCase):
 
     def test_mcp_tools_list_exposes_read_only_tools_only(self):
         response = self.mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        assert response is not None
         tools = response["result"]["tools"]
         self.assertEqual(
             ["read_course_data", "get_plan_draft_status"],
@@ -188,7 +189,9 @@ class Week5ToolUseTests(unittest.TestCase):
             "method": "tools/call",
             "params": {"name": "read_course_data", "arguments": {"course_id": "computer-graphics"}},
         })
+        assert response is not None
         content = response["result"]["structuredContent"]
+        assert response is not None
         self.assertFalse(response["result"]["isError"])
         self.assertEqual("computer-graphics", content["course"]["course_id"])
         self.assertEqual("115-1", content["source"]["source_version"])
@@ -263,6 +266,7 @@ class Week5ToolUseTests(unittest.TestCase):
             "method": "tools/call",
             "params": {"name": "save_plan_draft", "arguments": {}},
         })
+        assert response is not None
         self.assertEqual(-32602, response["error"]["code"])
 
     def test_fixture_flow_keeps_model_host_and_function_response_trace(self):

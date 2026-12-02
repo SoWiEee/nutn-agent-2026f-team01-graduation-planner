@@ -8,7 +8,7 @@ from importlib.metadata import version
 from pathlib import Path
 from threading import RLock
 from time import monotonic, perf_counter
-from typing import TypedDict
+from typing import TypedDict, cast
 from uuid import UUID, uuid4
 
 from .tool_use import COURSE_IDS, ToolError, load_tool_host
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TTL_SECONDS = 15 * 60
 MAX_SESSIONS = 64
 MAX_RESUMES = 3
-_SESSIONS: dict[str, dict] = {}
 _LOCK = RLock()
 _SAVER = None
 
@@ -34,6 +33,22 @@ class PlanningState(TypedDict, total=False):
     result: dict | None
     message: str
     sources: dict
+
+
+class PlanningSession(TypedDict):
+    executor: str
+    run_id: str
+    trace: list[dict]
+    inputs: dict
+    state: PlanningState
+    pause_count: int
+    resume_count: int
+    expires_at: float
+    pending_fields: tuple[str, ...]
+    elapsed_ms: float
+
+
+_SESSIONS: dict[str, PlanningSession] = {}
 
 
 def _source(source: dict, locator: str | None = None) -> dict:
@@ -66,7 +81,7 @@ def _validate_supplements(value: object) -> dict:
     return {key: item.copy() if isinstance(item, list) else item for key, item in value.items()}
 
 
-def _route(state: PlanningState) -> dict:
+def _route(state: PlanningState) -> PlanningState:
     question = state["question"]
     lower = question.lower()
     inputs = state.get("inputs", {}).copy()
@@ -105,8 +120,9 @@ def _route(state: PlanningState) -> dict:
     return {"intent": intent, "inputs": inputs}
 
 
-def _collect_inputs(state: PlanningState) -> dict:
+def _collect_inputs(state: PlanningState) -> PlanningState:
     intent = state["intent"]
+    assert intent is not None
     inputs = state.get("inputs", {})
     fields = {"course": ("course_id",), "rules": ("entry_year",), "plan": ("entry_year", "completed_course_ids", "max_credits")}[intent]
     questions = []
@@ -132,7 +148,7 @@ def _course_options() -> list[dict]:
     return [{"value": course_id, "label": titles.get(course_id, course_id)} for course_id in COURSE_IDS]
 
 
-def _read_sources(state: PlanningState) -> dict:
+def _read_sources(state: PlanningState) -> PlanningState:
     intent = state["intent"]
     inputs = state["inputs"]
     sources = {}
@@ -153,7 +169,7 @@ def _read_sources(state: PlanningState) -> dict:
     return {"sources": sources}
 
 
-def _build_result(state: PlanningState) -> dict:
+def _build_result(state: PlanningState) -> PlanningState:
     intent = state["intent"]
     data = state["sources"]
     if intent == "course":
@@ -234,18 +250,18 @@ def _build_result(state: PlanningState) -> dict:
     return {"result": result}
 
 
-def _execute(state: PlanningState) -> dict:
+def _execute(state: PlanningState) -> PlanningState:
     update = _read_sources(state)
     if update.get("status"):
         return update
-    sources = {**state, **update}
+    sources: PlanningState = {**state, **update}
     return {**update, **_build_result(sources)}
 
 
-def _verify_result(state: PlanningState) -> dict:
+def _verify_result(state: PlanningState) -> PlanningState:
     result = state.get("result")
 
-    def failed() -> dict:
+    def failed() -> PlanningState:
         return {"status": "verification_failed", "message": "結果未通過來源與條件核對，請重新查詢。", "result": None}
 
     if not isinstance(result, dict):
@@ -297,7 +313,8 @@ def _graph_instance(trace: list[dict]):
 
     if _SAVER is None:
         _SAVER = InMemorySaver()
-    graph = StateGraph(PlanningState)
+    # LangGraph accepts TypedDict classes, but its structural bound cannot express this schema.
+    graph = StateGraph(PlanningState)  # ty: ignore[invalid-argument-type]
 
     def measured(name, action):
         def node(state):
@@ -390,7 +407,7 @@ def planning_workflow(payload: dict) -> dict:
             if len(_SESSIONS) >= MAX_SESSIONS:
                 raise ValueError("目前進行中的規劃工作階段已滿，請稍後再試。")
             session_id = str(uuid4())
-            session = {"executor": executor, "run_id": str(uuid4()), "trace": [], "inputs": {}, "state": {"question": question.strip(), "inputs": {}}, "pause_count": 0, "resume_count": 0, "expires_at": now + TTL_SECONDS}
+            session: PlanningSession = {"executor": executor, "run_id": str(uuid4()), "trace": [], "inputs": {}, "state": {"question": question.strip(), "inputs": {}}, "pause_count": 0, "resume_count": 0, "expires_at": now + TTL_SECONDS, "pending_fields": (), "elapsed_ms": 0.0}
         trace = session["trace"]
 
         def measured(name, action, state):
@@ -432,9 +449,9 @@ def planning_workflow(payload: dict) -> dict:
             paused = bool(output.get("__interrupt__"))
             if paused:
                 questions = output["__interrupt__"][0].value["questions"]
-                state = {**snapshot.values, "questions": questions}
+                state = cast(PlanningState, {**snapshot.values, "questions": questions})
             else:
-                state = output
+                state = cast(PlanningState, output)
         if paused and session["resume_count"] >= MAX_RESUMES:
             status = "unsupported"
             message = "補充次數已達上限，請重新開始。"

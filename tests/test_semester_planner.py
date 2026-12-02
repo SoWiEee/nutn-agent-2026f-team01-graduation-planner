@@ -5,7 +5,7 @@ from nutn_agent.semester_planner import apply_plan_assignments, build_semester_p
 
 class SemesterPlannerTests(unittest.TestCase):
     def setUp(self):
-        self.records = {
+        self.records: dict = {
             "status": "imported",
             "source": "iSTU_user_export",
             "progress": {
@@ -44,7 +44,7 @@ class SemesterPlannerTests(unittest.TestCase):
     def test_rejects_out_of_range_planning_parameters(self):
         for kwargs in ({"max_credits": 25}, {"term_count": 9}, {"start_term": "bad"}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
-                build_semester_plan(self.records, history=self.history, **kwargs)
+                build_semester_plan(self.records, history=self.history, **kwargs)  # ty: ignore[invalid-argument-type]  # Deliberately invalid input.
 
     def test_priority_policy_rejects_non_string_types_and_preserves_legacy_default(self):
         default = build_semester_plan(self.records, history=self.history)
@@ -53,7 +53,7 @@ class SemesterPlannerTests(unittest.TestCase):
         self.assertNotIn("priority_policy", default)
         for invalid in (None, [], {}, 1, True, "selected-first"):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                build_semester_plan(self.records, history=self.history, priority_policy=invalid)
+                build_semester_plan(self.records, history=self.history, priority_policy=invalid)  # ty: ignore[invalid-argument-type]  # Deliberately invalid input.
 
     def test_unscheduled_reason_uses_selected_term_count(self):
         result = build_semester_plan(self.records, term_count=1, history=self.history)

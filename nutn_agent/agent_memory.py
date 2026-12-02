@@ -138,7 +138,7 @@ class MemoryAgent:
             name = getattr(calls[0], "name", None)
             args = getattr(calls[0], "args", None)
             schema = next((fields for tool, fields, _ in _TOOLS if tool == name), None)
-            if schema is None or not isinstance(args, dict) or set(args) != set(schema):
+            if not isinstance(name, str) or schema is None or not isinstance(args, dict) or set(args) != set(schema):
                 return None
             if any(type(args[key]) is not str for key in schema):
                 return None
@@ -251,7 +251,7 @@ class MemoryAgent:
                         r"沒興趣|不感興趣|不再喜歡|撤回|刪除|移除|取消|清除", message)):
                 remember("Target or change intent is not grounded in latest message.")
                 return result("needs_clarification", "clarify", "請明確說明要變更的已儲存興趣。")
-            if operation == "update" and target["value"] == candidate:
+            if operation == "update" and target is not None and target["value"] == candidate:
                 remember("Interest already has the requested value.")
                 return result("unchanged", "update", "這項興趣已是目前儲存的內容。")
         candidate_items = [dict(item) for item in interests]

@@ -16,7 +16,7 @@ def response(intent="explore", answer="你想先談哪段實際經驗？", ids=N
                                            ensure_ascii=False), function_calls=[])
 
 
-def verdict(value="supported"):
+def verdict(value="supported") -> SimpleNamespace:
     return SimpleNamespace(text=json.dumps({"verdict": value}), function_calls=[])
 
 
@@ -266,7 +266,7 @@ class AdvisorChatTests(unittest.TestCase):
                                 (TimeoutError("verifier timeout"), "model_error")):
             with self.subTest(reason=reason, checked=checked):
                 replies = [response(answer="可先試一個小型活動，觀察你的感受。"), checked]
-                if reason == "unsupported_course_fact" and checked.text == verdict("uncertain").text:
+                if reason == "unsupported_course_fact" and isinstance(checked, SimpleNamespace) and checked.text == verdict("uncertain").text:
                     replies += [response(answer="可先試一個小型活動。"), verdict("uncertain")]
                 client = FakeClient(*replies)
                 chat = AdvisorChat(client_factory=lambda: client,

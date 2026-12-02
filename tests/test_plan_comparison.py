@@ -22,7 +22,7 @@ def saved_plan(*, assignments=None, start="115-1", count=2, limit=24, entries=No
     if not entries:
         history["offerings"] = [{"term": "114-1", "course_code": "unused", "title": "未選課程",
                                 "credits": 3, "detail_url": "https://example.test/course"}]
-    options = {"start_term": start, "term_count": count, "max_credits": limit, "completed_course_ids": []}
+    options: dict = {"start_term": start, "term_count": count, "max_credits": limit, "completed_course_ids": []}
     snapshot = build_semester_plan(records, history=history, **options)
     assignments = assignments or {}
     snapshot = apply_plan_assignments(snapshot, assignments)

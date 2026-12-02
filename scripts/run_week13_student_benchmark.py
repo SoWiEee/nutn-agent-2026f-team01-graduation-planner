@@ -99,8 +99,9 @@ def run_cases() -> list[dict]:
                           "model_requests": answer.get("orchestration", {}).get("model_requests")}
                 return actual, {"course_id": "computer-graphics", "source_scope": "public_syllabus_only"}
 
+            selected_course_ids = ["computer-graphics", "data-mining"]
             options = {"max_credits": 12, "term_count": 2, "start_term": "116-1",
-                       "completed_course_ids": [], "selected_course_ids": ["computer-graphics", "data-mining"]}
+                       "completed_course_ids": [], "selected_course_ids": selected_course_ids}
             preview = None
 
             def preview_case():
@@ -113,7 +114,7 @@ def run_cases() -> list[dict]:
                           "verification": preview.get("verification", {}).get("status"),
                           "saved_plan_count": len(listed.get("plans", [])), "file_exists": plan_file.exists(),
                           "selection_carried": set(preview.get("selected_course_ids", [])) ==
-                          set(options["selected_course_ids"])}
+                          set(selected_course_ids)}
                 selected = set(preview.get("selected_course_ids", []))
                 return actual, {"selected_course_ids": sorted(selected),
                                 "basis_version": preview.get("basis_version"),

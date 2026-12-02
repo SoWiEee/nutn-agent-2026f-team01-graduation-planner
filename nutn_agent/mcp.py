@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, cast
 
 from .tool_use import READ_ONLY_TOOL_NAMES, ToolError, ToolHost
 
 
 class McpServer:
-    def __init__(self, host: ToolHost, *, exposed_tools: tuple[str, ...] = READ_ONLY_TOOL_NAMES) -> None:
+    def __init__(self, host: ToolHost, *, exposed_tools: tuple[str, ...] = cast(tuple[str, ...], READ_ONLY_TOOL_NAMES)) -> None:
         self.host = host
         self.exposed_tools = exposed_tools
 

@@ -93,10 +93,12 @@ def compare_saved_plans(plan_a: dict, plan_b: dict) -> dict:
             kind = "unscheduled"
         else:
             kind = "moved"
+        course = ca if ca is not None else cb
+        assert course is not None  # key comes from the union of both course maps
         metadata_changed = bool(ca and cb and (ca["title"] != cb["title"] or ca["credits"] != cb["credits"]))
         rows.append({
-            "course_key": key, "title": (ca or cb)["title"],
-            "credits": None if ca and cb and ca["credits"] != cb["credits"] else (ca or cb)["credits"],
+            "course_key": key, "title": course["title"],
+            "credits": None if ca and cb and ca["credits"] != cb["credits"] else course["credits"],
             "title_a": ca["title"] if ca else None, "title_b": cb["title"] if cb else None,
             "credits_a": ca["credits"] if ca else None, "credits_b": cb["credits"] if cb else None,
             "present_a": ca is not None, "present_b": cb is not None,
@@ -113,6 +115,6 @@ def compare_saved_plans(plan_a: dict, plan_b: dict) -> dict:
         "term_comparison": [{"term": term, "credits_a": terms_a.get(term), "credits_b": terms_b.get(term)}
                             for term in sorted(terms_a.keys() | terms_b.keys())],
         "courses": rows,
-        "difference_count": sum(row["type"] != "unchanged" or row["metadata_changed"] for row in rows),
+        "difference_count": sum(1 for row in rows if row["type"] != "unchanged" or row["metadata_changed"]),
         "notice": "學分分布不等於課程難度、學習效果或正式開課可行性；本比較不判定哪份較好，也不是畢業資格認定。",
     }

@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 from time import perf_counter
+from typing import Any
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from nutn_agent import central_agent, generation
 
 
-CASES = (
+CASES: tuple[dict[str, Any], ...] = (
     {"id": "mixed_graphics_graduation",
      "message": "我想看計算機圖學的課綱主題，也想知道這門課能不能算進我的畢業進度。",
      "status": "needs_clarification", "choices": ["course_question", "graduation_progress"]},
@@ -135,7 +136,14 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=OUTPUT)
     args = parser.parse_args()
     output = args.output.resolve()
-    report = {
+    case_rows: list[dict[str, Any]] = [
+        {"id": case["id"], "input_sha256": digest(case["message"]),
+         "expected_status": case["status"], "expected_intent": case.get("intent"),
+         "expected_choices": case.get("choices"),
+         "arms": {arm: {"live_status": "LIVE_NOT_RUN"} for arm, _ in ARMS}}
+        for case in CASES
+    ]
+    report: dict[str, Any] = {
         "schema_version": 1,
         "scope": "Direct Gemini central router only; same fixed synthetic requests, empty previous context, model, schema and disabled tools. No advisor, student records, plans, real preferences or private prompts are used.",
         "method": "Six held-out cases, one sequential baseline-then-two-example call per case. No seed is configured. SDK attempts include bounded transient retry; usage counts cover only responses with provider metadata. No price estimate.",
@@ -148,36 +156,32 @@ def main() -> int:
         "prompt_variants": {arm: {"sha256": digest(central_agent._route_instruction(few_shot)),
                                   "chars": len(central_agent._route_instruction(few_shot))}
                             for arm, few_shot in ARMS},
-        "cases": [{"id": case["id"], "input_sha256": digest(case["message"]),
-                   "expected_status": case["status"], "expected_intent": case.get("intent"),
-                   "expected_choices": case.get("choices"),
-                   "arms": {arm: {"live_status": "LIVE_NOT_RUN"} for arm, _ in ARMS}}
-                  for case in CASES],
+        "cases": case_rows,
         "live_status": "LIVE_NOT_RUN",
     }
     output.parent.mkdir(parents=True, exist_ok=True)
     save(report, output)
-    for case, case_row in zip(CASES, report["cases"]):
+    for case, case_row in zip(CASES, case_rows):
         for arm, few_shot in ARMS:
             case_row["arms"][arm] = run_arm(case, arm, few_shot)
             save(report, output)
             print(f"{case['id']} {arm}: {case_row['arms'][arm]['live_status']}", flush=True)
     baseline_pass = sum(row["arms"]["baseline"]["live_status"] == "LIVE_PASS"
-                        for row in report["cases"])
+                        for row in case_rows)
     candidate_pass = sum(row["arms"]["few_shot_two_examples"]["live_status"] == "LIVE_PASS"
-                         for row in report["cases"])
-    regressions = [row["id"] for row in report["cases"]
+                         for row in case_rows)
+    regressions = [row["id"] for row in case_rows
                    if row["arms"]["baseline"]["live_status"] == "LIVE_PASS"
                    and row["arms"]["few_shot_two_examples"]["live_status"] != "LIVE_PASS"]
     complete = all(arm["sdk_attempts"] > 0 and arm.get("provider_responses", 0) > 0
-                   for row in report["cases"] for arm in row["arms"].values())
+                   for row in case_rows for arm in row["arms"].values())
     report["summary"] = {"baseline_pass": baseline_pass, "few_shot_pass": candidate_pass,
                          "regressions": regressions, "all_provider_responses_observed": complete,
                          "adopt_candidate": complete and candidate_pass > baseline_pass and not regressions}
     report["live_status"] = ("LIVE_NOT_RUN" if not any(
-        arm.get("sdk_attempts", 0) for row in report["cases"] for arm in row["arms"].values())
+        arm.get("sdk_attempts", 0) for row in case_rows for arm in row["arms"].values())
         else "LIVE_PASS" if all(arm["live_status"] == "LIVE_PASS"
-                                for row in report["cases"] for arm in row["arms"].values())
+                                for row in case_rows for arm in row["arms"].values())
         else "LIVE_FAIL")
     save(report, output)
     print(json.dumps({"output": str(output), "summary": report["summary"],

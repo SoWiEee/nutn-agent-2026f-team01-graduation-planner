@@ -9,6 +9,7 @@ from pathlib import Path
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
+from typing import Any
 
 from .course_recommendation import interest_matches
 from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
@@ -155,7 +156,7 @@ class AdvisorChat:
             query = positive.group(1).strip() if positive else message
             if interests and COURSE_REQUEST.search(message) and not CORRECTION.search(message):
                 query += "\n已確認興趣（僅供參考，當次需求優先）：" + "、".join(interests)
-            lexical = self.matcher(query, "offline")
+            lexical: dict[str, Any] = self.matcher(query, "offline")
             if correction:
                 if positive:
                     negative = message[:positive.start()]
@@ -207,7 +208,8 @@ class AdvisorChat:
                           "當學生仍在釐清方向且未要求課程時，intent=explore，course_ids 與 course_notes 為空。"
                           "當要給課程選項時，intent=courses，只能選 public_candidates 中的 ID。"
                           "最近更正優先；已確認興趣僅供參考，不覆蓋當次否定。")
-                schema = {"type": "object", "required": ["intent", "answer", "course_ids", "course_notes"],
+                required_fields = ("intent", "answer", "course_ids", "course_notes")
+                schema = {"type": "object", "required": list(required_fields),
                           "additionalProperties": False, "properties": {
                               "intent": {"type": "string", "enum": ["explore", "courses"]},
                               "answer": {"type": "string"},
@@ -241,9 +243,9 @@ class AdvisorChat:
                     if getattr(response, "function_calls", None):
                         raise ValueError("模型回傳了未授權的工具呼叫。")
                     payload = json.loads((response.text or "").strip())
-                    if not isinstance(payload, dict) or set(payload) != set(schema["required"]):
+                    if not isinstance(payload, dict) or set(payload) != set(required_fields):
                         raise ValueError("顧問回覆格式無效。")
-                    intent, answer, ids, notes = (payload[key] for key in schema["required"])
+                    intent, answer, ids, notes = (payload[key] for key in required_fields)
                     if (type(answer) is not str or not 0 < len(answer.strip()) <= 1200
                             or re.search(r"\[[a-zA-Z0-9_-]+\]", answer)
                             or re.search(r"已(?:保存|提案|批准|寫入|修改|刪除|加入計畫)", answer)

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from time import perf_counter, sleep
 from uuid import uuid4
+from typing import Any, cast
 
 from .advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat
 from .agent_routing import BRANCHES, _course_matches, route_request
@@ -54,7 +55,10 @@ def coordinate(
 
     started = perf_counter()
     local_route = route_request(message, context)
-    route = local_route
+    # route_request validates both inputs before either reaches a model or worker.
+    message = cast(str, message)
+    context = cast(str, context)
+    route: dict[str, Any] = local_route
     coordinator_source = "local_rule_router"
     coordinator_status = "completed"
     coordinator_requests = 0
@@ -70,7 +74,7 @@ def coordinate(
                     "source": "local_rule_fallback",
                     "model_requests": coordinator_requests,
                     "routing_diagnostic": route_diagnostic}}
-            route["message"] += "（Gemini 分流未完成，本次改用本機規則。）"
+            route["message"] = cast(str, route["message"]) + "（Gemini 分流未完成，本次改用本機規則。）"
             coordinator_source = "local_rule_fallback"
             coordinator_status = "failed"
     coordinator = {
@@ -152,9 +156,9 @@ def coordinate(
             for item in (evidence or {}).get("matches", [])
             if isinstance(item, dict) and item.get("course_id")}),
     }
-    assignments = [coordinator, direction_assignment, evidence_assignment]
+    assignments: list[dict[str, Any]] = [coordinator, direction_assignment, evidence_assignment]
     elapsed_ms = round((perf_counter() - started) * 1000, 2)
-    total_model_requests = sum(item["model_requests"] for item in assignments)
+    total_model_requests = sum(cast(int, item["model_requests"]) for item in assignments)
     status = ("integrated" if all(item["status"] == "completed" for item in assignments)
               else "partial")
     answer = advisor_result.get("answer") or (

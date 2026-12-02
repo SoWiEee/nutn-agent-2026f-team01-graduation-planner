@@ -9,6 +9,7 @@ import time
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 from http.cookiejar import CookieJar
@@ -29,8 +30,9 @@ class _HiddenFields(HTMLParser):
         if tag != "input":
             return
         fields = dict(attrs)
-        if fields.get("type", "").lower() == "hidden" and fields.get("name"):
-            self.values[fields["name"]] = fields.get("value") or ""
+        name = fields.get("name")
+        if (fields.get("type") or "").lower() == "hidden" and name:
+            self.values[name] = fields.get("value") or ""
 
 
 def hidden_fields(page: str) -> dict[str, str]:
@@ -49,8 +51,8 @@ class _OfferingRows(HTMLParser):
         self.found_table = False
         self.in_term_select = False
         self.selected_term = None
-        self.row = None
-        self.cell = None
+        self.row: list[dict[str, Any]] | None = None
+        self.cell: dict[str, Any] | None = None
         self.offerings: list[dict] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -80,7 +82,7 @@ class _OfferingRows(HTMLParser):
             self.cell["text"].append(data)
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "td" and self.cell is not None:
+        if tag == "td" and self.cell is not None and self.row is not None:
             self.cell["text"] = " ".join("".join(self.cell["text"]).split())
             self.row.append(self.cell)
             self.cell = None
@@ -93,6 +95,8 @@ class _OfferingRows(HTMLParser):
             self.in_term_select = False
 
     def _add_row(self) -> None:
+        if self.row is None:
+            return
         if len(self.row) < 5 or self.row[1]["text"] != "資訊工程學系":
             return
         title_cell, credit_cell = self.row[2], self.row[4]

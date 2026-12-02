@@ -5,8 +5,8 @@ Run: uv run --with 'fonttools[woff]' python scripts/subset_editorial_font.py Gen
 from pathlib import Path
 import re
 import sys
-from fontTools import subset
-from fontTools.ttLib import TTFont
+from fontTools import subset  # ty: ignore[import-not-found]
+from fontTools.ttLib import TTFont  # ty: ignore[import-not-found]
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "frontend/src"

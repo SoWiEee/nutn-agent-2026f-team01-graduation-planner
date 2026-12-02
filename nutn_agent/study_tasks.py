@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import json
 import os
 import tempfile
@@ -9,6 +10,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
+from typing import cast
 from uuid import UUID, uuid4
 
 from .student_records import _json_bytes, _read_limited, _text
@@ -52,7 +54,7 @@ def _course_ids(value: object) -> list[str]:
             or any(type(item) is not str or item not in COURSE_IDS for item in value)
             or len(set(value)) != len(value)):
         raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
-    return value
+    return cast(list[str], value)
 
 
 def _revision(value: object) -> int:
@@ -69,7 +71,7 @@ class StudyTaskStore:
         if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
             raise ValueError("私有任務資料位置無效。")
 
-    def _read(self) -> list[dict]:
+    def _read(self) -> builtins.list[dict]:
         self._safe_path()
         if not self.storage.exists():
             return []
@@ -113,7 +115,7 @@ class StudyTaskStore:
         except (OSError, ValueError, TypeError, KeyError) as exc:
             raise ValueError("私有學習任務無法讀取；未覆寫原檔。") from exc
 
-    def _write(self, tasks: list[dict]) -> None:
+    def _write(self, tasks: builtins.list[dict]) -> None:
         self._safe_path()
         data = json.dumps({"version": 1, "tasks": tasks}, ensure_ascii=False, allow_nan=False,
                           separators=(",", ":")).encode("utf-8")
@@ -135,7 +137,7 @@ class StudyTaskStore:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
 
-    def list(self) -> list[dict]:
+    def list(self) -> builtins.list[dict]:
         with _LOCK:
             return deepcopy(self._read())
 
@@ -148,7 +150,10 @@ class StudyTaskStore:
             return deepcopy(item)
 
     def create(self, payload: object) -> dict:
-        if type(payload) is not dict or set(payload) != {"kind", "title", "goal", "selected_course_ids", "proposed_priority"}:
+        if type(payload) is not dict:
+            raise ValueError("建立學習任務的欄位無效。")
+        payload = cast(dict[str, object], payload)
+        if set(payload) != {"kind", "title", "goal", "selected_course_ids", "proposed_priority"}:
             raise ValueError("建立學習任務的欄位無效。")
         if type(payload["kind"]) is not str or payload["kind"] not in {"directed", "exploratory"}:
             raise ValueError("任務類型無效。")
@@ -184,7 +189,10 @@ class StudyTaskStore:
 
     def transition(self, task_id: str, payload: object) -> dict:
         _id(task_id)
-        if type(payload) is not dict or "expected_revision" not in payload or "operation" not in payload:
+        if type(payload) is not dict:
+            raise ValueError("任務更新欄位無效。")
+        payload = cast(dict[str, object], payload)
+        if "expected_revision" not in payload or "operation" not in payload:
             raise ValueError("任務更新欄位無效。")
         expected = _revision(payload["expected_revision"])
         operation = payload["operation"]

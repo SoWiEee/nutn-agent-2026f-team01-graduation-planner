@@ -48,18 +48,26 @@ class PreferenceMemoryTests(unittest.TestCase):
         created = save_preferences({**self.preferences, "interest": "3D 圖學"}, expected_version=0, storage=self.storage)
         corrected = update_interest("資料分析", expected_version=created["version"], storage=self.storage)
         self.assertEqual((corrected["version"], corrected["interest"], corrected["changed"]), (2, "資料分析", True))
-        self.assertEqual(get_saved_preferences(storage=self.storage)["entry_year"], 112)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["max_credits"], 18)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["entry_year"], 112)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["max_credits"], 18)
         same = update_interest("資料分析", expected_version=2, storage=self.storage)
         self.assertEqual((same["version"], same["changed"]), (2, False))
         revoked = update_interest(None, expected_version=2, storage=self.storage)
         self.assertEqual((revoked["version"], revoked["interest"], revoked["changed"]), (3, None, True))
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "")
         same = update_interest(None, expected_version=3, storage=self.storage)
         self.assertEqual((same["version"], same["changed"]), (3, False))
         with self.assertRaises(RecordConflict):
             update_interest("過期覆寫", expected_version=1, storage=self.storage)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "")
 
     def test_planning_preference_changes_preserve_agent_memory_and_reject_interest_writes(self):
         save_preferences({**self.preferences, "interest": ""}, expected_version=0, storage=self.storage)

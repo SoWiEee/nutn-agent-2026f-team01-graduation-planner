@@ -23,12 +23,19 @@ class FakeWorker:
         return self.alive
 
 
+def _active_session(manager: istu_import.ImportManager) -> dict:
+    session = manager._session
+    assert session is not None
+    return session
+
+
 class ImportManagerTests(unittest.TestCase):
     def test_shutdown_scrubs_pending_data_and_waits_for_owning_worker(self):
         manager = istu_import.ImportManager()
         with patch.object(istu_import, "Thread", FakeWorker):
             manager.start()
         session = manager._session
+        assert session is not None
         session.update(image=b"private image", action=("verify", "aB12"), source_json="private records")
         joined = []
         session["worker"].join = lambda timeout: joined.append(timeout)
@@ -48,15 +55,15 @@ class ImportManagerTests(unittest.TestCase):
             self.assertEqual(first, manager.start())
             self.assertNotIn("source_json", first)
             source = json.dumps({"records": [{"term": "115-1", "title": "測試課程", "credits": 3}]}, ensure_ascii=False)
-            manager._set(manager._session, "ready", "完成", source)
+            manager._set(_active_session(manager), "ready", "完成", source)
             self.assertEqual(source, manager.get(first["id"])["source_json"])
             self.assertEqual("iSTU_student_page", preview_import(source.encode())["source"])
             cancelled = manager.cancel(first["id"])
             self.assertEqual("cancelled", cancelled["status"])
             self.assertNotIn("source_json", cancelled)
-            self.assertIsNone(manager._session["source_json"])
+            self.assertIsNone(_active_session(manager)["source_json"])
             self.assertEqual(cancelled, manager.start())  # Browser thread still owns the session.
-            manager._session["worker"].alive = False
+            _active_session(manager)["worker"].alive = False
             second = manager.start()
             self.assertNotEqual(first["id"], second["id"])
             with self.assertRaises(istu_import.ImportNotFound):
@@ -77,13 +84,13 @@ class ImportManagerTests(unittest.TestCase):
 
         with patch.object(istu_import, "Thread", FakeWorker), patch.object(istu_import, "Timer", FakeTimer):
             result = manager.start()
-            manager._set(manager._session, "ready", "完成", "private")
+            manager._set(_active_session(manager), "ready", "完成", "private")
             self.assertEqual(istu_import.READY_SECONDS, timers[0].seconds)
-            manager._session["expires"] = 0
+            _active_session(manager)["expires"] = 0
             timers[0].callback()  # The ready payload is erased without another API call.
-            self.assertIsNone(manager._session["source_json"])
+            self.assertIsNone(_active_session(manager)["source_json"])
             self.assertEqual("failed", manager.get(result["id"])["status"])
-            manager._set(manager._session, "ready", "完成", "private")
+            manager._set(_active_session(manager), "ready", "完成", "private")
             self.assertNotIn("source_json", manager.get(result["id"]))
 
     def test_captcha_get_queues_only_explicit_human_actions(self):
@@ -95,7 +102,7 @@ class ImportManagerTests(unittest.TestCase):
                              (result["challenge_available"], result["challenge_revision"], result["submitting"]))
             with self.assertRaises(istu_import.ImportConflict):
                 manager.captcha(import_id)
-            manager._publish_challenge(manager._session, b"image-only", "請輸入驗證碼。")
+            manager._publish_challenge(_active_session(manager), b"image-only", "請輸入驗證碼。")
             self.assertEqual(b"image-only", manager.captcha(import_id))
             self.assertEqual(b"image-only", manager.captcha(import_id))
             self.assertEqual(1, manager.get(import_id)["challenge_revision"])
@@ -112,26 +119,26 @@ class ImportManagerTests(unittest.TestCase):
                 manager.verify(import_id, "CD34", 1)
             with self.assertRaises(istu_import.ImportConflict):
                 manager.refresh(import_id)
-            self.assertEqual(("verify", "AB12"), manager._take_action(manager._session))
-            self.assertIsNone(manager._session["action"])
-            manager._publish_challenge(manager._session, b"new-image", "請重新輸入。")
+            self.assertEqual(("verify", "AB12"), manager._take_action(_active_session(manager)))
+            self.assertIsNone(_active_session(manager)["action"])
+            manager._publish_challenge(_active_session(manager), b"new-image", "請重新輸入。")
             self.assertEqual(2, manager.get(import_id)["challenge_revision"])
             refreshed = manager.refresh(import_id)
             self.assertFalse(refreshed["challenge_available"])
-            self.assertEqual(("refresh", None), manager._take_action(manager._session))
-            manager._publish_challenge(manager._session, b"third-image", "請輸入。")
+            self.assertEqual(("refresh", None), manager._take_action(_active_session(manager)))
+            manager._publish_challenge(_active_session(manager), b"third-image", "請輸入。")
             self.assertEqual(3, manager.get(import_id)["challenge_revision"])
             manager.verify(import_id, "EF56", 3)
-            manager._take_action(manager._session)
-            manager._publish_challenge(manager._session, b"fourth-image", "請輸入。")
+            manager._take_action(_active_session(manager))
+            manager._publish_challenge(_active_session(manager), b"fourth-image", "請輸入。")
             manager.verify(import_id, "GH78", 4)
-            manager._take_action(manager._session)
-            manager._publish_challenge(manager._session, b"fifth-image", "請輸入。")
+            manager._take_action(_active_session(manager))
+            manager._publish_challenge(_active_session(manager), b"fifth-image", "請輸入。")
             with self.assertRaises(istu_import.ImportConflict):
                 manager.verify(import_id, "IJ90", 5)
             manager.cancel(import_id)
-            self.assertIsNone(manager._session["image"])
-            self.assertIsNone(manager._session["action"])
+            self.assertIsNone(_active_session(manager)["image"])
+            self.assertIsNone(_active_session(manager)["action"])
             with self.assertRaises(istu_import.ImportConflict):
                 manager.captcha(import_id)
 
@@ -139,13 +146,13 @@ class ImportManagerTests(unittest.TestCase):
         manager = istu_import.ImportManager()
         with patch.object(istu_import, "Thread", FakeWorker):
             result = manager.start()
-            manager._publish_challenge(manager._session, b"image", "請輸入。")
+            manager._publish_challenge(_active_session(manager), b"image", "請輸入。")
             manager.verify(result["id"], "AB12", 1)
-            manager._session["expires"] = 0
+            _active_session(manager)["expires"] = 0
             failed = manager.get(result["id"])
             self.assertEqual("timeout", failed["failure_code"])
-            self.assertIsNone(manager._session["action"])
-            self.assertIsNone(manager._session["image"])
+            self.assertIsNone(_active_session(manager)["action"])
+            self.assertIsNone(_active_session(manager)["image"])
             self.assertNotIn("AB12", json.dumps(failed))
 
     def test_verify_clicks_once_and_cancel_prevents_click(self):
@@ -216,7 +223,7 @@ class ImportManagerTests(unittest.TestCase):
              patch.object(manager, "_capture_challenge", return_value=b"next-image"):
             result = manager.start()
             page = Page()
-            manager._refresh_challenge(page, manager._session, "新版")
+            manager._refresh_challenge(page, _active_session(manager), "新版")
             self.assertEqual([istu_import.CAPTCHA_REFRESH], page.clicked)
             self.assertEqual(b"next-image", manager.captcha(result["id"]))
             self.assertEqual(1, manager.get(result["id"])["challenge_revision"])
@@ -626,9 +633,9 @@ class ImportManagerTests(unittest.TestCase):
              patch("playwright.sync_api.sync_playwright", return_value=FakePlaywright(browser)), \
              patch("nutn_agent.record_manager.replace_import") as replace:
             result = manager.start()
-            manager._session["cancel"] = FakeCancel()
-            manager._session["expires"] = 0
-            manager._run(manager._session)
+            _active_session(manager)["cancel"] = FakeCancel()
+            _active_session(manager)["expires"] = 0
+            manager._run(_active_session(manager))
             failed = manager.get(result["id"])
             self.assertEqual("failed", failed["status"])
             self.assertEqual("login", failed["failure_stage"])
@@ -687,7 +694,7 @@ class ImportManagerTests(unittest.TestCase):
              patch("playwright.sync_api.sync_playwright", return_value=FakePlaywright(browser)), \
              patch.object(istu_import, "preview_import") as preview:
             result = manager.start()
-            manager._run(manager._session)
+            manager._run(_active_session(manager))
             failed = manager.get(result["id"])
             self.assertEqual(("failed", "retrieval", "course_page_unavailable"),
                              (failed["status"], failed["failure_stage"], failed["failure_code"]))

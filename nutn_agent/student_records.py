@@ -10,6 +10,7 @@ import tempfile
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, cast
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,8 +162,8 @@ def store_istu_snapshot(
     return len(rows)
 
 
-def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
-    result = {"status": "not_imported", "captured_at": None, "records": []}
+def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict[str, Any]:
+    result: dict[str, Any] = {"status": "not_imported", "captured_at": None, "records": []}
     if not storage.exists() and not storage.is_symlink():
         return result
     result["status"] = "invalid"
@@ -180,8 +181,8 @@ def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict:
         return result
 
 
-def _read_import_snapshot(storage: Path) -> dict:
-    result = {"status": "not_imported", "imported_at": None, "records": []}
+def _read_import_snapshot(storage: Path) -> dict[str, Any]:
+    result: dict[str, Any] = {"status": "not_imported", "imported_at": None, "records": []}
     if not storage.exists() and not storage.is_symlink():
         return result
     result["status"] = "invalid"
@@ -204,7 +205,7 @@ def _read_import_snapshot(storage: Path) -> dict:
 def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dict]:
     rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))
     mapping = json.loads((ROOT / "data/planning/course_code_map.json").read_text(encoding="utf-8"))
-    catalog = [
+    catalog: list[dict[str, Any]] = [
         {**row, "requirement_type": "professional_required", "requirement_id": row["code"]}
         for row in rules["required_professional_courses"]["courses"]
     ] + [
@@ -362,7 +363,7 @@ def student_records_payload(
     snapshot = read_istu_snapshot(storage=storage)
     if imported["status"] == "invalid":
         snapshot = {"status": "invalid", "captured_at": None, "records": []}
-    records, details = _map_records(snapshot["records"], has_status=False)
+    records, details = _map_records(cast(list[dict], snapshot["records"]), has_status=False)
     return {
         "status": snapshot["status"], "source": ISTU_SOURCE if snapshot["status"] == "imported" else None,
         "captured_at": snapshot["captured_at"], "records": records, **details, "storage": "local_only",

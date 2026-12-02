@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -36,8 +37,16 @@ HISTORY = {
          "detail_url": "https://example.test/data-structures"},
     ],
 }
-OPTIONS = {"history": HISTORY, "start_term": "116-1", "term_count": 1, "max_credits": 3,
-           "selected_course_ids": ["computer-graphics", "data-structures"]}
+class PlanOptions(TypedDict):
+    history: dict
+    start_term: str
+    term_count: int
+    max_credits: int
+    selected_course_ids: list[str]
+
+
+OPTIONS: PlanOptions = {"history": HISTORY, "start_term": "116-1", "term_count": 1, "max_credits": 3,
+                        "selected_course_ids": ["computer-graphics", "data-structures"]}
 
 
 def summarize(plan: dict) -> dict:

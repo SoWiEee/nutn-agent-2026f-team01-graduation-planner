@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -71,7 +72,7 @@ def main() -> None:
                 "stop_reason": trace.get("stop_reason"),
                 "error_code": result.get("error", {}).get("code") if isinstance(result.get("error"), dict) else None}
 
-    evidence = {
+    evidence: dict[str, Any] = {
         "executed_at": datetime.now(timezone(timedelta(hours=8))).isoformat(),
         "application_commit": commit,
         "application_source_committed": not bool(source_diff),

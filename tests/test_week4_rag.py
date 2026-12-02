@@ -224,7 +224,9 @@ class Week4RagTests(unittest.TestCase):
         self.assertTrue(caught.exception.request_sent)
         self.assertEqual(caught.exception.model_requests, 2)
         self.assertEqual(caught.exception.retries, 0)
+        assert caught.exception.diagnostics is not None
         self.assertEqual(caught.exception.diagnostics["category"], "semantic_rejected")
+        assert caught.exception.diagnostics is not None
         self.assertEqual(caught.exception.diagnostics["verification"]["unsupported"], 1)
         self.assertEqual(client.models.generate_content.call_count, 2)
 
@@ -262,8 +264,11 @@ class Week4RagTests(unittest.TestCase):
             generate(result, self.corpus, "gemini_live")
         error = caught.exception
         self.assertEqual((error.model_requests, error.retries), (3, 1))
+        assert error.diagnostics is not None
         self.assertEqual(error.diagnostics["stage"], "semantic_verification")
+        assert error.diagnostics is not None
         self.assertEqual(error.diagnostics["category"], "temporary_service")
+        assert error.diagnostics is not None
         self.assertEqual(error.diagnostics["provider_code"], 503)
         self.assertEqual(client.models.generate_content.call_count, 3)
 
@@ -285,9 +290,12 @@ class Week4RagTests(unittest.TestCase):
                   patch("nutn_agent.generation.sleep") as sleep,
                   self.assertRaises(GenerationError) as caught):
                 generate(result, self.corpus, "gemini_live")
+            assert caught.exception.diagnostics is not None
             self.assertEqual(caught.exception.diagnostics["category"], category)
             if category == "format_invalid":
+                assert caught.exception.diagnostics is not None
                 self.assertEqual(caught.exception.diagnostics["verification"]["format_reason"], "row_count")
+                assert caught.exception.diagnostics is not None
                 self.assertEqual(caught.exception.diagnostics["verification"]["field"], "claims")
             self.assertEqual(caught.exception.model_requests, calls)
             self.assertEqual(caught.exception.retries, 0)

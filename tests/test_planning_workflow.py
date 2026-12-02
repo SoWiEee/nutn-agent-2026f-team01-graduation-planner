@@ -24,6 +24,7 @@ class PlanningWorkflowTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 planning_workflow({"question": "資料結構課綱", "executor": "langgraph"})
         self.assertEqual(workflow._SESSIONS, {})
+        assert workflow._SAVER is not None
         self.assertFalse(list(workflow._SAVER.list(None)))
 
     def setUp(self):
@@ -90,6 +91,7 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertEqual(["plan", "collect_inputs", "collect_inputs", "collect_inputs", "execute", "verify"], [node["name"] for node in final["orchestration"]["nodes"]])
         self.assertEqual(2, len(first["orchestration"]["nodes"]))
         self.assertNotIn(session_id, workflow._SESSIONS)
+        assert workflow._SAVER is not None
         self.assertNotIn(session_id, workflow._SAVER.storage)
 
     def test_explicit_empty_and_all_completed(self):
@@ -107,6 +109,7 @@ class PlanningWorkflowTests(unittest.TestCase):
 
                 def inconsistent(state):
                     update = original(state)
+                    assert update["result"] is not None
                     update["result"]["total_credits"] += 1
                     return update
 

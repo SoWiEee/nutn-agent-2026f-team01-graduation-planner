@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from nutn_agent.advisor_chat import AdvisorChat
 from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
 from nutn_agent.web import app
@@ -22,7 +23,7 @@ class CentralAgentTests(unittest.TestCase):
 
     def advisor(self, intent, matches):
         class StubAdvisor:
-            def reply(self, *_args):
+            def reply(self, message: str, session_id: str | None = None) -> dict:
                 return {"status": "answered", "intent": intent, "answer": "合成顧問回覆",
                         "session_id": "synthetic", "matches": {"matches": matches, "model_requests": 2}}
         return StubAdvisor()
@@ -33,8 +34,8 @@ class CentralAgentTests(unittest.TestCase):
         return route, 1, None
 
     def test_gemini_opt_out_hands_off_without_running_advisor_or_evidence_worker(self):
-        class UnexpectedAdvisor:
-            def reply(self, *_args):
+        class UnexpectedAdvisor(AdvisorChat):
+            def reply(self, message: str, session_id: str | None = None) -> dict:
                 raise AssertionError("advisor must not run without Gemini opt-in")
 
         with patch("nutn_agent.central_agent.interest_matches", side_effect=AssertionError("evidence worker ran")):
@@ -110,6 +111,8 @@ class CentralAgentTests(unittest.TestCase):
                 patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client), \
                 patch("nutn_agent.central_agent.sleep") as pause:
             route, calls, diagnostic = _gemini_route(self.message, "")
+        assert route is not None
+        assert route["choice"] is not None
         self.assertEqual("interest_exploration", route["choice"]["intent"])
         self.assertEqual(2, calls)
         self.assertIsNone(diagnostic)
@@ -140,6 +143,8 @@ class CentralAgentTests(unittest.TestCase):
                 patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client):
             for few_shot in (False, True):
                 route, calls, diagnostic = _gemini_route("計算機圖學課綱有哪些主題？", "", few_shot=few_shot)
+                assert route is not None
+                assert route["choice"] is not None
                 self.assertEqual("course_question", route["choice"]["intent"])
                 self.assertEqual(1, calls)
                 self.assertIsNone(diagnostic)
@@ -187,6 +192,7 @@ class CentralAgentTests(unittest.TestCase):
                     route, calls, diagnostic = _gemini_route(self.message, "")
                 self.assertIsNone(route)
                 self.assertEqual(1, calls)
+                assert diagnostic is not None
                 self.assertEqual(expected_category, diagnostic["category"])
                 pause.assert_not_called()
 

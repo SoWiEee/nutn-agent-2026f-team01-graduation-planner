@@ -12,6 +12,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import UUID
 from urllib.parse import urlsplit
+from typing import List, cast
 
 from .semester_planner import TERM, _next_term, apply_plan_assignments, build_semester_plan, verify_semester_plan
 from .student_records import _json_bytes, _read_limited, _text
@@ -45,7 +46,7 @@ def _id(value: object) -> str:
 
 
 def _title(value: object) -> str:
-    if not _text(value, 100):
+    if not isinstance(value, str) or not _text(value, 100):
         raise ValueError("title 請填 1 至 100 個不含控制字元的字。")
     return value
 
@@ -99,14 +100,17 @@ def _basis_version(value: object) -> str:
 
 
 def _url(value: object) -> bool:
-    if not _text(value, 2048) or any(char.isspace() or char == "\\" for char in value):
+    if not isinstance(value, str) or not _text(value, 2048) or any(char.isspace() or char == "\\" for char in value):
         return False
     parsed = urlsplit(value)
     return parsed.scheme == "https" and parsed.hostname is not None and parsed.username is None and parsed.password is None
 
 
 def _credits(value: object) -> bool:
-    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 30
+    if type(value) not in (int, float):
+        return False
+    number = cast(int | float, value)
+    return math.isfinite(number) and 0 <= number <= 30
 
 
 def _course(course: object, *, unscheduled: bool) -> None:
@@ -248,7 +252,7 @@ class PlanStore:
         if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
             raise ValueError("私有規劃資料位置無效。")
 
-    def _read(self) -> list[dict]:
+    def _read(self) -> List[dict]:
         self._safe_path()
         if not self.storage.exists():
             return []
@@ -285,7 +289,7 @@ class PlanStore:
         except (OSError, ValueError, TypeError, KeyError) as exc:
             raise ValueError("私有規劃資料無法讀取；未覆寫原檔。") from exc
 
-    def _write(self, plans: list[dict]) -> None:
+    def _write(self, plans: List[dict]) -> None:
         self._safe_path()
         if len(plans) > MAX_PLANS:
             raise ValueError("最多可儲存 20 份規劃。")
@@ -364,7 +368,7 @@ class PlanStore:
             self._write(plans)
             return self._present(item, records)
 
-    def list(self, records: dict) -> list[dict]:
+    def list(self, records: dict) -> List[dict]:
         with _LOCK:
             return [self._present(item, records, metadata=True) for item in self._read()]
 

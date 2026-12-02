@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import uvicorn
@@ -253,7 +254,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 def _retrieval_details(state: dict, result: dict) -> dict:
     corpus, case, fixtures = state["corpus"], state["case"], state["fixtures"]
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
-    candidates = [
+    candidates: list[dict[str, Any]] = [
         {
             **row,
             "locator": chunk_by_id[row["chunk_id"]]["locator"],

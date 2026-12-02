@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from typing import Any, NoReturn
 
 
 class SupportError(ValueError):
@@ -66,7 +66,7 @@ def verify_support(client: Any, model: str, claims: list[str], evidence: dict[st
         raise SupportError("Invalid semantic verification input.", code="format_invalid",
                            verification={"claim_count": len(claims), "format_reason": "input_bounds"})
 
-    def malformed(reason: str, *, row_index: int | None = None, field: str | None = None):
+    def malformed(reason: str, *, row_index: int | None = None, field: str | None = None) -> NoReturn:
         detail = {"claim_count": len(claims), "format_reason": reason}
         if row_index is not None:
             detail["row_index"] = row_index
