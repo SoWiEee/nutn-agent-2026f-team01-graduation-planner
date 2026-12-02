@@ -25,7 +25,23 @@ import type {
   AdvisorChatResponse,
   IStuImportState,
   StudyTask,
+  StudentBenchmarkReport,
+  GeminiBenchmarkReport,
 } from "./types";
+
+export function getStudentBenchmark(signal: AbortSignal) {
+  return request<StudentBenchmarkReport>("/api/dev/student-benchmark", {
+    cache: "no-store",
+    signal,
+  });
+}
+
+export function getGeminiBenchmark(signal: AbortSignal) {
+  return request<GeminiBenchmarkReport>("/api/dev/gemini-benchmark", {
+    cache: "no-store",
+    signal,
+  });
+}
 
 export function listStudyTasks() {
   return request<{ tasks: StudyTask[] }>("/api/study-tasks", { cache: "no-store" });

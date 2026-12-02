@@ -30,6 +30,7 @@ import UserPreferences from "./UserPreferences.vue";
 import GraduationGaps from "./GraduationGaps.vue";
 import OverviewDashboard from "./OverviewDashboard.vue";
 import StudyTaskBoard from "./StudyTaskBoard.vue";
+import StudentBenchmark from "./StudentBenchmark.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { explorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
@@ -331,6 +332,7 @@ async function decideMemoryProposal(approved: boolean) {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
+      <StudentBenchmark v-if="overviewActive !== false && displayMode.developerMode" />
       <StudyTaskBoard v-if="overviewActive !== false" />
       <section class="overview-hero notebook-frame" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">

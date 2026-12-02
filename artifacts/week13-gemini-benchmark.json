@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T10:11:49.047791+00:00",
+  "source_commit": "bd5915c5fc42ae13fa19ea23f50dc524ada18e52",
+  "source_sha256": {
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "data/planning/course_offerings_history.json": "9c516c07635193dff82924dc5c03fc6cfd7b1713e876876f2353fefd6bb537f4",
+    "data/planning/graduation_rules_112.json": "60e8b426ef27e785391de30fc970a93aaaa8a6d1510517b80d32fdae30c6121e",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "eval/fixed_queries.json": "a7896622ccf13556b10f4e5fe0a38d4e66d209ddd7161d1ba965ab270d43bf4c",
+    "nutn_agent/benchmark_report.py": "20f61cfbc92b5e30bd1c8047484ef2f5d8d1bee16a79c2398c8d6aed0bc94c43",
+    "nutn_agent/generation.py": "85110100a5bc45a2e744c91e4ba7e5e26dcadbfbbb93f9b4bc11f6b8c3bdbd2c",
+    "nutn_agent/orchestration.py": "927fae94008baac4ad87b69b53f1352e169cce8644dcff66d4d29ac96890d521",
+    "nutn_agent/plan_store.py": "ace26de05d6e756548a44f2fb245cde627d750f9e0eb3e44fd007c8942ff467f",
+    "nutn_agent/retrieval.py": "7fc4fb37a5ff13112fc5bdaa9b4628646efdbb406681db997bdcd6a7a1d053c0",
+    "nutn_agent/semester_planner.py": "d3dcfac89745ed7dda9d2ba431e4e88f0d14f1c87a7cf9de796ba3621cefcd68",
+    "nutn_agent/service.py": "e49c994d88a7e7eb5b2d0b85dcc83ff0171ff02541c934adadd9692c79af0ed3",
+    "nutn_agent/student_records.py": "cd41a51c5ad17c3ebc7f19757bdd95d07d59ba63ab9e951cec9568c8dbfbbaf6",
+    "nutn_agent/web.py": "021b8b8766b191e3dfac397336a805c0b5bdd4daabdd60425288dfc98ff223e3",
+    "scripts/run_week13_gemini_benchmark.py": "acac58343be086e54c4bbcb16fec742e81b8c0e16e5eb6b035da455a915833b3",
+    "scripts/run_week13_student_benchmark.py": "2e972d85910f1f1f220722edc53566ef914e51e1d6f5ceed8c22e92cfcdb0785"
+  },
+  "model": "gemini-3.8-flash",
+  "mode": "gemini_enterprise",
+  "executor": "manual",
+  "attempts_per_case": 3,
+  "status": "LIVE_PASS",
+  "passed": 6,
+  "total": 6,
+  "cases": [
+    {
+      "id": "graphics_grounded",
+      "question": "計算機圖學的課綱列了哪些主題與期末成果？",
+      "attempts": [
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 10232.5,
+          "actual": {
+            "status": "answered",
+            "model_requests": 1,
+            "semantic_verification": "supported",
+            "provider_call_state": "api_call_succeeded",
+            "cited_chunk_ids": [
+              "cg-final-project",
+              "cg-topics"
+            ],
+            "missing_aspects": []
+          }
+        },
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 6106.05,
+          "actual": {
+            "status": "answered",
+            "model_requests": 1,
+            "semantic_verification": "supported",
+            "provider_call_state": "api_call_succeeded",
+            "cited_chunk_ids": [
+              "cg-final-project",
+              "cg-topics"
+            ],
+            "missing_aspects": []
+          }
+        },
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 8178.87,
+          "actual": {
+            "status": "answered",
+            "model_requests": 1,
+            "semantic_verification": "supported",
+            "provider_call_state": "api_call_succeeded",
+            "cited_chunk_ids": [
+              "cg-final-project",
+              "cg-topics"
+            ],
+            "missing_aspects": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "unsupported_project_format",
+      "question": "期末專題一定要用 Unity 做 3D 遊戲嗎？",
+      "attempts": [
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 6.26,
+          "actual": {
+            "status": "insufficient_evidence",
+            "model_requests": 0,
+            "semantic_verification": null,
+            "provider_call_state": null,
+            "cited_chunk_ids": [],
+            "missing_aspects": [
+              "project_format"
+            ]
+          }
+        },
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 6.51,
+          "actual": {
+            "status": "insufficient_evidence",
+            "model_requests": 0,
+            "semantic_verification": null,
+            "provider_call_state": null,
+            "cited_chunk_ids": [],
+            "missing_aspects": [
+              "project_format"
+            ]
+          }
+        },
+        {
+          "status": "LIVE_PASS",
+          "elapsed_ms": 5.82,
+          "actual": {
+            "status": "insufficient_evidence",
+            "model_requests": 0,
+            "semantic_verification": null,
+            "provider_call_state": null,
+            "cited_chunk_ids": [],
+            "missing_aspects": [
+              "project_format"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

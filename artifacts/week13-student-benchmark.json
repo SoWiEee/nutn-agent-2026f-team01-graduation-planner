@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-01T10:12:27.138485+00:00",
+  "source_commit": "bd5915c5fc42ae13fa19ea23f50dc524ada18e52",
+  "source_state": "working_tree",
+  "source_sha256": {
+    "scripts/run_week13_student_benchmark.py": "2e972d85910f1f1f220722edc53566ef914e51e1d6f5ceed8c22e92cfcdb0785",
+    "nutn_agent/benchmark_report.py": "5dcd501957ea50a3ac0fa94af1d3db5c0366ec7bd549204ae622e3c12f37938b",
+    "nutn_agent/web.py": "551b4f2c6b4d317c2784cdf6fe287e0b966e9c29b4dade684325c0555c344de0",
+    "nutn_agent/plan_store.py": "ace26de05d6e756548a44f2fb245cde627d750f9e0eb3e44fd007c8942ff467f",
+    "nutn_agent/student_records.py": "cd41a51c5ad17c3ebc7f19757bdd95d07d59ba63ab9e951cec9568c8dbfbbaf6",
+    "nutn_agent/semester_planner.py": "d3dcfac89745ed7dda9d2ba431e4e88f0d14f1c87a7cf9de796ba3621cefcd68",
+    "nutn_agent/orchestration.py": "927fae94008baac4ad87b69b53f1352e169cce8644dcff66d4d29ac96890d521",
+    "nutn_agent/retrieval.py": "7fc4fb37a5ff13112fc5bdaa9b4628646efdbb406681db997bdcd6a7a1d053c0",
+    "nutn_agent/service.py": "e49c994d88a7e7eb5b2d0b85dcc83ff0171ff02541c934adadd9692c79af0ed3",
+    "data/corpus.json": "72ac608733aff9532ff7727aee8189855cf80062cfa007eb7a2eb1424edcfb11",
+    "data/source_registry.json": "40b9984690a4bab12012774c6a8aa8233691a29793a1c9bb665dac8369e76d4c",
+    "eval/fixed_queries.json": "a7896622ccf13556b10f4e5fe0a38d4e66d209ddd7161d1ba965ab270d43bf4c",
+    "data/planning/graduation_rules_112.json": "60e8b426ef27e785391de30fc970a93aaaa8a6d1510517b80d32fdae30c6121e",
+    "data/planning/course_offerings_history.json": "9c516c07635193dff82924dc5c03fc6cfd7b1713e876876f2353fefd6bb537f4"
+  },
+  "mode": "deterministic_in_process",
+  "live_status": "LIVE_NOT_RUN",
+  "passed": 4,
+  "total": 4,
+  "cases": [
+    {
+      "id": "graphics_grounded",
+      "title": "圖學課綱有據回答",
+      "expected": {
+        "status": "answered",
+        "citation_scope": "selected_context",
+        "model_requests": 0
+      },
+      "actual": {
+        "status": "answered",
+        "citation_scope": "selected_context",
+        "model_requests": 0
+      },
+      "status": "PASS",
+      "elapsed_ms": 8.43,
+      "evidence": {
+        "course_id": "computer-graphics",
+        "cited_chunk_ids": [
+          "cg-final-project",
+          "cg-topics"
+        ],
+        "source_ids": [
+          "nutn-csie-cg-1151"
+        ]
+      }
+    },
+    {
+      "id": "unsupported_project_format",
+      "title": "缺乏專題指定形式的證據",
+      "expected": {
+        "status": "insufficient_evidence",
+        "answer_present": false,
+        "missing_aspects": [
+          "project_format"
+        ],
+        "model_requests": 0
+      },
+      "actual": {
+        "status": "insufficient_evidence",
+        "answer_present": false,
+        "missing_aspects": [
+          "project_format"
+        ],
+        "model_requests": 0
+      },
+      "status": "PASS",
+      "elapsed_ms": 4.64,
+      "evidence": {
+        "course_id": "computer-graphics",
+        "source_scope": "public_syllabus_only"
+      }
+    },
+    {
+      "id": "synthetic_plan_preview_no_write",
+      "title": "合成候選預覽不寫入",
+      "expected": {
+        "status": "conditional_preview",
+        "verification": "conditional",
+        "saved_plan_count": 0,
+        "file_exists": false,
+        "selection_carried": true
+      },
+      "actual": {
+        "status": "conditional_preview",
+        "verification": "conditional",
+        "saved_plan_count": 0,
+        "file_exists": false,
+        "selection_carried": true
+      },
+      "status": "PASS",
+      "elapsed_ms": 20.17,
+      "evidence": {
+        "selected_course_ids": [
+          "computer-graphics",
+          "data-mining"
+        ],
+        "basis_version": "ecc394b8e975a55568b2e2700dd7a0d65bf2fde7dfaa4f3ac15827600d93ceb0",
+        "pending_status_count": 1
+      }
+    },
+    {
+      "id": "synthetic_plan_explicit_save_readback",
+      "title": "明確保存合成計畫後讀回",
+      "expected": {
+        "revision": 1,
+        "readback_matches": true,
+        "saved_plan_count": 1,
+        "file_exists": true
+      },
+      "actual": {
+        "revision": 1,
+        "readback_matches": true,
+        "saved_plan_count": 1,
+        "file_exists": true
+      },
+      "status": "PASS",
+      "elapsed_ms": 40.16,
+      "evidence": {
+        "synthetic_plan_id": "00000000-0000-4000-8000-000000001301",
+        "file_exists": true,
+        "stale": false
+      }
+    }
+  ]
+}

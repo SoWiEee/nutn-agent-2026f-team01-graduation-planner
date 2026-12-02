@@ -7,7 +7,7 @@
 | 項目 | 內容 |
 | --- | --- |
 | 題目 | NUTN CS Course & Graduation Planner Agent |
-| 專案階段 | Week 11 Optimization，總覽 Agent 的 Gemini 分流提示實驗 |
+| 專案階段 | Week 13 Evaluation Fundamentals，學生流程評估基準 |
 | 組別 | 第一組 |
 | 組員 | 鄭珽升 S11259043、葉芢杰 S11259041 |
 | 專案分工 | 鄭珽升：目前版本的開發、功能整合、單元測試。葉芢杰：整合測試、失敗案例分析、計畫 A/B 比較。 |
@@ -24,6 +24,7 @@
 | Week 3／4：RAG 回答的根據 | [Baseline Declaration](docs/baseline-declaration.md)、[RAG 概念圖](docs/diagrams/rag-concept.html) | [固定案例與生成比較](artifacts/week03-generator-comparison.json)，包含證據不足時停止。 |
 | Tool Call／MCP：工具與寫入確認 | [操作說明](docs/week05-tool-use-mcp.md)、[概念圖](docs/diagrams/tool-call-concept.html) | [呼叫證據](artifacts/week05-tool-use-evidence.json)；讀取與寫入各有檢查，不代表正式選課。 |
 | Week 11 Optimization | [本週實作與證據](#week-11-optimization) | 使用同一組案例比較原版與少樣本分流提示。 |
+| Week 13 Evaluation Fundamentals | [學生流程評估](docs/week13-student-benchmark.md) | 固定案例、評分條件與執行紀錄。從總覽開啟 Dev 模式可查看逐案結果。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [期中完整 Demo](assets/midterm/full-demo-2026-11-01.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；影片不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
