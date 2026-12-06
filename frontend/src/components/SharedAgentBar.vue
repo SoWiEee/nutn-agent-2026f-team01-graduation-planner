@@ -552,8 +552,10 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-shell {
   overflow-wrap: anywhere;
 }
-.shared-agent-shell :is(button, a, summary):hover {
-  filter: brightness(0.94);
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-shell :is(button, a, summary):hover {
+    filter: brightness(0.94);
+  }
 }
 .shared-agent-heading > div:first-child {
   min-width: 0;

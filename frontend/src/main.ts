@@ -17,7 +17,13 @@ const router = createRouter({
 
 // Cross-page swaps get a short view transition; same-page hash jumps stay instant.
 router.beforeResolve((to, from) => {
-  if (!from.matched.length || to.path === from.path || !document.startViewTransition) return;
+  if (
+    !from.matched.length ||
+    to.path === from.path ||
+    !document.startViewTransition ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
   return new Promise<void>((resolve) => {
     const transition = document.startViewTransition(async () => {
       resolve();
@@ -28,7 +34,6 @@ router.beforeResolve((to, from) => {
   });
 });
 
-createApp({ render: () => h(RouterView) })
-  .use(createPinia())
-  .use(router)
-  .mount("#app");
+const app = createApp({ render: () => h(RouterView) });
+app.use(createPinia()).use(router);
+router.isReady().then(() => app.mount("#app"));

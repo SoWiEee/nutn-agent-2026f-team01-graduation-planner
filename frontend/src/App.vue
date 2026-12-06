@@ -24,7 +24,7 @@ import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
-const PlanningPreview = defineAsyncComponent(() => import("./components/PlanningPreview.vue"));
+import PlanningPreview from "./components/PlanningPreview.vue";
 import SharedAgentBar from "./components/SharedAgentBar.vue";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import DevModeSwitch from "./components/DevModeSwitch.vue";
@@ -201,8 +201,6 @@ async function followAgentRoute(handoff: {
     ]);
   } else if (choice.intent === "course_compare") {
     await import("./components/CourseComparison.vue");
-  } else if (choice.intent === "interest_exploration" || choice.intent === "graduation_progress") {
-    await import("./components/PlanningPreview.vue");
   }
   await router.push({
     path: choice.destination,
