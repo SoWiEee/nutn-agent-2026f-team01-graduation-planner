@@ -312,13 +312,13 @@ function requirementLabel(requirement?: string) {
 }
 .course-comparison h3 {
   margin: 0 0 6px;
-  font: 700 22px/1.4 var(--font-title);
+  font: 700 var(--text-xl)/var(--leading-tight) var(--font-title);
   letter-spacing: -0.025em;
 }
 .comparison-intro {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: var(--text-md);
 }
 .comparison-toggle {
   display: flex;
@@ -332,7 +332,7 @@ function requirementLabel(requirement?: string) {
   border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
   background: var(--surface-subtle);
   color: var(--ink);
-  font: 700 14px var(--font-body);
+  font: 700 var(--text-sm) var(--font-body);
   text-align: left;
   cursor: pointer;
 }
@@ -410,7 +410,7 @@ function requirementLabel(requirement?: string) {
   border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   cursor: pointer;
-  line-height: 1.45;
+  line-height: var(--leading-tight);
 }
 .comparison-options label:has([data-checked]) {
   border-color: var(--accent);
@@ -430,7 +430,7 @@ function requirementLabel(requirement?: string) {
   border-radius: 3px;
   background: var(--surface);
   color: var(--action-ink);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1;
 }
 .comparison-options [data-slot="checkbox"][data-checked] {
@@ -447,7 +447,7 @@ function requirementLabel(requirement?: string) {
   border-radius: var(--radius-sm);
   background: var(--action);
   color: var(--action-ink);
-  font: 700 14px var(--font-body);
+  font: 700 var(--text-sm) var(--font-body);
   cursor: pointer;
 }
 .comparison-submit:not(:disabled):hover {
@@ -461,7 +461,7 @@ function requirementLabel(requirement?: string) {
 .comparison-hint,
 .course-comparison small {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .comparison-error {
   color: var(--query-error);
@@ -473,18 +473,18 @@ function requirementLabel(requirement?: string) {
 }
 .comparison-scroll-hint {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .course-comparison table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .course-comparison caption {
   padding: 18px 0 12px;
   text-align: left;
-  font: 700 16px/1.5 var(--font-title);
+  font: 700 var(--text-md)/1.5 var(--font-title);
 }
 .course-comparison th,
 .course-comparison td {
@@ -516,7 +516,7 @@ function requirementLabel(requirement?: string) {
 .course-comparison td li span {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .course-comparison a {
   color: var(--accent);
@@ -624,6 +624,6 @@ function requirementLabel(requirement?: string) {
   display: block;
   margin-top: 0.75rem;
   padding: var(--control-padding-block) var(--control-padding-inline);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 </style>

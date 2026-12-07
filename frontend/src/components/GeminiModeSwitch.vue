@@ -37,7 +37,7 @@ const emit = defineEmits<{ toggle: [] }>();
   border-radius: 999px;
   background: var(--surface);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
   transition:

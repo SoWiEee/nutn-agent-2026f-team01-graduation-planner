@@ -193,16 +193,16 @@ onMounted(async () => {
 }
 .graduation-gaps h3 {
   margin: 0 0 8px;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 .graduation-gaps h4 {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
 }
 .graduation-gaps > p:first-of-type {
   max-width: 72ch;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .gap-categories {
   margin-top: 24px;
@@ -220,7 +220,7 @@ onMounted(async () => {
 }
 .gap-category-heading p {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
 }
 .gap-categories > section {
@@ -244,7 +244,7 @@ onMounted(async () => {
   color: var(--state);
   background: var(--state-soft);
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -271,7 +271,7 @@ onMounted(async () => {
   border-radius: inherit;
   transform: scaleX(var(--fill));
   transform-origin: left;
-  transition: transform 520ms var(--ease-out);
+  transition: transform 300ms var(--ease-out);
 }
 @starting-style {
   .gap-meter > span {
@@ -283,7 +283,7 @@ onMounted(async () => {
   min-height: 44px;
   padding: 12px 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 .gap-categories summary:hover {
@@ -302,7 +302,7 @@ onMounted(async () => {
   padding: 9px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .gap-course-copy {
   display: grid;
@@ -314,7 +314,7 @@ onMounted(async () => {
 .gap-course-copy span,
 .missing-course {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .missing-course {
   max-width: 22ch;
@@ -323,13 +323,13 @@ onMounted(async () => {
   margin-top: 28px;
 }
 .unresolved h4 {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .unresolved ul {
   margin: 10px 0 0;
   padding-left: 20px;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .unresolved li + li {
   margin-top: 8px;
@@ -347,7 +347,7 @@ onMounted(async () => {
   color: var(--warning);
   background: var(--warning-soft);
   border-radius: var(--radius-sm);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .next-action svg {
   flex: none;
@@ -362,7 +362,7 @@ onMounted(async () => {
   display: inline-block;
   margin-top: 16px;
   color: var(--accent);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .graduation-gaps .error {
   color: var(--query-error);

@@ -30,7 +30,7 @@ typography:
   body:
     fontFamily: "NUTN UI TC, sans-serif"
     fontSize: "16px"
-    lineHeight: 1.65
+    lineHeight: 1.7
   editorial:
     fontFamily: "NUTN Editorial TC, Songti TC, PMingLiU, Georgia, serif"
     fontWeight: 600
@@ -62,7 +62,7 @@ components:
 
 ## Typography
 
-正文、表單、按鈕、課名及數據使用自行託管的 NUTN UI TC（Zev Hei TC F 版子集，中英文同一套字型）。正文為 16px；重要狀態與操作說明以至少 14px 為設計目標，次要註記可較小。頁名、總覽的「從修課進度走到下學期安排」與方向探索的「和 Agent 探索課程方向」使用 NUTN Editorial TC 600；這是源流明體台灣字形版的小子集，其他標題和儀表數據維持無襯線。正文閱讀寬度約 72ch，學分與學期採 tabular numerals。字型來源、授權和缺字 fallback 見 `frontend/public/fonts/README.md`。
+正文、表單、按鈕、課名及數據使用自行託管的 NUTN UI TC（Zev Hei TC F 版子集，中英文同一套字型）。字級只用 `tokens.css` 的六個角色：`--text-xs` 13px 註記、`--text-sm` 14px 次要說明、`--text-md` 16px 正文、`--text-lg` 18px 區段標題、`--text-xl` 22px 面板標題、`--text-2xl` 26px 頁內主標；行高用 `--leading-body` 1.7 與 `--leading-tight` 1.4，字重只用 400／600／700。輔助說明以 `--muted` 與較小字級退後，不另加標籤。頁名、總覽的「從修課進度走到下學期安排」與方向探索的「和 Agent 探索課程方向」使用 NUTN Editorial TC 600；這是源流明體台灣字形版的小子集，其他標題和儀表數據維持無襯線。正文閱讀寬度約 72ch，學分與學期採 tabular numerals。字型來源、授權和缺字 fallback 見 `frontend/public/fonts/README.md`。
 
 ## Layout
 

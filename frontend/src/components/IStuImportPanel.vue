@@ -187,9 +187,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="istu-import-panel">
     <h4>從 iSTU 取得修課紀錄</h4>
-    <p>
-      連接後由本機服務使用這台電腦設定的憑證登入。驗證圖片會顯示在這裡，請你親自輸入；取得清單後先預覽，再確認是否取代現有紀錄。
-    </p>
+    <p class="supporting">由本機服務以這台電腦設定的憑證登入；驗證圖片會顯示在這裡，請親自輸入。</p>
     <div class="istu-actions">
       <Button
         type="button"
@@ -265,7 +263,11 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 .istu-import-panel p {
-  line-height: 1.75;
+  line-height: var(--leading-body);
+}
+.istu-import-panel .supporting {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .istu-actions {
   display: flex;

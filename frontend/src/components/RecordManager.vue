@@ -461,21 +461,21 @@ onMounted(reload);
 }
 .record-manager h3 {
   margin: 0 0 8px;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
 }
 .record-manager h4 {
   margin: 0 0 8px;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .record-manager p {
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .supporting,
 .record-source,
 .record-import p,
 .record-preview p {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .record-import {
   display: grid;
@@ -526,7 +526,7 @@ onMounted(reload);
 .table-scroll table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .table-scroll th,
 .table-scroll td {
@@ -564,7 +564,7 @@ onMounted(reload);
   padding-top: 28px;
 }
 .record-manager h3 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 .record-source {
   margin-top: 10px;
@@ -592,7 +592,7 @@ onMounted(reload);
   display: none;
 }
 .record-import-disclosure > summary {
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 .record-import-disclosure summary svg,
@@ -639,10 +639,10 @@ onMounted(reload);
   min-height: 64px;
 }
 .record-group :deep([data-slot="accordion-trigger"]) strong {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .record-group :deep([data-slot="accordion-trigger"]) span {
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .record-group :deep([data-slot="accordion-trigger"]) .record-group-pending {
@@ -665,7 +665,7 @@ onMounted(reload);
   background: var(--accent-soft);
 }
 .table-scroll th {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .table-scroll td:first-child {
@@ -676,7 +676,7 @@ onMounted(reload);
 }
 .table-scroll td:nth-child(3) {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .record-manager select[data-status="passed"] {
   color: var(--success);
@@ -724,7 +724,7 @@ onMounted(reload);
   border-radius: var(--radius-sm);
   color: var(--success);
   background: var(--success-soft);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   animation: record-saved 700ms var(--ease-out);
 }
 @keyframes record-saved {
@@ -761,7 +761,7 @@ onMounted(reload);
     padding: 12px 0;
   }
   .record-group :deep([data-slot="accordion-trigger"]) span {
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
   .record-group .table-scroll {
     max-height: none;
@@ -795,7 +795,7 @@ onMounted(reload);
   }
   .record-group tbody td:nth-child(2) {
     grid-column: 1;
-    font-size: 0.8125rem;
+    font-size: var(--text-xs);
     color: var(--muted);
   }
   .record-group tbody td:nth-child(2)::after {

@@ -45,6 +45,15 @@
   --font-body: "NUTN UI TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
   --font-data: "NUTN UI TC", sans-serif;
   --font-editorial: "NUTN Editorial TC", "Songti TC", "PMingLiU", Georgia, serif;
+  /* Type roles: meta, secondary, body, section, panel, page. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+  --leading-tight: 1.4;
+  --leading-body: 1.7;
   --radius-sm: 12px;
   --radius-md: 16px;
   --control-height: 40px;

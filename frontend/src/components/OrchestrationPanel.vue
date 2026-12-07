@@ -108,7 +108,7 @@ function changeExecutor(value: string | null) {
   border-radius: var(--radius-md);
   corner-shape: superellipse(1.5);
   background: var(--surface);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 fieldset {
   border: 0;
@@ -173,7 +173,7 @@ fieldset:disabled label {
   padding-top: 16px;
 }
 .run-result h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
   margin-bottom: 12px;
 }
 .run-result dl {

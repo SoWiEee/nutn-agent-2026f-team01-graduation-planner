@@ -174,12 +174,12 @@ test("Gemini opt-in shows a send-time disclosure and expandable data scope", asy
     host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
     await nextTick();
     expect(notice.textContent).toContain("本次與上一則需求");
-    expect(notice.textContent).toContain("已批准興趣和公開課綱");
+    expect(notice.textContent).toContain("公開課綱與已批准興趣");
     expect(notice.textContent).toContain("修課紀錄與計畫不送出");
     details.querySelector("summary")!.click();
     expect(details.open).toBe(true);
     expect(details.textContent).toContain("閒置 15 分鐘到期");
-    expect(details.textContent).toContain("前往功能頁仍需你確認");
+    expect(details.textContent).toContain("記憶變更、保存計畫與課程比較仍需你按下確認");
   } finally {
     dispose();
   }

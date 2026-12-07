@@ -15,6 +15,8 @@ export async function runAdvisorTurn(
     matches: (result: InterestMatchesResponse, savedInterest: string) => void;
     searchError: (cause: unknown) => void;
   },
+  // A reply the top Agent already received; reusing it avoids sending the same turn twice.
+  prefetched?: AdvisorChatResponse,
 ) {
   const memory =
     manageMemory && gemini
@@ -24,7 +26,7 @@ export async function runAdvisorTurn(
       : Promise.resolve();
   const search = (async () => {
     if (gemini) {
-      const result = await chatWithAdvisor(message, chatSessionId);
+      const result = prefetched ?? (await chatWithAdvisor(message, chatSessionId));
       handlers.chat(result);
       handlers.matches(result.matches, "");
     } else {

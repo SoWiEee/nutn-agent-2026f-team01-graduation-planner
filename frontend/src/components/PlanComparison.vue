@@ -131,7 +131,7 @@ function location(present: boolean, term: string | null) {
     <p v-else-if="plans.length < 2" class="comparison-empty">
       目前有
       {{ plans.length }}
-      份已保存計畫，至少需要兩份才能比較。在上方建立候選後按「保存計畫」即可新增。
+      份已保存計畫，至少需要兩份才能比較。
     </p>
     <form v-else @submit.prevent="compare">
       <div class="comparison-selectors">
@@ -340,7 +340,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison h4 {
   margin: 20px 0 8px;
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
 }
 .plan-comparison p {
   margin: 8px 0;
@@ -430,7 +430,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison code {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 .comparison-warnings {
@@ -451,7 +451,7 @@ function location(present: boolean, term: string | null) {
   grid-template-columns: 56px minmax(0, 1fr) 86px;
   gap: 12px;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   margin-top: 8px;
 }
 .comparison-bar meter {
@@ -493,7 +493,7 @@ function location(present: boolean, term: string | null) {
   .comparison-bar {
     grid-template-columns: 48px minmax(0, 1fr) 64px;
     gap: 6px;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 }
 </style>

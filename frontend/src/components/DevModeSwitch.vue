@@ -31,7 +31,7 @@ const emit = defineEmits<{ toggle: [] }>();
   border-radius: 24px;
   background: var(--surface);
   color: var(--ink);
-  font: 600 13px var(--font-body);
+  font: 600 var(--text-xs) var(--font-body);
   cursor: pointer;
 }
 

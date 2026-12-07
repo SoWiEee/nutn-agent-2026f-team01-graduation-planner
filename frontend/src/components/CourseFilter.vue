@@ -37,7 +37,7 @@ const options = [
   padding: 6px 18px;
   border-radius: var(--radius-sm);
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-out),

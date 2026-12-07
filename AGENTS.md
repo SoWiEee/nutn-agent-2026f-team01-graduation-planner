@@ -2,9 +2,10 @@
 
 ## Verification
 
-Use the [feature and verification map](docs/verification.md) to find the
-student entry point and its existing check. For changes to study tasks or
-planning, run the built-app browser check documented there.
+For changes to study tasks or planning, build the frontend
+(`cd frontend; vp run build`) and run the browser check from the repo root:
+`uv run --locked python scripts/verify_student_browser.py`. It should print two
+`PASS` lines.
 
 ## ui-sdk
 
