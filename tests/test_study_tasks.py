@@ -138,7 +138,7 @@ class StudyTaskFlowTests(unittest.TestCase):
                        {"term": "115-1", "course_code": "159001", "title": "微積分(一)", "credits": 3, "detail_url": "https://example.test/required"},
                        {"term": "115-1", "course_code": "159024", "title": "計算機圖學", "credits": 3, "detail_url": "https://example.test/graphics"},
                    ]}
-        options = {"history": history, "start_term": "116-1", "term_count": 1, "max_credits": 3,
+        options: dict = {"history": history, "start_term": "116-1", "term_count": 1, "max_credits": 3,
                    "selected_course_ids": ["computer-graphics"]}
         required = build_semester_plan(records, **options)
         selected = build_semester_plan(records, **options, priority_policy="selected_first")

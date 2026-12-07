@@ -28,7 +28,6 @@ router.beforeResolve((to, from) => {
   });
 });
 
-createApp({ render: () => h(RouterView) })
-  .use(createPinia())
-  .use(router)
-  .mount("#app");
+const app = createApp({ render: () => h(RouterView) });
+app.use(createPinia()).use(router);
+router.isReady().then(() => app.mount("#app"));

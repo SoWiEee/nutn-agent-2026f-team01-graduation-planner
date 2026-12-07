@@ -6,6 +6,7 @@ import json
 import re
 from hashlib import sha256
 from pathlib import Path
+from typing import cast
 
 from .tool_use import COURSE_IDS
 from .planning_priority import DEFAULT_PRIORITY_POLICY, PriorityPolicy, validate_priority_policy
@@ -167,12 +168,13 @@ def build_semester_plan(
     for term in semesters:
         semester_number = term.split("-")[1]
         selected = []
-        total = 0
+        total: int | float = 0
         for course in remaining[:]:
-            if semester_number not in course["eligible_semesters"] or total + course["credits"] > max_credits:
+            credits = cast(int | float, course["credits"])
+            if semester_number not in course["eligible_semesters"] or total + credits > max_credits:
                 continue
             selected.append(course)
-            total += course["credits"]
+            total += credits
             remaining.remove(course)
         plan_terms.append({"term": term, "status": "conditional", "total_credits": total, "courses": selected})
 

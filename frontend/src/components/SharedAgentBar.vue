@@ -12,7 +12,13 @@ const props = withDefaults(defineProps<{ primary?: boolean }>(), { primary: fals
 
 const emit = defineEmits<{
   routeAgent: [
-    handoff: { choice: AgentRouteChoice; question: string; course?: string; courses?: string[] },
+    handoff: {
+      choice: AgentRouteChoice;
+      question: string;
+      course?: string;
+      courses?: string[];
+      team?: CentralAgentResponse;
+    },
   ];
 }>();
 
@@ -41,7 +47,10 @@ const courseIntent = computed(
 );
 const courseMatches = computed(() => (courseIntent.value ? (teamResult.value?.matches ?? []) : []));
 const comparisonSelection = ref<string[]>([]);
-const geminiEnabled = ref(false);
+const geminiEnabled = computed({
+  get: () => displayMode.geminiFor("agent"),
+  set: (value: boolean) => displayMode.setGemini("agent", value),
+});
 const sessionId = ref<string>();
 const loading = ref(false);
 const error = ref("");
@@ -150,6 +159,8 @@ function follow(choice: AgentRouteChoice) {
     question: result.value?.handoff_question ?? pendingQuestion.value,
     course: result.value?.course?.course_id,
     courses: result.value?.courses?.map((course) => course.course_id),
+    // An answered exploration is reused on the advisor page instead of being sent again.
+    team: teamResult.value && teamResult.value.status !== "handoff" ? teamResult.value : undefined,
   });
   expanded.value = false;
 }
@@ -175,6 +186,14 @@ function compareSelectedCourses() {
   });
   expanded.value = false;
 }
+
+// Pages without their own composer send edits back here.
+defineExpose({
+  async openWith(text: string) {
+    question.value = text;
+    await reopen();
+  },
+});
 
 function toggleComparison(courseId: string, checked: boolean) {
   comparisonSelection.value = checked
@@ -229,14 +248,19 @@ function toggleComparison(courseId: string, checked: boolean) {
           <Checkbox id="shared-agent-gemini" v-model:checked="geminiEnabled" :disabled="loading"
             ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
           >
-          <span>使用 Gemini 協調</span>
+          <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
         </label>
         <details class="shared-agent-privacy">
           <summary>完整資料使用範圍</summary>
+          <p v-if="displayMode.developerMode">
+            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
+          </p>
           <p>
-            開啟 Gemini 後，本次與前一則使用者需求會送至 Google Cloud
-            分流或追問。方向探索分支也會使用短期對話（閒置 15
-            分鐘到期）、已批准興趣與公開課綱候選；修課紀錄與已保存計畫不讀取、不送模型。前往功能頁仍需你確認。
+            開啟 Gemini 後，本次與前一則需求會送至 Google Cloud
+            分流；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
+            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
+            Google Cloud
+            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
           </p>
         </details>
         <ol
@@ -379,8 +403,8 @@ function toggleComparison(courseId: string, checked: boolean) {
         <p class="shared-agent-send-scope">
           {{
             geminiEnabled
-              ? "Google Cloud Gemini 會收到本次與上一則需求；方向探索也可能傳送已批准興趣和公開課綱。修課紀錄與計畫不送出。"
-              : "目前由本機規則分流，不呼叫 Gemini。"
+              ? "Gemini 會收到本次與上一則需求，以及你選擇的功能所需的公開課綱與已批准興趣。修課紀錄與計畫不送出。"
+              : "目前由本機規則分流與回答，不呼叫 Gemini。"
           }}
         </p>
         <p v-if="loading" role="status" class="shared-agent-waiting">
@@ -474,13 +498,13 @@ function toggleComparison(courseId: string, checked: boolean) {
   gap: 4px 12px;
 }
 .shared-agent-heading strong {
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
   letter-spacing: -0.02em;
 }
 .shared-agent-heading span,
 .shared-agent-scope {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .shared-agent-actions {
   flex-shrink: 0;
@@ -546,14 +570,16 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-waiting {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 .shared-agent-shell {
   overflow-wrap: anywhere;
 }
-.shared-agent-shell :is(button, a, summary):hover {
-  filter: brightness(0.94);
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-shell :is(button, a, summary):hover {
+    filter: brightness(0.94);
+  }
 }
 .shared-agent-heading > div:first-child {
   min-width: 0;
@@ -564,12 +590,12 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-send-scope {
   margin: 0 0 8px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .shared-agent-privacy {
   margin-top: 8px;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .shared-agent-privacy summary {
   width: fit-content;
@@ -615,7 +641,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-top: 1px solid var(--rule);
 }
 .shared-agent-turns li strong {
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
   color: var(--accent);
 }
 .shared-agent-turns li p {
@@ -628,7 +654,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-team h2,
 .shared-agent-matches h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .shared-agent-partial {
   color: var(--warning);
@@ -702,7 +728,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   background: var(--accent-soft);
 }
 .shared-agent-choice span {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .shared-agent-form label {
@@ -736,7 +762,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-trace {
   margin: 12px 0;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .shared-agent-trace summary {
   cursor: pointer;

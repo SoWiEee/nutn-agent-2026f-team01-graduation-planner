@@ -213,7 +213,7 @@ onUnmounted(() => requestId++);
 .dashboard-empty,
 .dashboard-next p {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .dashboard-data {
   display: grid;
@@ -234,14 +234,14 @@ onUnmounted(() => requestId++);
   text-align: center;
 }
 .dashboard-plans > .dashboard-empty {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .dashboard-data > .dashboard-records {
   background: var(--cozy-sage, var(--accent-soft));
 }
 .overview-dashboard h3 {
   margin: 0 0 12px;
-  font: 600 16px/1.5 var(--font-title);
+  font: 600 var(--text-md)/1.5 var(--font-title);
 }
 .dashboard-metrics {
   margin: 0;
@@ -265,7 +265,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-metrics dd {
   margin: 0;
-  font: 650 27px/1.3 var(--font-data);
+  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-data);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -274,7 +274,7 @@ onUnmounted(() => requestId++);
   color: var(--warning);
 }
 .dashboard-metrics small {
-  font: 400 14px var(--font-body);
+  font: 400 var(--text-sm) var(--font-body);
 }
 .overview-dashboard .dashboard-recent-heading {
   margin-top: 24px;
@@ -296,14 +296,14 @@ onUnmounted(() => requestId++);
 }
 .dashboard-recent time {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .dashboard-plan-status {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .dashboard-plan-status.is-stale {
   background: var(--warning-soft);

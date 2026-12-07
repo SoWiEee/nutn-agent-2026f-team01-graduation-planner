@@ -34,14 +34,14 @@ const planOptions = computed(() =>
   })),
 );
 const comparing = ref(false);
-const error = ref("");
+const comparisonError = ref("");
 const result = ref<PlanComparisonResponse | null>(null);
 let requestId = 0;
 function invalidate() {
   requestId++;
   comparing.value = false;
   result.value = null;
-  error.value = "";
+  comparisonError.value = "";
 }
 watch([planA, planB], invalidate);
 watch(
@@ -71,14 +71,14 @@ async function compare() {
   if (!canCompare.value) return;
   const id = ++requestId;
   comparing.value = true;
-  error.value = "";
+  comparisonError.value = "";
   result.value = null;
   try {
     const response = await compareSemesterPlans(planA.value, planB.value);
     if (id === requestId) result.value = response;
   } catch (cause) {
     if (id === requestId)
-      error.value = cause instanceof Error ? cause.message : "比較暫時無法完成。";
+      comparisonError.value = cause instanceof Error ? cause.message : "比較暫時無法完成。";
   } finally {
     if (id === requestId) comparing.value = false;
   }
@@ -131,7 +131,7 @@ function location(present: boolean, term: string | null) {
     <p v-else-if="plans.length < 2" class="comparison-empty">
       目前有
       {{ plans.length }}
-      份已保存計畫，至少需要兩份才能比較。在上方建立候選後按「保存計畫」即可新增。
+      份已保存計畫，至少需要兩份才能比較。
     </p>
     <form v-else @submit.prevent="compare">
       <div class="comparison-selectors">
@@ -180,8 +180,8 @@ function location(present: boolean, term: string | null) {
       </Button>
     </form>
     <p v-if="comparing" role="status">正在讀取兩份已保存的計畫並分析學分安排…</p>
-    <p v-if="error" class="comparison-error" role="alert">
-      比較失敗：{{ error }}。可再次按「開始比較」重試；若計畫已刪除，請重新整理清單。
+    <p v-if="comparisonError" class="comparison-error" role="alert">
+      比較失敗：{{ comparisonError }}。可再次按「開始比較」重試；若計畫已刪除，請重新整理清單。
     </p>
     <div v-if="result" class="comparison-result" aria-live="polite">
       <p>{{ result.notice }}</p>
@@ -308,7 +308,7 @@ function location(present: boolean, term: string | null) {
       </section>
     </div>
     <p
-      v-else-if="!comparing && !error && !loading && !props.error && plans.length >= 2"
+      v-else-if="!comparing && !comparisonError && !loading && !props.error && plans.length >= 2"
       class="comparison-empty"
     >
       尚未比較。結果只在本頁記憶體中顯示，不保存私人計畫至瀏覽器儲存空間。
@@ -340,7 +340,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison h4 {
   margin: 20px 0 8px;
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
 }
 .plan-comparison p {
   margin: 8px 0;
@@ -430,7 +430,7 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison code {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }
 .comparison-warnings {
@@ -451,7 +451,7 @@ function location(present: boolean, term: string | null) {
   grid-template-columns: 56px minmax(0, 1fr) 86px;
   gap: 12px;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   margin-top: 8px;
 }
 .comparison-bar meter {
@@ -493,7 +493,7 @@ function location(present: boolean, term: string | null) {
   .comparison-bar {
     grid-template-columns: 48px minmax(0, 1fr) 64px;
     gap: 6px;
-    font-size: 0.75rem;
+    font-size: var(--text-xs);
   }
 }
 </style>

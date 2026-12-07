@@ -355,7 +355,12 @@ function openPlan() {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  min-width: 0;
   text-align: left;
+}
+.study-task-resume button strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .study-task-active {
   border-top: 1px solid var(--rule);

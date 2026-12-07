@@ -20,6 +20,7 @@ const props = defineProps<{
   developerMode: boolean;
   courses: Course[];
   initialQuestion?: string;
+  autoRun?: boolean;
 }>();
 const examples = ["幫我規劃下一學期的候選課程", "查詢112入學的畢業規則", "計算機圖學的課綱內容"];
 const question = ref("");
@@ -38,6 +39,12 @@ watch(
   () => props.initialQuestion,
   (value) => {
     if (!value) return;
+    if (props.autoRun && !busy.value) {
+      reset();
+      question.value = value;
+      void submitStart();
+      return;
+    }
     if (busy.value || response.value) {
       pendingInitialQuestion.value = value;
       return;
@@ -52,6 +59,8 @@ watch(
     maxCredits.value = "";
     void nextTick(() => document.getElementById("planning-question")?.focus());
   },
+  // The assistant loads on the first /plan visit, after the routed question is already set.
+  { immediate: true },
 );
 
 function usePendingQuestion() {
@@ -60,6 +69,7 @@ function usePendingQuestion() {
   reset();
   question.value = value;
   pendingInitialQuestion.value = "";
+  if (props.autoRun) void submitStart();
 }
 
 const paused = computed(
@@ -162,8 +172,14 @@ async function focusNextQuestion() {
   <section class="planning-assistant" aria-labelledby="planning-assistant-heading">
     <div class="assistant-heading">
       <div>
-        <h2 id="planning-assistant-heading">規劃與規則查詢</h2>
-        <p>先描述需求；需要條件時會逐步詢問，再整理有來源的候選結果。</p>
+        <h2 id="planning-assistant-heading" tabindex="-1">規劃與規則查詢</h2>
+        <p>
+          {{
+            autoRun
+              ? "在頂端 Agent 描述需求；需要條件時會在這裡逐步詢問，再整理有來源的候選結果。"
+              : "先描述需求；需要條件時會逐步詢問，再整理有來源的候選結果。"
+          }}
+        </p>
       </div>
       <Button
         v-if="response"
@@ -182,7 +198,8 @@ async function focusNextQuestion() {
       </Button>
     </div>
 
-    <form v-if="!response" class="assistant-form" @submit.prevent="submitStart">
+    <p v-if="autoRun && busy && !response" role="status">正在查詢…</p>
+    <form v-if="!response && !autoRun" class="assistant-form" @submit.prevent="submitStart">
       <label for="planning-question">你的問題</label>
       <ExpandableTextarea
         id="planning-question"
@@ -335,9 +352,7 @@ async function focusNextQuestion() {
           <table>
             <caption>
               候選課程（目前收錄的
-              {{
-                courses.length
-              }}
+              {{ courses.length }}
               門課）
             </caption>
             <thead>
@@ -481,23 +496,23 @@ async function focusNextQuestion() {
 }
 h2 {
   margin: 0 0 6px;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 h3 {
   margin: 20px 0 8px;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 p {
   margin: 0;
   max-width: 72ch;
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .assistant-heading p,
 .hint,
 .memory-note,
 .scope-note {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .assistant-form {
   display: grid;
@@ -596,7 +611,7 @@ button {
   border: 1px solid var(--accent);
   background: var(--surface);
   color: var(--action-ink);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .executor-choice [data-slot="radio"] {
   border-radius: 50%;
@@ -656,7 +671,7 @@ button {
 .sources ul {
   margin: 12px 0 0;
   padding-left: 22px;
-  line-height: 1.7;
+  line-height: var(--leading-body);
 }
 .table-wrap {
   max-width: 100%;
@@ -667,7 +682,7 @@ table {
   width: 100%;
   min-width: 600px;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 caption {
   text-align: left;
@@ -708,7 +723,7 @@ td small {
   margin-top: 22px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .workflow-trace summary {
   min-height: 44px;

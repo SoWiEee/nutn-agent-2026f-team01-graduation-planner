@@ -1,4 +1,6 @@
 slides/
+.claude/
+.agents/
 
 # Local environment secrets
 .env

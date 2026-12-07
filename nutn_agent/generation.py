@@ -128,6 +128,8 @@ def rewrite_question(question: str, public_texts: list[str]) -> dict:
         def generate_content(self, **kwargs):
             nonlocal model_requests
             model_requests += 1
+            if client is None:
+                raise RuntimeError("Gemini client was not initialized.")
             return client.models.generate_content(**kwargs)
 
     try:
@@ -170,7 +172,7 @@ def _gemini_agent_platform(
     retries = 0
     stage = "client_setup"
     stage_started = perf_counter()
-    timings = {}
+    timings: dict[str, float] = {}
 
     def call_stage(name, action):
         nonlocal stage, stage_started, model_requests, retries, request_started

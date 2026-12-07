@@ -701,7 +701,7 @@ function jumpToSave() {
         <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
       </p>
     </form>
-    <p class="planner-privacy">本機建立，不送至 Gemini；按「保存計畫」才會留下。</p>
+    <p class="planner-privacy">候選在本機建立，不送至 Gemini。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
     <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
@@ -811,9 +811,7 @@ function jumpToSave() {
       </p>
       <div class="planned-terms">
         <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
-          <h4>
-            {{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span>
-          </h4>
+          <h4>{{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span></h4>
           <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
           <ul v-else>
             <li
@@ -1023,7 +1021,7 @@ function jumpToSave() {
     </div>
     <section class="saved-plans" aria-labelledby="saved-plans-heading">
       <h3 id="saved-plans-heading">已保存的計畫</h3>
-      <p v-if="!savedPlans.length">尚未保存計畫。先建立候選，調整後即可保存。</p>
+      <p v-if="!savedPlans.length">尚未保存計畫。</p>
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
           <Button
@@ -1075,15 +1073,15 @@ function jumpToSave() {
 }
 .semester-planner h2 {
   margin: 0 0 6px;
-  font: 700 27px/1.3 var(--font-title);
+  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-title);
   letter-spacing: -0.025em;
 }
 .planner-intro {
   max-width: 72ch;
   margin: 0;
   color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
 }
 .planner-options {
   display: grid;
@@ -1095,7 +1093,7 @@ function jumpToSave() {
 .planner-options .planner-field {
   display: grid;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 .planner-options input {
@@ -1107,7 +1105,7 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  font: 1rem var(--font-data);
+  font: var(--text-md) var(--font-data);
   font-variant-numeric: tabular-nums;
 }
 .planner-options button {
@@ -1122,7 +1120,7 @@ function jumpToSave() {
 .planner-privacy {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 .planner-result-note {
   margin-top: 8px;
@@ -1134,12 +1132,12 @@ function jumpToSave() {
 }
 .saved-plans h3 {
   margin: 0 0 8px;
-  font-size: 1.0625rem;
+  font-size: var(--text-lg);
 }
 .saved-plans p,
 .saved-plans span {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-xs);
 }
 .saved-plans ul {
   list-style: none;
@@ -1160,7 +1158,7 @@ function jumpToSave() {
 }
 .plan-editor > h4 {
   margin: 0 0 16px;
-  font: 700 18px/1.4 var(--font-title);
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
 }
 .plan-editor > h4:focus {
   outline: 2px solid var(--accent);
@@ -1288,7 +1286,7 @@ function jumpToSave() {
   gap: 10px;
   border-bottom: 1px solid var(--rule);
   padding: 10px 0;
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .semester-planner :is(button, input, select, summary):focus-visible {
   outline: 2px solid var(--accent);
@@ -1307,7 +1305,7 @@ function jumpToSave() {
 }
 .planner-result > h3 {
   margin: 0 0 8px;
-  font: 700 24px/1.4 var(--font-title);
+  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-title);
 }
 .planner-result-summary {
   margin: 14px 0 0;
@@ -1328,13 +1326,13 @@ function jumpToSave() {
 }
 .planner-key-gaps h4 {
   margin: 0 0 8px;
-  font: 700 15px/1.4 var(--font-title);
+  font: 700 var(--text-md)/var(--leading-tight) var(--font-title);
 }
 .planner-key-gaps ul {
   margin: 0;
   padding-left: 20px;
-  font-size: 1rem;
-  line-height: 1.6;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
 }
 .planner-shortcuts {
   display: flex;
@@ -1346,13 +1344,13 @@ function jumpToSave() {
   max-width: 72ch;
   margin: 18px 0 0;
   color: var(--warning);
-  font-size: 1rem;
-  line-height: 1.7;
+  font-size: var(--text-md);
+  line-height: var(--leading-body);
 }
 .planner-context {
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .planned-terms {
@@ -1371,16 +1369,16 @@ function jumpToSave() {
   justify-content: space-between;
   gap: 16px;
   margin: 0 0 10px;
-  font: 700 17px/1.4 var(--font-title);
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
 }
 .planned-term h4 span {
   flex: none;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .planned-term > p {
   color: var(--muted);
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .planned-term ul,
 .planner-gaps ul {
@@ -1401,12 +1399,12 @@ function jumpToSave() {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.6;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
 }
 .offering-evidence {
   margin: 5px 0 0 !important;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .offering-evidence a,
 .planner-source a {
@@ -1419,8 +1417,8 @@ function jumpToSave() {
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
 .planner-warnings li + li {
   margin-top: 4px;
@@ -1440,8 +1438,8 @@ function jumpToSave() {
 .planner-gaps ul {
   padding-bottom: 12px;
   color: var(--muted);
-  font-size: 0.875rem;
-  line-height: 1.7;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
 .planner-gaps li + li {
   margin-top: 7px;
@@ -1449,7 +1447,7 @@ function jumpToSave() {
 .planner-source {
   margin: 22px 0 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 @keyframes plan-reveal {
   from {
@@ -1515,12 +1513,12 @@ function jumpToSave() {
   stroke: var(--success);
 }
 .planner-stage strong {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 .planner-stage p {
   margin: 4px 0 0;
   max-width: 65ch;
-  line-height: 1.6;
+  line-height: var(--leading-body);
 }
 .planner-stage a {
   align-self: center;
@@ -1534,7 +1532,7 @@ function jumpToSave() {
   grid-row: 2;
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 .planner-cohort-note {
@@ -1666,7 +1664,7 @@ function jumpToSave() {
   min-height: 36px;
   width: fit-content;
   padding: 4px 0;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   cursor: pointer;
 }

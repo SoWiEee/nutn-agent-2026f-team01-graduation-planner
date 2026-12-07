@@ -104,7 +104,7 @@ def run_flow(steps: list[dict]) -> None:
             retrieval = answer.get("retrieval") or {}
             citations = retrieval.get("citations") or []
             selected = set(retrieval.get("selected_context") or [])
-            require(answer["status"] == "answered" and citations, "public course question failed")
+            require(answer["status"] == "answered" and bool(citations), "public course question failed")
             require({item["chunk_id"] for item in citations} <= selected,
                     "answer cited evidence outside selected context")
             require(answer["orchestration"]["model_requests"] == 0,

@@ -742,3 +742,41 @@ export interface SemesterPlanDiff {
     }[];
   };
 }
+export interface StudentBenchmarkReport {
+  schema_version: 1;
+  generated_at: string;
+  source_commit: string;
+  source_state: "working_tree" | "committed";
+  mode: "deterministic_in_process";
+  live_status: "LIVE_NOT_RUN";
+  passed: number;
+  total: number;
+  cases: {
+    id: string;
+    title: string;
+    expected: Record<string, unknown>;
+    actual: Record<string, unknown>;
+    status: "PASS" | "FAIL";
+    elapsed_ms: number;
+    evidence?: Record<string, unknown>;
+  }[];
+}
+export interface GeminiBenchmarkReport {
+  generated_at: string;
+  source_commit: string;
+  model: string;
+  executor: string;
+  attempts_per_case: number;
+  status: "LIVE_PASS" | "LIVE_FAIL";
+  passed: number;
+  total: number;
+  cases: {
+    id: string;
+    question: string;
+    attempts: {
+      status: "LIVE_PASS" | "LIVE_FAIL";
+      elapsed_ms: number;
+      actual: Record<string, unknown>;
+    }[];
+  }[];
+}

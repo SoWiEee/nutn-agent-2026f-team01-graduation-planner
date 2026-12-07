@@ -24,7 +24,7 @@ import { useCatalogStore } from "./stores/catalog";
 import { useDraftStore } from "./stores/draft";
 import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
-const PlanningPreview = defineAsyncComponent(() => import("./components/PlanningPreview.vue"));
+import PlanningPreview from "./components/PlanningPreview.vue";
 import SharedAgentBar from "./components/SharedAgentBar.vue";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import DevModeSwitch from "./components/DevModeSwitch.vue";
@@ -42,6 +42,7 @@ import type {
   AgentRouteChoice,
   AskExecutor,
   AskResponse,
+  CentralAgentResponse,
   RetrievalCandidate,
   StudentRecordsResponse,
   ToolTrace,
@@ -123,6 +124,8 @@ function addCoursesToPlan(ids: string[], goal: string) {
 }
 const agentPlanningQuestion = ref("");
 const agentExplorationQuestion = ref("");
+const agentExplorationTeam = ref<CentralAgentResponse>();
+const agentBar = ref<InstanceType<typeof SharedAgentBar> | null>(null);
 const agentComparisonCourseIds = ref<string[]>([]);
 const agentHandoffMessage = ref("");
 const agentHandoffPage = ref<Page | null>(null);
@@ -157,14 +160,31 @@ async function followAgentRoute(handoff: {
   question: string;
   course?: string;
   courses?: string[];
+  team?: CentralAgentResponse;
 }) {
   const { choice, question: routedQuestion } = handoff;
+  // User mode answers through the top Agent; Dev keeps the old fill-then-submit flow for comparisons.
+  const autoRun = !developerMode.value;
   agentPlanningQuestion.value = "";
   agentExplorationQuestion.value = "";
+  agentExplorationTeam.value = handoff.team;
   agentComparisonCourseIds.value = [];
   await nextTick();
-  const continuation =
-    choice.intent === "course_question"
+  const continuation = autoRun
+    ? choice.intent === "course_question"
+      ? handoff.course
+        ? "正在依課綱回答。"
+        : "請選擇一門課，再按「回答剛才的問題」。"
+      : choice.intent === "semester_plan"
+        ? "正在查詢；需要條件時會在下方詢問。"
+        : choice.intent === "interest_exploration"
+          ? "候選課程會列在下方。"
+          : choice.intent === "course_compare"
+            ? handoff.courses?.length
+              ? "已預選需求中提到的課程，請確認後按「建立課程比較」。"
+              : "請選擇要比較的課程。"
+            : "可在此查看本機修課紀錄與已整理規則的對照。"
+    : choice.intent === "course_question"
       ? "問題已帶入課程問題欄，檢查課程與內容後再送出。"
       : choice.intent === "semester_plan"
         ? "問題已帶入規劃欄，檢查內容後再查詢。"
@@ -182,11 +202,13 @@ async function followAgentRoute(handoff: {
     question.value = routedQuestion;
     answerData.value = null;
     askError.value = "";
-    courseNotice.value = handoff.course
-      ? `已選擇${selectedCourse.value?.title || "課程"}並帶入問題；請檢查內容後再送出。`
-      : selectedCourse.value
-        ? `已帶入問題；請確認目前選取的${selectedCourse.value.title}是否正確。`
-        : "已帶入問題；請選擇一門課後再送出。";
+    courseNotice.value = autoRun
+      ? ""
+      : handoff.course
+        ? `已選擇${selectedCourse.value?.title || "課程"}並帶入問題；請檢查內容後再送出。`
+        : selectedCourse.value
+          ? `已帶入問題；請確認目前選取的${selectedCourse.value.title}是否正確。`
+          : "已帶入問題；請選擇一門課後再送出。";
   } else if (choice.intent === "course_compare") {
     agentComparisonCourseIds.value = handoff.courses ?? [];
   } else if (choice.intent === "semester_plan") {
@@ -201,8 +223,6 @@ async function followAgentRoute(handoff: {
     ]);
   } else if (choice.intent === "course_compare") {
     await import("./components/CourseComparison.vue");
-  } else if (choice.intent === "interest_exploration" || choice.intent === "graduation_progress") {
-    await import("./components/PlanningPreview.vue");
   }
   await router.push({
     path: choice.destination,
@@ -212,15 +232,23 @@ async function followAgentRoute(handoff: {
   if (choice.intent === "semester_plan" && planningHelpDetails.value)
     planningHelpDetails.value.open = true;
   await nextTick();
+  // Without a named course the question waits for the student to pick one.
+  if (autoRun && choice.intent === "course_question" && handoff.course) void submitQuestion();
   const focusTarget =
     choice.intent === "course_question"
-      ? "#question"
+      ? autoRun
+        ? "#qa-heading"
+        : "#question"
       : choice.intent === "course_compare"
         ? "#course-comparison-heading"
         : choice.intent === "semester_plan"
-          ? "#planning-question"
+          ? autoRun
+            ? "#planning-assistant-heading"
+            : "#planning-question"
           : choice.intent === "interest_exploration"
-            ? "#exploration-text"
+            ? autoRun
+              ? "#advisor-result-heading"
+              : "#exploration-text"
             : "#graduation-heading";
   document.querySelector<HTMLElement>(focusTarget)?.focus({ preventScroll: true });
   document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "center" });
@@ -267,7 +295,7 @@ const filteredCourses = computed(() => {
 });
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
-const mode = ref("offline");
+const mode = computed(() => (displayMode.geminiFor("courseQa") ? "gemini_enterprise" : "offline"));
 const executor = ref<AskExecutor>("manual");
 const asking = ref(false);
 const askError = ref("");
@@ -497,7 +525,7 @@ function fillExample(value: string) {
 
 function toggleGeminiMode() {
   if (asking.value || !selectedCourse.value) return;
-  mode.value = mode.value === "gemini_enterprise" ? "offline" : "gemini_enterprise";
+  displayMode.setGemini("courseQa", mode.value !== "gemini_enterprise");
   answerData.value = null;
   askError.value = "";
 }
@@ -512,6 +540,10 @@ function retryQuestion() {
 }
 
 function editQuestion() {
+  if (!developerMode.value) {
+    void agentBar.value?.openWith(question.value);
+    return;
+  }
   const input = document.querySelector<HTMLTextAreaElement>("#question");
   input?.focus();
   input?.select();
@@ -801,7 +833,11 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <SharedAgentBar :primary="currentPage === 'overview'" @route-agent="followAgentRoute" />
+    <SharedAgentBar
+      ref="agentBar"
+      :primary="currentPage === 'overview'"
+      @route-agent="followAgentRoute"
+    />
 
     <main id="main-content" :data-page="currentPage" tabindex="-1">
       <p class="sr-only">{{ pageInfo.description }}</p>
@@ -827,6 +863,8 @@ onUnmounted(() => {
         :student-records-loading="studentRecordsLoading"
         :student-records-error="studentRecordsError"
         :initial-exploration="agentExplorationQuestion"
+        :initial-team="agentExplorationTeam"
+        :auto-run="!developerMode"
         @retry="catalog.load"
         @records-changed="recordsChanged"
         @add-course="addCourseToPlan"
@@ -1000,9 +1038,11 @@ onUnmounted(() => {
                 </h2>
                 <p>
                   {{
-                    selectedCourse
-                      ? "選個問題，或直接寫下你想了解的內容。"
-                      : "先選擇上方課程，再輸入問題。"
+                    !developerMode
+                      ? "在頂端 Agent 提問，回答與課綱證據會顯示在這裡。"
+                      : selectedCourse
+                        ? "選個問題，或直接寫下你想了解的內容。"
+                        : "先選擇上方課程，再輸入問題。"
                   }}
                 </p>
                 <p
@@ -1014,7 +1054,23 @@ onUnmounted(() => {
                 ></p>
               </div>
             </div>
-            <form id="ask-form" @submit.prevent="submitQuestion">
+            <div
+              v-if="!developerMode && question.trim() && !answerData && !asking && !askError"
+              class="pending-question"
+            >
+              <p>{{ question }}</p>
+              <Button
+                class="primary-button"
+                type="button"
+                :disabled="!canAsk"
+                @click="submitQuestion"
+              >
+                {{
+                  selectedCourse ? `用「${selectedCourse.title}」回答剛才的問題` : "先選擇一門課"
+                }}
+              </Button>
+            </div>
+            <form v-if="developerMode" id="ask-form" @submit.prevent="submitQuestion">
               <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
                 <label for="question">你的問題</label>
                 <ExpandableTextarea
@@ -1087,7 +1143,7 @@ onUnmounted(() => {
                   : ""
               }}</span>
             </form>
-            <p id="mode-help" class="composer-note mode-help">
+            <p v-if="developerMode" id="mode-help" class="composer-note mode-help">
               {{
                 mode === "gemini_enterprise"
                   ? "Gemini 依課綱證據生成回答，使用 Google Cloud 專案額度。"
@@ -1100,7 +1156,7 @@ onUnmounted(() => {
               :disabled="asking || !selectedCourse"
               :orchestration="null"
             />
-            <details class="query-help">
+            <details v-if="developerMode" class="query-help">
               <summary>提問與暫存說明</summary>
               <p id="question-help" class="composer-note">
                 Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
@@ -1136,7 +1192,13 @@ onUnmounted(() => {
               </div>
               <div v-else-if="!answerData" class="empty">
                 <h3>尚未查詢</h3>
-                <p>送出後，查詢結果會顯示在這裡。</p>
+                <p>
+                  {{
+                    developerMode
+                      ? "送出後，查詢結果會顯示在這裡。"
+                      : "在頂端 Agent 詢問課程，回答會顯示在這裡。"
+                  }}
+                </p>
               </div>
               <div v-else class="answer-panel">
                 <p v-if="visibleAnswerReason(answerData, developerMode)" class="hint">
@@ -1355,9 +1417,7 @@ onUnmounted(() => {
                 </details>
                 <details v-if="developerMode && answerData.retrieval" class="inspector">
                   <summary>
-                    <span
-                      >檢索證據<small>{{ answerData.retrieval.index_version }}</small></span
-                    >
+                    <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
                     <span class="inspector-summary"
                       >證據覆蓋 {{ answerData.retrieval.covered }} /
                       {{ answerData.retrieval.total }}</span
@@ -1485,6 +1545,7 @@ onUnmounted(() => {
             :developer-mode="developerMode"
             :courses="courses"
             :initial-question="agentPlanningQuestion"
+            :auto-run="!developerMode"
           />
         </details>
         <details class="plan-secondary">
@@ -1536,9 +1597,7 @@ onUnmounted(() => {
               <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
             </div>
             <form class="plan-form" @submit.prevent="submitPlan">
-              <p>
-                規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong>
-              </p>
+              <p>規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong></p>
               <label for="plan-semester">規劃學期</label>
               <Input
                 id="plan-semester"
@@ -1669,7 +1728,7 @@ onUnmounted(() => {
 
 .plan-secondary > summary {
   cursor: pointer;
-  font-size: 1.125rem;
+  font-size: var(--text-lg);
   font-weight: 700;
 }
 

@@ -4,18 +4,19 @@
 
 [目標交接截圖](student-workflow-2026-11-10.jpg)為本機應用內瀏覽器的淺色實際畫面，未做影像生成或插值。由本機文字搜尋選取圖學與資料探勘，確認合成的學習目標，經比較頁帶入候選計畫，未按保存。候選生成使用本機修課狀態，截圖只呈現合成目標與保存區，不包含個人修課明細、身分、登入或驗證碼。這張圖不代表 Gemini 或 iSTU 成功，相關狀態見[本輪驗證](../docs/student-workflow-validation.md)。
 
-## 2026-11-04：最新桌面介面（覆蓋既有 demo 檔名）
+## 2026-12-07：單一 Agent 入口後的桌面介面（覆蓋既有 demo 檔名）
 
-既有八張 `demo-*.png` 已更新為本機新版 UI，1265 × 712 桌面重點截圖，未做影像生成或放大插值。來源為基底 `b2bb5af` 加本輪 UI 改動；歷史說明中的相同檔名現在顯示新版，不能再當成 10/14 的執行證據。
+八張 `demo-*.png` 已更新為目前 UI 的本機實際截圖，1440 × 900 視窗，未做影像生成或插值。使用者模式只保留頂端一個 Agent 對話入口與一個 Gemini 主開關；Dev 模式保留各功能的輸入框與開關。
 
-- [總覽](demo-overview.png)：首屏 Agent 本機需求導覽。
-- [畢業進度](demo-graduation.png)：真實本機筆數摘要、待確認範圍；未展開私人課程明細。
-- [修課計畫](demo-plan.png)、[候選引導細節](demo-plan-detail.png)：設定與核對階段；候選取自目前本機狀態，不代表正式畢業審核。
-- [課程探索](demo-courses.png)、[比較細節](demo-course-comparison.png)：公開圖學與資料探勘的比較及來源。
-- [方向探索（深色）](demo-advisor-dark.png)：本機模式初始介面，沒有私人記憶內容。
-- [Dev 問答](demo-dev-tools.png)：公開圖學的本機證據摘要，診斷在答案下方。
+- [總覽](demo-overview.png)：展開的頂端 Agent 對話與規劃概況。
+- [畢業進度](demo-graduation.png)：本機筆數摘要與下一步；未展開私人課程明細。
+- [修課計畫](demo-plan.png)、[候選結果](demo-plan-detail.png)：本機建立的候選學期，未保存。
+- [課程探索](demo-courses.png)、[比較細節](demo-course-comparison.png)：公開圖學與資料探勘的並排比較與來源。
+- [方向探索（深色）](demo-advisor-dark.png)：從頂端 Agent 提問後自動執行的本機課綱搜尋結果。
+- [Dev 問答](demo-dev-tools.png)：Dev 模式的單門課問答，本機證據摘要與工具紀錄。
 
-這組截圖沒有呼叫 Gemini、沒有保存計畫，也未更動修課狀態或偏好；不能當作 Gemini LIVE_PASS。私人資料僅用於畢業頁筆數摘要與本機候選計算，不曾送至模型。下方日期說明保留歷史驗收範圍；八張 demo 圖的現行內容以本節為準。
+這組截圖全程關閉 Gemini，沒有保存計畫，也未更動修課狀態或偏好；不能當作 Gemini LIVE_PASS。下方日期說明保留歷史驗收範圍；八張 demo 圖的現行內容以本節為準。
+
 ## 2026-10-27：米黃、咖啡與鼠尾草綠主題
 
 [淺色總覽](theme-overview-light-2026-10-27.png)與[深色總覽](theme-overview-dark-2026-10-27.png)為本機瀏覽器實際截圖，桌面寬度 1440px，擷取完整頁面。畫面使用公開資料與合成偏好；導航前已攔截私人偏好、修課紀錄與計畫 API，沒有讀取真實私人資料，也沒有呼叫 Gemini。
@@ -54,7 +55,3 @@
 前端完整測試 27 項通過；最後的小幅文案與狀態提示修改後，對應測試 5 項、TypeScript、正式建置與 diff 檢查再次通過。Impeccable 機械檢查單次執行未列出問題。Gemini 的獨立後端合成輸入驗證見功能提交與開發紀錄；本組截圖不冒稱 Gemini Live 驗收。
 
 [Week6 Manual](week06-planning-manual.png) 與 [Week6 LangGraph](week06-planning-langgraph.png) 保留原使用者提供的歷史操作紀錄；它們不是本輪 UI 的截圖。
-
-## Week 6 操作影片
-
-[期中完整 Demo](midterm/full-demo-2026-11-01.mp4) 於 2026-11-01 使用隔離示範資料錄製；執行版本與操作範圍詳見[證據索引](midterm/README.md)。

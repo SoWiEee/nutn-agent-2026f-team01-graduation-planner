@@ -56,13 +56,9 @@ jobs:
         working-directory: frontend
         run: vp test --run
 
-      - name: Type-check frontend
+      - name: Type-check and build frontend
         working-directory: frontend
-        run: vp exec vue-tsc -b
-
-      - name: Build frontend
-        working-directory: frontend
-        run: vp build
+        run: vp run build
 
       - uses: actions/setup-python@v7
         with:

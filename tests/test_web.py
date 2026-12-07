@@ -46,13 +46,16 @@ class WebAnswerTests(unittest.TestCase):
     def test_custom_question_routes_to_topics(self):
         _, _, fixtures = load_data()
         case = classify_question("這門課會學到什麼？", fixtures)
+        assert case is not None
         self.assertEqual(case["required_aspects"], ["course_topics"])
 
     def test_exam_is_assessment_and_prerequisite_paraphrases_route(self):
         _, _, fixtures = load_data()
         case = classify_question("資料結構的小考作業、期中考與期末考各占多少？", fixtures)
+        assert case is not None
         self.assertEqual(["assessment"], case["required_aspects"])
         case = classify_question("資料結構的先修課程與主要單元是什麼？", fixtures)
+        assert case is not None
         self.assertEqual({"prerequisites", "course_topics"}, set(case["required_aspects"]))
 
     def test_catalog_course_runs_the_same_rag_read_flow(self):

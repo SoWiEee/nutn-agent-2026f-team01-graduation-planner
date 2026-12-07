@@ -14,6 +14,7 @@ from pathlib import Path
 import subprocess
 import sys
 from time import perf_counter
+from typing import Any
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ from nutn_agent import advisor_chat, central_agent, generation
 from nutn_agent.advisor_chat import AdvisorChat
 
 
-CASES = (
+CASES: tuple[dict[str, Any], ...] = (
     {
         "id": "uncertain_direction",
         "message": "我還不確定自己想學什麼，想先釐清學習方向，暫時不要推薦課程或保存資料。",
@@ -197,7 +198,15 @@ def main() -> int:
     source_by_course_term = {(item["course_id"], item["term"]): item["source_id"]
                              for item in registry["sources"]
                              if item.get("status") == "active_for_fixture"}
-    report = {
+    case_rows: list[dict[str, Any]] = [
+        {"case_id": case["id"], "input_sha256": digest(case["message"]),
+         "expected_intent": case["expected_intent"],
+         "expected_course_id": case["expected_course_id"],
+         "arms": {arm: {"live_status": "LIVE_NOT_RUN"}
+                  for arm in ("single_advisor", "central_team")}}
+        for case in selected_cases
+    ]
+    report: dict[str, Any] = {
         "schema_version": 1,
         "scope": ("Real configured ADC/Gemini. Fixed synthetic one-turn inputs; fresh advisor per arm; "
                   "empty synthetic approved interests; same checked-in public catalog. "
@@ -214,15 +223,10 @@ def main() -> int:
                                         capture_output=True, text=True, check=True).stdout.strip(),
         "source_sha256": {path: digest((ROOT / path).read_bytes()) for path in SOURCE_PATHS},
         "model": generation._load_setting("GEMINI_MODEL", generation.DEFAULT_GEMINI_MODEL),
-        "cases": [{"case_id": case["id"], "input_sha256": digest(case["message"]),
-                   "expected_intent": case["expected_intent"],
-                   "expected_course_id": case["expected_course_id"],
-                   "arms": {arm: {"live_status": "LIVE_NOT_RUN"}
-                            for arm in ("single_advisor", "central_team")}}
-                  for case in selected_cases],
+        "cases": case_rows,
     }
     save(output, report)
-    for case, case_row in zip(selected_cases, report["cases"]):
+    for case, case_row in zip(selected_cases, case_rows):
         for arm in selected_arms:
             case_row["arms"][arm] = run_arm(case, arm, source_by_course_term)
             save(output, report)
@@ -240,7 +244,7 @@ def main() -> int:
         else:
             case_row["comparison"] = {"status": "LIVE_NOT_RUN", "reason": "one_arm_not_selected"}
         save(output, report)
-    statuses = [case["arms"][arm]["live_status"] for case in report["cases"] for arm in selected_arms]
+    statuses = [case["arms"][arm]["live_status"] for case in case_rows for arm in selected_arms]
     report["live_status"] = ("LIVE_FAIL" if "LIVE_FAIL" in statuses else
                              "LIVE_PASS" if statuses and all(status == "LIVE_PASS" for status in statuses)
                              else "LIVE_NOT_RUN")

@@ -48,3 +48,30 @@ test("blocked session storage does not prevent switching views", () => {
     vi.unstubAllGlobals();
   }
 });
+
+test("user mode follows only the main Gemini switch; Dev starts each feature from it", () => {
+  vi.stubGlobal("sessionStorage", { getItem: () => null, setItem: () => {} });
+  try {
+    setActivePinia(createPinia());
+    const mode = useDisplayModeStore();
+    expect(mode.geminiFor("advisor")).toBe(false);
+    mode.toggle();
+    mode.setGemini("advisor", true);
+    expect(mode.geminiFor("advisor")).toBe(true);
+    expect(mode.geminiFor("courseQa")).toBe(false);
+    mode.toggle();
+    expect(mode.geminiFor("advisor")).toBe(false);
+    mode.setGemini("courseQa", true);
+    expect(["agent", "courseQa", "advisor"].map((f) => mode.geminiFor(f as never))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    mode.toggle();
+    expect(mode.geminiFor("agent")).toBe(true);
+    mode.setGemini("agent", false);
+    expect(mode.geminiMain).toBe(true);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

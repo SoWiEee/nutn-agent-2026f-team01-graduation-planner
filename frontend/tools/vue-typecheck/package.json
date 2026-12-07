@@ -1,0 +1,11 @@
+{
+  "name": "@nutn/vue-typecheck",
+  "private": true,
+  "scripts": {
+    "check": "vue-tsc -b ../../tsconfig.app.json"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vue-tsc": "3.3.14"
+  }
+}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from typing import cast
 
 
 TOKEN_RE = re.compile(r"[a-zA-Z0-9+#.]+|[\u4e00-\u9fff]+")
@@ -127,4 +128,4 @@ def retrieve(query: str, chunks: list[dict], top_k: int = 5, rrf_k: int = 60) ->
                 "tfidf_rank": tfidf_rank.get(index),
             }
         )
-    return sorted(rows, key=lambda row: (-row["rrf_score"], row["chunk_id"]))[:top_k]
+    return sorted(rows, key=lambda row: (-cast(float, row["rrf_score"]), row["chunk_id"]))[:top_k]

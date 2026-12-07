@@ -86,14 +86,18 @@ class AgentMemoryTests(unittest.TestCase):
                          ("pending_approval", "revoke", 1))
         self.assertEqual(pending["interest"], "3D 圖學")
         self.assertIsNone(pending["candidate_interest"])
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "3D 圖學")
         self.assertEqual(len(client.calls), 1)
 
         result = agent.decide(pending["proposal_id"], approved=True)
         self.assertEqual((result["status"], result["action"], result["version"], result["interest"]),
                          ("completed", "revoke", 2, None))
         self.assertEqual(agent.read()["interest"], None)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "")
         self.assertEqual(agent.read()["memory"], {"type": "interest", "source": "agent_confirmed",
                                                     "owner": "local_user", "version": 2, "expires_at": None})
         with self.assertRaises(ValueError):
@@ -108,7 +112,9 @@ class AgentMemoryTests(unittest.TestCase):
         self.assertEqual((pending["status"], pending["action"], pending["interest"]),
                          ("pending_approval", "revoke", saved_interest))
         self.assertIsNone(pending["candidate_interest"])
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], saved_interest)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], saved_interest)
         approved = agent.decide(pending["proposal_id"], approved=True)
         self.assertEqual((approved["version"], agent.read()["interest"]), (2, None))
 
@@ -129,11 +135,17 @@ class AgentMemoryTests(unittest.TestCase):
                               ("set_saved_interest", {"interest": "資料分析"}))
         first = agent.propose("把 3D 圖學改成資料分析")
         self.assertEqual(first["status"], "pending_approval")
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "3D 圖學")
         approved = agent.decide(first["proposal_id"], approved=True)
         self.assertEqual((approved["version"], approved["interest"]), (2, "資料分析"))
-        self.assertEqual(get_saved_preferences(storage=self.storage)["entry_year"], 112)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["max_credits"], 18)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["entry_year"], 112)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["max_credits"], 18)
         repeated = agent.propose("我現在偏好資料分析")
         self.assertEqual(repeated["status"], "needs_clarification")
         self.assertIsNone(repeated["proposal_id"])
@@ -181,7 +193,9 @@ class AgentMemoryTests(unittest.TestCase):
         final = agent.decide(removed["proposal_id"], approved=True)
         self.assertEqual([(item["id"], item["value"]) for item in final["interests"]],
                          [(other_id, "資料分析")])
-        self.assertEqual(get_saved_preferences(storage=self.storage)["entry_year"], 112)
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["entry_year"], 112)
 
     def test_confirmed_reference_works_but_rejected_context_cannot_mutate(self):
         agent, _ = self.agent(("add_saved_interest", {"value": "資料分析"}),
@@ -261,20 +275,26 @@ class AgentMemoryTests(unittest.TestCase):
         agent, _ = self.agent(*[("revoke_saved_interest", {"subject": "3D 圖學"})] * 3)
         dismissed = agent.propose("我對 3D 圖學沒興趣了")
         self.assertEqual(agent.decide(dismissed["proposal_id"], approved=False)["status"], "dismissed")
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "3D 圖學")
 
         with patch("nutn_agent.agent_memory.monotonic", return_value=100):
             expired = agent.propose("我對 3D 圖學沒興趣了")
         with patch("nutn_agent.agent_memory.monotonic", return_value=401):
             with self.assertRaises(ValueError):
                 agent.decide(expired["proposal_id"], approved=True)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "3D 圖學")
 
         stale = agent.propose("我對 3D 圖學沒興趣了")
         save_preferences({**self.values, "interest": "資料分析"}, expected_version=1, storage=self.storage)
         with self.assertRaises(RecordConflict):
             agent.decide(stale["proposal_id"], approved=True)
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "資料分析")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "資料分析")
 
     def test_refusal_ambiguity_and_provider_failure_do_not_create_proposals(self):
         save_preferences(self.values, expected_version=0, storage=self.storage)
@@ -289,7 +309,9 @@ class AgentMemoryTests(unittest.TestCase):
         self.assertEqual((refusal["status"], ambiguous["status"], refused_save["status"], failure["status"]),
                          ("declined", "needs_clarification", "declined", "failed"))
         self.assertTrue(all(item["proposal_id"] is None for item in (refusal, ambiguous, refused_save, failure)))
-        self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+        prefs = get_saved_preferences(storage=self.storage)
+        assert prefs is not None
+        self.assertEqual(prefs["interest"], "3D 圖學")
 
     def test_http_private_guard_and_approval_flow(self):
         save_preferences(self.values, expected_version=0, storage=self.storage)
@@ -303,7 +325,9 @@ class AgentMemoryTests(unittest.TestCase):
                 self.assertEqual(pending.status_code, 200)
                 self.assertRegex(pending.json()["session_id"], r"^[0-9a-f]{32}$")
                 proposal_id = pending.json()["proposal_id"]
-                self.assertEqual(get_saved_preferences(storage=self.storage)["interest"], "3D 圖學")
+                prefs = get_saved_preferences(storage=self.storage)
+                assert prefs is not None
+                self.assertEqual(prefs["interest"], "3D 圖學")
                 approved = client.post("/api/agent/memory/decide", json={"proposal_id": proposal_id, "approved": True}, headers=headers)
                 self.assertEqual((approved.status_code, approved.json()["interest"]), (200, None))
                 invalid = client.post("/api/agent/memory/decide", json={"proposal_id": proposal_id, "approved": 1}, headers=headers)

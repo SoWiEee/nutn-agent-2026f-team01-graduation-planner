@@ -91,7 +91,7 @@ class OrchestrationTests(unittest.TestCase):
         for executor in ("other", None, {}, True):
             with self.subTest(executor=executor), patch("nutn_agent.web.load_data") as load:
                 with self.assertRaises(ValueError):
-                    answer_question(CASES[0][0], executor=executor)
+                    answer_question(CASES[0][0], executor=executor)  # ty: ignore[invalid-argument-type]  # Deliberately invalid input.
                 load.assert_not_called()
 
     def test_request_state_is_not_shared(self):

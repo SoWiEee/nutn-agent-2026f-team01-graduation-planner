@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import uvicorn
@@ -26,6 +27,7 @@ from .course_comparison import compare_courses
 from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
+from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import compare_saved_plans, comparison_ids
 from .semester_planner import build_semester_plan
@@ -252,7 +254,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 def _retrieval_details(state: dict, result: dict) -> dict:
     corpus, case, fixtures = state["corpus"], state["case"], state["fixtures"]
     chunk_by_id = {chunk["chunk_id"]: chunk for chunk in corpus["chunks"]}
-    candidates = [
+    candidates: list[dict[str, Any]] = [
         {
             **row,
             "locator": chunk_by_id[row["chunk_id"]]["locator"],
@@ -464,6 +466,24 @@ def _serve_frontend(request: Request) -> Response:
 async def get_student_records(request: Request):
     _private_plan_request(request)
     return await run_in_threadpool(student_records_payload)
+
+
+@app.get("/api/dev/student-benchmark")
+async def get_student_benchmark(request: Request):
+    _private_plan_request(request)
+    try:
+        return await run_in_threadpool(load_report)
+    except BenchmarkUnavailable:
+        raise HTTPException(status_code=503, detail="Week13 固定驗證報告尚未產生或格式無效。") from None
+
+
+@app.get("/api/dev/gemini-benchmark")
+async def get_gemini_benchmark(request: Request):
+    _private_plan_request(request)
+    try:
+        return await run_in_threadpool(load_gemini_report)
+    except BenchmarkUnavailable:
+        raise HTTPException(status_code=503, detail="Week13 Gemini 實測報告無法讀取。") from None
 
 
 async def _record_operation(call, *args, **kwargs):

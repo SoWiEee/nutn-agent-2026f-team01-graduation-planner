@@ -44,7 +44,7 @@ def execute(nodes: dict, executor: str) -> dict:
         from langgraph.graph import END, START, StateGraph
 
         framework_version = version("langgraph")
-        graph = StateGraph(QuestionState)
+        graph = StateGraph(QuestionState)  # ty: ignore[invalid-argument-type]  # LangGraph accepts TypedDict schemas.
         names = list(steps)
         for name, action in steps.items():
             graph.add_node(name, action)
