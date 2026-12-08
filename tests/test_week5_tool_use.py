@@ -12,7 +12,7 @@ from nutn_agent.agent import (
     run_gemini_flow,
 )
 from nutn_agent.mcp import McpServer
-from nutn_agent.tool_use import ToolError, load_tool_host
+from nutn_agent.tool_use import ToolError, arguments_digest, load_tool_host
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,6 +71,7 @@ class Week5ToolUseTests(unittest.TestCase):
             self.gemini_response(),
         )
         result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                 confirmation_digest=arguments_digest(write["arguments"]),
                                  client_factory=lambda: client)
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
@@ -91,6 +92,7 @@ class Week5ToolUseTests(unittest.TestCase):
         )
         with patch.object(self.host, "call", wraps=self.host.call) as host_call:
             result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     confirmation_digest=arguments_digest(write["arguments"]),
                                      client_factory=lambda: client)
         self.assertEqual(result["status"], "completed")
         self.assertEqual(result["trace"]["live_status"], "LIVE_PASS")
@@ -111,6 +113,7 @@ class Week5ToolUseTests(unittest.TestCase):
                     self.gemini_response(calls=[(write["name"], write["arguments"])]), final)
                 with patch.object(self.host, "call", wraps=self.host.call) as host_call:
                     result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                             confirmation_digest=arguments_digest(write["arguments"]),
                                              client_factory=lambda: client)
                 self.assertEqual(result["status"], "completed")
                 self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
@@ -133,6 +136,7 @@ class Week5ToolUseTests(unittest.TestCase):
         )
         with patch.object(self.host, "call", wraps=self.host.call) as host_call:
             result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     confirmation_digest=arguments_digest(write["arguments"]),
                                      client_factory=lambda: client)
         self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
         self.assertEqual(result["trace"]["stop_reason"], "unsafe_followup_tool")
@@ -149,13 +153,15 @@ class Week5ToolUseTests(unittest.TestCase):
         )
         original_call = self.host.call
 
-        def status_fails(name, arguments, *, confirmed=False):
+        def status_fails(name, arguments, *, confirmed=False, confirmation_digest=None):
             if name == "get_plan_draft_status":
                 raise ToolError("STORE_UNAVAILABLE", "status unavailable", result_unknown=True)
-            return original_call(name, arguments, confirmed=confirmed)
+            return original_call(name, arguments, confirmed=confirmed,
+                                 confirmation_digest=confirmation_digest)
 
         with patch.object(self.host, "call", side_effect=status_fails):
             result = run_gemini_flow("請保存草稿。", self.host, confirmed=True,
+                                     confirmation_digest=arguments_digest(write["arguments"]),
                                      client_factory=lambda: client)
         self.assertEqual(result["status"], "failed")
         self.assertEqual(result["trace"]["live_status"], "LIVE_FAIL")
@@ -221,8 +227,9 @@ class Week5ToolUseTests(unittest.TestCase):
             "semester": "116-1",
             "plan_note": "保留一份修課規劃草稿。",
         }
-        first = self.host.call("save_plan_draft", arguments, confirmed=True)
-        second = self.host.call("save_plan_draft", arguments, confirmed=True)
+        digest = arguments_digest(arguments)
+        first = self.host.call("save_plan_draft", arguments, confirmed=True, confirmation_digest=digest)
+        second = self.host.call("save_plan_draft", arguments, confirmed=True, confirmation_digest=digest)
         records = json.loads(self.store.read_text(encoding="utf-8"))
         self.assertEqual(first["draft_id"], second["draft_id"])
         self.assertFalse(first["replayed"])
@@ -230,16 +237,14 @@ class Week5ToolUseTests(unittest.TestCase):
         self.assertEqual(1, len(records))
 
     def test_confirmed_write_accepts_empty_plan_note(self):
-        result = self.host.call(
-            "save_plan_draft",
-            {
-                "request_id": "week5-empty-note-001",
-                "course_id": "computer-graphics",
-                "semester": "116-1",
-                "plan_note": "",
-            },
-            confirmed=True,
-        )
+        arguments = {
+            "request_id": "week5-empty-note-001",
+            "course_id": "computer-graphics",
+            "semester": "116-1",
+            "plan_note": "",
+        }
+        result = self.host.call("save_plan_draft", arguments, confirmed=True,
+                                confirmation_digest=arguments_digest(arguments))
         self.assertTrue(result["persisted"])
         self.assertEqual("", result["plan_note"])
 
@@ -250,13 +255,12 @@ class Week5ToolUseTests(unittest.TestCase):
             "semester": "116-1",
             "plan_note": "第一版。",
         }
-        self.host.call("save_plan_draft", arguments, confirmed=True)
+        self.host.call("save_plan_draft", arguments, confirmed=True,
+                       confirmation_digest=arguments_digest(arguments))
+        changed = {**arguments, "plan_note": "不應覆蓋第一版。"}
         with self.assertRaises(ToolError) as raised:
-            self.host.call(
-                "save_plan_draft",
-                {**arguments, "plan_note": "不應覆蓋第一版。"},
-                confirmed=True,
-            )
+            self.host.call("save_plan_draft", changed, confirmed=True,
+                           confirmation_digest=arguments_digest(changed))
         self.assertEqual("IDEMPOTENCY_KEY_REUSED", raised.exception.code)
 
     def test_unknown_mcp_write_is_not_exposed(self):
@@ -283,7 +287,8 @@ class Week5ToolUseTests(unittest.TestCase):
         blocked = run_fixture_flow(self.host, proposal)
         self.assertEqual("blocked", blocked["status"])
         self.assertEqual("CONFIRMATION_REQUIRED", blocked["error"]["code"])
-        completed = run_fixture_flow(self.host, proposal, confirmed=True)
+        completed = run_fixture_flow(self.host, proposal, confirmed=True,
+                                     confirmation_digest=blocked["error"]["details"]["arguments_digest"])
         self.assertEqual("completed", completed["status"])
         self.assertFalse(completed["result"]["replayed"])
 

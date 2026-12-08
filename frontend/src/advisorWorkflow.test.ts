@@ -59,8 +59,8 @@ test("course results appear while the memory model is still waiting", async () =
   const turn = runAdvisorTurn("想學圖學", true, true, "memory-session", "chat-session", callbacks);
   await vi.waitFor(() => expect(callbacks.matches).toHaveBeenCalledWith(matches, ""));
   expect(callbacks.chat).toHaveBeenCalledWith(answer);
-  expect(api.chatWithAdvisor).toHaveBeenCalledWith("想學圖學", "chat-session");
-  expect(api.proposeAgentMemory).toHaveBeenCalledWith("想學圖學", "memory-session");
+  expect(api.chatWithAdvisor).toHaveBeenCalledWith("想學圖學", "chat-session", true);
+  expect(api.proposeAgentMemory).toHaveBeenCalledWith("想學圖學", "memory-session", true);
   expect(callbacks.memory).not.toHaveBeenCalled();
   resolveMemory(pending);
   await turn;
@@ -92,7 +92,11 @@ test("offline exploration never sends a memory interpretation request", async ()
   await runAdvisorTurn("圖學", false, true, undefined, undefined, callbacks);
   expect(api.proposeAgentMemory).not.toHaveBeenCalled();
   expect(api.chatWithAdvisor).not.toHaveBeenCalled();
-  expect(api.findInterestMatches).toHaveBeenCalledWith(expect.stringContaining("圖學"), "offline");
+  expect(api.findInterestMatches).toHaveBeenCalledWith(
+    expect.stringContaining("圖學"),
+    "offline",
+    false,
+  );
 });
 
 test("another search can finish without replacing an unresolved memory proposal", async () => {
@@ -107,7 +111,7 @@ test("another search can finish without replacing an unresolved memory proposal"
   await vi.waitFor(() => expect(first.matches).toHaveBeenCalledOnce());
   const second = handlers();
   await runAdvisorTurn("再找資料分析的課", true, false, undefined, "chat-next", second);
-  expect(api.chatWithAdvisor).toHaveBeenLastCalledWith("再找資料分析的課", "chat-next");
+  expect(api.chatWithAdvisor).toHaveBeenLastCalledWith("再找資料分析的課", "chat-next", true);
   expect(second.matches).toHaveBeenCalledOnce();
   expect(api.proposeAgentMemory).toHaveBeenCalledOnce();
   expect(second.memory).not.toHaveBeenCalled();

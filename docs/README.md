@@ -6,6 +6,8 @@
 
 **Week 12 可重播流程：**[合成學生流程紀錄](week12-student-workflow-record.md)列出八個 HTTP 步驟、保存前後界線與可重跑指令；實際 Gemini、iSTU 和瀏覽器操作標示為 `LIVE_NOT_RUN`。
 
+**Week 14 Agent 安全：**[威脅模型](week14-threat-model.md)以 Shostack 四問與 STRIDE 對照七項伺服器端防護，每項各有應放行與應攔截案例；[評估報告](../artifacts/week14-safety-eval.json)含 Gemini 實測。Week 11 的分流提示比較見 [Week 11 Optimization](week11-optimization.md)。
+
 建議先用 5–10 分鐘看下列四項，再視問題讀細節：
 
 1. [Week 8 Memory 設計與驗收](week08-agent-memory.md)：Agent 提出興趣記憶的新增、修改、撤回，使用者批准後才寫入，以及方向探索下方的記憶檢視。

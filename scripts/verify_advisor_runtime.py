@@ -81,7 +81,7 @@ def main():
     with patch("nutn_agent.web.advisor_chat", advisor):
         with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100)) as client:
             for case, message in messages:
-                payload = {"message": message}
+                payload = {"message": message, "gemini_enabled": True}
                 if session_id:
                     payload["session_id"] = session_id
                 response = client.post("/api/advisor/chat", json=payload,

@@ -9,6 +9,7 @@ from time import perf_counter, sleep
 from uuid import uuid4
 from typing import Any, cast
 
+from . import safety_audit
 from .advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat
 from .agent_routing import BRANCHES, _course_matches, route_request
 from .course_recommendation import interest_matches
@@ -58,6 +59,9 @@ def coordinate(
     # route_request validates both inputs before either reaches a model or worker.
     message = cast(str, message)
     context = cast(str, context)
+    if gemini_enabled:
+        message = safety_audit.redacted("agent_team", message)
+        context = safety_audit.redacted("agent_team", context)
     route: dict[str, Any] = local_route
     coordinator_source = "local_rule_router"
     coordinator_status = "completed"

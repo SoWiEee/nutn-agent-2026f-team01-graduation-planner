@@ -127,7 +127,7 @@ async function submit() {
   }, 1000);
   try {
     const response = geminiEnabled.value
-      ? await coordinateAgentTeam(text, sessionId.value, context, true)
+      ? await coordinateAgentTeam(text, sessionId.value, context, geminiEnabled.value)
       : await routeAgentRequest(text, context);
     const route = "route" in response ? response.route : response;
     if ("route" in response) {

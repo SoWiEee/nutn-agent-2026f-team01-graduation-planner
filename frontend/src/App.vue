@@ -583,6 +583,7 @@ async function submitQuestion() {
       mode.value,
       selectedCourse.value.course_id,
       executor.value,
+      displayMode.geminiFor("courseQa"),
     );
   } catch (cause) {
     askError.value =
