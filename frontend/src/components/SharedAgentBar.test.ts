@@ -103,6 +103,40 @@ test("shared entry defaults to local routing and only sends Gemini after opt-in"
   }
 });
 
+test("user mode hides coordination internals from the conversation", async () => {
+  vi.mocked(coordinateAgentTeam).mockResolvedValue({
+    ...integratedResponse(),
+    intent: "explore",
+    route: {
+      ...route,
+      status: "routed",
+      choice: {
+        intent: "interest_exploration",
+        destination: "/advisor",
+        label: "興趣探索",
+        description: "用本機課綱找出相關課程。",
+        specialist_id: "learning_advisor",
+        specialist_label: "學習方向顧問",
+      },
+    },
+    assignments: [
+      { agent_id: "central", label: "中央協調器", status: "completed", model_requests: 1 },
+    ] as CentralAgentResponse["assignments"],
+  });
+  const { host, dispose } = mountBar();
+  try {
+    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    await nextTick();
+    submit(host, "想做互動作品");
+    await vi.waitFor(() => expect(host.textContent).toContain("興趣探索"));
+    expect(host.textContent).not.toContain("協調結果");
+    expect(host.textContent).not.toContain("中央協調器");
+    expect(host.textContent).not.toContain("負責分支");
+  } finally {
+    dispose();
+  }
+});
+
 test("overview opens the shared composer and keeps its turns when the page changes", async () => {
   vi.mocked(routeAgentRequest).mockResolvedValue(route);
   const primary = ref(true);

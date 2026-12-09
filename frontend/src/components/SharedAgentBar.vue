@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input, createInputController } from "@ui-sdk/vue/input";
+import { Switch } from "@ui-sdk/vue/switch";
 import { coordinateAgentTeam, routeAgentRequest } from "../api";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
@@ -244,12 +245,19 @@ function toggleComparison(courseId: string, checked: boolean) {
         </div>
       </div>
       <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
-        <label class="shared-agent-mode">
-          <Checkbox id="shared-agent-gemini" v-model:checked="geminiEnabled" :disabled="loading"
-            ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
-          >
+        <Switch
+          id="shared-agent-gemini"
+          v-model:checked="geminiEnabled"
+          class="gemini-switch shared-agent-mode"
+          :disabled="loading"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
+            />
+          </svg>
           <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
-        </label>
+        </Switch>
         <details class="shared-agent-privacy">
           <summary>完整資料使用範圍</summary>
           <p v-if="displayMode.developerMode">
@@ -276,8 +284,11 @@ function toggleComparison(courseId: string, checked: boolean) {
           </li>
         </ol>
         <div v-if="teamResult && teamResult.status !== 'handoff'" class="shared-agent-team">
-          <h2>協調結果</h2>
-          <p :class="{ 'shared-agent-partial': teamResult.status === 'partial' }">
+          <h2 v-if="displayMode.developerMode">協調結果</h2>
+          <p
+            v-if="displayMode.developerMode || teamResult.status === 'partial'"
+            :class="{ 'shared-agent-partial': teamResult.status === 'partial' }"
+          >
             {{
               teamResult.status === "partial"
                 ? "部分專家未完成，請核對結果與來源。"
@@ -286,7 +297,11 @@ function toggleComparison(courseId: string, checked: boolean) {
                   : "這輪先整理方向，未提供課程候選。"
             }}
           </p>
-          <ul class="shared-agent-assignments" aria-label="專家執行狀態">
+          <ul
+            v-if="displayMode.developerMode"
+            class="shared-agent-assignments"
+            aria-label="專家執行狀態"
+          >
             <li v-for="assignment in teamResult.assignments" :key="assignment.agent_id">
               {{ assignment.label }} · {{ assignment.status === "completed" ? "已完成" : "未完成" }}
             </li>
@@ -340,9 +355,11 @@ function toggleComparison(courseId: string, checked: boolean) {
             result?.status === "needs_clarification"
               ? "請先選擇較符合需求的方向，再繼續。"
               : `已選好下一步；請確認後前往對應頁面。${
-                  teamResult.trace.model_requests > 0
-                    ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
-                    : "本次沒有送出模型請求。"
+                  !displayMode.developerMode
+                    ? ""
+                    : teamResult.trace.model_requests > 0
+                      ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
+                      : "本次沒有送出模型請求。"
                 }`
           }}
         </p>
@@ -356,7 +373,9 @@ function toggleComparison(courseId: string, checked: boolean) {
           >
             <strong>{{ choice.label }}</strong>
             <span>{{ choice.description }}</span>
-            <span v-if="choice.specialist_label">負責分支：{{ choice.specialist_label }}</span>
+            <span v-if="displayMode.developerMode && choice.specialist_label"
+              >負責分支：{{ choice.specialist_label }}</span
+            >
           </Button>
         </div>
         <details v-if="displayMode.developerMode && result" class="shared-agent-trace">
@@ -534,6 +553,8 @@ function toggleComparison(courseId: string, checked: boolean) {
   position: fixed;
   top: 76px;
   right: 28px;
+  /* The hidden anchor is static, so the button needs its own layer above page cards (below the nav drawer). */
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -607,12 +628,8 @@ function toggleComparison(courseId: string, checked: boolean) {
   margin: 8px 0 12px;
 }
 .shared-agent-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
+  margin-bottom: 4px;
 }
-.shared-agent-mode [role="checkbox"],
 .shared-agent-match-select [role="checkbox"] {
   width: 18px;
   height: 18px;
@@ -625,7 +642,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0;
   flex: none;
 }
-.shared-agent-mode [role="checkbox"][data-checked],
 .shared-agent-match-select [role="checkbox"][data-checked] {
   background: var(--accent);
 }
