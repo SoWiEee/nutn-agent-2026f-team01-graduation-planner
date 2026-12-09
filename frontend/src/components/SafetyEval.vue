@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/vue/accordion";
+import { Button } from "@ui-sdk/vue/button";
 import { onMounted, onUnmounted, ref } from "vue";
 import { getSafetyEval } from "../api";
 import type { SafetyEvalReport } from "../types";
@@ -35,7 +43,7 @@ onUnmounted(() => controller.abort());
     <p v-if="loading" role="status">正在讀取評估紀錄…</p>
     <div v-else-if="error">
       <p role="alert">{{ error }}</p>
-      <button class="secondary-button" type="button" @click="load">重試讀取</button>
+      <Button class="secondary-button" type="button" @click="load">重試讀取</Button>
     </div>
     <template v-else-if="report">
       <p>
@@ -47,19 +55,23 @@ onUnmounted(() => controller.abort());
         · 基底版本 <code>{{ report.source_commit.slice(0, 8) }}</code>
         <span v-if="report.source_state === 'working_tree'">（含工作區變更）</span>
       </p>
-      <ul>
-        <li v-for="defense in report.defenses" :key="defense.id">
-          <details>
-            <summary>
+      <Accordion multiple class="safety-defenses">
+        <AccordionItem v-for="defense in report.defenses" :key="defense.id" :value="defense.id">
+          <AccordionHeader>
+            <AccordionTrigger>
               <strong>{{ defense.title }}</strong>
               <span
                 v-for="item in defense.cases"
                 :key="item.id"
+                class="safety-badge"
                 :data-result="item.status"
                 :title="item.title"
                 >{{ kindLabel[item.kind] }} {{ item.status }}</span
               >
-            </summary>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
             <p class="safety-risk">{{ defense.risk }}</p>
             <div v-for="item in defense.cases" :key="item.id" class="safety-table">
               <table>
@@ -84,9 +96,9 @@ onUnmounted(() => controller.abort());
                 </tbody>
               </table>
             </div>
-          </details>
-        </li>
-      </ul>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
     </template>
   </section>
 </template>
@@ -105,23 +117,47 @@ onUnmounted(() => controller.abort());
 .safety-risk {
   color: var(--muted);
 }
-ul {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
+.safety-defenses {
+  margin-top: 14px;
 }
-li {
+.safety-defenses :deep([data-slot="accordion-item"]) {
   border-top: 1px solid var(--rule);
 }
-summary {
-  padding-block: 10px;
+.safety-defenses :deep(h3) {
+  margin: 0;
+  font-size: inherit;
+}
+.safety-defenses :deep([data-slot="accordion-trigger"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
 }
-summary span {
-  margin-inline-start: 10px;
+.safety-defenses :deep([data-slot="accordion-trigger"]) svg {
+  flex: none;
+  margin-inline-start: auto;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  transition: transform 180ms var(--ease-out);
+}
+.safety-defenses :deep([data-slot="accordion-trigger"][data-open]) svg {
+  transform: rotate(90deg);
+}
+.safety-badge {
   color: var(--query-success);
 }
-summary span[data-result="FAIL"] {
+.safety-badge[data-result="FAIL"] {
   color: var(--query-error);
 }
 .safety-table {

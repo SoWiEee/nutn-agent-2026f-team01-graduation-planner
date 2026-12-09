@@ -150,9 +150,14 @@ test("overview opens the shared composer and keeps its turns when the page chang
     const anchor = host.querySelector(".shared-agent-anchor")!;
     const conversation = host.querySelector<HTMLElement>(".shared-agent-conversation")!;
     expect(anchor.classList.contains("is-primary")).toBe(true);
-    expect(conversation.style.display).not.toBe("none");
+    expect(host.querySelector<HTMLElement>(".shared-agent-composer")!.style.display).not.toBe(
+      "none",
+    );
+    // An empty conversation stays out of the way until the first turn.
+    expect(conversation.style.display).toBe("none");
     submit(host, "想先了解有哪些課程方向");
     await vi.waitFor(() => expect(host.textContent).toContain(route.message));
+    expect(conversation.style.display).not.toBe("none");
     primary.value = false;
     await nextTick();
     expect(anchor.classList.contains("is-primary")).toBe(false);

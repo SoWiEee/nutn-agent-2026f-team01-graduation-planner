@@ -244,33 +244,11 @@ function toggleComparison(courseId: string, checked: boolean) {
           <Button class="shared-agent-hide" type="button" @click="hideBar">隱藏</Button>
         </div>
       </div>
-      <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
-        <Switch
-          id="shared-agent-gemini"
-          v-model:checked="geminiEnabled"
-          class="gemini-switch shared-agent-mode"
-          :disabled="loading"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
-            />
-          </svg>
-          <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
-        </Switch>
-        <details class="shared-agent-privacy">
-          <summary>完整資料使用範圍</summary>
-          <p v-if="displayMode.developerMode">
-            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
-          </p>
-          <p>
-            開啟 Gemini 後，本次與前一則需求會送至 Google Cloud
-            分流；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
-            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
-            Google Cloud
-            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
-          </p>
-        </details>
+      <div
+        v-show="expanded && (turns.length > 0 || result !== null)"
+        id="shared-agent-conversation"
+        class="shared-agent-conversation"
+      >
         <ol
           v-if="turns.length"
           class="shared-agent-turns"
@@ -419,18 +397,6 @@ function toggleComparison(courseId: string, checked: boolean) {
         </details>
       </div>
       <div v-show="expanded" class="shared-agent-composer">
-        <p class="shared-agent-send-scope">
-          {{
-            geminiEnabled
-              ? "Gemini 會收到本次與上一則需求，以及你選擇的功能所需的公開課綱與已批准興趣。修課紀錄與計畫不送出。"
-              : "目前由本機規則分流與回答，不呼叫 Gemini。"
-          }}
-        </p>
-        <p v-if="loading" role="status" class="shared-agent-waiting">
-          處理中 ·
-          <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒。</span
-          >你可以收合對話，完成後再查看結果。
-        </p>
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div>
@@ -451,7 +417,48 @@ function toggleComparison(courseId: string, checked: boolean) {
             </Button>
           </div>
         </form>
+        <p v-if="loading" role="status" class="shared-agent-waiting">
+          處理中 ·
+          <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒。</span
+          >你可以收合對話，完成後再查看結果。
+        </p>
         <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
+        <div class="shared-agent-options">
+          <Switch
+            id="shared-agent-gemini"
+            v-model:checked="geminiEnabled"
+            class="gemini-switch"
+            aria-describedby="shared-agent-send-scope"
+            :disabled="loading"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
+              />
+            </svg>
+            <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
+          </Switch>
+          <p id="shared-agent-send-scope" class="shared-agent-send-scope">
+            {{
+              geminiEnabled
+                ? "Gemini 會收到本次與上一則需求，以及你選擇的功能所需的公開課綱與已批准興趣。修課紀錄與計畫不送出。"
+                : "目前由本機規則分流與回答，不呼叫 Gemini。"
+            }}
+          </p>
+        </div>
+        <details class="shared-agent-privacy">
+          <summary>完整資料使用範圍</summary>
+          <p v-if="displayMode.developerMode">
+            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
+          </p>
+          <p>
+            開啟 Gemini 後，本次與前一則需求會送至 Google Cloud
+            分流；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
+            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
+            Google Cloud
+            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
+          </p>
+        </details>
       </div>
     </div>
   </section>
@@ -608,13 +615,23 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-scope {
   margin: 12px 0;
 }
+.shared-agent-options {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.shared-agent-options .gemini-switch {
+  flex: none;
+}
 .shared-agent-send-scope {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
+  max-width: 72ch;
 }
 .shared-agent-privacy {
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -626,9 +643,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-privacy p {
   max-width: 72ch;
   margin: 8px 0 12px;
-}
-.shared-agent-mode {
-  margin-bottom: 4px;
 }
 .shared-agent-match-select [role="checkbox"] {
   width: 18px;

@@ -52,7 +52,7 @@ test("each defense shows its allow and block results", async () => {
   app.mount(root);
   await vi.waitFor(() => expect(root.textContent).toContain("1／2 案例通過"));
   await nextTick();
-  const badges = [...root.querySelectorAll("summary span")].map((node) => [
+  const badges = [...root.querySelectorAll(".safety-badge")].map((node) => [
     node.textContent,
     node.getAttribute("data-result"),
   ]);

@@ -139,7 +139,7 @@ const courseCatalogDetails = ref<HTMLDetailsElement | null>(null);
 function openCourseCatalog() {
   if (!courseCatalogDetails.value) return;
   courseCatalogDetails.value.open = true;
-  courseCatalogDetails.value.querySelector("summary")?.focus();
+  courseCatalogDetails.value.querySelector("summary")?.focus({ preventScroll: true });
   courseCatalogDetails.value.scrollIntoView({ block: "start" });
   void router.push({ hash: "#course-catalog" });
 }

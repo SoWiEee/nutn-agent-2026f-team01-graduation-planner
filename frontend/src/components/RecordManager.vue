@@ -725,14 +725,11 @@ onMounted(reload);
   color: var(--success);
   background: var(--success-soft);
   font-size: var(--text-sm);
-  animation: record-saved 700ms var(--ease-out);
+  animation: record-saved var(--dur-fast) var(--ease-out);
 }
 @keyframes record-saved {
   from {
-    box-shadow: 0 3px 12px color-mix(in srgb, var(--success) 15%, transparent);
-  }
-  to {
-    box-shadow: 0 0 0 transparent;
+    opacity: 0.55;
   }
 }
 @supports (interpolate-size: allow-keywords) {
