@@ -276,6 +276,14 @@ class AdvisorChatTests(unittest.TestCase):
                 self.assertEqual(result["fallback_reason"], reason)
                 self.assertEqual(chat._sessions[result["session_id"]]["history"], [])
 
+    def test_fallback_keeps_courses_named_without_the_word_course(self):
+        chat = AdvisorChat(client_factory=lambda: FakeClient(TimeoutError("provider")),
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        result = chat.reply("我想做互動作品，該先看圖學還是資料結構？")
+        self.assertEqual(result["status"], "offline_fallback")
+        self.assertEqual(result["intent"], "courses")
+        self.assertIn("computer-graphics", [row["course_id"] for row in result["matches"]["matches"]])
+
     def test_provider_failure_is_labelled_and_session_can_retry(self):
         clients = [FakeClient(TimeoutError("provider timeout")), FakeClient(response(), verdict())]
         chat = AdvisorChat(client_factory=lambda: clients.pop(0),

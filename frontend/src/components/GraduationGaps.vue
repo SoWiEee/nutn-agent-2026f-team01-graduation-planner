@@ -108,7 +108,7 @@ onMounted(async () => {
             <div class="gap-category-heading">
               <h4>{{ categoryNames[category.category] ?? category.category }}</h4>
               <p v-if="recordsConfirmed">
-                已標示通過 <strong>{{ category.reported_passed_credits }}</strong> /
+                已標示通過 <strong>{{ category.reported_passed_credits }}</strong> 學分 · 門檻
                 {{ category.required_credits }} 學分
               </p>
               <p v-else>
@@ -178,7 +178,14 @@ onMounted(async () => {
         </section>
         <p class="next-action">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
-          <span><strong>下一步：</strong>{{ gaps.next_action }}</span>
+          <span
+            ><strong>下一步：</strong>{{ gaps.next_action }}
+            <RouterLink
+              v-if="gaps.unresolved.some((item) => item.category === 'unmapped_records')"
+              to="/sources"
+              >查看官方採計規則</RouterLink
+            ></span
+          >
         </p>
       </template>
     </template>

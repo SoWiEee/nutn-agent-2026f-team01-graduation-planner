@@ -44,7 +44,7 @@ async function renderPage(
   );
 }
 
-test("overview presents graduation planning as the goal and keeps each supporting route", async () => {
+test("overview presents graduation planning as the goal without repeating the sidebar", async () => {
   const html = await renderPage("overview");
   expect(html).toContain("畢業要求");
   expect(html).toContain("修課進度");
@@ -52,9 +52,8 @@ test("overview presents graduation planning as the goal and keeps each supportin
   expect(html).not.toContain('id="overview-agent-question"');
   expect(html).toContain("並非正式畢業資格認定");
   expect(html).toContain('href="/graduation"');
-  expect(html).toContain('href="/courses"');
-  expect(html).toContain('href="/advisor"');
-  expect(html).toContain('href="/plan"');
+  // Other pages are one click away in the sidebar; the overview does not repeat them.
+  expect(html).not.toContain('class="overview-routes"');
   expect(html).not.toContain("計算機圖學");
 });
 
@@ -62,10 +61,8 @@ test("integrated overview puts personal progress before the compact guide", asyn
   const html = await renderPage("overview");
   const guide = html.indexOf('id="overview-guide-heading"');
   const dashboard = html.indexOf('id="overview-dashboard-heading"');
-  const routes = html.indexOf('class="overview-routes"');
   expect(guide).toBeGreaterThan(-1);
   expect(dashboard).toBeLessThan(guide);
-  expect(routes).toBeGreaterThan(guide);
   expect(html).toContain('<h2 id="overview-dashboard-heading"');
   expect(html.match(/id="overview-guide-heading"/g)).toHaveLength(1);
   expect(html.match(/id="overview-dashboard-heading"/g)).toHaveLength(1);
@@ -157,7 +154,7 @@ test("graduation moves to requirement comparison only after every imported statu
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
   const html = await renderPage("advisor");
   expect(html).toContain("找出有課綱證據的候選課程");
-  expect(html).toContain("我想做互動作品，該先看圖學還是影像處理？");
+  expect(html).toContain("我想做互動作品，該先看計算機圖學還是物件導向程式設計？");
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');

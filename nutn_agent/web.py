@@ -228,7 +228,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 
     def gate(state):
         if not state["result"]["can_answer"]:
-            return stopped("insufficient_evidence", "檢索與一次補查仍未覆蓋必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
+            return stopped("insufficient_evidence", "課綱片段沒有涵蓋這個問題需要的內容，因此沒有產生回答；這不代表課綱一定沒有這項資訊。",
                            state, {"mode": mode, "llm_actually_called": False})
         return {}
 
@@ -784,9 +784,11 @@ async def post_agent_route(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    if not isinstance(data, dict) or set(data) - {"question", "context"} or "question" not in data:
+    if (not isinstance(data, dict) or set(data) - {"question", "context", "current_course"}
+            or "question" not in data):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
-    return await run_in_threadpool(route_request, data["question"], data.get("context", ""))
+    return await run_in_threadpool(route_request, data["question"], data.get("context", ""),
+                                   data.get("current_course"))
 
 
 @app.post("/api/agent/team")
@@ -795,7 +797,7 @@ async def post_agent_team(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    allowed = {"message", "session_id", "context", "gemini_enabled"}
+    allowed = {"message", "session_id", "context", "current_course", "gemini_enabled"}
     if not isinstance(data, dict) or set(data) - allowed or "message" not in data:
         raise ValueError("請提供需求與可選的對話脈絡、Gemini 選擇及 session 識別碼。")
     if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
@@ -803,7 +805,7 @@ async def post_agent_team(request: Request):
     return await run_in_threadpool(
         lambda: coordinate_agents(
             data["message"], session_id=data.get("session_id"), context=data.get("context", ""),
-            gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
+            current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
 

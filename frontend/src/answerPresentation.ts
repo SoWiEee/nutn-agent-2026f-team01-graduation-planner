@@ -1,7 +1,18 @@
 import type { AskResponse } from "./types";
 
 export function presentedAnswer(response: AskResponse | null): string | null {
-  return response?.status === "answered" ? response.answer || null : null;
+  if (response?.status !== "answered" || !response.answer) return null;
+  // Gemini cites raw chunk keys like [cg-topics]; show the same numbers as the source list.
+  // shortcut: only single-key brackets are renumbered; widen if answers start citing [a, b].
+  return (response.retrieval?.citations ?? []).reduce(
+    (text, citation, index) =>
+      citation.chunk_id ? text.replaceAll(`[${citation.chunk_id}]`, `[${index + 1}]`) : text,
+    response.answer,
+  );
+}
+
+export function isCourseRefusal(response: AskResponse | null): boolean {
+  return response?.status === "insufficient_evidence" || response?.status === "unsupported";
 }
 
 export function visibleAnswerReason(response: AskResponse | null, developerMode: boolean): string {
@@ -27,7 +38,9 @@ export function summarizeUserGeneration(response: AskResponse | null): string {
       ? hasAnswer
         ? "本次使用 Gemini 根據課綱證據整理回答。"
         : "本次嘗試呼叫 Gemini，但未取得可用回答。"
-      : "本次未呼叫 Gemini；請依查詢結果確認是否取得回答。";
+      : isCourseRefusal(response)
+        ? "課綱證據不足以回答，所以沒有送出 Gemini 請求，也不使用額度。"
+        : "本次未呼叫 Gemini；請依查詢結果確認是否取得回答。";
   }
   return hasAnswer
     ? "本次未使用 Gemini，直接整理課綱證據。"
@@ -35,6 +48,7 @@ export function summarizeUserGeneration(response: AskResponse | null): string {
 }
 
 export function generationFailureMessage(response: AskResponse): string {
+  if (isCourseRefusal(response)) return "課綱沒有說明這部分。";
   if (response.status !== "generation_failed") return "這次查詢未能取得答案，請重試或修改問題。";
   switch (response.generation?.diagnostics?.category) {
     case "semantic_rejected":

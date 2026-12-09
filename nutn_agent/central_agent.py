@@ -48,6 +48,7 @@ def coordinate(
     *,
     session_id: str | None = None,
     context: object = "",
+    current_course: object = None,
     gemini_enabled: bool = False,
     advisor: AdvisorChat,
 ) -> dict:
@@ -55,8 +56,8 @@ def coordinate(
         raise ValueError("gemini_enabled 必須是布林值。")
 
     started = perf_counter()
-    local_route = route_request(message, context)
-    # route_request validates both inputs before either reaches a model or worker.
+    local_route = route_request(message, context, current_course)
+    # route_request validates every input before any of it reaches a model or worker.
     message = cast(str, message)
     context = cast(str, context)
     if gemini_enabled:
@@ -67,9 +68,11 @@ def coordinate(
     coordinator_status = "completed"
     coordinator_requests = 0
     route_diagnostic = None
-    if gemini_enabled:
-        route_started = perf_counter()
-        semantic_route, coordinator_requests, route_diagnostic = _gemini_route(message, context)
+    route_started = perf_counter()
+    # Gemini only settles requests the local rules cannot place; a clear request routes instantly.
+    if gemini_enabled and local_route["status"] != "routed":
+        semantic_route, coordinator_requests, route_diagnostic = _gemini_route(
+            message, context, current_course=current_course)
         if semantic_route is not None:
             route = semantic_route
             coordinator_source = "gemini_router"
@@ -78,7 +81,7 @@ def coordinate(
                     "source": "local_rule_fallback",
                     "model_requests": coordinator_requests,
                     "routing_diagnostic": route_diagnostic}}
-            route["message"] = cast(str, route["message"]) + "（Gemini 分流未完成，本次改用本機規則。）"
+            route["message"] = cast(str, route["message"]) + "（Gemini 暫時無法判斷，已改用本機規則。）"
             coordinator_source = "local_rule_fallback"
             coordinator_status = "failed"
     coordinator = {
@@ -86,7 +89,7 @@ def coordinate(
         "label": "中央協調器",
         "status": coordinator_status,
         "model_requests": coordinator_requests,
-        "elapsed_ms": round((perf_counter() - (route_started if gemini_enabled else started)) * 1000, 2),
+        "elapsed_ms": round((perf_counter() - route_started) * 1000, 2),
         "source": coordinator_source,
     }
     if route_diagnostic:
@@ -190,7 +193,8 @@ def coordinate(
     }
 
 
-def _gemini_route(message: str, context: str, *, few_shot: bool = False) -> tuple[dict | None, int, dict | None]:
+def _gemini_route(message: str, context: str, *, few_shot: bool = False,
+                  current_course: object = None) -> tuple[dict | None, int, dict | None]:
     client = None
     model_requests = 0
 
@@ -264,7 +268,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False) -> tupl
                 or type(question) is not str or len(question) > 240):
             return invalid("invalid_fields")
 
-        local = route_request(message, context)
+        local = route_request(message, context, current_course)
         if intent == "needs_clarification":
             if not 2 <= len(choices) <= 4 or not question.strip():
                 return invalid("invalid_clarification")
@@ -295,7 +299,8 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False) -> tupl
 
         choice = {"intent": intent, **BRANCHES[intent]}
         effective_text = f"{context.strip()}\n{message}"
-        courses = _course_matches(effective_text)
+        courses = _course_matches(effective_text) or (
+            [local["course"]] if local.get("course") else [])
         course = courses[0] if intent == "course_question" and len(courses) == 1 else None
         route = {
             "status": "routed",
@@ -305,7 +310,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False) -> tupl
             "courses": [{"course_id": item["course_id"], "title": item["title"]}
                         for item in courses[:4]] if intent == "course_compare" else [],
             "handoff_question": local["handoff_question"],
-            "message": f"已理解需求並分流至「{choice['label']}」。{choice['description']}",
+            "message": f"可以前往「{choice['label']}」：{choice['description']}",
             "trace": {
                 "phase": "route",
                 "result": intent,

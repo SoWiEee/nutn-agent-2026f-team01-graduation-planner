@@ -179,10 +179,14 @@ class AdvisorChat:
             fallback_matches = ({**lexical, "matches": [],
                                  "notice": "未沿用被否定方向，請明確提供新方向或重試。"}
                                 if correction else lexical)
-            result = {"status": "offline_fallback", "intent": "courses" if COURSE_REQUEST.search(message)
+            # Naming a course ("圖學") asks about courses even without the word 課程.
+            names_course = any(course["title"][i:i + 2] in message for course in lexical["matches"]
+                               for i in range(len(course["title"]) - 1))
+            asks_courses = bool(COURSE_REQUEST.search(message)) or names_course
+            result = {"status": "offline_fallback", "intent": "courses" if asks_courses
                       else "explore", "session_id": session_id,
                       "answer": FALLBACK,
-                      "matches": fallback_matches if COURSE_REQUEST.search(message)
+                      "matches": fallback_matches if asks_courses
                       else {**fallback_matches, "matches": []},
                       "skill_version": "1.1", "instruction_sha256": digest,
                       "fallback_reason": "model_error"}

@@ -18,6 +18,7 @@ import {
   presentedAnswer,
   queryFeedbackState,
   summarizeUserGeneration,
+  isCourseRefusal,
   visibleAnswerReason,
 } from "./answerPresentation";
 import { useCatalogStore } from "./stores/catalog";
@@ -153,7 +154,7 @@ async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   await router.push({ path: "/courses", hash: "#course-comparison-heading" });
   await nextTick();
   document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
-  document.getElementById("course-comparison-heading")?.scrollIntoView({ block: "center" });
+  document.getElementById("course-comparison-heading")?.scrollIntoView({ block: "start" });
 }
 async function followAgentRoute(handoff: {
   choice: AgentRouteChoice;
@@ -174,7 +175,9 @@ async function followAgentRoute(handoff: {
     ? choice.intent === "course_question"
       ? handoff.course
         ? "正在依課綱回答。"
-        : "請選擇一門課，再按「回答剛才的問題」。"
+        : selectedCourse.value
+          ? `確認要用「${selectedCourse.value.title}」回答後，按下方按鈕。`
+          : "請選擇一門課，再按「回答剛才的問題」。"
       : choice.intent === "semester_plan"
         ? "正在查詢；需要條件時會在下方詢問。"
         : choice.intent === "interest_exploration"
@@ -251,7 +254,7 @@ async function followAgentRoute(handoff: {
               : "#exploration-text"
             : "#graduation-heading";
   document.querySelector<HTMLElement>(focusTarget)?.focus({ preventScroll: true });
-  document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "center" });
+  document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "start" });
 }
 function recordsChanged() {
   studentDataRevision.value += 1;
@@ -553,7 +556,7 @@ async function copyAnswer() {
   if (!displayedAnswer.value) return;
   try {
     const sources = (answerData.value?.retrieval?.citations || [])
-      .map((citation) => `${citation.locator}：${citation.url}`)
+      .map((citation, index) => `${index + 1}. ${citation.locator}：${citation.url}`)
       .join("\n");
     await navigator.clipboard.writeText(`${displayedAnswer.value}\n\n${sources}`.trim());
     copyFeedback.value = "已複製回答與來源";
@@ -567,10 +570,22 @@ function syncPlanTrace(event: Event) {
   if (target instanceof HTMLDetailsElement) draft.setTraceOpen(target.open);
 }
 
+const courseFollowUp = ref("");
+// Student mode has no course composer; a follow-up asks the open course directly.
+function askFollowUp() {
+  const text = courseFollowUp.value.trim();
+  if (!text || asking.value || !selectedCourse.value) return;
+  question.value = text;
+  courseFollowUp.value = "";
+  void submitQuestion();
+}
+
 async function submitQuestion() {
   if (!canAsk.value || !selectedCourse.value) return;
   asking.value = true;
   courseNotice.value = "";
+  // The "正在依課綱回答" banner from the Agent handoff is stale once this answer lands.
+  if (agentHandoffPage.value === "courses") agentHandoffMessage.value = "";
   submittedQuestion.value = question.value.trim();
   submittedMode.value = mode.value;
   submittedExecutor.value = executor.value;
@@ -619,8 +634,7 @@ function restoreDraft() {
     }
     question.value = value.question;
     if (value.course) catalog.select(value.course);
-    draftNotice.value =
-      "已恢復本分頁暫存的問題與選課；答案不會恢復。按「送出查詢」重新查詢，目前未啟用 Gemini。";
+    draftNotice.value = "已恢復本分頁暫存的問題與選課；答案不會恢復，需要時再查詢一次。";
   } catch {
     try {
       sessionStorage.removeItem("nutn-course-draft-v1");
@@ -837,6 +851,7 @@ onUnmounted(() => {
     <SharedAgentBar
       ref="agentBar"
       :primary="currentPage === 'overview'"
+      :page="currentPage"
       @route-agent="followAgentRoute"
     />
 
@@ -912,7 +927,7 @@ onUnmounted(() => {
             <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
           </summary>
           <fieldset class="course-picker">
-            <legend>選擇要提問的課程</legend>
+            <legend class="sr-only">選擇要提問的課程</legend>
             <div class="course-toolbar">
               <CourseFilter v-model="courseFilter" :disabled="asking" />
               <label class="course-search" for="course-search-input">
@@ -929,7 +944,7 @@ onUnmounted(() => {
               </label>
               <span id="course-search-count" role="status" aria-live="polite"
                 >{{ filteredCourses.length }} 門課<template v-if="catalogTerms.length === 1">
-                  · 課綱 {{ catalogTerms[0].replace("-", "–") }}</template
+                  · 課綱 {{ catalogTerms[0] }}</template
                 ></span
               >
             </div>
@@ -967,7 +982,7 @@ onUnmounted(() => {
                   >
                   <span class="course-meta"
                     >{{ course.credits }} 學分<template v-if="catalogTerms.length > 1">
-                      · 課綱學期 {{ course.term.replace("-", "–") }}</template
+                      · 課綱學期 {{ course.term }}</template
                     ></span
                   >
                   <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
@@ -1037,10 +1052,10 @@ onUnmounted(() => {
                 <h2 id="qa-heading" tabindex="-1">
                   {{ selectedCourse ? `詢問${selectedCourse.title}` : "想了解哪門課？" }}
                 </h2>
-                <p>
+                <p v-if="developerMode || !selectedCourse">
                   {{
                     !developerMode
-                      ? "在頂端 Agent 提問，回答與課綱證據會顯示在這裡。"
+                      ? "先在上方選一門課，或在頂端 Agent 說明想了解什麼。"
                       : selectedCourse
                         ? "選個問題，或直接寫下你想了解的內容。"
                         : "先選擇上方課程，再輸入問題。"
@@ -1071,6 +1086,35 @@ onUnmounted(() => {
                 }}
               </Button>
             </div>
+            <form
+              v-if="
+                !developerMode &&
+                selectedCourse &&
+                !(question.trim() && !answerData && !asking && !askError)
+              "
+              class="course-follow-up"
+              @submit.prevent="askFollowUp"
+            >
+              <label for="course-follow-up" class="sr-only">詢問{{ selectedCourse.title }}</label>
+              <input
+                id="course-follow-up"
+                v-model="courseFollowUp"
+                type="text"
+                maxlength="500"
+                autocomplete="off"
+                :placeholder="
+                  answerData ? '追問這門課，例如：評量方式呢？' : '例如：這門課會學到什麼？'
+                "
+                :disabled="asking"
+              />
+              <Button
+                class="primary-button"
+                type="submit"
+                :disabled="asking || !courseFollowUp.trim()"
+              >
+                {{ answerData ? "追問" : "詢問" }}
+              </Button>
+            </form>
             <form v-if="developerMode" id="ask-form" @submit.prevent="submitQuestion">
               <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
                 <label for="question">你的問題</label>
@@ -1191,18 +1235,17 @@ onUnmounted(() => {
                   重新查詢會再次嘗試 Gemini，可能使用額外額度。
                 </p>
               </div>
-              <div v-else-if="!answerData" class="empty">
-                <h3>尚未查詢</h3>
-                <p>
-                  {{
-                    developerMode
-                      ? "送出後，查詢結果會顯示在這裡。"
-                      : "在頂端 Agent 詢問課程，回答會顯示在這裡。"
-                  }}
-                </p>
-              </div>
+              <template v-else-if="!answerData">
+                <div v-if="developerMode" class="empty">
+                  <h3>尚未查詢</h3>
+                  <p>送出後，查詢結果會顯示在這裡。</p>
+                </div>
+              </template>
               <div v-else class="answer-panel">
-                <p v-if="visibleAnswerReason(answerData, developerMode)" class="hint">
+                <p
+                  v-if="visibleAnswerReason(answerData, developerMode)"
+                  :class="isCourseRefusal(answerData) ? 'answer-refusal' : 'hint'"
+                >
                   {{ visibleAnswerReason(answerData, developerMode) }}
                 </p>
                 <div v-if="displayedAnswer" class="answer">
@@ -1241,7 +1284,7 @@ onUnmounted(() => {
                   @retry="retryQuestion"
                   @edit="editQuestion"
                 />
-                <p v-else class="query-error">
+                <p v-else-if="!isCourseRefusal(answerData)" class="query-error">
                   {{
                     developerMode
                       ? `${generationFailureMessage(answerData)} 可查看下方檢索證據。`
@@ -1530,7 +1573,6 @@ onUnmounted(() => {
           @add-course="addCourseToPlan"
           @add-courses="addCoursesToPlan"
         />
-        <p class="composer-note">課綱學期僅表示資料適用範圍，不代表下學期確定開課。</p>
       </section>
 
       <section

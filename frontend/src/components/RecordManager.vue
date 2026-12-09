@@ -284,6 +284,7 @@ onMounted(reload);
       </p>
       <IStuImportPanel
         :disabled="loading || editor.status === 'invalid'"
+        :has-records="editor.status === 'imported'"
         @ready="receiveIStuRecords"
       />
       <details class="record-import-disclosure" :open="editor.status !== 'imported' || !!preview">

@@ -46,12 +46,30 @@ BRANCHES = {
     },
     "interest_exploration": {
         "destination": "/advisor",
-        "label": "興趣探索",
+        "label": "方向探索",
         "description": "用本機課綱找出相關課程。",
         "specialist_id": "learning_advisor",
         "specialist_label": "學習方向顧問",
     },
 }
+
+
+# A question that points at "this course" can borrow the course the student has open.
+PAGE_COURSE_HINT = re.compile(
+    r"這門|這堂|這課|此課|本課|學到|學什麼|內容|主題|作業|考試|評量|期末|期中|先備|先修|課綱|教什麼|難不難",
+)
+
+
+def _page_course(course_id: object) -> dict | None:
+    if course_id is None:
+        return None
+    if not isinstance(course_id, str) or len(course_id) > 120:
+        raise ValueError("current_course 必須是課程代碼。")
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    for source in registry["sources"]:
+        if source["course_id"] == course_id:
+            return {"course_id": source["course_id"], "title": source["course_title"]}
+    raise ValueError("current_course 不在已收錄課程中。")
 
 
 def _course_matches(question: str) -> list[dict]:
@@ -65,16 +83,19 @@ def _course_matches(question: str) -> list[dict]:
     return matches
 
 
-def route_request(question: object, context: object = "") -> dict:
+def route_request(question: object, context: object = "", current_course: object = None) -> dict:
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_LENGTH:
         raise ValueError("請輸入 1–500 個字元的需求。")
     if not isinstance(context, str) or len(context) > MAX_CONTEXT_LENGTH:
         raise ValueError("對話脈絡不得超過 500 個字元。")
+    page_course = _page_course(current_course)
 
     text = question.casefold()
     follow_up = bool(context.strip() and FOLLOW_UP.search(text))
     effective_text = f"{context.strip()}\n{question}" if follow_up else question
     matches = _course_matches(effective_text)
+    if not matches and page_course and PAGE_COURSE_HINT.search(question):
+        matches = [page_course]
     intents = set()
     if any(term in text for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
         intents.add("graduation_progress")
@@ -164,7 +185,7 @@ def route_request(question: object, context: object = "") -> dict:
             for item in matches[:4]
         ] if choice["intent"] == "course_compare" else [],
         "handoff_question": handoff_question,
-        "message": f"已分流至「{choice['label']}」。{choice['description']}",
+        "message": f"可以前往「{choice['label']}」：{choice['description']}",
         "trace": {
             "phase": "route",
             "result": choice["intent"],

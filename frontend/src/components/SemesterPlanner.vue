@@ -976,9 +976,7 @@ function jumpToSave() {
         <p v-if="editError" class="planner-error" role="alert">{{ editError }}</p>
         <details v-if="candidates.length" ref="assignmentDetails">
           <summary>調整課程安排 · {{ candidates.length }} 門候選</summary>
-          <p class="planner-privacy">
-            僅能安排已核對的候選課程。歷史開課相同學期不代表未來保證開課。
-          </p>
+          <p class="planner-privacy">僅能安排已核對的候選課程。</p>
           <label v-for="course in candidates" :key="course.course_key" class="assignment-row">
             <span>{{ course.title }} · {{ course.credits }} 學分</span>
             <Select
@@ -1054,7 +1052,9 @@ function jumpToSave() {
         </div>
       </DiscardDialogContent>
     </AlertDialog>
+    <!-- Comparing needs two saved plans; until then the section is only noise. -->
     <PlanComparison
+      v-if="savedPlans.length >= 2 || libraryError"
       :plans="savedPlans"
       :loading="libraryLoading"
       :error="libraryError"

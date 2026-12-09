@@ -188,11 +188,13 @@ export function findInterestMatches(
   query: string,
   mode: "offline" | "gemini_enterprise" = "offline",
   geminiEnabled = false,
+  signal?: AbortSignal,
 ) {
   return request<InterestMatchesResponse>("/api/interest-matches", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, mode, gemini_enabled: geminiEnabled }),
+    signal,
   });
 }
 
@@ -200,6 +202,7 @@ export function chatWithAdvisor(
   message: string,
   sessionId: string | undefined,
   geminiEnabled: boolean,
+  signal?: AbortSignal,
 ) {
   return request<AdvisorChatResponse>("/api/advisor/chat", {
     method: "POST",
@@ -209,6 +212,7 @@ export function chatWithAdvisor(
       gemini_enabled: geminiEnabled,
       ...(sessionId ? { session_id: sessionId } : {}),
     }),
+    signal,
   });
 }
 
@@ -313,11 +317,23 @@ export function askQuestion(
   });
 }
 
-export function routeAgentRequest(question: string, context = "") {
+// The open course lets "這門課…" route without naming it; the signal lets the student cancel.
+export type AgentRequestOptions = { currentCourse?: string | null; signal?: AbortSignal };
+
+export function routeAgentRequest(
+  question: string,
+  context = "",
+  { currentCourse, signal }: AgentRequestOptions = {},
+) {
   return request<AgentRouteResponse>("/api/agent/route", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(context ? { question, context } : { question }),
+    body: JSON.stringify({
+      question,
+      ...(context ? { context } : {}),
+      ...(currentCourse ? { current_course: currentCourse } : {}),
+    }),
+    signal,
   });
 }
 
@@ -326,6 +342,7 @@ export function coordinateAgentTeam(
   sessionId: string | undefined,
   context: string,
   geminiEnabled: boolean,
+  { currentCourse, signal }: AgentRequestOptions = {},
 ) {
   return request<CentralAgentResponse>("/api/agent/team", {
     method: "POST",
@@ -335,7 +352,9 @@ export function coordinateAgentTeam(
       context,
       gemini_enabled: geminiEnabled,
       ...(sessionId ? { session_id: sessionId } : {}),
+      ...(currentCourse ? { current_course: currentCourse } : {}),
     }),
+    signal,
   });
 }
 

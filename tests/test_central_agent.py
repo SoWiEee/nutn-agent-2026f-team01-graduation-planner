@@ -49,7 +49,9 @@ class CentralAgentTests(unittest.TestCase):
         self.assertFalse(result["trace"]["student_records_read"])
 
     def test_exploration_integrates_both_workers_without_forcing_course_cards(self):
-        with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
+        # A request the local rules already place never pays for a Gemini routing call.
+        with patch("nutn_agent.central_agent._gemini_route",
+                   side_effect=AssertionError("clear request reached the model router")), \
                 patch("nutn_agent.central_agent.interest_matches",
                       return_value={"matches": [self.graphics]}):
             result = coordinate(self.message, gemini_enabled=True, advisor=self.advisor("explore", []))
@@ -59,7 +61,8 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual([], result["matches"])
         self.assertEqual(["central_coordinator", "learning_advisor", "course_evidence"],
                          [row["agent_id"] for row in result["assignments"]])
-        self.assertEqual(3, result["trace"]["model_requests"])
+        self.assertEqual(2, result["trace"]["model_requests"])
+        self.assertEqual("local_rule_router", result["assignments"][0]["source"])
         self.assertEqual(0, result["assignments"][2]["model_requests"])
 
     def test_advisor_selection_is_intersected_with_public_evidence(self):
@@ -76,15 +79,17 @@ class CentralAgentTests(unittest.TestCase):
 
     def test_failed_model_router_uses_local_route_and_counts_attempt(self):
         with patch("nutn_agent.central_agent._gemini_route", return_value=(
-                None, 1, {"category": "temporary_service", "provider_code": 503})), \
+                None, 1, {"category": "temporary_service", "provider_code": 503})) as router, \
                 patch("nutn_agent.central_agent.interest_matches",
-                      return_value={"matches": [self.graphics]}):
-            result = coordinate(self.message, gemini_enabled=True,
+                      side_effect=AssertionError("evidence worker ran")):
+            result = coordinate("我不知道下一步該做什麼", gemini_enabled=True,
                                 advisor=self.advisor("courses", [self.graphics]))
 
-        self.assertEqual("partial", result["status"])
+        router.assert_called_once()
+        self.assertEqual("handoff", result["status"])
+        self.assertEqual("needs_clarification", result["route"]["status"])
         self.assertEqual("local_rule_fallback", result["route"]["trace"]["source"])
-        self.assertEqual(3, result["trace"]["model_requests"])
+        self.assertEqual(1, result["trace"]["model_requests"])
         self.assertEqual("failed", result["assignments"][0]["status"])
         self.assertEqual("temporary_service", result["assignments"][0]["routing_diagnostic"]["category"])
         self.assertFalse(result["trace"]["student_records_read"])

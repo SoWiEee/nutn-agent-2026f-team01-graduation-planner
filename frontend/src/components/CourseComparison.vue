@@ -91,6 +91,21 @@ function evidenceFor(course: CourseComparisonResponse["courses"][number], aspect
   return course.evidence.find((item) => item.supported_aspects.includes(aspect));
 }
 
+// One syllabus passage often supports several aspects; show it once under a merged label.
+const aspectRows = computed(() => {
+  const rows = new Map<string, { aspect: string; labels: string[] }>();
+  for (const aspect of result.value?.aspects ?? []) {
+    const key = JSON.stringify(
+      (result.value?.courses ?? []).map((course) => evidenceFor(course, aspect)?.text ?? ""),
+    );
+    const label = aspectLabels[aspect] || aspect;
+    const row = rows.get(key);
+    if (row) row.labels.push(label);
+    else rows.set(key, { aspect, labels: [label] });
+  }
+  return [...rows.values()];
+});
+
 function requirementLabel(requirement?: string) {
   return requirement === "professional_required"
     ? "專業必修"
@@ -181,22 +196,6 @@ function requirementLabel(requirement?: string) {
         {{ goalDraft || explorationGoal ? "確認目標並將" : "將" }}
         {{ result.courses.length }} 門帶到修課計畫
       </Button>
-      <div>
-        <Button
-          v-for="course in result.courses"
-          :key="course.course_id"
-          type="button"
-          class="comparison-add"
-          :disabled="loading"
-          @click="
-            goalDraft.trim()
-              ? emit('addCourses', [course.course_id], goalDraft.trim())
-              : emit('addCourse', course.course_id)
-          "
-        >
-          帶到修課計畫：{{ course.title }}
-        </Button>
-      </div>
     </div>
     <div v-if="result" class="comparison-table-scroll">
       <p class="comparison-scroll-hint">表格可左右捲動，查看各門課程。</p>
@@ -211,6 +210,19 @@ function requirementLabel(requirement?: string) {
             <th scope="col">比較項目</th>
             <th v-for="course in result.courses" :key="course.course_id" scope="col">
               {{ course.title }}
+              <Button
+                type="button"
+                class="comparison-add-one"
+                :aria-label="`只把${course.title}帶到修課計畫`"
+                :disabled="loading"
+                @click="
+                  goalDraft.trim()
+                    ? emit('addCourses', [course.course_id], goalDraft.trim())
+                    : emit('addCourse', course.course_id)
+                "
+              >
+                只帶這門
+              </Button>
             </th>
           </tr>
         </thead>
@@ -270,8 +282,8 @@ function requirementLabel(requirement?: string) {
               <span v-else>涵蓋學期內沒有精確課名與學分紀錄</span>
             </td>
           </tr>
-          <tr v-for="aspect in result.aspects" :key="aspect">
-            <th scope="row">{{ aspectLabels[aspect] || aspect }}</th>
+          <tr v-for="{ aspect, labels } in aspectRows" :key="aspect">
+            <th scope="row">{{ labels.join("、") }}</th>
             <td v-for="course in result.courses" :key="course.course_id">
               <template v-if="evidenceFor(course, aspect)">
                 <p>{{ evidenceFor(course, aspect)?.text }}</p>
@@ -349,7 +361,7 @@ function requirementLabel(requirement?: string) {
   background: var(--accent-soft);
 }
 .comparison-toggle:focus-visible,
-.comparison-options [data-slot="checkbox"]:focus-visible,
+.comparison-options label :deep([data-slot="checkbox"]:focus-visible),
 .comparison-submit:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -421,7 +433,7 @@ function requirementLabel(requirement?: string) {
   opacity: 0.55;
   cursor: not-allowed;
 }
-.comparison-options [data-slot="checkbox"] {
+.comparison-options label :deep([data-slot="checkbox"]) {
   flex: none;
   width: 16px;
   height: 16px;
@@ -433,7 +445,7 @@ function requirementLabel(requirement?: string) {
   font-size: var(--text-xs);
   line-height: 1;
 }
-.comparison-options [data-slot="checkbox"][data-checked] {
+.comparison-options label :deep([data-slot="checkbox"][data-checked]) {
   border-color: var(--accent);
   background: var(--accent);
 }
@@ -610,6 +622,22 @@ function requirementLabel(requirement?: string) {
 .comparison-add:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+.comparison-add-one {
+  display: block;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  cursor: pointer;
+}
+.comparison-add-one:hover {
+  border-color: var(--accent);
+  color: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
   .comparison-add {
