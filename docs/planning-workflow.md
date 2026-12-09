@@ -84,7 +84,7 @@ uv run python -m unittest tests.test_planning_workflow tests.test_planning_workf
 uv run python scripts/run_planning_workflow_evidence.py
 ```
 
-三種需求在兩種執行器下的暫停／補充／完成證據，見 [規劃流程紀錄](../artifacts/week06-planning-workflow-evidence.json)。這些是公開資料與合成輸入測試，標示 `LIVE_NOT_RUN`，不冒稱 Gemini Live 或真實學生紀錄。原本課程問答的 Gemini 驗證仍見 [Week 6 原有比較](week06-frameworks-orchestration.md)。
+三種需求在兩種執行器下的暫停／補充／完成證據，見 [規劃流程紀錄](../artifacts/week06-planning-workflow-evidence.json)。這些是公開資料與合成輸入測試，標示 `LIVE_NOT_RUN`，不冒稱 Gemini Live 或真實學生紀錄。原本課程問答的 Gemini 驗證仍見 [Week 6 原有比較](course-alignment.md#week06---orchestration)。
 
 ## 共用偏好與計畫更新（2026-10-16）
 
