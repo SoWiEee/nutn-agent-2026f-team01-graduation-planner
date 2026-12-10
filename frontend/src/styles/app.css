@@ -173,7 +173,7 @@ h3 {
     max(14px, env(safe-area-inset-left));
   width: 224px;
   background: var(--cozy-sage);
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -391,7 +391,7 @@ h3 {
   flex-shrink: 0;
   padding: 0 10px;
   border: 1px solid var(--rule);
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   color: var(--muted);
   background: var(--surface-subtle);
 }
@@ -1495,7 +1495,7 @@ textarea:disabled {
 .shared-agent-choice,
 .istu-actions button:not(.primary-button) {
   position: relative;
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   border-color: var(--pencil-soft);
 }
 .secondary-button::after,
@@ -1722,7 +1722,7 @@ td details p {
 .nav-backdrop {
   position: fixed;
   inset: 0;
-  background: #16181c66;
+  background: var(--nav-backdrop);
   border: 0;
   z-index: 25;
 }

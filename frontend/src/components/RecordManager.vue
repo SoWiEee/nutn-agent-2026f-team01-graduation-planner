@@ -650,7 +650,7 @@ onMounted(reload);
   padding: 1px 8px;
   color: var(--warning);
   background: var(--warning-soft);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 700;
 }
 .table-scroll {

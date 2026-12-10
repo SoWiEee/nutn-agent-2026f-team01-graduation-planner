@@ -295,7 +295,7 @@ flowchart LR
 
 ### 證據
 
-- 測試：`tests/test_agent_routing.py`（6 個）、`tests/test_planning_workflow.py`、`tests/test_planning_workflow_http.py`。
+- 測試：`tests/test_agent_routing.py`、`tests/test_planning_workflow.py`、`tests/test_planning_workflow_http.py`。
 - Artifact：`artifacts/week06-pattern-trajectories.json`（3 案例 × 3 模式，`LIVE_NOT_RUN`）、`artifacts/week07-agent-routing-cases.json`、`artifacts/week07-agent-routing-live.json`。
 - 更多規劃細節：[多學期計畫流程](planning-workflow.md)。
 
@@ -372,7 +372,7 @@ stateDiagram-v2
 - **探索排序理由未通過檢查**（2026-10-31）：模型給的推薦理由沒通過語意支持檢查，系統退回不含模型解釋的詞彙結果。
 - **模型用語會誤導**（2026-12-09）：顧問回答「我會記住你對資料分析有興趣」，但實際要批准才會寫入。
 - **頂端 Agent 不直接產生提案**：要先點進「興趣探索」才會出現提案，多一步操作。
-- **沒有做**：外部／向量記憶、自動到期（`expires_at` 一律為空）、跨裝置同步、多使用者隔離。撤回是應用層的撤回，不是磁碟安全抹除。
+- **沒有做**：外部／向量記憶、已保存記憶的自動到期（只有待確認提案帶 `expires_at`，保存後一律為空）、跨裝置同步、多使用者隔離。撤回是應用層的撤回，不是磁碟安全抹除。
 
 ---
 

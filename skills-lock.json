@@ -1,23 +1,12 @@
 {
-  "version": 1,
   "skills": {
-    "ui-sdk-expert-review": {
+    "ui-sdk": {
+      "commit": "72c07f8592b453e746f39425d3a378b5e2fc3b1c",
+      "computedHash": "5538091cb01d665527d95b848318c7653bce8dcbda85875660f8fe1286ca4c27",
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
       "source": "vercel-labs/ui",
-      "sourceType": "github",
-      "skillPath": ".agents/skills/ui-sdk-expert-review/SKILL.md",
-      "computedHash": "c98ddef9fd1782521ed75c4d823d53f4a0bc3a6253c08b6e81bc1f57b32d3ddd"
-    },
-    "ui-sdk-unslop": {
-      "source": "vercel-labs/ui",
-      "sourceType": "github",
-      "skillPath": ".agents/skills/ui-sdk-unslop/SKILL.md",
-      "computedHash": "a68c643ef0fd208d7003b84a66420f13d5e78cc55981297e8208e26cf3e89c18"
-    },
-    "ui-sdk-write-code": {
-      "source": "vercel-labs/ui",
-      "sourceType": "github",
-      "skillPath": ".agents/skills/ui-sdk-write-code/SKILL.md",
-      "computedHash": "5f228dd65e84075082f72f53553728f536a986042ee58852f44bcddbef50d7ac"
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

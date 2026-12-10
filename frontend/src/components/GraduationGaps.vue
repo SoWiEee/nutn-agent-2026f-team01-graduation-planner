@@ -250,7 +250,7 @@ onMounted(async () => {
   padding: 3px 10px 3px 8px;
   color: var(--state);
   background: var(--state-soft);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: var(--text-sm);
   font-weight: 700;
   white-space: nowrap;
@@ -269,7 +269,7 @@ onMounted(async () => {
   height: 6px;
   overflow: hidden;
   background: var(--state-soft);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 .gap-meter > span {
   display: block;

@@ -236,6 +236,21 @@ class Week5ToolUseTests(unittest.TestCase):
         self.assertTrue(second["replayed"])
         self.assertEqual(1, len(records))
 
+    def test_failed_write_is_not_retried_and_reports_unknown_result(self):
+        arguments = {
+            "request_id": "week5-write-fail-001",
+            "course_id": "computer-graphics",
+            "semester": "116-1",
+            "plan_note": "",
+        }
+        with patch("nutn_agent.tool_use._atomic_json", side_effect=OSError("disk full")) as write:
+            with self.assertRaises(ToolError) as caught:
+                self.host.call("save_plan_draft", arguments, confirmed=True,
+                               confirmation_digest=arguments_digest(arguments))
+        self.assertEqual(1, write.call_count)
+        self.assertEqual("WRITE_FAILED_UNKNOWN", caught.exception.code)
+        self.assertTrue(caught.exception.result_unknown)
+
     def test_confirmed_write_accepts_empty_plan_note(self):
         arguments = {
             "request_id": "week5-empty-note-001",

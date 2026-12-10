@@ -46,7 +46,7 @@ Vue 先只依賴目前已存在、且可由現有測試驗證的 HTTP surface：
 | `POST /api/ask` | 課程問答；回傳答案、引用、RAG 與 Tool-Use trace | 保留 |
 | `POST /api/tool-use` | Week 5 證據與測試流程 | 保留，必要時限制為 debug／驗收入口 |
 | `POST /mcp` | `initialize`、`tools/list`、唯讀 `tools/call` | 保留 |
-| `POST /api/plan` 或既有草稿入口 | 確認後保存規劃草稿 | 先盤點現有 route，再補 typed contract |
+| 既有草稿入口（`/api/tool-use` 的 `save_plan_draft`） | 確認後保存規劃草稿 | 先盤點現有 route，再補 typed contract |
 
 API response 要保留現有的 `status`、`tool_use.trace`、`retrieval.citations`、`generation` 與 draft idempotency 欄位。前端不得自行推導「工具已成功」；只顯示後端回傳的證據。
 

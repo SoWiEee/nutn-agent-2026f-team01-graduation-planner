@@ -1,0 +1,1 @@
+{"score": 1, "reason": "Validation at the boundary, named-course precedence, and skipping Gemini only when local rules route are all handled with tests, but the broad PAGE_COURSE_HINT keyword list (內容, 作業, 考試, etc.) can bind the open course to questions that never say \"this course\", and the extra current_course plumbing into _gemini_route goes beyond what was requested."}

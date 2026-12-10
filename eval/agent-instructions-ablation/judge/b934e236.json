@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff aborts the real fetch via an AbortSignal threaded through the API calls, restores the draft, drops the pending turn, shows no error, keeps focus in the bar (moved to 取消 while pending, back to the input afterwards), reuses existing CSS tokens, and adds a thorough test."}

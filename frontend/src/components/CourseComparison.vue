@@ -341,7 +341,7 @@ function requirementLabel(requirement?: string) {
   gap: 12px;
   padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   background: var(--surface-subtle);
   color: var(--ink);
   font: 700 var(--text-sm) var(--font-body);
@@ -575,7 +575,7 @@ function requirementLabel(requirement?: string) {
   min-height: var(--control-height);
   padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;

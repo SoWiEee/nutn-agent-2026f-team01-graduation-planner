@@ -1223,7 +1223,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .secondary-button {
   border: 1px solid var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   background: var(--surface);
   color: var(--ink);
   margin-top: 12px;

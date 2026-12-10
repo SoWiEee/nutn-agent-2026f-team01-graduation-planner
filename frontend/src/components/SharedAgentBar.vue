@@ -605,7 +605,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-hide,
 .shared-agent-choice {
   border-color: var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
 }
 .shared-agent-reopen {
   position: fixed;

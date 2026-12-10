@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff threads an AbortSignal through the real fetch calls, restores the draft and prior turns without showing an error, refocuses the input, keeps the button accessible with a visible 取消 label and existing CSS tokens, adds no extra hint text, and covers all of it with tests."}

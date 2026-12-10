@@ -4,7 +4,7 @@
 
 | 項目 | 已實作與驗證 |
 | --- | --- |
-| 字型 | 中文介面子集從 5,374,996 降為 225,912 bytes；修改版更名並保留 OFL。未收錄字元使用系統字型。重建方式見 fonts/README。 |
+| 字型 | 中文介面子集從 5,374,996 降為 225,912 bytes（當時的靜態子集；目前的可變字型子集見 fonts/README）；修改版更名並保留 OFL。未收錄字元使用系統字型。重建方式見 fonts/README。 |
 | 快取與壓縮 | 字型一天快取與 ETag 304；雜湊 JS/CSS immutable 並支援 gzip；靜態 HTML no-cache；私人 API no-store。HTTP 回歸測試通過。 |
 | 文字縮放 | 字級改用 rem、正文 1rem，保留無單位行高，加入 text-scale progressive enhancement。 |
 | 首次載入 | 比較、規劃、來源與 Dev 面板拆成非同步區塊；規劃首次進入才掛載，跨頁仍保留狀態。Agent 交接會先載入目的元件。 |

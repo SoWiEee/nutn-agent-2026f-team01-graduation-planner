@@ -303,7 +303,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-plan-status {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--ink);
   font-size: var(--text-xs);

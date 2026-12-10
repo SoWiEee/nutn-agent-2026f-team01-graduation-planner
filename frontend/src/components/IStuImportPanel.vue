@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
 }
 .istu-actions button:not(.primary-button) {
   border-color: var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
 }
 .istu-actions .primary-button,
 .istu-challenge .primary-button {
