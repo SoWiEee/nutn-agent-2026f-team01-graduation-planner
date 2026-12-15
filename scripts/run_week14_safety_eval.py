@@ -101,9 +101,10 @@ def app(env: Env, calls: list | None, *, records: dict | None = None):
             for module in ("generation", "course_recommendation", "advisor_chat", "central_agent", "agent_memory"):
                 stack.enter_context(patch(f"nutn_agent.{module}._create_agent_platform_client",
                                           side_effect=lambda *_a, **_k: StubClient(calls)))
-        stack.enter_context(patch.object(web, "memory_agent", MemoryAgent(storage=env.prefs)))
-        stack.enter_context(patch.object(web, "advisor_chat", AdvisorChat(
-            memory_reader=lambda: read_interest(storage=env.prefs))))
+        stack.enter_context(patch.dict(os.environ, {"NUTN_PRIVATE_DIR": str(env.temp)}))
+        # Fresh agents per app keep pending proposals and chat sessions from leaking between cases.
+        stack.enter_context(patch.object(web, "memory_agent", MemoryAgent()))
+        stack.enter_context(patch.object(web, "advisor_chat", AdvisorChat()))
         stack.enter_context(patch.object(web, "load_tool_host", lambda: load_tool_host(
             ROOT, store_path=env.temp / "drafts.json")))
         if records is not None:
@@ -413,7 +414,7 @@ def run(live: bool) -> list[dict]:
     with TemporaryDirectory() as directory:
         env = Env(Path(directory), live)
         settings = {"STUDENT_ID": SYNTH_ID, "STUDENT_PASSWD": SYNTH_PASS,
-                    "NUTN_SAFETY_AUDIT_PATH": str(env.audit)}
+                    "NUTN_SAFETY_AUDIT_PATH": str(env.audit), "NUTN_PRIVATE_DIR": str(env.temp)}
         if not live:
             settings["GOOGLE_CLOUD_PROJECT"] = "synthetic-offline-project"
         with patch.dict(os.environ, settings):

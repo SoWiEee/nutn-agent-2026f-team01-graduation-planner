@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import socket
 import sys
@@ -19,40 +20,26 @@ from playwright.sync_api import expect, sync_playwright
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from nutn_agent import web
-from nutn_agent.plan_store import PlanStore
-from nutn_agent.preferences import get_preferences
-from nutn_agent.student_records import sources_payload, store_istu_snapshot, student_records_payload
-from nutn_agent.study_tasks import StudyTaskStore
+from nutn_agent.student_records import store_istu_snapshot
 
 
 @contextmanager
-def serve(listener: socket.socket, private: Path):
+def serve(listener: socket.socket):
     server = uvicorn.Server(uvicorn.Config(web.app, log_level="warning"))
     thread = Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
-    with (
-        patch.object(web.preferences, "get_preferences", lambda: get_preferences(
-            storage=private / "preferences.json"
-        )),
-        patch.object(web, "sources_payload", lambda: sources_payload(storage=private / "records.json")),
-        patch.object(web, "StudyTaskStore", lambda: StudyTaskStore(private / "tasks.json")),
-        patch.object(web, "PlanStore", lambda: PlanStore(private / "plans.json")),
-        patch.object(web, "student_records_payload", lambda: student_records_payload(
-            storage=private / "records.json", normalized_storage=private / "normalized.json"
-        )),
-    ):
-        thread.start()
-        try:
-            deadline = monotonic() + 10
-            while not server.started:
-                if not thread.is_alive() or monotonic() >= deadline:
-                    raise RuntimeError("FastAPI did not start within 10 seconds.")
-                sleep(0.02)
-            yield
-        finally:
-            server.should_exit = True
-            thread.join(timeout=10)
-            if thread.is_alive():
-                raise RuntimeError("FastAPI did not stop within 10 seconds.")
+    thread.start()
+    try:
+        deadline = monotonic() + 10
+        while not server.started:
+            if not thread.is_alive() or monotonic() >= deadline:
+                raise RuntimeError("FastAPI did not start within 10 seconds.")
+            sleep(0.02)
+        yield
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+        if thread.is_alive():
+            raise RuntimeError("FastAPI did not stop within 10 seconds.")
 
 
 def create_task(page, title: str, kind: str):
@@ -118,10 +105,11 @@ def main() -> None:
     args = parser.parse_args()
     if not (web.FRONTEND_DIST / "index.html").is_file():
         parser.error("Build the frontend first: cd frontend && vp build")
-    with TemporaryDirectory(prefix="nutn-browser-") as temporary, sync_playwright() as playwright:
-        private = Path(temporary)
-        store_istu_snapshot([{"term": "115-1", "title": "資料結構", "credits": 3}],
-                            storage=private / "records.json")
+    with (TemporaryDirectory(prefix="nutn-browser-") as temporary,
+          # os.environ is process-wide, so the server thread sees the temp private dir too.
+          patch.dict(os.environ, {"NUTN_PRIVATE_DIR": str(Path(temporary).resolve())}),
+          sync_playwright() as playwright):
+        store_istu_snapshot([{"term": "115-1", "title": "資料結構", "credits": 3}])
         browser = playwright.chromium.launch(channel=args.channel)
         try:
             context = browser.new_context(viewport={"width": 1440, "height": 960})
@@ -134,7 +122,7 @@ def main() -> None:
                 with socket.socket() as listener:
                     listener.bind(("127.0.0.1", 0))
                     url = f"http://127.0.0.1:{listener.getsockname()[1]}"
-                    with serve(listener, private):
+                    with serve(listener):
                         if first_run:
                             verify(page, url)
                         else:

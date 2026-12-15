@@ -11,11 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import RLock
 
+from .private_storage import private_path
 from .student_records import (ISTU_SOURCE, MAX_BYTES, SOURCE, STATUSES, _json_bytes,
                               _read_import_snapshot, read_istu_snapshot,
                               validate_istu_records, validate_records)
 
-PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "managed_records.json"
 MAX_STORED_BYTES = 524_288
 _LOCAL_LOCK = RLock()
 
@@ -188,7 +188,9 @@ def _editor(current: dict | None, *, partial_failure: bool = False) -> dict:
     return result
 
 
-def get_editor(*, storage: Path = PRIVATE_FILE) -> dict:
+def get_editor(*, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("managed_records.json")
     with _locked(storage):
         try:
             return _editor(_current(storage))
@@ -214,7 +216,9 @@ def _expected(current: dict | None, expected_version: int) -> int:
 
 
 def replace_import(data: bytes, *, preview_digest: str, expected_version: int,
-                   storage: Path = PRIVATE_FILE) -> dict:
+                   storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("managed_records.json")
     source, rows = _parse(data)
     if not isinstance(preview_digest, str) or hashlib.sha256(data).hexdigest() != preview_digest:
         raise ValueError("Preview digest does not match the import.")
@@ -227,7 +231,9 @@ def replace_import(data: bytes, *, preview_digest: str, expected_version: int,
 
 
 def set_status(record_id: str, status: str, *, expected_version: int,
-               storage: Path = PRIVATE_FILE) -> dict:
+               storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("managed_records.json")
     if type(record_id) is not str or type(status) is not str or status not in STATUSES:
         raise ValueError("Invalid record status update.")
     with _locked(storage):
@@ -242,7 +248,9 @@ def set_status(record_id: str, status: str, *, expected_version: int,
         return _editor(updated)
 
 
-def clear_records(*, expected_version: int, storage: Path = PRIVATE_FILE) -> dict:
+def clear_records(*, expected_version: int, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("managed_records.json")
     with _locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
@@ -272,8 +280,10 @@ def _legacy_changed(source: str, rows: list[dict], captured_at: str, *, storage:
     _atomic_json(storage, _document(source, rows, version + 1, captured_at))
 
 
-def managed_snapshot(*, storage: Path = PRIVATE_FILE) -> dict | None:
+def managed_snapshot(*, storage: Path | None = None) -> dict | None:
     """Read only the managed authority; None allows the older legacy reader."""
+    if storage is None:
+        storage = private_path("managed_records.json")
     with _LOCAL_LOCK:
         _safe(storage)
         if not storage.parent.exists():

@@ -10,8 +10,8 @@ from pathlib import Path
 from threading import Lock
 
 from .privacy import redact
+from .private_storage import private_path
 
-AUDIT_PATH = Path(__file__).resolve().parents[1] / ".local" / "private" / "safety-audit.jsonl"
 _lock = Lock()
 
 
@@ -26,7 +26,7 @@ def record(surface: str, decision: str, reason_code: str, value: object = "", *,
                  "input_sha256": hashlib.sha256(redact(text)[0].encode("utf-8")).hexdigest()}
         if count is not None:
             entry["count"] = count
-        path = Path(os.environ.get("NUTN_SAFETY_AUDIT_PATH") or AUDIT_PATH)
+        path = Path(os.environ.get("NUTN_SAFETY_AUDIT_PATH") or private_path("safety-audit.jsonl"))
         path.parent.mkdir(parents=True, exist_ok=True)
         with _lock, path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")

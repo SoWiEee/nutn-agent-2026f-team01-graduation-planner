@@ -12,10 +12,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
+from .private_storage import private_path
+
 
 ROOT = Path(__file__).resolve().parents[1]
-PRIVATE_FILE = ROOT / ".local" / "private" / "student_records.json"
-ISTU_PRIVATE_FILE = ROOT / ".local" / "private" / "istu_records.json"
 SOURCE = "iSTU_user_export"
 ISTU_SOURCE = "iSTU_student_page"
 MAX_BYTES = 262_144
@@ -115,8 +115,10 @@ def _write_private(payload: dict, storage: Path, *, replace: bool) -> None:
             temporary.unlink(missing_ok=True)
 
 
-def import_records(input_path: Path, *, replace: bool = False, storage: Path = PRIVATE_FILE) -> int:
+def import_records(input_path: Path, *, replace: bool = False, storage: Path | None = None) -> int:
     """Import a normalized user-provided file, atomically preserving an existing import on error."""
+    if storage is None:
+        storage = private_path("student_records.json")
     records = validate_records(_json_bytes(_read_limited(input_path)))
     from .record_manager import _legacy_changed, _locked
     payload = {"source": SOURCE, "imported_at": datetime.now(timezone.utc).isoformat(), "records": records}
@@ -150,9 +152,11 @@ def validate_istu_records(records: object) -> list[dict]:
 def store_istu_snapshot(
     records: object,
     *,
-    storage: Path = ISTU_PRIVATE_FILE,
+    storage: Path | None = None,
     replace: bool = False,
 ) -> int:
+    if storage is None:
+        storage = private_path("istu_records.json")
     rows = validate_istu_records(records)
     from .record_manager import _legacy_changed, _locked
     payload = {"source": ISTU_SOURCE, "captured_at": datetime.now(timezone.utc).isoformat(), "records": rows}
@@ -162,7 +166,9 @@ def store_istu_snapshot(
     return len(rows)
 
 
-def read_istu_snapshot(*, storage: Path = ISTU_PRIVATE_FILE) -> dict[str, Any]:
+def read_istu_snapshot(*, storage: Path | None = None) -> dict[str, Any]:
+    if storage is None:
+        storage = private_path("istu_records.json")
     result: dict[str, Any] = {"status": "not_imported", "captured_at": None, "records": []}
     if not storage.exists() and not storage.is_symlink():
         return result
@@ -332,8 +338,10 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
 
 
 def student_records_payload(
-    *, storage: Path = ISTU_PRIVATE_FILE, normalized_storage: Path | None = None,
+    *, storage: Path | None = None, normalized_storage: Path | None = None,
 ) -> dict:
+    if storage is None:
+        storage = private_path("istu_records.json")
     normalized_storage = normalized_storage or storage.with_name("student_records.json")
     from .record_manager import managed_snapshot, _editor
     managed = managed_snapshot(storage=normalized_storage.with_name("managed_records.json"))
@@ -370,7 +378,9 @@ def student_records_payload(
     }
 
 
-def private_summary(*, storage: Path = PRIVATE_FILE) -> dict:
+def private_summary(*, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("student_records.json")
     result = {"status": "not_imported", "imported_at": None, "record_count": 0,
               "mapped_count": 0, "unmatched_count": 0, "pending_status_count": 0,
               "reported_passed_count": 0, "source": SOURCE, "storage": "local_only"}
@@ -385,7 +395,9 @@ def private_summary(*, storage: Path = PRIVATE_FILE) -> dict:
     return result
 
 
-def sources_payload(*, storage: Path = PRIVATE_FILE) -> dict:
+def sources_payload(*, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("student_records.json")
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     status = json.loads((ROOT / "data/planning/official_data_status.json").read_text(encoding="utf-8"))
     rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))

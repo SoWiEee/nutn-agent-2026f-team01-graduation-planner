@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
+from .private_storage import private_path
 from .record_manager import RecordConflict, _atomic_json, _locked, _safe
 from .student_records import TERM, _json_bytes
 
-PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "preferences.json"
 DEFAULTS = {"entry_year": 112, "interest": "", "max_credits": 18,
             "term_count": 4, "start_term": None}
 PLANNING_DEFAULTS = {key: value for key, value in DEFAULTS.items() if key != "interest"}
@@ -113,20 +113,26 @@ def _read(storage: Path) -> dict | None:
     return parsed
 
 
-def get_preferences(*, storage: Path = PRIVATE_FILE) -> dict:
+def get_preferences(*, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     with _locked(storage):
         saved = _read(storage)
         return {"version": saved["version"] if saved else 0,
                 **(saved["preferences"] if saved and saved["preferences"] is not None else DEFAULTS)}
 
 
-def get_saved_preferences(*, storage: Path = PRIVATE_FILE) -> dict | None:
+def get_saved_preferences(*, storage: Path | None = None) -> dict | None:
+    if storage is None:
+        storage = private_path("preferences.json")
     with _locked(storage):
         saved = _read(storage)
         return dict(saved["preferences"]) if saved and saved["preferences"] is not None else None
 
 
-def read_interest(*, storage: Path = PRIVATE_FILE) -> dict:
+def read_interest(*, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     with _locked(storage):
         saved = _read(storage)
         value = saved["preferences"]["interest"] if saved and saved["preferences"] is not None else ""
@@ -149,7 +155,9 @@ def _version(saved: dict | None, expected_version: int) -> int:
 
 
 def save_preferences(payload: dict, *, expected_version: int,
-                     storage: Path = PRIVATE_FILE) -> dict:
+                     storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     values = _validated(payload)
     with _locked(storage):
         saved = _read(storage)
@@ -186,18 +194,24 @@ def _change_planning_preferences(changes: dict, *, expected_version: int,
 
 
 def save_planning_preferences(payload: dict, *, expected_version: int,
-                              storage: Path = PRIVATE_FILE) -> dict:
+                              storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     return _change_planning_preferences(payload, expected_version=expected_version, storage=storage)
 
 
 def reset_planning_preferences(*, expected_version: int,
-                               storage: Path = PRIVATE_FILE) -> dict:
+                               storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     return _change_planning_preferences(PLANNING_DEFAULTS, expected_version=expected_version,
                                         storage=storage)
 
 
 def update_interest(interest: str | None, *, expected_version: int,
-                    storage: Path = PRIVATE_FILE) -> dict:
+                    storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     if interest is not None and (type(interest) is not str or not interest.strip()):
         raise ValueError("Interest must be nonempty text or null for revocation.")
     interest = interest.strip() if interest is not None else None
@@ -215,8 +229,10 @@ def update_interest(interest: str | None, *, expected_version: int,
 
 
 def change_interest(operation: str, *, target_id: str | None, value: str | None,
-                    expected_version: int, storage: Path = PRIVATE_FILE,
+                    expected_version: int, storage: Path | None = None,
                     new_id: str | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     if operation not in ("add", "update", "remove"):
         raise ValueError("Invalid interest operation.")
     if operation == "add" and target_id is not None or operation != "add" and type(target_id) is not str:
@@ -274,7 +290,9 @@ def _change_interest_locked(saved: dict | None, version: int, operation: str,
             "interests": items, "changed": True}
 
 
-def clear_preferences(*, expected_version: int, storage: Path = PRIVATE_FILE) -> dict:
+def clear_preferences(*, expected_version: int, storage: Path | None = None) -> dict:
+    if storage is None:
+        storage = private_path("preferences.json")
     with _locked(storage):
         version = _version(_read(storage), expected_version) + 1
         _atomic_json(storage, {"version": version, "preferences": None}, limit=MAX_BYTES)

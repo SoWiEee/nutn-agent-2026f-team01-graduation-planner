@@ -13,7 +13,7 @@ from uuid import uuid4
 from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
                          _create_agent_platform_client, _load_setting)
 from . import safety_audit
-from .preferences import PRIVATE_FILE, MAX_INTERESTS, change_interest, read_interest
+from .preferences import MAX_INTERESTS, change_interest, read_interest
 from .privacy import has_placeholder
 from .record_manager import RecordConflict
 
@@ -196,9 +196,9 @@ _GATE_REPLIES = {
 
 
 class MemoryAgent:
-    def __init__(self, *, storage: Path = PRIVATE_FILE, model: str | None = None,
+    def __init__(self, *, storage: Path | None = None, model: str | None = None,
                  client_factory: Callable[[], Any] | None = None):
-        self.storage = storage
+        self.storage = storage  # None: preferences resolves the private path on each call
         self.model = model
         self.client_factory = client_factory
         self._pending: dict[str, dict] = {}

@@ -13,12 +13,12 @@ from threading import RLock
 from typing import cast
 from uuid import UUID, uuid4
 
+from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
 from .planning_priority import validate_priority_policy
 
 
-PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "study_tasks.json"
 MAX_TASKS = 30
 MAX_BYTES = 131_072
 _LOCK = RLock()
@@ -64,8 +64,12 @@ def _revision(value: object) -> int:
 
 
 class StudyTaskStore:
-    def __init__(self, storage: Path = PRIVATE_FILE):
-        self.storage = Path(storage)
+    def __init__(self, storage: Path | None = None):
+        self._storage = None if storage is None else Path(storage)
+
+    @property
+    def storage(self) -> Path:
+        return private_path("study_tasks.json") if self._storage is None else self._storage
 
     def _safe_path(self) -> None:
         if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):

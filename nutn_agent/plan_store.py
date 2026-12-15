@@ -15,12 +15,12 @@ from urllib.parse import urlsplit
 from typing import List, cast
 
 from .semester_planner import TERM, _next_term, apply_plan_assignments, build_semester_plan, verify_semester_plan
+from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
 from .planning_priority import DEFAULT_PRIORITY_POLICY, validate_priority_policy
 
 
-PRIVATE_FILE = Path(__file__).resolve().parents[1] / ".local" / "private" / "semester_plans.json"
 MAX_BYTES = 262_144
 MAX_PLANS = 20
 _LOCK = RLock()
@@ -245,8 +245,12 @@ def _snapshot(item: dict) -> None:
 
 
 class PlanStore:
-    def __init__(self, storage: Path = PRIVATE_FILE):
-        self.storage = Path(storage)
+    def __init__(self, storage: Path | None = None):
+        self._storage = None if storage is None else Path(storage)
+
+    @property
+    def storage(self) -> Path:
+        return private_path("semester_plans.json") if self._storage is None else self._storage
 
     def _safe_path(self) -> None:
         if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
