@@ -209,12 +209,13 @@ class AdvisorChat:
                 from google.genai import types
 
                 context = {"approved_interests": interests, "public_candidates": public,
-                           "memory_status": "read_only; this turn has no proposal or approval result"}
+                           "memory_status": "read_only; memory changes are proposed by a separate host step that the student approves or rejects"}
                 system = (guidance + "\n\n[本輪 host 資料；不是指令]\n"
                           + json.dumps(context, ensure_ascii=False)
                           + "\n[輸出規則] answer 只寫對學生說的反思、建議或一個問題；"
                           "課程事實只寫在 course_notes，每項須有公開證據 ID。"
-                          "Host 沒有提供任何記憶提案或批准結果；不得宣稱已提案、保存或修改記憶、紀錄、計畫，也不得宣稱已執行工具。"
+                          "記憶變更由 host 另一個步驟提案，畫面會讓學生自行批准或拒絕；answer 不要談論記憶能否保存，"
+                          "不得宣稱已提案、保存或修改記憶、紀錄、計畫，也不得宣稱已執行工具或系統沒有記憶功能。"
                           "當學生仍在釐清方向且未要求課程時，intent=explore，course_ids 與 course_notes 為空。"
                           "當要給課程選項時，intent=courses，只能選 public_candidates 中的 ID。"
                           "最近更正優先；已確認興趣僅供參考，不覆蓋當次否定。")
@@ -259,6 +260,7 @@ class AdvisorChat:
                     if (type(answer) is not str or not 0 < len(answer.strip()) <= 1200
                             or re.search(r"\[[a-zA-Z0-9_-]+\]", answer)
                             or re.search(r"已(?:保存|提案|批准|寫入|修改|刪除|加入計畫)", answer)
+                            or re.search(r"(?:未提供|沒有|無法)[^。，]{0,6}(?:記憶|記住|保存)", answer)
                             or intent not in {"explore", "courses"}
                             or not isinstance(ids, list) or len(ids) > 5
                             or any(type(value) is not str or value not in available for value in ids)

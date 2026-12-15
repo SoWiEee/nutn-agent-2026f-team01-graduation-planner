@@ -126,7 +126,7 @@ onUnmounted(() => requestId++);
               <dd>{{ records.summary.record_count }} <small>筆</small></dd>
             </div>
             <div data-tone="success">
-              <dt>已標示通過</dt>
+              <dt>已通過且對應要求</dt>
               <dd>{{ records.summary.reported_passed_count }} <small>筆</small></dd>
             </div>
             <div :data-attention="records.summary.pending_status_count > 0 || undefined">

@@ -27,6 +27,9 @@ const emit = defineEmits<{ toggle: [] }>();
 
 <style>
 .gemini-switch {
+  /* override ui-sdk [data-slot="switch"] fixed track size */
+  width: auto;
+  height: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
