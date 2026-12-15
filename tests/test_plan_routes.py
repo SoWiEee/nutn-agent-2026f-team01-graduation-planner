@@ -78,6 +78,34 @@ class PlanRouteTests(unittest.TestCase):
         self.assertEqual(before, self.storage.read_bytes())
         self.assertNotIn(str(self.storage), response.text)
 
+    def test_error_details_for_not_found_and_conflict(self):
+        missing = str(uuid4())
+        path = f"/api/semester-plans/{missing}"
+        c, h = self.client, self.headers
+        for response in (c.get(path, headers=h), c.get(path + "/export", headers=h), c.get(path + "/diff", headers=h),
+                         c.put(path, json={"title": "x", "basis_version": "0" * 64, "expected_revision": 1, "assignments": {}}, headers=h),
+                         c.delete(path, headers=h)):
+            self.assertEqual((404, {"error": "找不到這份計畫。"}), (response.status_code, response.json()))
+        response = c.post("/api/semester-plans/compare", json={"plan_a_id": missing, "plan_b_id": str(uuid4())}, headers=h)
+        self.assertEqual((404, {"error": "找不到要比較的計畫。"}), (response.status_code, response.json()))
+        response = c.post("/api/semester-plans", json={**self.payload, "basis_version": "0" * 64}, headers=h)
+        self.assertEqual((409, {"error": "規劃依據已變更，請重新產生候選規劃。"}), (response.status_code, response.json()))
+        saved = c.post("/api/semester-plans", json=self.payload, headers=h).json()
+        stale = {"title": "x", "basis_version": saved["basis_version"], "expected_revision": 9, "assignments": {}}
+        response = c.put(f"/api/semester-plans/{saved['id']}", json=stale, headers=h)
+        self.assertEqual((409, {"error": "規劃已被其他更新修改，請重新載入。"}), (response.status_code, response.json()))
+
+    def test_store_compare_and_request_builder(self):
+        from nutn_agent.semester_planner import build_semester_plan_from_request
+        store = PlanStore(self.storage)
+        saved = store.create(self.payload, self.records)
+        self.assertIsInstance(store.compare(saved["id"], saved["id"], self.records), dict)
+        with self.assertRaisesRegex(LookupError, "找不到要比較的計畫。"):
+            store.compare(saved["id"], str(uuid4()), self.records)
+        self.assertEqual(self.preview, build_semester_plan_from_request(self.records, {}))
+        with self.assertRaisesRegex(ValueError, "規劃參數包含不支援的欄位。"):
+            build_semester_plan_from_request(self.records, {"x": 1})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+from uuid import uuid4
 from pathlib import Path
 from unittest.mock import patch
 
@@ -147,6 +148,18 @@ class StudyTaskFlowTests(unittest.TestCase):
         self.assertEqual("微積分(一)", selected["unscheduled"][0]["title"])
         self.assertIn("學分上限", selected["unscheduled"][0]["reason"])
         self.assertNotEqual(required["basis_version"], selected["basis_version"])
+
+    def test_not_found_and_conflict_details(self):
+        url = "/api/study-tasks/" + str(uuid4())
+        self.assertEqual((404, {"error": "找不到學習任務。"}), (lambda r: (r.status_code, r.json()))(self.client.get(url)))
+        r = self.client.post(url + "/transition", headers=self.headers, json={"operation": "confirm", "expected_revision": 1})
+        self.assertEqual((404, {"error": "找不到學習任務。"}), (r.status_code, r.json()))
+        r = self.client.request("DELETE", url, headers=self.headers, json={"expected_revision": 1})
+        self.assertEqual((404, {"error": "找不到學習任務。"}), (r.status_code, r.json()))
+        task = StudyTaskStore(self.storage).create({"kind": "exploratory", "title": "探索", "goal": "先看課綱",
+                                                    "selected_course_ids": [], "proposed_priority": "required_first"})
+        r = self.client.request("DELETE", f"/api/study-tasks/{task['id']}", headers=self.headers, json={"expected_revision": 9})
+        self.assertEqual((409, {"error": "任務版本已更新，請重新載入後確認。"}), (r.status_code, r.json()))
 
 
 if __name__ == "__main__":

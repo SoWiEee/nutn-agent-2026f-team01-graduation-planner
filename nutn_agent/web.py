@@ -29,8 +29,8 @@ from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
-from .plan_comparison import compare_saved_plans, comparison_ids
-from .semester_planner import build_semester_plan
+from .plan_comparison import comparison_ids
+from .semester_planner import build_semester_plan_from_request
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
@@ -322,6 +322,18 @@ async def add_security_headers(request: Request, call_next):
 @app.exception_handler(HTTPException)
 async def http_error_response(request: Request, exc: HTTPException):
     return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
+
+
+@app.exception_handler(PlanNotFound)
+@app.exception_handler(TaskNotFound)
+async def not_found_response(request: Request, exc: Exception):
+    return JSONResponse(status_code=404, content={"error": str(exc)})
+
+
+@app.exception_handler(PlanConflict)
+@app.exception_handler(TaskConflict)
+async def conflict_response(request: Request, exc: Exception):
+    return JSONResponse(status_code=409, content={"error": str(exc)})
 
 
 @app.exception_handler(ValueError)
@@ -837,29 +849,21 @@ async def post_interest_matches(request: Request):
     return await run_in_threadpool(interest_matches, data["query"], mode)
 
 
+async def _records():
+    return await run_in_threadpool(student_records_payload)
+
+
 @app.post("/api/semester-plan")
 async def post_semester_plan(request: Request):
     _private_plan_request(request)
     data = await _read_plan_json(request)
-    if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids", "priority_policy"}:
-        raise ValueError("規劃參數包含不支援的欄位。")
-    records = await run_in_threadpool(student_records_payload)
-    return await run_in_threadpool(
-        build_semester_plan,
-        records,
-        max_credits=data.get("max_credits", 15),
-        term_count=data.get("term_count", 6),
-        start_term=data.get("start_term"),
-        selected_course_ids=data.get("selected_course_ids"),
-        priority_policy=data.get("priority_policy", "required_first"),
-    )
+    return await run_in_threadpool(build_semester_plan_from_request, await _records(), data)
 
 
 @app.get("/api/semester-plans")
 async def list_semester_plans(request: Request):
     _private_plan_request(request)
-    records = await run_in_threadpool(student_records_payload)
-    return {"plans": await run_in_threadpool(PlanStore().list, records)}
+    return {"plans": await run_in_threadpool(PlanStore().list, await _records())}
 
 
 @app.get("/api/study-tasks")
@@ -877,10 +881,7 @@ async def create_study_task(request: Request):
 @app.get("/api/study-tasks/{task_id}")
 async def get_study_task(request: Request, task_id: str):
     _private_plan_request(request)
-    try:
-        return await run_in_threadpool(StudyTaskStore().get, task_id)
-    except TaskNotFound:
-        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+    return await run_in_threadpool(StudyTaskStore().get, task_id)
 
 
 @app.delete("/api/study-tasks/{task_id}")
@@ -889,94 +890,54 @@ async def delete_study_task(request: Request, task_id: str):
     payload = await _read_plan_json(request, 128)
     if set(payload) != {"expected_revision"}:
         raise ValueError("刪除學習任務的欄位無效。")
-    try:
-        await run_in_threadpool(StudyTaskStore().delete, task_id, payload["expected_revision"])
-    except TaskConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
-    except TaskNotFound:
-        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+    await run_in_threadpool(StudyTaskStore().delete, task_id, payload["expected_revision"])
     return Response(status_code=204)
 
 
 @app.post("/api/study-tasks/{task_id}/transition")
 async def transition_study_task(request: Request, task_id: str):
     _private_plan_request(request)
-    try:
-        return await run_in_threadpool(StudyTaskStore().transition, task_id, await _read_plan_json(request))
-    except TaskConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
-    except TaskNotFound:
-        raise HTTPException(status_code=404, detail="找不到學習任務。") from None
+    return await run_in_threadpool(StudyTaskStore().transition, task_id, await _read_plan_json(request))
 
 
 @app.post("/api/semester-plans")
 async def create_semester_plan(request: Request):
     _private_plan_request(request)
     payload = await _read_plan_json(request)
-    records = await run_in_threadpool(student_records_payload)
-    try:
-        return await run_in_threadpool(PlanStore().create, payload, records)
-    except PlanConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return await run_in_threadpool(PlanStore().create, payload, await _records())
 
 
 @app.post("/api/semester-plans/compare")
 async def compare_saved_semester_plans(request: Request):
     _private_plan_request(request)
     plan_a_id, plan_b_id = comparison_ids(await _read_plan_json(request))
-    records = await run_in_threadpool(student_records_payload)
-    store = PlanStore()
-    try:
-        plan_a = await run_in_threadpool(store.get, plan_a_id, records)
-        plan_b = await run_in_threadpool(store.get, plan_b_id, records)
-    except PlanNotFound:
-        raise HTTPException(status_code=404, detail="找不到要比較的計畫。") from None
-    return await run_in_threadpool(compare_saved_plans, plan_a, plan_b)
+    return await run_in_threadpool(PlanStore().compare, plan_a_id, plan_b_id, await _records())
 
 
 @app.get("/api/semester-plans/{plan_id}")
 @app.get("/api/semester-plans/{plan_id}/export")
 async def get_semester_plan(request: Request, plan_id: str):
     _private_plan_request(request)
-    records = await run_in_threadpool(student_records_payload)
-    try:
-        return await run_in_threadpool(PlanStore().get, plan_id, records)
-    except PlanNotFound:
-        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+    return await run_in_threadpool(PlanStore().get, plan_id, await _records())
 
 
 @app.get("/api/semester-plans/{plan_id}/diff")
 async def compare_semester_plan(request: Request, plan_id: str):
     _private_plan_request(request)
-    records = await run_in_threadpool(student_records_payload)
-    try:
-        return await run_in_threadpool(PlanStore().diff, plan_id, records)
-    except PlanConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
-    except PlanNotFound:
-        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+    return await run_in_threadpool(PlanStore().diff, plan_id, await _records())
 
 
 @app.put("/api/semester-plans/{plan_id}")
 async def update_semester_plan(request: Request, plan_id: str):
     _private_plan_request(request)
     payload = await _read_plan_json(request)
-    records = await run_in_threadpool(student_records_payload)
-    try:
-        return await run_in_threadpool(PlanStore().update, plan_id, payload, records)
-    except PlanConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from None
-    except PlanNotFound:
-        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+    return await run_in_threadpool(PlanStore().update, plan_id, payload, await _records())
 
 
 @app.delete("/api/semester-plans/{plan_id}")
 async def delete_semester_plan(request: Request, plan_id: str):
     _private_plan_request(request)
-    try:
-        await run_in_threadpool(PlanStore().delete, plan_id)
-    except PlanNotFound:
-        raise HTTPException(status_code=404, detail="找不到這份計畫。") from None
+    await run_in_threadpool(PlanStore().delete, plan_id)
     return Response(status_code=204)
 
 

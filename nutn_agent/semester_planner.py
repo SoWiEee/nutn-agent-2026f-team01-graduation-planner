@@ -6,19 +6,39 @@ import json
 import re
 from hashlib import sha256
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 from .tool_use import COURSE_IDS
-from .planning_priority import DEFAULT_PRIORITY_POLICY, PriorityPolicy, validate_priority_policy
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TERM = re.compile(r"[0-9]{3}-[12]\Z")
+PriorityPolicy = Literal["required_first", "selected_first"]
+DEFAULT_PRIORITY_POLICY: PriorityPolicy = "required_first"
+
+
+def validate_priority_policy(value: object) -> PriorityPolicy:
+    if type(value) is not str or value not in {"required_first", "selected_first"}:
+        raise ValueError("priority_policy 須為 required_first 或 selected_first。")
+    return value
 
 
 def _next_term(term: str) -> str:
     year, semester = (int(value) for value in term.split("-"))
     return f"{year}-2" if semester == 1 else f"{year + 1}-1"
+
+
+def build_semester_plan_from_request(records: dict, data: dict) -> dict:
+    if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids", "priority_policy"}:
+        raise ValueError("規劃參數包含不支援的欄位。")
+    return build_semester_plan(
+        records,
+        max_credits=data.get("max_credits", 15),
+        term_count=data.get("term_count", 6),
+        start_term=data.get("start_term"),
+        selected_course_ids=data.get("selected_course_ids"),
+        priority_policy=data.get("priority_policy", DEFAULT_PRIORITY_POLICY),
+    )
 
 
 def build_semester_plan(

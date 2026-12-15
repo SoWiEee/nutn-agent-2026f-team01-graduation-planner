@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
-from .planning_priority import validate_priority_policy
+from .semester_planner import validate_priority_policy
 
 
 MAX_TASKS = 30
@@ -150,7 +150,7 @@ class StudyTaskStore:
         with _LOCK:
             item = next((task for task in self._read() if task["id"] == task_id), None)
             if item is None:
-                raise TaskNotFound
+                raise TaskNotFound("找不到學習任務。")
             return deepcopy(item)
 
     def create(self, payload: object) -> dict:
@@ -189,7 +189,7 @@ class StudyTaskStore:
                     del tasks[index]
                     self._write(tasks)
                     return
-            raise TaskNotFound
+            raise TaskNotFound("找不到學習任務。")
 
     def transition(self, task_id: str, payload: object) -> dict:
         _id(task_id)
@@ -210,7 +210,7 @@ class StudyTaskStore:
             tasks = self._read()
             item = next((task for task in tasks if task["id"] == task_id), None)
             if item is None:
-                raise TaskNotFound
+                raise TaskNotFound("找不到學習任務。")
             if item["revision"] != expected:
                 raise TaskConflict("任務版本已更新，請重新載入後確認。")
             if operation == "confirm":

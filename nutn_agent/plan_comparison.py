@@ -4,31 +4,13 @@ from __future__ import annotations
 
 from math import fsum, sqrt
 
-from .plan_store import _assignments, _basis_version, _id, _options, _snapshot, _title
+from .plan_store import plan_id, validate_saved_plan
 
 
 def comparison_ids(payload: object) -> tuple[str, str]:
     if not isinstance(payload, dict) or set(payload) != {"plan_a_id", "plan_b_id"}:
         raise ValueError("比較須提供 plan_a_id 與 plan_b_id，且不接受其他欄位。")
-    return _id(payload["plan_a_id"]), _id(payload["plan_b_id"])
-
-
-def _validate(plan: object) -> None:
-    try:
-        if not isinstance(plan, dict):
-            raise ValueError
-        _id(plan["id"])
-        _title(plan["title"])
-        _basis_version(plan["basis_version"])
-        _options(plan["options"])
-        _assignments(plan["assignments"])
-        if type(plan["stale"]) is not bool or type(plan["revision"]) is not int or plan["revision"] < 1:
-            raise ValueError
-        # The store's validator checks duplicates, course facts, totals, terms,
-        # verification and agreement with the already-applied assignments.
-        _snapshot(plan)
-    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
-        raise ValueError("已保存計畫的快照或安排無效，無法比較；未修改原計畫。") from None
+    return plan_id(payload["plan_a_id"]), plan_id(payload["plan_b_id"])
 
 
 def _courses(plan: dict) -> dict:
@@ -60,8 +42,8 @@ def _statistics(plan: dict) -> dict:
 
 def compare_saved_plans(plan_a: dict, plan_b: dict) -> dict:
     """Compare original snapshots in O(C log C + T log T), without mutating inputs."""
-    _validate(plan_a)
-    _validate(plan_b)
+    validate_saved_plan(plan_a)
+    validate_saved_plan(plan_b)
     a, b = _statistics(plan_a), _statistics(plan_b)
     warnings = []
     for field, code, message in (

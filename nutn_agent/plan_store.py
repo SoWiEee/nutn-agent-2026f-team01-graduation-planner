@@ -14,11 +14,13 @@ from uuid import UUID
 from urllib.parse import urlsplit
 from typing import List, cast
 
-from .semester_planner import TERM, _next_term, apply_plan_assignments, build_semester_plan, verify_semester_plan
+from .semester_planner import (
+    DEFAULT_PRIORITY_POLICY, TERM, _next_term, apply_plan_assignments, build_semester_plan,
+    validate_priority_policy, verify_semester_plan,
+)
 from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
 from .tool_use import COURSE_IDS
-from .planning_priority import DEFAULT_PRIORITY_POLICY, validate_priority_policy
 
 
 MAX_BYTES = 262_144
@@ -66,7 +68,6 @@ def _options(value: object) -> dict:
         raise ValueError("max_credits 請填 3 至 24 的整數。")
     if type(value["term_count"]) is not int or not 1 <= value["term_count"] <= 8:
         raise ValueError("term_count 請填 1 至 8 的整數。")
-    from .semester_planner import TERM
     if value["start_term"] is not None and (type(value["start_term"]) is not str or not TERM.fullmatch(value["start_term"])):
         raise ValueError("start_term 格式無效。")
     completed = value["completed_course_ids"]
@@ -244,6 +245,28 @@ def _snapshot(item: dict) -> None:
         raise ValueError
 
 
+def plan_id(value: object) -> str:
+    return _id(value)
+
+
+def validate_saved_plan(plan: object) -> None:
+    try:
+        if not isinstance(plan, dict):
+            raise ValueError
+        _id(plan["id"])
+        _title(plan["title"])
+        _basis_version(plan["basis_version"])
+        _options(plan["options"])
+        _assignments(plan["assignments"])
+        if type(plan["stale"]) is not bool or type(plan["revision"]) is not int or plan["revision"] < 1:
+            raise ValueError
+        # Checks duplicates, course facts, totals, terms, verification and
+        # agreement with the already-applied assignments.
+        _snapshot(plan)
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        raise ValueError("已保存計畫的快照或安排無效，無法比較；未修改原計畫。") from None
+
+
 class PlanStore:
     def __init__(self, storage: Path | None = None):
         self._storage = None if storage is None else Path(storage)
@@ -381,8 +404,16 @@ class PlanStore:
         with _LOCK:
             item = next((item for item in self._read() if item["id"] == plan_id), None)
             if item is None:
-                raise PlanNotFound("找不到規劃。")
+                raise PlanNotFound("找不到這份計畫。")
             return self._present(item, records)
+
+    def compare(self, plan_a_id: str, plan_b_id: str, records: dict) -> dict:
+        from .plan_comparison import compare_saved_plans  # plan_comparison imports this module
+        try:
+            plans = self.get(plan_a_id, records), self.get(plan_b_id, records)
+        except PlanNotFound:
+            raise PlanNotFound("找不到要比較的計畫。") from None
+        return compare_saved_plans(*plans)
 
     def diff(self, plan_id: str, records: dict) -> dict:
         """Compare a saved snapshot with fresh sources without changing the saved plan."""
@@ -390,7 +421,7 @@ class PlanStore:
         with _LOCK:
             item = next((row for row in self._read() if row["id"] == plan_id), None)
             if item is None:
-                raise PlanNotFound("找不到規劃。")
+                raise PlanNotFound("找不到這份計畫。")
             try:
                 preview = self._preview(item["options"], records)
             except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -478,7 +509,7 @@ class PlanStore:
             plans = self._read()
             item = next((item for item in plans if item["id"] == plan_id), None)
             if item is None:
-                raise PlanNotFound("找不到規劃。")
+                raise PlanNotFound("找不到這份計畫。")
             learning_goal = payload.get("learning_goal", item.get("learning_goal", ""))
             try:
                 current = self._preview(item["options"], records)
@@ -508,5 +539,5 @@ class PlanStore:
             plans = self._read()
             kept = [item for item in plans if item["id"] != plan_id]
             if len(kept) == len(plans):
-                raise PlanNotFound("找不到規劃。")
+                raise PlanNotFound("找不到這份計畫。")
             self._write(kept)
