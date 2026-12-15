@@ -10,12 +10,7 @@ import secrets
 from pathlib import Path
 
 from scripts.verify_advisor_skill import SKILL, TEMPERATURE, instruction, run_case
-from nutn_agent.generation import (
-    DEFAULT_GEMINI_ENTERPRISE_LOCATION,
-    DEFAULT_GEMINI_MODEL,
-    _create_agent_platform_client,
-    _load_setting,
-)
+from nutn_agent import gemini_gateway
 
 CASE_IDS = ("E07", "E05", "E13", "E09")
 FILES = ("SKILL.md", "references/exploration.md", "references/learning-choices.md")
@@ -68,8 +63,8 @@ def main() -> int:
                 instruction(case, step.get("host_context", {}), variants[name])
     if args.live and hashes["baseline"] == hashes["candidate"]:
         parser.error("Baseline and candidate are identical; provide a distinct draft before spending Gemini quota.")
-    model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
-    project = _load_setting("GOOGLE_CLOUD_PROJECT") if args.live else None
+    project, location, model = gemini_gateway.settings()
+    project = project if args.live else None
     if args.live and not project:
         parser.error("GOOGLE_CLOUD_PROJECT is required for --live.")
     budget = 2 * sum(len(case["steps"]) for case in cases)
@@ -80,8 +75,7 @@ def main() -> int:
     key = {}
     try:
         if project:
-            location = _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION)
-            client = _create_agent_platform_client(project, location, timeout_ms=20000)
+            client = gemini_gateway.open_client(project, location, timeout_ms=20000)
         for case, order in pairs:
             answers = {}
             key[case["id"]] = dict(zip(("A", "B"), order))

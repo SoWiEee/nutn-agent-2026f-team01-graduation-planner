@@ -119,7 +119,7 @@ class Week4RagTests(unittest.TestCase):
                 "GEMINI_MODEL": "gemini-3.5-flash-lite",
             }),
             patch(
-                "nutn_agent.generation._create_agent_platform_client",
+                "nutn_agent.gemini_gateway.open_client",
                 return_value=client,
             ) as create_client,
         ):
@@ -152,7 +152,7 @@ class Week4RagTests(unittest.TestCase):
         client = Mock()
         client.models.generate_content.return_value = SimpleNamespace(text=answer, usage_metadata=None)
         with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+              patch("nutn_agent.gemini_gateway.open_client", return_value=client)):
             generated = generate(result, self.corpus, "gemini_live")
         self.assertEqual(generated["model_requests"], 1)
         self.assertEqual(generated["retries"], 0)
@@ -175,7 +175,7 @@ class Week4RagTests(unittest.TestCase):
             support_response(answer, "cg-topics"),
         ]
         with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+              patch("nutn_agent.gemini_gateway.open_client", return_value=client)):
             generated = generate(result, self.corpus, "gemini_live")
         self.assertTrue(generated["answer_completion"]["applied"])
         self.assertFalse(generated["answer_completion"]["host_supplements_semantically_checked"])
@@ -200,7 +200,7 @@ class Week4RagTests(unittest.TestCase):
             ]})),
         ]
         with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-              patch("nutn_agent.generation._create_agent_platform_client", return_value=client)):
+              patch("nutn_agent.gemini_gateway.open_client", return_value=client)):
             generated = generate(result, self.corpus, "gemini_live")
         self.assertEqual(generated["model_requests"], 2)
         self.assertEqual(generated["semantic_verification"]["method"], "gemini_verifier")
@@ -217,7 +217,7 @@ class Week4RagTests(unittest.TestCase):
         ]
         with (
             patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project", "GEMINI_MODEL": "fixture"}),
-            patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+            patch("nutn_agent.gemini_gateway.open_client", return_value=client),
             self.assertRaises(GenerationError) as caught,
         ):
             generate(result, self.corpus, "gemini_live")
@@ -239,7 +239,7 @@ class Week4RagTests(unittest.TestCase):
             support_response(answer.text, "cg-overview"),
         ]
         with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-              patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+              patch("nutn_agent.gemini_gateway.open_client", return_value=client),
               patch("nutn_agent.generation.sleep") as sleep):
             generated = generate(result, self.corpus, "gemini_live")
         self.assertEqual((generated["model_requests"], generated["retries"]), (4, 2))
@@ -258,7 +258,7 @@ class Week4RagTests(unittest.TestCase):
         client = Mock()
         client.models.generate_content.side_effect = [answer, TemporaryProviderError(), TemporaryProviderError()]
         with (patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-              patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+              patch("nutn_agent.gemini_gateway.open_client", return_value=client),
               patch("nutn_agent.generation.sleep"),
               self.assertRaises(GenerationError) as caught):
             generate(result, self.corpus, "gemini_live")
@@ -286,7 +286,7 @@ class Week4RagTests(unittest.TestCase):
             client.models.generate_content.side_effect = responses
             with (self.subTest(category=category),
                   patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project"}),
-                  patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+                  patch("nutn_agent.gemini_gateway.open_client", return_value=client),
                   patch("nutn_agent.generation.sleep") as sleep,
                   self.assertRaises(GenerationError) as caught):
                 generate(result, self.corpus, "gemini_live")
@@ -312,7 +312,7 @@ class Week4RagTests(unittest.TestCase):
         ]
         with (
             patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "test-project", "GEMINI_MODEL": "fixture"}),
-            patch("nutn_agent.generation._create_agent_platform_client", return_value=client),
+            patch("nutn_agent.gemini_gateway.open_client", return_value=client),
         ):
             response = generate(result, self.corpus, "gemini_live")
         self.assertEqual(response["semantic_verification"]["claim_count"], 1)
@@ -346,7 +346,7 @@ class Week4RagTests(unittest.TestCase):
                 "GEMINI_MODEL": "gemini-3.5-flash-lite",
             }),
             patch(
-                "nutn_agent.generation._create_agent_platform_client",
+                "nutn_agent.gemini_gateway.open_client",
                 return_value=client,
             ),
         ):
@@ -373,7 +373,7 @@ class Week4RagTests(unittest.TestCase):
         result = self.results["RAG-Q03-no-answer"]
         with (
             patch.dict(os.environ, {}, clear=True),
-            patch("nutn_agent.generation._create_agent_platform_client") as create_client,
+            patch("nutn_agent.gemini_gateway.open_client") as create_client,
         ):
             response = generate(result, self.corpus, "gemini_live")
         create_client.assert_not_called()

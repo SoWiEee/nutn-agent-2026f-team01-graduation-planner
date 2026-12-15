@@ -12,8 +12,7 @@ from fastapi.testclient import TestClient
 
 from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat, _evidence, _safe_error_metadata, _verify_reply
 from nutn_agent.course_recommendation import interest_matches
-from nutn_agent.generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
-                                   _create_agent_platform_client, _load_setting)
+from nutn_agent import gemini_gateway
 from nutn_agent.grounding import SupportError
 from nutn_agent.web import app
 
@@ -33,15 +32,13 @@ def verify_guarantee_rejection(model: str) -> dict:
            "source_sha256": hashlib.sha256((ROOT / "nutn_agent/advisor_chat.py").read_bytes()).hexdigest(),
            "message": message, "injected_answer": answer,
            "checks": {"real_judge_called": False, "semantic_rejection": False}}
-    project = _load_setting("GOOGLE_CLOUD_PROJECT")
+    project, location, _ = gemini_gateway.settings()
     if not project:
         row["error_type"] = "configuration"
         return row
     client = None
     try:
-        client = _create_agent_platform_client(
-            project, _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
-            timeout_ms=ADVISOR_TIMEOUT_MS)
+        client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
         row["checks"]["real_judge_called"] = True
         try:
             _verify_reply(client, model, answer, [], [], message, [], public)
@@ -101,7 +98,7 @@ def main():
                 results.append({"case": case, "status": "LIVE_PASS" if all(checks.values()) else "LIVE_FAIL",
                                 "message": message, "checks": checks, "response": body})
                 session_id = body.get("session_id") or session_id
-    model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    model = gemini_gateway.settings().model
     results.append(verify_guarantee_rejection(model))
     assert all(hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
                for path, digest in source_hashes.items()), "Sources changed during live verification"

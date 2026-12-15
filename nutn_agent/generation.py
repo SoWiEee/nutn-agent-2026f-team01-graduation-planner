@@ -3,19 +3,13 @@
 from __future__ import annotations
 
 import json
-import os
 import re
-from pathlib import Path
 from time import perf_counter, sleep
 from types import SimpleNamespace
 
-from . import safety_audit
+from . import gemini_gateway, safety_audit
 from .grounding import SupportError, claims_with_citations, verify_exact_support, verify_support
 from .semantic_rewrite import rewrite_course_question
-
-
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
-DEFAULT_GEMINI_ENTERPRISE_LOCATION = "global"
 
 
 class GenerationError(RuntimeError):
@@ -87,40 +81,6 @@ def _numeric_tokens(text: str) -> set[str]:
     return set(re.findall(r"(?<![a-zA-Z0-9_])\d+(?:\.\d+)?%?(?![a-zA-Z0-9_])", without_numbered_lists))
 
 
-def _load_setting(name: str, default: str = "") -> str:
-    value = os.environ.get(name, "").strip()
-    if value:
-        return value
-
-    dotenv_path = Path(__file__).resolve().parents[1] / ".env"
-    if dotenv_path.is_file():
-        for raw_line in dotenv_path.read_text(encoding="utf-8-sig").splitlines():
-            line = raw_line.strip()
-            if line.startswith("export "):
-                line = line[len("export ") :].lstrip()
-            key, separator, setting = line.partition("=")
-            if separator and key.strip() == name:
-                setting = setting.strip()
-                if len(setting) >= 2 and setting[0] == setting[-1] and setting[0] in "\"'":
-                    setting = setting[1:-1]
-                if setting:
-                    return setting
-    return default
-
-
-def _create_agent_platform_client(project: str, location: str, *, timeout_ms: int = 30000):
-    try:
-        from google import genai
-    except ImportError:
-        raise GenerationError(
-            "尚未安裝 Google Gen AI SDK，請在專案根目錄執行 `uv sync`。"
-        ) from None
-    from google.genai import types
-    return genai.Client(enterprise=True, project=project, location=location,
-                        http_options=types.HttpOptions(timeout=timeout_ms,
-                            retry_options=types.HttpRetryOptions(attempts=1)))
-
-
 def rewrite_question(question: str, public_texts: list[str]) -> dict:
     """Optional one-call syllabus paraphrase fallback with exact request accounting."""
     client = None
@@ -135,12 +95,10 @@ def rewrite_question(question: str, public_texts: list[str]) -> dict:
             return client.models.generate_content(**kwargs)
 
     try:
-        project = _load_setting("GOOGLE_CLOUD_PROJECT")
+        project, location, model = gemini_gateway.settings()
         if not project:
             return {"phrases": [], "aspects": [], "model_requests": 0}
-        model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
-        location = _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION)
-        client = _create_agent_platform_client(project, location)
+        client = gemini_gateway.open_client(project, location)
         rewritten = rewrite_course_question(SimpleNamespace(models=CountedModels()), model,
                                             question, public_texts)
         return {**(rewritten or {"phrases": [], "aspects": []}), "model_requests": model_requests}
@@ -157,16 +115,13 @@ def rewrite_question(question: str, public_texts: list[str]) -> dict:
 def _gemini_agent_platform(
     result: dict, corpus: dict, model: str, *, mode: str
 ) -> dict:
-    project = _load_setting("GOOGLE_CLOUD_PROJECT")
+    project, location, _ = gemini_gateway.settings()
     if not project:
         raise GenerationError(
             "尚未設定 GOOGLE_CLOUD_PROJECT；請在本機 .env 填入 GCP Project ID。",
             diagnostics={"stage": "client_setup", "category": "configuration",
                          "error_type": "MissingProject", "provider_code": None, "stage_elapsed_ms": 0},
         )
-    location = _load_setting(
-        "GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION
-    )
     prompt = _build_prompt(result, corpus)
     client = None
     request_started = False
@@ -202,7 +157,7 @@ def _gemini_agent_platform(
                 **({"verification": verification} if verification else {})}
 
     try:
-        client = _create_agent_platform_client(project, location)
+        client = gemini_gateway.open_client(project, location)
         response = call_stage("generation", lambda: client.models.generate_content(model=model, contents=prompt))
         answer = response.text or ""
         if not answer.strip():
@@ -400,7 +355,7 @@ def generate(
     if mode not in {"offline", "gemini_fixture", "gemini_live", "gemini_enterprise"}:
         raise ValueError(f"Unsupported generator mode: {mode}")
     if model is None:
-        model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+        model = gemini_gateway.settings().model
     if not result["can_answer"]:
         return {
             "mode": mode,

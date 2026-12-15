@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from nutn_agent.gemini_gateway import Settings
 from nutn_agent.course_recommendation import interest_matches
 
 
@@ -16,8 +17,8 @@ class CourseRecommendationTests(unittest.TestCase):
                      SimpleNamespace(text='{"claims":[{"id":0,"status":"supported","evidence_ids":["reason-0"]}]}')]
         client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: responses.pop(0)),
                                  close=lambda: None)
-        with patch("nutn_agent.course_recommendation._load_setting", return_value="fixture"), \
-                patch("nutn_agent.course_recommendation._create_agent_platform_client", return_value=client):
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             result = interest_matches("zzqxv blorf", "gemini_enterprise")
         self.assertEqual(result["semantic_rewrite"], {"status": "validated", "phrases": ["幾何轉換"]})
         self.assertEqual(result["matches"][0]["course_id"], "computer-graphics")
@@ -34,8 +35,8 @@ class CourseRecommendationTests(unittest.TestCase):
                      SimpleNamespace(text='{"claims":[{"id":0,"status":"unsupported","evidence_ids":[]}]}')]
         client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: responses.pop(0)),
                                  close=lambda: None)
-        with patch("nutn_agent.course_recommendation._load_setting", return_value="fixture"), \
-                patch("nutn_agent.course_recommendation._create_agent_platform_client", return_value=client):
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             result = interest_matches("OpenGL", "gemini_enterprise")
         self.assertEqual(result["semantic_rewrite"]["status"], "validated")
         self.assertEqual(result["fallback_stage"], "ranking_or_support")
@@ -47,8 +48,8 @@ class CourseRecommendationTests(unittest.TestCase):
     def test_rewrite_outside_public_catalog_falls_back(self):
         client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: SimpleNamespace(text='{"phrases":["不存在的特殊新課"]}')),
                                  close=lambda: None)
-        with patch("nutn_agent.course_recommendation._load_setting", return_value="fixture"), \
-                patch("nutn_agent.course_recommendation._create_agent_platform_client", return_value=client):
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             result = interest_matches("OpenGL", "gemini_enterprise")
         self.assertEqual(result["semantic_rewrite"]["status"], "failed")
         self.assertEqual(result["fallback_stage"], "rewrite")
@@ -113,8 +114,8 @@ class CourseRecommendationTests(unittest.TestCase):
                 self.closed = True
 
         client = FakeClient()
-        with patch("nutn_agent.course_recommendation._load_setting", return_value="local-project"), \
-                patch("nutn_agent.course_recommendation._create_agent_platform_client", return_value=client):
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("local-project", "local-project", "local-project")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             result = interest_matches("OpenGL 幾何轉換", "gemini_enterprise")
         self.assertEqual(result["matches"][0]["course_id"], course["course_id"])
         self.assertEqual(result["matches"][0]["explanation"]["evidence_locator"], locator)

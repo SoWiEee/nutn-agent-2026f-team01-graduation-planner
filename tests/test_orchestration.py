@@ -103,9 +103,9 @@ class OrchestrationTests(unittest.TestCase):
         self.assertTrue(all(len(r["orchestration"]["nodes"]) == 5 for r in results))
 
     def test_sdk_has_bounded_timeout_and_no_retry(self):
-        from nutn_agent.generation import _create_agent_platform_client
+        from nutn_agent.gemini_gateway import open_client
         with patch("google.genai.Client") as client:
-            _create_agent_platform_client("fixture-project", "global")
+            open_client("fixture-project", "global")
             options = client.call_args.kwargs["http_options"]
             self.assertEqual(options.timeout, 30000)
             self.assertEqual(options.retry_options.attempts, 1)

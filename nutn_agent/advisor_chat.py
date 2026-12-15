@@ -11,10 +11,8 @@ from time import monotonic
 from uuid import uuid4
 from typing import Any
 
-from . import safety_audit
+from . import gemini_gateway, safety_audit
 from .course_recommendation import interest_matches
-from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
-                         _create_agent_platform_client, _load_setting)
 from .grounding import SupportError
 from .preferences import read_interest
 
@@ -194,18 +192,15 @@ class AdvisorChat:
             client = None
             model_requests = 0
             try:
-                if not gemini_enabled:
-                    safety_audit.record("advisor", "blocked", "gemini_consent_required", message)
+                if not gemini_gateway.gate(gemini_enabled, "advisor", message):
                     return {**result, "fallback_reason": "gemini_disabled"}
                 if self.client_factory is not None:
                     client = self.client_factory()
                 else:
-                    project = _load_setting("GOOGLE_CLOUD_PROJECT")
+                    project, location, _ = gemini_gateway.settings()
                     if not project:
                         return {**result, "fallback_reason": "configuration"}
-                    client = _create_agent_platform_client(
-                        project, _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
-                        timeout_ms=ADVISOR_TIMEOUT_MS)
+                    client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
                 from google.genai import types
 
                 context = {"approved_interests": interests, "public_candidates": public,
@@ -233,7 +228,7 @@ class AdvisorChat:
                 contents = [types.Content(role=row["role"], parts=[types.Part.from_text(text=row["text"])])
                             for row in history]
                 contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
-                model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+                model = gemini_gateway.settings().model
                 available = {item["course_id"]: item for item in lexical["matches"]}
 
                 def draft(repair: bool):

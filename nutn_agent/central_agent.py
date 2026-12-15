@@ -9,17 +9,11 @@ from time import perf_counter, sleep
 from uuid import uuid4
 from typing import Any, cast
 
-from . import safety_audit
+from . import gemini_gateway, safety_audit
 from .advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat
 from .agent_routing import BRANCHES, _course_matches, route_request
 from .course_recommendation import interest_matches
-from .generation import (
-    DEFAULT_GEMINI_ENTERPRISE_LOCATION,
-    DEFAULT_GEMINI_MODEL,
-    _create_agent_platform_client,
-    _load_setting,
-    _provider_failure,
-)
+from .generation import _provider_failure
 
 ROOT = Path(__file__).resolve().parents[1]
 ROUTER_FEW_SHOTS = (
@@ -202,12 +196,10 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
         return None, model_requests, {"category": "format_invalid", "reason": reason}
 
     try:
-        project = _load_setting("GOOGLE_CLOUD_PROJECT")
+        project, location, _ = gemini_gateway.settings()
         if not project:
             return None, model_requests, {"category": "configuration", "reason": "missing_project"}
-        client = _create_agent_platform_client(
-            project, _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
-            timeout_ms=ADVISOR_TIMEOUT_MS)
+        client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
         from google.genai import types
 
         prompt = json.dumps({"current_request": message, "previous_user_request": context},
@@ -228,7 +220,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
             model_requests += 1
             try:
                 response = client.models.generate_content(
-                    model=_load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+                    model=gemini_gateway.settings().model,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=_route_instruction(few_shot),

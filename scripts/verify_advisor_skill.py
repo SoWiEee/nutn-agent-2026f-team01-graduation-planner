@@ -8,10 +8,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from nutn_agent.generation import (
-    DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
-    _create_agent_platform_client, _load_setting,
-)
+from nutn_agent import gemini_gateway
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/nutn-study-advisor"
@@ -87,14 +84,13 @@ def main() -> None:
     if len(index) != len(cases) or any(name not in index for name in (args.case or [])):
         parser.error("Duplicate or unknown case ID")
     selected = [index[name] for name in args.case] if args.case else cases
-    model = args.model or _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
-    project = _load_setting("GOOGLE_CLOUD_PROJECT")
+    project, location, default_model = gemini_gateway.settings()
+    model = args.model or default_model
     if not project:
         parser.error("GOOGLE_CLOUD_PROJECT is required")
-    location = _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION)
 
     def execute(case):
-        client = _create_agent_platform_client(project, location)
+        client = gemini_gateway.open_client(project, location)
         try:
             return run_case(case, client, model)
         finally:

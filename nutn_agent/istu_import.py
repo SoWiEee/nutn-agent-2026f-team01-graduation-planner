@@ -9,7 +9,7 @@ from threading import Event, Lock, Thread, Timer
 from time import monotonic
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from .generation import _load_setting
+from .gemini_gateway import _load_setting
 from .record_manager import preview_import
 from .student_records import validate_istu_records
 

@@ -20,7 +20,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from nutn_agent import advisor_chat, central_agent, generation
+from nutn_agent import central_agent, gemini_gateway
 from nutn_agent.advisor_chat import AdvisorChat
 
 
@@ -71,7 +71,7 @@ def source_ids(matches: list[dict], source_by_course_term: dict[tuple[str, str],
 def run_arm(case: dict, arm: str, source_by_course_term: dict[tuple[str, str], str]) -> dict:
     calls = 0
     token_counts: dict[str, int] = {}
-    factory = generation._create_agent_platform_client
+    factory = gemini_gateway.open_client
 
     class CountedClient:
         def __init__(self, project: str, location: str, *, timeout_ms: int = 30000):
@@ -96,8 +96,7 @@ def run_arm(case: dict, arm: str, source_by_course_term: dict[tuple[str, str], s
     row = {"arm": arm, "live_status": "LIVE_NOT_RUN", "input_sha256": digest(case["message"]),
            "synthetic_empty_approved_interests": True, "private_student_files_read": False}
     started = perf_counter()
-    with patch.object(advisor_chat, "_create_agent_platform_client", CountedClient), \
-            patch.object(central_agent, "_create_agent_platform_client", CountedClient):
+    with patch.object(gemini_gateway, "open_client", CountedClient):
         try:
             if arm == "single_advisor":
                 result = advisor.reply(case["message"])
@@ -222,7 +221,7 @@ def main() -> int:
         "source_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
                                         capture_output=True, text=True, check=True).stdout.strip(),
         "source_sha256": {path: digest((ROOT / path).read_bytes()) for path in SOURCE_PATHS},
-        "model": generation._load_setting("GEMINI_MODEL", generation.DEFAULT_GEMINI_MODEL),
+        "model": gemini_gateway.settings().model,
         "cases": case_rows,
     }
     save(output, report)

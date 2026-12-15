@@ -7,14 +7,8 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from .generation import (
-    DEFAULT_GEMINI_MODEL,
-    DEFAULT_GEMINI_ENTERPRISE_LOCATION,
-    GenerationError,
-    _create_agent_platform_client,
-    _load_setting,
-)
-from . import safety_audit
+from .generation import GenerationError
+from . import gemini_gateway, safety_audit
 from .retrieval import retrieve
 from .semantic_rewrite import rewrite_course_query
 from .grounding import SupportError, verify_support
@@ -55,12 +49,10 @@ def interest_matches(query: object, mode: str = "offline") -> dict:
     stage = "rewrite"
     phrases: list[str] = []
     try:
-        project = _load_setting("GOOGLE_CLOUD_PROJECT")
+        project, location, model = gemini_gateway.settings()
         if not project:
             raise GenerationError("Gemini project is not configured.")
-        location = _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION)
-        model = _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
-        client = _create_agent_platform_client(project, location)
+        client = gemini_gateway.open_client(project, location)
         counter = _RequestCounter(client.models)
         counted_client = SimpleNamespace(models=counter)
         phrases = rewrite_course_query(counted_client, model, current, saved,

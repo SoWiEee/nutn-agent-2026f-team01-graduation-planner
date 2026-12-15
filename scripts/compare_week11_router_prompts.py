@@ -16,7 +16,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from nutn_agent import central_agent, generation
+from nutn_agent import central_agent, gemini_gateway
 
 
 CASES: tuple[dict[str, Any], ...] = (
@@ -69,7 +69,7 @@ def run_arm(case: dict, arm: str, few_shot: bool) -> dict:
     provider_responses = 0
     usage = {"prompt_tokens": 0, "output_tokens": 0, "total_tokens": 0}
     usage_responses = 0
-    factory = generation._create_agent_platform_client
+    factory = gemini_gateway.open_client
 
     class CountedClient:
         def __init__(self, project: str, location: str, *, timeout_ms: int = 30000):
@@ -100,7 +100,7 @@ def run_arm(case: dict, arm: str, few_shot: bool) -> dict:
            "prompt_chars": len(central_agent._route_instruction(few_shot))}
     started = perf_counter()
     try:
-        with patch.object(central_agent, "_create_agent_platform_client", CountedClient):
+        with patch.object(gemini_gateway, "open_client", CountedClient):
             route, reported_attempts, diagnostic = central_agent._gemini_route(
                 case["message"], "", few_shot=few_shot)
         checks = grade_route(case, route)
@@ -152,7 +152,7 @@ def main() -> int:
         "source_sha256": {path: digest((ROOT / path).read_bytes()) for path in (
             "nutn_agent/central_agent.py", "nutn_agent/agent_routing.py",
             "scripts/compare_week11_router_prompts.py", "tests/test_central_agent.py")},
-        "model": generation._load_setting("GEMINI_MODEL", generation.DEFAULT_GEMINI_MODEL),
+        "model": gemini_gateway.settings().model,
         "prompt_variants": {arm: {"sha256": digest(central_agent._route_instruction(few_shot)),
                                   "chars": len(central_agent._route_instruction(few_shot))}
                             for arm, few_shot in ARMS},

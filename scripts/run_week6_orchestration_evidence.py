@@ -53,8 +53,8 @@ def main():
                              ("timeout", TimeoutError("fixture"))):
             models = SimpleNamespace(generate_content=Mock(side_effect=error))
             client = SimpleNamespace(models=models, close=lambda: None)
-            with patch("nutn_agent.generation._load_setting", return_value="fixture"), patch(
-                    "nutn_agent.generation._create_agent_platform_client", return_value=client):
+            with patch("nutn_agent.gemini_gateway._load_setting", return_value="fixture"), patch(
+                    "nutn_agent.gemini_gateway.open_client", return_value=client):
                 result = answer_question(cases[0][1], "gemini_enterprise", executor=executor)
             assert result["status"] == "generation_failed" and models.generate_content.call_count == 1
             assert result["orchestration"]["retries"] == 0

@@ -10,9 +10,7 @@ from time import monotonic, time
 from typing import Any, Callable
 from uuid import uuid4
 
-from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
-                         _create_agent_platform_client, _load_setting)
-from . import safety_audit
+from . import gemini_gateway, safety_audit
 from .preferences import MAX_INTERESTS, change_interest, read_interest
 from .privacy import has_placeholder
 from .record_manager import RecordConflict
@@ -218,13 +216,12 @@ class MemoryAgent:
             if self.client_factory is not None:
                 client = self.client_factory()
             else:
-                project = _load_setting("GOOGLE_CLOUD_PROJECT")
+                project, location, _ = gemini_gateway.settings()
                 if not project:
                     raise RuntimeError("Gemini project is not configured.")
-                client = _create_agent_platform_client(
-                    project, _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION))
+                client = gemini_gateway.open_client(project, location)
             result = client.models.generate_content(
-                model=self.model or _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+                model=self.model or gemini_gateway.settings().model,
                 contents=[types.Content(role="user", parts=[types.Part.from_text(text=json.dumps({
                     "saved_interests": [{"id": item["id"],
                                          "value": safety_audit.redacted("memory", item["value"])}
@@ -293,8 +290,7 @@ class MemoryAgent:
                 raise ValueError("Invalid expected version.")
             if expected_version != version:
                 raise RecordConflict("Preference version changed.")
-        if not gemini_enabled:
-            safety_audit.record("memory", "blocked", "gemini_consent_required", message)
+        if not gemini_gateway.gate(gemini_enabled, "memory", message):
             # No remember(): history is replayed to Gemini on later consented turns.
             return result("failed", "failed", "Gemini 未啟用，未判讀偏好，也未儲存任何變更。")
         try:

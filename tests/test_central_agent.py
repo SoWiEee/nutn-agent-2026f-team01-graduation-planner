@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from nutn_agent.gemini_gateway import Settings
 from nutn_agent.advisor_chat import AdvisorChat
 from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
@@ -112,8 +113,8 @@ class CentralAgentTests(unittest.TestCase):
                 pass
 
         client = FakeClient()
-        with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
-                patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client), \
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client), \
                 patch("nutn_agent.central_agent.sleep") as pause:
             route, calls, diagnostic = _gemini_route(self.message, "")
         assert route is not None
@@ -144,8 +145,8 @@ class CentralAgentTests(unittest.TestCase):
                 pass
 
         client = FakeClient()
-        with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
-                patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client):
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             for few_shot in (False, True):
                 route, calls, diagnostic = _gemini_route("計算機圖學課綱有哪些主題？", "", few_shot=few_shot)
                 assert route is not None
@@ -191,8 +192,8 @@ class CentralAgentTests(unittest.TestCase):
                 (RuntimeError("synthetic provider failure"), "provider_error")):
             with self.subTest(category=expected_category):
                 client = FakeClient(response)
-                with patch("nutn_agent.central_agent._load_setting", return_value="synthetic"), \
-                        patch("nutn_agent.central_agent._create_agent_platform_client", return_value=client), \
+                with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                        patch("nutn_agent.gemini_gateway.open_client", return_value=client), \
                         patch("nutn_agent.central_agent.sleep") as pause:
                     route, calls, diagnostic = _gemini_route(self.message, "")
                 self.assertIsNone(route)

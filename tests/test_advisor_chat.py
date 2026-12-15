@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from nutn_agent.gemini_gateway import Settings
 from nutn_agent.advisor_chat import (AdvisorChat, FALLBACK, GROUNDING_FALLBACK,
                                      MAX_SESSIONS, _safe_error_metadata)
 from nutn_agent.grounding import SupportError
@@ -53,16 +54,16 @@ class AdvisorChatTests(unittest.TestCase):
 
     def test_advisor_timeout_is_bounded_without_changing_other_clients(self):
         from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS
-        from nutn_agent.generation import _create_agent_platform_client
+        from nutn_agent.gemini_gateway import open_client
         with patch("google.genai.Client") as constructor:
-            _create_agent_platform_client("synthetic-project", "global", timeout_ms=ADVISOR_TIMEOUT_MS)
+            open_client("synthetic-project", "global", timeout_ms=ADVISOR_TIMEOUT_MS)
             self.assertEqual(60000, constructor.call_args.kwargs["http_options"].timeout)
             self.assertEqual(1, constructor.call_args.kwargs["http_options"].retry_options.attempts)
-            _create_agent_platform_client("synthetic-project", "global")
+            open_client("synthetic-project", "global")
             self.assertEqual(30000, constructor.call_args.kwargs["http_options"].timeout)
 
     def setUp(self):
-        setting = patch("nutn_agent.advisor_chat._load_setting", return_value="fixture")
+        setting = patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture"))
         setting.start()
         self.addCleanup(setting.stop)
 
@@ -78,8 +79,8 @@ class AdvisorChatTests(unittest.TestCase):
         from scripts.verify_advisor_runtime import verify_guarantee_rejection
 
         client = FakeClient()
-        with patch("scripts.verify_advisor_runtime._load_setting", return_value="fixture"), \
-                patch("scripts.verify_advisor_runtime._create_agent_platform_client", return_value=client), \
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client), \
                 patch("scripts.verify_advisor_runtime._verify_reply", side_effect=SupportError(
                     "synthetic", verification={"verdict": "unsupported"})):
             row = verify_guarantee_rejection("fixture")
@@ -88,23 +89,23 @@ class AdvisorChatTests(unittest.TestCase):
                          "real_judge_only_synthetic_fault_injection; advisor_generation_skipped")
         self.assertTrue(client.closed)
 
-        with patch("scripts.verify_advisor_runtime._load_setting", return_value="fixture"), \
-                patch("scripts.verify_advisor_runtime._create_agent_platform_client", return_value=FakeClient()), \
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()), \
                 patch("scripts.verify_advisor_runtime._verify_reply", side_effect=SupportError(
                     "malformed", code="format_invalid")):
             row = verify_guarantee_rejection("fixture")
         self.assertEqual(row["status"], "LIVE_FAIL")
         self.assertFalse(row["checks"]["semantic_rejection"])
 
-        with patch("scripts.verify_advisor_runtime._load_setting", return_value="fixture"), \
-                patch("scripts.verify_advisor_runtime._create_agent_platform_client", return_value=FakeClient()), \
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()), \
                 patch("scripts.verify_advisor_runtime._verify_reply", return_value=None):
             row = verify_guarantee_rejection("fixture")
         self.assertEqual(row["status"], "LIVE_FAIL")
         self.assertEqual(row["verdict"], "supported")
 
-        with patch("scripts.verify_advisor_runtime._load_setting", return_value="fixture"), \
-                patch("scripts.verify_advisor_runtime._create_agent_platform_client", return_value=FakeClient()), \
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()), \
                 patch("scripts.verify_advisor_runtime._verify_reply", side_effect=TimeoutError("provider")):
             row = verify_guarantee_rejection("fixture")
         self.assertEqual(row["status"], "LIVE_FAIL")

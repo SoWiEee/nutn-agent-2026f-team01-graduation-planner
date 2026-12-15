@@ -12,7 +12,7 @@ PLACEHOLDERS = ("[學號]", "[email]", "[手機]", "[密碼]")
 
 def redact(text: str) -> tuple[str, list[str]]:
     """Return redacted text and one placeholder per finding; raw values are never returned."""
-    from .generation import _load_setting  # Lazy: generation imports the audit log, which imports this module.
+    from .gemini_gateway import _load_setting  # Lazy: the gateway imports the audit log, which imports this module.
 
     findings: list[str] = []
     for name, placeholder in (("STUDENT_PASSWD", "[密碼]"), ("STUDENT_ID", "[學號]")):

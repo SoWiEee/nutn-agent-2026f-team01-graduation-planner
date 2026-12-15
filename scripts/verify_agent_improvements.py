@@ -6,16 +6,16 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from nutn_agent import agent_memory, course_recommendation, generation, web
+from nutn_agent import agent_memory, gemini_gateway, web
 
 
 def main() -> None:
     calls = 0
-    factory = generation._create_agent_platform_client
+    factory = gemini_gateway.open_client
 
     class CountedClient:
-        def __init__(self, project, location):
-            self.client = factory(project, location)
+        def __init__(self, project, location, *, timeout_ms=30000):
+            self.client = factory(project, location, timeout_ms=timeout_ms)
             self.models = self
 
         def generate_content(self, **kwargs):
@@ -29,9 +29,7 @@ def main() -> None:
     evidence = {"synthetic_only": True, "private_records_accessed": False,
                 "real_saved_preferences_used": False, "checks": {}}
     with tempfile.TemporaryDirectory() as folder, \
-            patch.object(agent_memory, "_create_agent_platform_client", CountedClient), \
-            patch.object(course_recommendation, "_create_agent_platform_client", CountedClient), \
-            patch.object(generation, "_create_agent_platform_client", CountedClient):
+            patch.object(gemini_gateway, "open_client", CountedClient):
         memory = agent_memory.MemoryAgent(storage=Path(folder) / "preferences.json")
         session = None
 

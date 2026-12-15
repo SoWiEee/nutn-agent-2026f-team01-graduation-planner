@@ -5,8 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, Callable
 
-from . import safety_audit
-from .generation import DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL, _load_setting
+from . import gemini_gateway, safety_audit
 from .tool_use import READ_ONLY_TOOL_NAMES, SAVE_PLAN_TOOL, TOOL_DEFINITIONS, ToolError, ToolHost
 
 _SAVE_VERB = re.compile(r"存|save|store", re.I)
@@ -106,21 +105,6 @@ def _fixture_summary(name: str, result: dict[str, Any]) -> str:
     return f"已保存規劃草稿 {result['draft_id']}；沒有送出實際選課。"
 
 
-def _client() -> Any:
-    try:
-        from google import genai
-    except ImportError:
-        raise RuntimeError("尚未安裝 Google Gen AI SDK，請在專案根目錄執行 `uv sync`。") from None
-    project = _load_setting("GOOGLE_CLOUD_PROJECT")
-    if not project:
-        raise RuntimeError("尚未設定 GOOGLE_CLOUD_PROJECT；live tool-use 未執行。")
-    return genai.Client(
-        enterprise=True,
-        project=project,
-        location=_load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
-    )
-
-
 def _classify_gemini_error(error: Exception) -> dict[str, Any]:
     code = getattr(error, "code", None)
     text = str(error).casefold()
@@ -176,7 +160,7 @@ def run_gemini_flow(
         from google.genai import types
     except ImportError:
         return {"status": "failed", "live_status": "LIVE_FAIL", "error": "Google Gen AI SDK unavailable."}
-    model = model or _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    model = model or gemini_gateway.settings().model
     trace: dict[str, Any] = {
         "mode": "gemini_enterprise",
         "live_status": "LIVE_FAIL",
@@ -196,7 +180,13 @@ def run_gemini_flow(
     request_sent = False
     saved_request_id = None
     try:
-        client = client_factory() if client_factory else _client()
+        if client_factory:
+            client = client_factory()
+        else:
+            project, location, _ = gemini_gateway.settings()
+            if not project:
+                raise RuntimeError("尚未設定 GOOGLE_CLOUD_PROJECT；live tool-use 未執行。")
+            client = gemini_gateway.open_client(project, location, timeout_ms=30000)
         tool = build_gemini_tool(allowed_tools)
         user_content = types.Content(role="user", parts=[types.Part.from_text(text=query)])
         config = types.GenerateContentConfig(

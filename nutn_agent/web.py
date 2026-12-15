@@ -36,7 +36,7 @@ from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
 from .graduation_gaps import gaps_payload
 from .tool_use import ToolError, load_tool_host
-from . import safety_audit
+from . import gemini_gateway, safety_audit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -431,9 +431,9 @@ def _gemini_consent(data: dict, audit_surface: str | None = None) -> bool:
     if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
         raise ValueError("gemini_enabled 必須是布林值。")
     enabled = data.get("gemini_enabled", False)
-    if audit_surface and not enabled:
-        safety_audit.record(audit_surface, "blocked", "gemini_consent_required",
-                            data.get("message") or data.get("question") or data.get("query") or "")
+    if audit_surface:
+        return gemini_gateway.gate(enabled, audit_surface,
+                                   data.get("message") or data.get("question") or data.get("query") or "")
     return enabled
 
 

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from nutn_agent.course_recommendation import interest_matches
-from nutn_agent.generation import DEFAULT_GEMINI_MODEL
+from nutn_agent.gemini_gateway import DEFAULT_GEMINI_MODEL
 from nutn_agent.preferences import clear_preferences, get_saved_preferences, save_preferences
 
 

@@ -10,7 +10,7 @@ from time import perf_counter
 
 from fastapi.testclient import TestClient
 
-from nutn_agent.generation import DEFAULT_GEMINI_MODEL, _load_setting
+from nutn_agent import gemini_gateway
 from nutn_agent.web import app
 from scripts.run_week13_student_benchmark import BASE, SOURCE_FILES, request
 
@@ -73,7 +73,7 @@ def main() -> int:
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "source_sha256": {name: hashlib.sha256(Path(name).read_bytes()).hexdigest() for name in files},
-        "model": _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
+        "model": gemini_gateway.settings().model,
         "mode": "gemini_enterprise", "executor": "manual", "attempts_per_case": args.attempts,
         "status": "LIVE_PASS" if passed == total else "LIVE_FAIL",
         "passed": passed, "total": total,
