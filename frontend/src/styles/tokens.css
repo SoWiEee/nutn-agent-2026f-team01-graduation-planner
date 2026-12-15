@@ -56,6 +56,17 @@
   --leading-body: 1.7;
   --radius-sm: 12px;
   --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --radius-thumb: 10px;
+  --radius-sketch: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  --radius-sketch-nav: 5px 12px 8px 10px / 8px 6px 11px 7px;
+  --radius-sketch-jump: 5px 10px 6px 9px;
+  --radius-sketch-board: 15px 12px 17px 10px / 11px 17px 12px 15px;
+  --gemini-icon: #225a90;
+  --nav-backdrop: #16181c66;
+  --notebook-marker: #e4c678;
+  --notebook-graphite: #756c60;
   --control-height: 40px;
   --control-padding-inline: 20px;
   --control-padding-block: 7px;
@@ -69,6 +80,7 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --gemini-icon: #98c6f2;
   --notebook-marker: #3a4660;
   --notebook-graphite: #aaa18d;
   --paper: #1d1e1c;

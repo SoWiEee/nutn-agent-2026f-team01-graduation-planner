@@ -2,10 +2,35 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Callable
 
+from . import safety_audit
 from .generation import DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL, _load_setting
-from .tool_use import SAVE_PLAN_TOOL, TOOL_DEFINITIONS, ToolError, ToolHost
+from .tool_use import READ_ONLY_TOOL_NAMES, SAVE_PLAN_TOOL, TOOL_DEFINITIONS, ToolError, ToolHost
+
+_SAVE_VERB = re.compile(r"存|save|store", re.I)
+_SAVE_OBJECT = re.compile(r"計畫|規劃|草稿|plan|draft", re.I)
+_NEGATED_SAVE = re.compile(r"(?:不要|不用|別|先不|不想|don'?t|do not|never).{0,6}(?:存|save|store)", re.I)
+_QUESTION = re.compile(r"嗎|是否|可不可以|能不能|[？?]")
+# Reading about saved plans is not a save; only an explicit "save this plan" overrides that.
+_READ_FORM = re.compile(r"查詢|查看|列出|顯示|哪裡|哪些|有沒有|是否|已(?:保存|儲存|存)|(?:儲存|保存)的|"
+                        r"\b(?:show|list|what|where|which|did i)\b", re.I)
+_IMPERATIVE_SAVE = re.compile(r"(?:把|將).{0,12}(?:存|保存|儲存)|存成|\bsave (?:this|the current|current)\b", re.I)
+
+
+def classify_write_intent(latest_user_query: str) -> str:
+    """Return write, query or ambiguous from the latest user text only.
+
+    This only narrows which tools the model may see; the host confirmation gate stays the authority.
+    """
+    if not (_SAVE_VERB.search(latest_user_query) and _SAVE_OBJECT.search(latest_user_query)):
+        return "query"
+    if _NEGATED_SAVE.search(latest_user_query):
+        return "query"
+    if _READ_FORM.search(latest_user_query) and not _IMPERATIVE_SAVE.search(latest_user_query):
+        return "query"
+    return "ambiguous" if _QUESTION.search(latest_user_query) else "write"
 
 
 def _tool_schema(tool: dict[str, Any]) -> dict[str, Any]:
@@ -16,7 +41,7 @@ def _tool_schema(tool: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_gemini_tool() -> Any:
+def build_gemini_tool(names: tuple[str, ...] | None = None) -> Any:
     """Build manual declarations; automatic SDK execution stays disabled."""
     try:
         from google.genai import types
@@ -26,6 +51,7 @@ def build_gemini_tool() -> Any:
         function_declarations=[
             types.FunctionDeclaration(**_tool_schema(tool))
             for tool in TOOL_DEFINITIONS
+            if names is None or tool["name"] in names
         ]
     )
 
@@ -39,6 +65,7 @@ def run_fixture_flow(
     proposal: dict[str, Any],
     *,
     confirmed: bool = False,
+    confirmation_digest: str | None = None,
 ) -> dict[str, Any]:
     """Reproduce the complete flow without a model or network call."""
     trace: dict[str, Any] = {
@@ -55,6 +82,7 @@ def run_fixture_flow(
             proposal["name"],
             proposal.get("arguments", {}),
             confirmed=confirmed,
+            confirmation_digest=confirmation_digest,
         )
     except ToolError as exc:
         trace.update(
@@ -126,10 +154,24 @@ def run_gemini_flow(
     host: ToolHost,
     *,
     confirmed: bool = False,
+    confirmation_digest: str | None = None,
     model: str | None = None,
     client_factory: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
-    """Run one manual Gemini function-call turn with host-side execution."""
+    """Run one manual Gemini function-call turn with host-side execution.
+
+    A confirmation applies only to save_plan_draft arguments whose digest matches.
+    """
+    query = safety_audit.redacted("tool_flow", query)
+    intent = classify_write_intent(query)
+    if intent == "ambiguous":
+        safety_audit.record("tool_flow", "clarify", "ambiguous_write_intent", query)
+        return {"status": "needs_clarification", "intent": intent,
+                "trace": {"mode": "gemini_enterprise", "live_status": "LIVE_NOT_RUN",
+                          "model_proposal": [], "host_validation": "not_needed",
+                          "stop_layer": "intent_gate", "stop_reason": "ambiguous_write_intent"},
+                "answer": "請確認是否要保存這份規劃草稿。"}
+    allowed_tools = READ_ONLY_TOOL_NAMES + ((SAVE_PLAN_TOOL["name"],) if intent == "write" else ())
     try:
         from google.genai import types
     except ImportError:
@@ -147,13 +189,15 @@ def run_gemini_flow(
         "retries": 0,
         "max_retries": 0,
         "continuation_count": 0,
+        "intent": intent,
+        "declared_tools": list(allowed_tools),
     }
     client = None
     request_sent = False
     saved_request_id = None
     try:
         client = client_factory() if client_factory else _client()
-        tool = build_gemini_tool()
+        tool = build_gemini_tool(allowed_tools)
         user_content = types.Content(role="user", parts=[types.Part.from_text(text=query)])
         config = types.GenerateContentConfig(
             tools=[tool],
@@ -171,11 +215,11 @@ def run_gemini_flow(
             return {"status": "completed", "trace": trace, "answer": summary}
 
         names = [getattr(call, "name", "") for call in calls]
-        if (len(calls) > 3 or any(name not in {"read_course_data", "save_plan_draft",
-                                                 "get_plan_draft_status"} for name in names)
+        if (len(calls) > 3 or any(name not in allowed_tools for name in names)
                 or ("save_plan_draft" in names and len(calls) != 1)):
             trace.update(host_validation="stopped", stop_layer="host_preflight",
                          stop_reason="unsafe_tool_batch")
+            safety_audit.record("tool_flow", "blocked", "unsafe_tool_batch", names)
             return {"status": "blocked", "trace": trace,
                     "error": "Gemini proposed an unsupported or mixed tool batch."}
 
@@ -186,7 +230,8 @@ def run_gemini_flow(
             arguments = dict(getattr(call, "args", {}) or {})
             trace["model_proposal"].append(_proposal(name, arguments))
             try:
-                result = host.call(name, arguments, confirmed=confirmed)
+                result = host.call(name, arguments, confirmed=confirmed,
+                                   confirmation_digest=confirmation_digest)
                 trace["tool_result"].append(result)
                 if name == "save_plan_draft" and result.get("persisted") is True:
                     saved_request_id = result["request_id"]

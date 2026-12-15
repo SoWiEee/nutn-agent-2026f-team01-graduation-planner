@@ -19,7 +19,7 @@ class AdvisorChatHttpTests(unittest.TestCase):
             self.assertEqual(200, response.status_code)
             self.assertEqual(result, response.json())
             self.assertEqual("no-store", response.headers["cache-control"])
-            reply.assert_called_once_with("想探索方向", None)
+            reply.assert_called_once_with("想探索方向", None, gemini_enabled=False)
 
     def test_private_fields_and_cross_origin_never_reach_model(self):
         with patch("nutn_agent.web.advisor_chat.reply") as reply:

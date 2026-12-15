@@ -57,6 +57,14 @@
   }
 }
 @media (max-width: 680px) {
+  :root {
+    /* Keeps the section-to-body step near 1.25 on small screens. */
+    --text-xl: 1.4rem;
+  }
+  /* Inline links in running text reach a 24px tap target. */
+  main :is(p, li) > a:not([class]) {
+    padding-block: 2px;
+  }
   .page-identity {
     gap: 8px;
   }

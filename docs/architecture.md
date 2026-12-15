@@ -9,7 +9,7 @@
 - [系統架構圖：RAG、Tool Call、Routing／Chaining、Memory](diagrams/system-architecture/system-architecture.html)
 - [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
 - [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)
-- [Week 8 Memory 設計與驗收](week08-agent-memory.md)
+- [Week 8 Memory 設計與驗收](course-alignment.md#week08---agent-memory)
 
 HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內容，無法直接呈現互動圖。
 
@@ -50,7 +50,7 @@ MCP 是外部應用探索與呼叫工具的共同介面。目前只開放唯讀�
 
 ## 技術補充與驗證入口
 
-Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGraph `StateGraph`：框架負責安排步驟與停止路徑，兩者共用資料讀取、檢索、證據 gate 和生成驗證。預設為 Manual；只有 Dev 介面提供下一次提問的執行器選項，切換不立即執行，也不自動送出兩份模型請求。關閉 Dev 不重設選擇。保存草稿與 MCP 的權限不變；詳見 [編排方式與 Architecture／Framework Decision Record](week06-frameworks-orchestration.md)。
+Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGraph `StateGraph`：框架負責安排步驟與停止路徑，兩者共用資料讀取、檢索、證據 gate 和生成驗證。預設為 Manual；只有 Dev 介面提供下一次提問的執行器選項，切換不立即執行，也不自動送出兩份模型請求。關閉 Dev 不重設選擇。保存草稿與 MCP 的權限不變；詳見 [編排方式與 Architecture／Framework Decision Record](course-alignment.md#week06---orchestration)。
 
 這份文件回答三個問題：系統現在由哪些部分組成、RAG 問答怎麼從課綱證據產生回答，以及 Tool Use／Function Calling／MCP 如何把「讀取」與「寫入」控制在可驗證的邊界內。
 
@@ -243,7 +243,7 @@ flowchart LR
 
 ### Week 5 證據入口
 
-- [Week 5 Tool-Use／MCP 契約與操作說明](week05-tool-use-mcp.md)：工具 schema、MCP request、UI 一讀一寫操作與重跑方式。
+- [Week05 - Function Calling](course-alignment.md#week05---function-calling)：工具 schema、MCP request、UI 一讀一寫操作與重跑方式。
 - [Week 5 evidence artifact](../artifacts/week05-tool-use-evidence.json)：`function_call_trace`、MCP `tools/list`／`tools/call`、確認閘門、idempotency、429／timeout deterministic failure。
 - [Week 5 tests](../tests/test_week5_tool_use.py)：寫入確認、重送、MCP allowlist、工具流程與可重現失敗案例。
 - [Week 5 動態架構圖](week5-tool-use-architecture.html)：可互動查看 Tool Use、Host、MCP 與資料狀態的關係。
@@ -266,7 +266,7 @@ flowchart LR
 
 本輪[固定案例評估](../artifacts/domain-evaluation-live.json)另以 10 題公開課程問題跑兩種離線執行器，20 次符合預期；5 個合成領域檢查通過。兩門不同課程各跑 Manual／LangGraph 的 Gemini 回答，共 4 次、1,954 tokens、0 次重試，最終回答都通過必要事實、引用與數字檢查；其中 2 次 Manual 回答由程式補足來源已有的必要事實。樣本只支持這些固定輸入的事實與引用核對，不能判斷哪個執行器品質、速度較佳，也不是學生任務效益評估。
 
-目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](week06-frameworks-orchestration.md)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
+目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](course-alignment.md#week06---orchestration)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
 
 ### 可中斷的規劃流程
 

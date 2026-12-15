@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff threads an AbortSignal through to the real fetch, restores the draft and the pre-send turns, shows no error on abort, keeps focus in the bar, and adds a cancel button that reuses existing tokens, with tests for both the API and the component; the only quibble is the somewhat heavy pending-state snapshot."}

@@ -156,7 +156,7 @@ def fetch_history(terms: tuple[str, ...] = DEFAULT_TERMS) -> dict:
         if index + 1 < len(terms):
             time.sleep(0.5)
     return {
-        "source": {"title": "NUTN eCourse public course list", "url": URL},
+        "source": {"title": "南大 eCourse 公開課程清單", "url": URL},
         "retrieved_at": date.today().isoformat(),
         "covered_terms": [term_label(term) for term in terms],
         "status": "partial_verified",

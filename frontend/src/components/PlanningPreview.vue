@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/vue/select";
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { decideAgentMemoryProposal, getAgentMemory } from "../api";
 import type {
@@ -32,6 +32,7 @@ import GraduationGaps from "./GraduationGaps.vue";
 import OverviewDashboard from "./OverviewDashboard.vue";
 import StudyTaskBoard from "./StudyTaskBoard.vue";
 import StudentBenchmark from "./StudentBenchmark.vue";
+import SafetyEval from "./SafetyEval.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { explorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
@@ -172,6 +173,28 @@ const visibleMatches = computed(() => {
 });
 const explorationLoading = ref(false);
 const explorationError = ref("");
+const explorationCancelled = ref(false);
+const explorationElapsed = ref(0);
+const followUp = ref("");
+let explorationRequest: AbortController | undefined;
+let explorationTimer: ReturnType<typeof setInterval> | undefined;
+onUnmounted(() => {
+  explorationRequest?.abort();
+  clearInterval(explorationTimer);
+});
+
+function cancelExploration() {
+  explorationRequest?.abort();
+}
+
+// Student mode has no composer here, so a follow-up continues the same advisor session.
+function sendFollowUp() {
+  const text = followUp.value.trim();
+  if (!text || text.length > 500 || explorationLoading.value) return;
+  explorationText.value = text;
+  followUp.value = "";
+  void summarizeExploration();
+}
 const geminiInterestEnabled = computed({
   get: () => displayMode.geminiFor("advisor"),
   set: (value: boolean) => displayMode.setGemini("advisor", value),
@@ -262,6 +285,14 @@ async function summarizeExploration(team?: CentralAgentResponse) {
   const message = explorationText.value.trim();
   const currentTopic = topics.find((item) => item.value === topic.value)?.label || "自由輸入";
   explorationLoading.value = true;
+  explorationCancelled.value = false;
+  explorationElapsed.value = 0;
+  const started = performance.now();
+  clearInterval(explorationTimer);
+  explorationTimer = setInterval(() => {
+    explorationElapsed.value = Math.floor((performance.now() - started) / 1000);
+  }, 1000);
+  explorationRequest = new AbortController();
   const manageMemory =
     geminiInterestEnabled.value &&
     (topic.value === "interest" || !topic.value) &&
@@ -304,10 +335,7 @@ async function summarizeExploration(team?: CentralAgentResponse) {
       chat(result: AdvisorChatResponse) {
         advisorResponse.value = result;
         chatSessionId.value = result.session_id;
-        rememberTurn(
-          result.status === "offline_fallback" ? "Agent（本機回退）" : "Agent",
-          result.answer,
-        );
+        rememberTurn("Agent", result.answer);
       },
       matches(result, interest) {
         explorationSummary.value = {
@@ -318,11 +346,17 @@ async function summarizeExploration(team?: CentralAgentResponse) {
         };
         explorationMatches.value = result;
         explorationLoading.value = false;
+        clearInterval(explorationTimer);
         if (!geminiInterestEnabled.value)
           rememberTurn("本機搜尋", `找到 ${result.matches.length} 門候選課程。`);
       },
       searchError(cause) {
         explorationLoading.value = false;
+        clearInterval(explorationTimer);
+        if (cause instanceof DOMException && cause.name === "AbortError") {
+          explorationCancelled.value = true;
+          return;
+        }
         explorationError.value =
           cause instanceof Error ? cause.message : "課程比對暫時無法載入。記憶提案仍可另行處理。";
       },
@@ -331,6 +365,7 @@ async function summarizeExploration(team?: CentralAgentResponse) {
     team?.status === "integrated" && geminiInterestEnabled.value
       ? teamAsAdvisorReply(team)
       : undefined,
+    explorationRequest.signal,
   );
 }
 
@@ -368,6 +403,7 @@ async function decideMemoryProposal(approved: boolean) {
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
       <StudentBenchmark v-if="overviewActive !== false && displayMode.developerMode" />
+      <SafetyEval v-if="overviewActive !== false && displayMode.developerMode" />
       <StudyTaskBoard v-if="overviewActive !== false" />
       <section class="overview-hero notebook-frame" aria-labelledby="overview-guide-heading">
         <div class="overview-hero-copy">
@@ -378,44 +414,11 @@ async function decideMemoryProposal(approved: boolean) {
           整理畢業進度 <span aria-hidden="true">↗</span>
         </RouterLink>
       </section>
-      <section class="overview-routes" aria-labelledby="overview-routes-heading">
-        <div class="overview-routes-heading">
-          <h3 id="overview-routes-heading">用這些工具繼續規劃</h3>
-          <p>從課程資料到候選學期安排。</p>
-        </div>
-        <ul class="overview-route-list">
-          <li>
-            <RouterLink to="/courses"
-              ><strong>比較系上課程</strong><span>查看已收錄課綱、學分與來源，並排比較課程。</span
-              ><span aria-hidden="true">↗</span></RouterLink
-            >
-          </li>
-          <li>
-            <RouterLink to="/advisor"
-              ><strong>探索課程方向</strong
-              ><span>以興趣文字比對已收錄課綱，查看有來源的候選課程。</span
-              ><span aria-hidden="true">↗</span></RouterLink
-            >
-          </li>
-          <li>
-            <RouterLink to="/plan"
-              ><strong>安排候選學期</strong><span>依規則與歷年開課整理候選，標出待確認項目。</span
-              ><span aria-hidden="true">↗</span></RouterLink
-            >
-          </li>
-        </ul>
-      </section>
-      <section class="overview-status" aria-labelledby="overview-status-heading">
-        <h3 id="overview-status-heading">關於目前的資料</h3>
-        <p v-if="loading" role="status">正在載入課程資料…</p>
-        <div v-else-if="error" role="alert">
-          <p>課程資料載入失敗：{{ error }}</p>
-          <Button class="secondary-button" type="button" @click="emit('retry')">
-            重新載入課程
-          </Button>
-        </div>
-        <p v-else>112 入學規則只支援部分對照；修課狀態須由你提供，未涵蓋的要求仍需自行確認。</p>
-      </section>
+      <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
+      <div v-else-if="error" class="overview-status" role="alert">
+        <p>課程資料載入失敗：{{ error }}</p>
+        <Button class="secondary-button" type="button" @click="emit('retry')">重新載入課程</Button>
+      </div>
     </template>
 
     <template v-else-if="page === 'graduation'">
@@ -444,7 +447,6 @@ async function decideMemoryProposal(approved: boolean) {
         aria-labelledby="record-readiness-heading"
       >
         <div class="record-readiness-progress">
-          <p class="record-readiness-label">目前資料</p>
           <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
           <p v-else-if="studentRecordsError" role="alert">
             {{ studentRecordsError }} 請在下方重新載入修課紀錄。
@@ -469,7 +471,6 @@ async function decideMemoryProposal(approved: boolean) {
           <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
         </div>
         <div class="record-readiness-next">
-          <p class="record-readiness-label">建議下一步</p>
           <h3 id="record-readiness-heading">
             {{
               studentRecordsLoading
@@ -553,7 +554,9 @@ async function decideMemoryProposal(approved: boolean) {
         </div>
         <p class="intro">
           說說想學的主題或想做的作品，找出有課綱證據的候選課程，再比較並帶入修課計畫。
-          <span class="advisor-example">例如：「我想做互動作品，該先看圖學還是影像處理？」</span>
+          <span class="advisor-example"
+            >例如：「我想做互動作品，該先看計算機圖學還是物件導向程式設計？」</span
+          >
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
@@ -587,7 +590,7 @@ async function decideMemoryProposal(approved: boolean) {
                   ? '例如：我想培養做互動作品的能力，該先學什麼？'
                   : topic === 'coursecomparison'
                     ? '例如：哪些課程會教 OpenGL 或互動作品？'
-                    : '直接寫你的問題，例如：我想做互動作品，該先看圖學還是影像處理？'
+                    : '直接寫你的問題，例如：我想做互動作品，該先看計算機圖學還是物件導向程式設計？'
             "
           />
           <p id="exploration-hint" class="field-hint">
@@ -673,6 +676,31 @@ async function decideMemoryProposal(approved: boolean) {
           </li>
         </ol>
       </section>
+      <section v-if="autoRun" aria-label="回覆 Agent">
+        <form class="advisor-follow-up" @submit.prevent="sendFollowUp">
+          <label for="advisor-follow-up" class="sr-only">回覆 Agent</label>
+          <input
+            id="advisor-follow-up"
+            v-model="followUp"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            :placeholder="
+              advisorTurns.length
+                ? '回覆 Agent，例如：那資料結構呢？'
+                : '說說想學什麼，例如：我想做互動作品'
+            "
+            :disabled="explorationLoading"
+          />
+          <Button
+            class="primary-button"
+            type="submit"
+            :disabled="explorationLoading || !followUp.trim()"
+          >
+            {{ advisorTurns.length ? "回覆" : "送出" }}
+          </Button>
+        </form>
+      </section>
       <section
         class="advisor-result"
         aria-labelledby="advisor-result-heading"
@@ -682,7 +710,7 @@ async function decideMemoryProposal(approved: boolean) {
           {{
             explorationSummary?.mode === "gemini"
               ? advisorResponse?.status === "offline_fallback"
-                ? "本機回退搜尋結果"
+                ? "課綱文字搜尋結果"
                 : "Agent 回答與課綱候選"
               : "本機課綱文字搜尋結果"
           }}<template v-if="explorationMatches">
@@ -692,13 +720,24 @@ async function decideMemoryProposal(approved: boolean) {
         <p v-if="explorationMatches" class="sr-only" role="status">
           找到 {{ explorationMatches.matches.length }} 門有課綱文字證據的課程。
         </p>
-        <p v-if="explorationLoading" role="status">
-          {{ geminiInterestEnabled ? "Agent 正在整理回答與課綱候選…" : "正在搜尋本機課綱索引…" }}
-        </p>
+        <div v-if="explorationLoading" class="advisor-waiting">
+          <p role="status">
+            {{ geminiInterestEnabled ? "Agent 正在整理回答與課綱候選" : "正在搜尋課綱" }} ·
+            <span aria-hidden="true">已等待 {{ explorationElapsed }} 秒</span>
+          </p>
+          <Button class="secondary-button" type="button" @click="cancelExploration">取消</Button>
+        </div>
+        <div v-else-if="explorationCancelled || explorationError" class="advisor-waiting">
+          <p :role="explorationError ? 'alert' : 'status'">
+            {{ explorationError || "已取消這次查詢。" }}
+          </p>
+          <Button class="secondary-button" type="button" @click="summarizeExploration()">
+            重試
+          </Button>
+        </div>
         <p v-if="pendingMemoryProposal" role="status">
           Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
-        <p v-if="explorationError" role="alert">{{ explorationError }}</p>
         <div v-if="explorationSummary" class="preview-complete">
           <details class="exploration-input-summary">
             <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
@@ -707,9 +746,17 @@ async function decideMemoryProposal(approved: boolean) {
           <p v-if="explorationSummary.memory" class="memory-ranking-note">
             已確認興趣：{{ explorationSummary.memory }}。本輪需求與課綱證據仍以實際回答為準。
           </p>
-          <p v-if="advisorResponse?.status === 'offline_fallback'" class="memory-ranking-note">
-            Gemini 暫時未能提供可信回答，以下改用本機課綱文字搜尋。可修改問題後再試。
-          </p>
+          <div v-if="advisorResponse?.status === 'offline_fallback'" class="advisor-waiting">
+            <p class="memory-ranking-note">Gemini 這次沒有回覆，以下是課綱文字搜尋結果。</p>
+            <Button
+              class="secondary-button"
+              type="button"
+              :disabled="explorationLoading"
+              @click="summarizeExploration()"
+            >
+              再問一次 Gemini
+            </Button>
+          </div>
           <p v-if="explorationMatches">
             {{ explorationMatches.notice }} 課綱學期：{{
               explorationMatches.catalog_terms.join("、") || "無"
@@ -817,7 +864,7 @@ async function decideMemoryProposal(approved: boolean) {
               {{ match.credits }} 學分 · {{ match.category }} · 課綱學期 {{ match.term }}
             </p>
             <p v-if="match.explanation">
-              <strong>Gemini 排序理由：</strong>{{ match.explanation.reason }} ·
+              <strong>推薦理由：</strong>{{ match.explanation.reason }} ·
               {{ match.explanation.evidence_locator }}
             </p>
             <p v-else>排序依據：課綱文字與本輪需求的相關性；本課沒有另附模型理由。</p>
@@ -874,7 +921,7 @@ async function decideMemoryProposal(approved: boolean) {
         <p v-else-if="!explorationLoading && !explorationError && !pendingMemoryProposal">
           {{
             autoRun
-              ? "在頂端 Agent 說說想學什麼，符合的課程與課綱證據會列在這裡。"
+              ? "說說想學什麼，符合的課程與課綱證據會列在這裡。"
               : "送出想法後，符合的課程與課綱證據會列在這裡。"
           }}
         </p>
@@ -896,7 +943,7 @@ async function decideMemoryProposal(approved: boolean) {
         </div>
         <p class="field-hint">
           新對話會讀回已確認的興趣，協助課程排序。記憶保存在本機、不會自動到期；想更正或撤回，開啟
-          Gemini 後直接告訴頂端 Agent。
+          Gemini 後在這頁的對話告訴 Agent。
         </p>
         <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
         <p v-if="memoryInterpretLoading" role="status">
@@ -1176,7 +1223,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview .secondary-button {
   border: 1px solid var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   background: var(--surface);
   color: var(--ink);
   margin-top: 12px;
@@ -1263,70 +1310,7 @@ async function decideMemoryProposal(approved: boolean) {
 .overview-agent-result .secondary-button + .secondary-button {
   margin-left: 8px;
 }
-.overview-routes {
-  padding: 12px 4px 0;
-}
-.overview-routes-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-.planning-preview .overview-routes h3 {
-  font-size: var(--text-2xl);
-  letter-spacing: -0.025em;
-}
-.overview-routes-heading p {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.overview-route-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.overview-route-list a {
-  display: grid;
-  grid-template-columns: minmax(0, 230px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  min-height: 76px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink);
-  text-decoration: none;
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.overview-route-list li:first-child a {
-  border-top: 1px solid var(--rule);
-}
-.overview-route-list a:hover {
-  background: var(--surface);
-}
-.overview-route-list strong {
-  font-size: var(--text-lg);
-}
-.overview-route-list a > span:nth-child(2) {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.overview-route-list a > span:last-child {
-  font-size: var(--text-xl);
-}
 .overview-status {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  padding: 12px 4px 0;
-  border-top: 1px solid var(--rule);
-}
-.planning-preview .overview-status h3 {
-  flex: 0 0 160px;
-  margin: 0;
-  font-size: var(--text-md);
-}
-.overview-status p {
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -1371,6 +1355,35 @@ async function decideMemoryProposal(approved: boolean) {
   flex-direction: column;
   align-items: flex-start;
   gap: 9px;
+}
+.advisor-waiting,
+.advisor-follow-up {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.advisor-waiting p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.advisor-follow-up {
+  margin-top: 12px;
+}
+.advisor-follow-up input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 10px 12px;
+  font: inherit;
+}
+.advisor-follow-up input::placeholder {
+  color: var(--muted);
 }
 .preview-form label,
 .preview-form legend {
@@ -1468,17 +1481,14 @@ async function decideMemoryProposal(approved: boolean) {
   align-self: center;
   min-width: 0;
 }
-.record-readiness .record-readiness-label {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  margin-bottom: 10px;
-}
 .record-readiness[data-state="pending"] {
   background: var(--warning-soft);
 }
 .record-readiness[data-state="ready"] {
-  background: var(--accent-soft);
+  background: var(--success-soft);
+}
+.record-readiness[data-state="ready"] :is(h3, a) {
+  color: var(--success);
 }
 .record-readiness h3 {
   margin: 0 0 8px;
@@ -1519,7 +1529,7 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: var(--text-sm);
   color: var(--accent);
 }
-.comparison-choice [data-slot="checkbox"] {
+.comparison-choice :deep([data-slot="checkbox"]) {
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -1532,7 +1542,7 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--action-ink);
   font-size: var(--text-xs);
 }
-.comparison-choice [data-slot="checkbox"][data-checked] {
+.comparison-choice :deep([data-slot="checkbox"][data-checked]) {
   background: var(--accent);
 }
 .comparison-handoff {
@@ -1712,7 +1722,7 @@ async function decideMemoryProposal(approved: boolean) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.topic-options [data-slot="radio"] {
+.topic-options label :deep([data-slot="radio"]) {
   display: inline-grid;
   place-items: center;
   width: 18px;
@@ -1724,10 +1734,10 @@ async function decideMemoryProposal(approved: boolean) {
   background: var(--surface);
   color: var(--action-ink);
 }
-.topic-options [data-slot="radio"][data-checked] {
+.topic-options label :deep([data-slot="radio"][data-checked]) {
   background: var(--accent);
 }
-.topic-options [data-slot="radio-indicator"] {
+.topic-options label :deep([data-slot="radio-indicator"]) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -2063,30 +2073,6 @@ async function decideMemoryProposal(approved: boolean) {
   }
   .memory-proposal-actions button {
     width: 100%;
-  }
-  .overview-routes-heading,
-  .overview-status {
-    display: block;
-  }
-  .overview-routes-heading p {
-    margin-top: 4px;
-  }
-  .overview-route-list a {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px 12px;
-  }
-  .overview-route-list a > span:nth-child(2) {
-    grid-column: 1;
-  }
-  .overview-route-list a > span:last-child {
-    grid-column: 2;
-    grid-row: 1 / 3;
-  }
-  .overview-status {
-    padding: 22px;
-  }
-  .overview-status p {
-    margin-top: 8px;
   }
 }
 

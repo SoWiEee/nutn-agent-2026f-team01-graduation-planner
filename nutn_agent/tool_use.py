@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .record_manager import _atomic_json, _locked
+from . import safety_audit
 
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
@@ -131,6 +132,12 @@ def _json_copy(value: Any) -> Any:
     return json.loads(json.dumps(value, ensure_ascii=False, sort_keys=True))
 
 
+def arguments_digest(arguments: dict[str, Any]) -> str:
+    """Bind a confirmation to the exact write arguments the user was shown."""
+    canonical = json.dumps(arguments, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _require_object(arguments: Any) -> dict[str, Any]:
     if not isinstance(arguments, dict):
         raise ToolError("INVALID_ARGUMENTS", "tool arguments must be a JSON object")
@@ -185,14 +192,21 @@ class ToolHost:
         arguments: Any,
         *,
         confirmed: bool = False,
+        confirmation_digest: str | None = None,
     ) -> dict[str, Any]:
-        if name == "read_course_data":
-            return self._read_course_data(arguments)
-        if name == "get_plan_draft_status":
-            return self._get_plan_draft_status(arguments)
-        if name == "save_plan_draft":
-            return self._save_plan_draft(arguments, confirmed=confirmed)
-        raise ToolError("UNKNOWN_TOOL", f"tool is not enabled for this host: {name}")
+        try:
+            if name == "read_course_data":
+                return self._read_course_data(arguments)
+            if name == "get_plan_draft_status":
+                return self._get_plan_draft_status(arguments)
+            if name == "save_plan_draft":
+                return self._save_plan_draft(arguments, confirmed=confirmed,
+                                             confirmation_digest=confirmation_digest)
+            raise ToolError("UNKNOWN_TOOL", f"tool is not enabled for this host: {name}")
+        except ToolError as exc:
+            safety_audit.record("tool_host", "clarify" if exc.code == "CONFIRMATION_REQUIRED" else "blocked",
+                                exc.code, {"tool": name, "arguments": arguments})
+            raise
 
     @contextmanager
     def _locked_store(self):
@@ -254,7 +268,8 @@ class ToolHost:
             },
         }
 
-    def _save_plan_draft(self, raw_arguments: Any, *, confirmed: bool) -> dict[str, Any]:
+    def _save_plan_draft(self, raw_arguments: Any, *, confirmed: bool,
+                         confirmation_digest: str | None = None) -> dict[str, Any]:
         arguments = _require_object(raw_arguments)
         _validate_keys(arguments, ("request_id", "course_id", "semester", "plan_note"))
         if set(arguments) != {"request_id", "course_id", "semester", "plan_note"}:
@@ -266,10 +281,18 @@ class ToolHost:
             raise ToolError("INVALID_ARGUMENTS", "semester must look like 116-1", details={"field": "semester"})
         if not isinstance(arguments["plan_note"], str) or len(arguments["plan_note"]) > 1000:
             raise ToolError("INVALID_ARGUMENTS", "plan_note must be 0-1000 characters", details={"field": "plan_note"})
-        if not confirmed:
+        digest = arguments_digest(arguments)
+        if not confirmed or confirmation_digest is None:
             raise ToolError(
                 "CONFIRMATION_REQUIRED",
                 "user confirmation is required before saving this planning draft",
+                details={"request_id": request_id, "write_would_change_data": True,
+                         "arguments_digest": digest},
+            )
+        if confirmation_digest != digest:
+            raise ToolError(
+                "CONFIRMATION_MISMATCH",
+                "the confirmation does not match these write arguments",
                 details={"request_id": request_id, "write_would_change_data": True},
             )
 

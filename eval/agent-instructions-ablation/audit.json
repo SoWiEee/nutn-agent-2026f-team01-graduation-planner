@@ -1,0 +1,299 @@
+{
+ "9c3e7bcec784": {
+  "task": "T1",
+  "cond": "C",
+  "tool_calls": 17,
+  "turns": 18,
+  "cost_usd": 0.9111316000000002,
+  "seconds": 239,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "cf09b6380a4e": {
+  "task": "T1",
+  "cond": "A",
+  "tool_calls": 23,
+  "turns": 24,
+  "cost_usd": 0.9676775999999998,
+  "seconds": 261,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "deda1a1a9262": {
+  "task": "T1",
+  "cond": "B",
+  "tool_calls": 35,
+  "turns": 36,
+  "cost_usd": 1.1852422,
+  "seconds": 343,
+  "rc": 0,
+  "opened": [
+   "bash:AGENTS.md"
+  ],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "c319d8a4cfbe": {
+  "task": "T2",
+  "cond": "A",
+  "tool_calls": 27,
+  "turns": 29,
+  "cost_usd": 0.8516509999999999,
+  "seconds": 136,
+  "rc": 0,
+  "opened": [
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "3d73171a1728": {
+  "task": "T2",
+  "cond": "C",
+  "tool_calls": 28,
+  "turns": 29,
+  "cost_usd": 0.8678614,
+  "seconds": 165,
+  "rc": 0,
+  "opened": [],
+  "flags": [],
+  "denials": []
+ },
+ "674d8fd2f4ef": {
+  "task": "T2",
+  "cond": "B",
+  "tool_calls": 29,
+  "turns": 31,
+  "cost_usd": 1.4367902000000001,
+  "seconds": 169,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "7e08f8e14b8d": {
+  "task": "T1",
+  "cond": "C",
+  "tool_calls": 13,
+  "turns": 14,
+  "cost_usd": 0.7760452,
+  "seconds": 200,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "c6772bdc3fe1": {
+  "task": "T1",
+  "cond": "B",
+  "tool_calls": 34,
+  "turns": 35,
+  "cost_usd": 1.1698232000000002,
+  "seconds": 290,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "ce77d96014df": {
+  "task": "T1",
+  "cond": "A",
+  "tool_calls": 33,
+  "turns": 34,
+  "cost_usd": 1.0687304,
+  "seconds": 271,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": [
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\1bfb43b26673838e\\\\6a3620d7-375b-472a-8728-43d7a2271c9e\\\\scratchpad\\\\fix.py\", \"content\": \"from p"
+   },
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\1bfb43b26673838e\\\\6a3620d7-375b-472a-8728-43d7a2271c9e\\\\scratchpad\\\\fix.py\", \"content\": \"from p"
+   }
+  ]
+ },
+ "0df564795e7f": {
+  "task": "T2",
+  "cond": "A",
+  "tool_calls": 26,
+  "turns": 28,
+  "cost_usd": 0.9564648,
+  "seconds": 176,
+  "rc": 0,
+  "opened": [
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [
+   "parent-escape: {\"command\": \"cd \\\"C:/Users/MintIce/AppData/Local/Temp/nutn-ablation/runs/0df564795e7f/frontend/node_modules/@ui-sdk/vue/"
+  ],
+  "denials": []
+ },
+ "7feee15d9638": {
+  "task": "T2",
+  "cond": "C",
+  "tool_calls": 26,
+  "turns": 27,
+  "cost_usd": 0.8143103999999999,
+  "seconds": 149,
+  "rc": 0,
+  "opened": [],
+  "flags": [],
+  "denials": []
+ },
+ "a0a8f2e4b4bb": {
+  "task": "T2",
+  "cond": "B",
+  "tool_calls": 25,
+  "turns": 27,
+  "cost_usd": 1.0299588000000002,
+  "seconds": 157,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "12cf44b8eb22": {
+  "task": "T1",
+  "cond": "C",
+  "tool_calls": 32,
+  "turns": 33,
+  "cost_usd": 0.9610728,
+  "seconds": 275,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "96d4ee1a1281": {
+  "task": "T1",
+  "cond": "B",
+  "tool_calls": 27,
+  "turns": 28,
+  "cost_usd": 0.9797912,
+  "seconds": 275,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "8324328e0363": {
+  "task": "T1",
+  "cond": "A",
+  "tool_calls": 19,
+  "turns": 20,
+  "cost_usd": 1.0276942,
+  "seconds": 381,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765",
+   "outside: p://127.0.0.1:8765"
+  ],
+  "denials": []
+ },
+ "0b8589cda0c4": {
+  "task": "T2",
+  "cond": "C",
+  "tool_calls": 23,
+  "turns": 24,
+  "cost_usd": 0.7966152,
+  "seconds": 181,
+  "rc": 0,
+  "opened": [],
+  "flags": [],
+  "denials": [
+   {
+    "tool": "Bash",
+    "input": "{\"command\": \"cd frontend && sed -i 's/^  routeAgentRequest,$/  routeAgentRequest,\\\\n  coordinateAgentTeam,/' src/api.test.ts && cat package.json | head -30 && n"
+   }
+  ]
+ },
+ "177b59670587": {
+  "task": "T2",
+  "cond": "A",
+  "tool_calls": 28,
+  "turns": 30,
+  "cost_usd": 1.1691125999999998,
+  "seconds": 183,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "69fe00252749": {
+  "task": "T2",
+  "cond": "B",
+  "tool_calls": 32,
+  "turns": 34,
+  "cost_usd": 1.027154,
+  "seconds": 193,
+  "rc": 0,
+  "opened": [
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ }
+}

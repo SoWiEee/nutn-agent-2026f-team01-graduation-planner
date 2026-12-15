@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff passes an AbortSignal through the API calls, restores the draft and prior turns on cancel, suppresses the error and any late response, and returns focus to the input. The 取消 button is a real labeled Button styled with existing tokens, and a thorough test covers the behavior, with only a small unmount-abort extra."}

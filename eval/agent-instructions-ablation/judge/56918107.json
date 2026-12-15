@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The change covers every requirement: `current_course` is validated at the entry point and unknown or invalid values return 400, a course named in the question still wins, unrelated requests ignore the open course, and the Gemini router is called only when local routing is not decided. Tests and docs are updated, with only minor extra plumbing."}

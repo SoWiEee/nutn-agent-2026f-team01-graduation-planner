@@ -180,11 +180,11 @@ importers:
   .:
     dependencies:
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24
       '@ui-sdk/vue':
-        specifier: 0.1.0-beta.1
-        version: 0.1.0-beta.1(@ui-sdk/core@0.1.0-beta.1)(vue@3.5.46(typescript@7.0.2))
+        specifier: 0.1.0-beta.24
+        version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.5.46(typescript@7.0.2))
       pinia:
         specifier: ^4.0.3
         version: 4.0.3(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.46(typescript@7.0.2))
@@ -753,15 +753,15 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@ui-sdk/core@0.1.0-beta.1':
-    resolution: {integrity: sha512-sWsZW8RN6Gviir7REQYuDIafm9hierHQE31OJ+2g+1Pp3lDVKp/dk0+0dxFvqOQRmBveRvlE9FiARgNlQ9dMFw==}
+  '@ui-sdk/core@0.1.0-beta.24':
+    resolution: {integrity: sha512-TuWtM1As1YzkciHUqEgdNho7KbhPYa23LDHAHZTc+Yo+epnKhEYP9EHJxHJaBc0DNqzkAueF+cnNnWSebCIKTQ==}
 
-  '@ui-sdk/vue@0.1.0-beta.1':
-    resolution: {integrity: sha512-Wpdmhe9Xa9wpCdPBW9Zb40fzWjoOBd2Y+u1PpYOTB8Edm/ain+OqtwLTvcdqas+8yN+8kzLtjGE9EGXe1htpHQ==}
+  '@ui-sdk/vue@0.1.0-beta.24':
+    resolution: {integrity: sha512-Da9sZh1ljIzIQd8IdNDeyQA9pJ37i7aB3BMUBEvSWRsU7zI6K4Nfn3RZgJL/zHhMbS66ngPLRB+k+s6dRh5qnA==}
     peerDependencies:
       '@nuxt/kit': ^4.0.0 || ^5.0.0-0
       '@nuxt/schema': ^4.0.0 || ^5.0.0-0
-      '@ui-sdk/core': ^0.1.0-beta.1
+      '@ui-sdk/core': ^0.1.0-beta.24
       nuxt: ^4.0.0 || ^5.0.0-0
       vue: '>=3.5'
     peerDependenciesMeta:
@@ -1947,11 +1947,11 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@ui-sdk/core@0.1.0-beta.1': {}
+  '@ui-sdk/core@0.1.0-beta.24': {}
 
-  '@ui-sdk/vue@0.1.0-beta.1(@ui-sdk/core@0.1.0-beta.1)(vue@3.5.46(typescript@7.0.2))':
+  '@ui-sdk/vue@0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.5.46(typescript@7.0.2))':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.1
+      '@ui-sdk/core': 0.1.0-beta.24
       vue: 3.5.46(typescript@7.0.2)
 
   '@vitejs/plugin-vue@6.0.9(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.1)(@vue/language-core@3.3.14)(typescript@7.0.2)(vue-tsc@3.3.14(typescript@7.0.2)))(vue@3.5.46(typescript@7.0.2))':

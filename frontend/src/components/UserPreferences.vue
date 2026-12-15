@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
-import { Field, FieldLabel } from "@ui-sdk/vue/field";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
@@ -18,6 +18,7 @@ const form = reactive({
 });
 const startTermText = ref("");
 const notice = ref("");
+const startTermError = ref("");
 const clearPending = ref(false);
 
 function copySaved() {
@@ -50,6 +51,11 @@ async function save() {
     form.term_count === null
   )
     return;
+  // Our own message instead of the browser's pattern tooltip, which is easy to miss.
+  const startTerm = startTermText.value.trim();
+  startTermError.value =
+    startTerm && !/^\d{3}-[12]$/.test(startTerm) ? "開始學期請寫成「115-1」或「115-2」。" : "";
+  if (startTermError.value) return;
   notice.value = "";
   clearPending.value = false;
   try {
@@ -139,7 +145,8 @@ onMounted(reload);
                 required
                 :disabled="store.loading"
                 ><NumberInputGroup><NumberInputControl /></NumberInputGroup></NumberInput
-            ></Field>
+              ><FieldDescription>3–24 學分，超出範圍會自動調整</FieldDescription></Field
+            >
             <Field
               ><FieldLabel>規劃學期數</FieldLabel
               ><NumberInput
@@ -155,10 +162,14 @@ onMounted(reload);
               ><Input
                 v-model="startTermText"
                 type="text"
-                pattern="[0-9]{3}-[12]"
                 placeholder="例如 115-1"
+                :aria-invalid="startTermError ? true : undefined"
                 :disabled="store.loading"
-            /></Field>
+                @input="startTermError = ''"
+              /><FieldDescription v-if="startTermError" role="alert" class="preferences-error">{{
+                startTermError
+              }}</FieldDescription></Field
+            >
           </div>
           <div class="preferences-actions">
             <Button class="primary-button" type="submit" :disabled="store.loading">
@@ -312,6 +323,9 @@ onMounted(reload);
 .preferences-form textarea:hover,
 .preferences-actions button:not(:disabled):hover {
   border-color: var(--accent);
+}
+.preferences .preferences-error {
+  color: var(--query-error);
 }
 .preferences .preferences-notice {
   padding: 12px 16px;

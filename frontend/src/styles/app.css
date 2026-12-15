@@ -93,10 +93,7 @@ a {
   color: var(--accent);
   text-underline-offset: 4px;
 }
-a:not(.brand, .overview-primary, .primary-link, .navigation a, .overview-route-list a):is(
-    :hover,
-    :focus-visible
-  ) {
+a:not(.brand, .overview-primary, .primary-link, .navigation a):is(:hover, :focus-visible) {
   text-decoration-color: transparent;
   background: var(--notebook-underline) left bottom / 100% 7px no-repeat;
 }
@@ -127,6 +124,14 @@ svg {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
+}
+/* Headings receive focus only to move screen readers after navigation; they are not controls. */
+:is(h1, h2, h3, h4)[tabindex="-1"]:focus {
+  outline: none;
+}
+/* Keep handoff targets clear of the sticky Agent bar. */
+main [id] {
+  scroll-margin-top: 108px;
 }
 ::selection {
   color: var(--ink);
@@ -168,7 +173,7 @@ h3 {
     max(14px, env(safe-area-inset-left));
   width: 224px;
   background: var(--cozy-sage);
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -386,7 +391,7 @@ h3 {
   flex-shrink: 0;
   padding: 0 10px;
   border: 1px solid var(--rule);
-  border-radius: 24px;
+  border-radius: var(--radius-lg);
   color: var(--muted);
   background: var(--surface-subtle);
 }
@@ -799,6 +804,26 @@ main {
   border-radius: var(--radius-sm);
   background: var(--accent-soft);
 }
+.course-follow-up {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+.course-follow-up input {
+  flex: 1 1 18rem;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font: inherit;
+}
+.course-follow-up input::placeholder {
+  color: var(--muted);
+}
 .pending-question p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -830,6 +855,17 @@ main {
 }
 .composer[data-state="running"] {
   border-color: var(--accent);
+}
+/* A valid "the syllabus doesn't say" answer is information, not an error. */
+.answer-refusal {
+  max-width: 72ch;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--pencil-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  line-height: var(--leading-body);
 }
 .query-error {
   color: var(--query-error);
@@ -1459,7 +1495,7 @@ textarea:disabled {
 .shared-agent-choice,
 .istu-actions button:not(.primary-button) {
   position: relative;
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
   border-color: var(--pencil-soft);
 }
 .secondary-button::after,
@@ -1686,7 +1722,7 @@ td details p {
 .nav-backdrop {
   position: fixed;
   inset: 0;
-  background: #16181c66;
+  background: var(--nav-backdrop);
   border: 0;
   z-index: 25;
 }
@@ -1782,7 +1818,7 @@ td details p {
   animation: page-out 100ms var(--ease-out) both;
 }
 ::view-transition-new(page) {
-  animation: page-in 260ms var(--ease-out) both;
+  animation: page-in var(--dur-fast) var(--ease-out) both;
 }
 @keyframes page-out {
   to {
@@ -1792,12 +1828,7 @@ td details p {
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
+    transform: translateY(4px);
   }
 }
 /* Reduced motion drops movement but keeps colour and opacity feedback on state changes. */

@@ -9,6 +9,7 @@ import {
   decideAgentMemoryProposal,
   savePreferences,
   clearPreferences,
+  savePlanDraft,
   getStudentRecords,
   planningWorkflow,
   routeAgentRequest,
@@ -105,6 +106,7 @@ test("course comparison and local interest matching send only their inputs", asy
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
     query: "想學圖學和 OpenGL",
     mode: "offline",
+    gemini_enabled: false,
   });
 });
 
@@ -127,15 +129,19 @@ test("askQuestion posts the selected executor and defaults to manual", async () 
   vi.stubGlobal("fetch", fetchMock);
 
   await askQuestion("課程內容？", "offline", "course-1");
-  await askQuestion("課程內容？", "offline", "course-1", "langgraph");
+  await askQuestion("課程內容？", "gemini_enterprise", "course-1", "langgraph", true);
 
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
     question: "課程內容？",
     mode: "offline",
     course_id: "course-1",
     executor: "manual",
+    gemini_enabled: false,
   });
-  expect(JSON.parse(fetchMock.mock.calls[1][1].body).executor).toBe("langgraph");
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+    executor: "langgraph",
+    gemini_enabled: true,
+  });
 });
 
 test("overview agent routing posts only the user's request locally", async () => {
@@ -164,19 +170,61 @@ test("agent memory reads are scoped, and proposed changes require an explicit de
   vi.stubGlobal("fetch", fetchMock);
 
   await getAgentMemory();
-  await proposeAgentMemory("我對 3D 圖學沒興趣了");
+  await proposeAgentMemory("我對 3D 圖學沒興趣了", undefined, true);
   await decideAgentMemoryProposal("0123456789abcdef0123456789abcdef", true);
 
   expect(fetchMock.mock.calls[0]).toEqual(["/api/agent/memory", { cache: "no-store" }]);
   expect(fetchMock.mock.calls[1][0]).toBe("/api/agent/memory");
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
     message: "我對 3D 圖學沒興趣了",
+    gemini_enabled: true,
   });
   expect(fetchMock.mock.calls[2][0]).toBe("/api/agent/memory/decide");
   expect(JSON.parse(fetchMock.mock.calls[2][1].body)).toEqual({
     proposal_id: "0123456789abcdef0123456789abcdef",
     approved: true,
   });
+});
+
+test("a draft save confirms the exact arguments with the host digest", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        status: "tool_failed",
+        error: { code: "CONFIRMATION_REQUIRED", details: { arguments_digest: "abc123" } },
+      }),
+    })
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ status: "tool_executed" }) });
+  vi.stubGlobal("fetch", fetchMock);
+  const args = { request_id: "r-1", course_id: "c", semester: "116-1", plan_note: "" };
+
+  await savePlanDraft(args);
+
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    tool: "save_plan_draft",
+    arguments: args,
+  });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+    tool: "save_plan_draft",
+    arguments: args,
+    confirmed: true,
+    confirmation_digest: "abc123",
+  });
+});
+
+test("a draft save stops when the host refuses before confirmation", async () => {
+  const fetchMock = vi.fn().mockResolvedValue({
+    ok: false,
+    json: async () => ({ error: { code: "INVALID_ARGUMENTS", message: "格式不符" } }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  await expect(
+    savePlanDraft({ request_id: "r-2", course_id: "c", semester: "bad", plan_note: "" }),
+  ).rejects.toMatchObject({ code: "INVALID_ARGUMENTS" });
+  expect(fetchMock).toHaveBeenCalledOnce();
 });
 
 test("planning workflow starts with only question and executor", async () => {

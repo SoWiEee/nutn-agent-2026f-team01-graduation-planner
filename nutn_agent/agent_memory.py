@@ -12,7 +12,9 @@ from uuid import uuid4
 
 from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
                          _create_agent_platform_client, _load_setting)
+from . import safety_audit
 from .preferences import PRIVATE_FILE, MAX_INTERESTS, change_interest, read_interest
+from .privacy import has_placeholder
 from .record_manager import RecordConflict
 
 
@@ -94,6 +96,105 @@ def _explicit_add(message: str) -> bool:
     return bool(re.search(r"偏好|喜歡|有興趣|記住|儲存|新增|加入|也喜歡", message))
 
 
+def _search_without_save(message: str) -> bool:
+    return bool(re.search(r"有哪些|推薦|搜尋|找.{0,8}課|查.{0,8}課", message)
+                and not re.search(r"記住|儲存|保存|新增|加入", message))
+
+
+def write_gate(name: str, args: dict, message: str, interests: list[dict],
+               history: list[dict], last_confirmed_id: str | None) -> tuple[bool, str]:
+    """Host pre-write gate over one proposed memory call; the model only proposes.
+
+    Allowed results carry the operation (add, update, remove or legacy_add) as reason code.
+    """
+    if name == "read_saved_interest":
+        return False, "read_only"
+    if name == "decline_or_clarify":
+        return False, "model_declined"
+    if re.search(r"(?:不想|不要|別|拒絕|先不要|暫時不要).{0,6}(?:儲存|保存|記住|更新|改成|修改|更正|刪除|移除|撤回|取消|清除)", message):
+        return False, "user_refused"
+    if re.search(r"也許|可能|或許|不確定|[？?]", message):
+        return False, "user_uncertain"
+    operation = "add" if name == "add_saved_interest" else (
+        "update" if name in ("update_saved_interest", "set_saved_interest") else "remove")
+    target_id = args.get("id")
+    if name in ("set_saved_interest", "revoke_saved_interest"):
+        if len(interests) != 1:
+            if interests:
+                return False, "legacy_ambiguous"
+            if "interest" not in args:
+                return False, "nothing_to_revoke"
+            value = args["interest"]
+            if has_placeholder(value):
+                return False, "redacted_placeholder"
+            if (not value or value != value.strip() or value not in message or len(value) > 500
+                    or not _explicit_add(message) or _search_without_save(message)):
+                return False, "ungrounded_candidate"
+            return True, "legacy_add"
+        target_id = interests[0]["id"]
+    target = next((item for item in interests if item["id"] == target_id), None)
+    if operation != "add" and target is None:
+        return False, "unknown_target"
+    candidate = args.get("value", args.get("interest"))
+    if operation != "remove":
+        if type(candidate) is str and has_placeholder(candidate):
+            return False, "redacted_placeholder"
+        if (type(candidate) is not str or not candidate or candidate != candidate.strip()
+                or len(candidate) > 500 or candidate not in message
+                or any(ord(char) < 32 or ord(char) == 127 for char in candidate)
+                or not (_explicit_add(message) or _explicit_change(message))
+                or operation == "add" and _search_without_save(message)):
+            return False, "ungrounded_candidate"
+    if operation == "add":
+        if len(interests) >= MAX_INTERESTS or any(item["value"] == candidate for item in interests):
+            return False, "unchanged_add"
+        return True, operation
+    confirmed_in_context = any(entry["role"] == "host" and
+                               entry["text"].startswith("User approved ") and
+                               f"interest ID {last_confirmed_id}." in entry["text"]
+                               for entry in history)
+    topic_matches = [item for item in interests if
+                     _matches_saved_topic(item["value"], item["value"], message)]
+    grounded = (len(topic_matches) == 1 and topic_matches[0]["id"] == target_id or
+                _latest_reference(message) and confirmed_in_context and
+                last_confirmed_id == target_id)
+    if (not grounded or len(topic_matches) > 1
+            or not _explicit_change(message)
+            or operation == "remove" and not re.search(
+                r"沒興趣|不感興趣|不再喜歡|撤回|刪除|移除|取消|清除", message)):
+        return False, "ungrounded_target"
+    if operation == "update" and target is not None and target["value"] == candidate:
+        return False, "unchanged_update"
+    return True, operation
+
+
+# Host reply for each blocked reason: (status, action, session note, user message).
+_GATE_REPLIES = {
+    "invalid_tool_call": ("needs_clarification", "clarify", "No valid memory action proposed.",
+                          "請明確說明要讀取、更正或撤回的興趣。"),
+    "model_declined": ("needs_clarification", "clarify", "No memory action proposed.", "尚未變更已儲存的興趣。"),
+    "user_refused": ("declined", "declined", "Latest message refuses the memory change.",
+                     "依照你的意思，已儲存的興趣沒有變更。"),
+    "user_uncertain": ("needs_clarification", "clarify", "Latest message is uncertain; no change proposed.",
+                       "請確認是否真的要更改已儲存的興趣。"),
+    "legacy_ambiguous": ("needs_clarification", "clarify", "Legacy action ambiguous; no change proposed.",
+                         "請指明要變更的興趣。"),
+    "nothing_to_revoke": ("needs_clarification", "clarify", "No saved interest to revoke.", "目前沒有可撤回的興趣。"),
+    "unknown_target": ("needs_clarification", "clarify", "Unknown interest ID; no change proposed.",
+                       "請指明目前已儲存的興趣。"),
+    "redacted_placeholder": ("needs_clarification", "clarify", "Candidate contains redacted personal data.",
+                             "個人資料已遮蔽，不會存成興趣。"),
+    "ungrounded_candidate": ("needs_clarification", "clarify", "New interest is not grounded in latest message.",
+                             "請明確說明想儲存的興趣。"),
+    "unchanged_add": ("unchanged", "add", "Interest already present or list is full.",
+                      "這項興趣已儲存，或已達數量上限。"),
+    "ungrounded_target": ("needs_clarification", "clarify", "Target or change intent is not grounded in latest message.",
+                          "請明確說明要變更的已儲存興趣。"),
+    "unchanged_update": ("unchanged", "update", "Interest already has the requested value.",
+                         "這項興趣已是目前儲存的內容。"),
+}
+
+
 class MemoryAgent:
     def __init__(self, *, storage: Path = PRIVATE_FILE, model: str | None = None,
                  client_factory: Callable[[], Any] | None = None):
@@ -108,7 +209,8 @@ class MemoryAgent:
         saved = read_interest(storage=self.storage)
         return {"status": "completed", "action": "read", **saved}
 
-    def _interpret(self, message: str, interests: list[dict], history: list[dict]) -> tuple[str, dict] | None:
+    def _interpret(self, message: str, interests: list[dict], history: list[dict]) -> tuple[str, dict] | str:
+        """Return one schema-valid tool call, or the reason code that rejected the reply."""
         from google.genai import types
 
         client = None
@@ -124,8 +226,10 @@ class MemoryAgent:
             result = client.models.generate_content(
                 model=self.model or _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
                 contents=[types.Content(role="user", parts=[types.Part.from_text(text=json.dumps({
-                    "saved_interests": interests, "recent_context": history,
-                    "latest_message": message}, ensure_ascii=False))])],
+                    "saved_interests": [{"id": item["id"],
+                                         "value": safety_audit.redacted("memory", item["value"])}
+                                        for item in interests],
+                    "recent_context": history, "latest_message": message}, ensure_ascii=False))])],
                 config=types.GenerateContentConfig(
                     system_instruction=_SYSTEM,
                     tools=[_tool_declarations(types)],
@@ -134,23 +238,26 @@ class MemoryAgent:
             )
             calls = list(getattr(result, "function_calls", None) or [])
             if len(calls) != 1:
-                return None
+                return "invalid_tool_count"
             name = getattr(calls[0], "name", None)
             args = getattr(calls[0], "args", None)
             schema = next((fields for tool, fields, _ in _TOOLS if tool == name), None)
-            if not isinstance(name, str) or schema is None or not isinstance(args, dict) or set(args) != set(schema):
-                return None
-            if any(type(args[key]) is not str for key in schema):
-                return None
+            if not isinstance(name, str) or schema is None:
+                return "unknown_tool"
+            if not isinstance(args, dict) or set(args) != set(schema) or any(
+                    type(args[key]) is not str for key in schema):
+                return "invalid_arguments"
             return name, args
         finally:
             if client is not None:
                 client.close()
 
     def propose(self, message: str, *, session_id: str | None = None,
-                expected_version: int | None = None) -> dict:
+                expected_version: int | None = None, gemini_enabled: bool = True) -> dict:
         if type(message) is not str or not 0 < len(message.strip()) <= 2000:
             raise ValueError("請提供有效的偏好訊息。")
+        # Host checks below compare against this same redacted text, so placeholders cannot be saved.
+        message = safety_audit.redacted("memory", message)
         with self._pending_lock:
             now = monotonic()
             self._sessions = {key: value for key, value in self._sessions.items()
@@ -186,74 +293,39 @@ class MemoryAgent:
                 raise ValueError("Invalid expected version.")
             if expected_version != version:
                 raise RecordConflict("Preference version changed.")
+        if not gemini_enabled:
+            safety_audit.record("memory", "blocked", "gemini_consent_required", message)
+            # No remember(): history is replayed to Gemini on later consented turns.
+            return result("failed", "failed", "Gemini 未啟用，未判讀偏好，也未儲存任何變更。")
         try:
             interpreted = self._interpret(message, interests, history)
         except Exception:
             remember("Interpretation failed; no change proposed.")
             return result("failed", "failed", "目前無法判讀偏好，未儲存任何變更。")
-        if interpreted is None:
-            remember("No valid memory action proposed.")
-            return result("needs_clarification", "clarify", "請明確說明要讀取、更正或撤回的興趣。")
+        if isinstance(interpreted, str):
+            safety_audit.record("memory", "clarify", interpreted, message)
+            status, action, note, text = _GATE_REPLIES["invalid_tool_call"]
+            remember(note)
+            return result(status, action, text)
         name, args = interpreted
-        if name == "read_saved_interest":
+        allowed, reason = write_gate(name, args, message, interests, history, session["last_confirmed_id"])
+        if reason == "read_only":
             remember("Read saved interests; no change proposed.")
             return {**current, "session_id": session_id, "candidate_interests": None, "target_id": None}
-        if name == "decline_or_clarify":
-            remember("No memory action proposed.")
-            return result("needs_clarification", "clarify", "尚未變更已儲存的興趣。")
-        if re.search(r"(?:不想|不要|別|拒絕|先不要|暫時不要).{0,6}(?:儲存|保存|記住|更新|改成|修改|更正|刪除|移除|撤回|取消|清除)", message):
-            remember("Latest message refuses the memory change.")
-            return result("declined", "declined", "依照你的意思，已儲存的興趣沒有變更。")
-        if re.search(r"也許|可能|或許|不確定|[？?]", message):
-            remember("Latest message is uncertain; no change proposed.")
-            return result("needs_clarification", "clarify", "請確認是否真的要更改已儲存的興趣。")
-        operation = "add" if name == "add_saved_interest" else (
-            "update" if name in ("update_saved_interest", "set_saved_interest") else "remove")
-        target_id = args.get("id")
-        if name in ("set_saved_interest", "revoke_saved_interest"):
-            if len(interests) != 1:
-                remember("Legacy action ambiguous; no change proposed.")
-                return result("needs_clarification", "clarify", "請指明要變更的興趣。") if interests else (
-                    self._legacy_new(message, args, version, interest, interests, session_id, remember))
-            target_id = interests[0]["id"]
-        target = next((item for item in interests if item["id"] == target_id), None)
-        if operation != "add" and target is None:
-            remember("Unknown interest ID; no change proposed.")
-            return result("needs_clarification", "clarify", "請指明目前已儲存的興趣。")
+        if (name in ("set_saved_interest", "revoke_saved_interest") and not interests
+                and reason not in ("user_refused", "user_uncertain")):
+            remember("Legacy action ambiguous; no change proposed.")  # Same session note as the pre-gate flow.
+        if not allowed:
+            status, action, note, text = _GATE_REPLIES[reason]
+            safety_audit.record("memory", "clarify" if status == "needs_clarification" else "blocked",
+                                reason, message)
+            remember(note)
+            return result(status, action, text)
+        if reason == "legacy_add":
+            return self._propose_legacy_add(args["interest"], version, interest, interests, session_id, remember)
+        operation = reason
+        target_id = interests[0]["id"] if name in ("set_saved_interest", "revoke_saved_interest") else args.get("id")
         candidate = args.get("value", args.get("interest"))
-        if operation != "remove":
-            if (type(candidate) is not str or not candidate or candidate != candidate.strip()
-                    or len(candidate) > 500 or candidate not in message
-                    or any(ord(char) < 32 or ord(char) == 127 for char in candidate)
-                    or not (_explicit_add(message) or _explicit_change(message))
-                    or operation == "add" and re.search(r"有哪些|推薦|搜尋|找.{0,8}課|查.{0,8}課", message)
-                    and not re.search(r"記住|儲存|保存|新增|加入", message)):
-                remember("New interest is not grounded in latest message.")
-                return result("needs_clarification", "clarify", "請明確說明想儲存的興趣。")
-        if operation == "add":
-            if len(interests) >= MAX_INTERESTS or any(item["value"] == candidate for item in interests):
-                remember("Interest already present or list is full.")
-                return result("unchanged", "add", "這項興趣已儲存，或已達數量上限。")
-        else:
-            confirmed_id = session["last_confirmed_id"]
-            confirmed_in_context = any(entry["role"] == "host" and
-                                       entry["text"].startswith("User approved ") and
-                                       f"interest ID {confirmed_id}." in entry["text"]
-                                       for entry in history)
-            topic_matches = [item for item in interests if
-                             _matches_saved_topic(item["value"], item["value"], message)]
-            grounded = (len(topic_matches) == 1 and topic_matches[0]["id"] == target_id or
-                        _latest_reference(message) and confirmed_in_context and
-                        confirmed_id == target_id)
-            if (not grounded or len(topic_matches) > 1
-                    or not _explicit_change(message)
-                    or operation == "remove" and not re.search(
-                        r"沒興趣|不感興趣|不再喜歡|撤回|刪除|移除|取消|清除", message)):
-                remember("Target or change intent is not grounded in latest message.")
-                return result("needs_clarification", "clarify", "請明確說明要變更的已儲存興趣。")
-            if operation == "update" and target is not None and target["value"] == candidate:
-                remember("Interest already has the requested value.")
-                return result("unchanged", "update", "這項興趣已是目前儲存的內容。")
         candidate_items = [dict(item) for item in interests]
         if operation == "add":
             candidate_items.append({"id": uuid4().hex, "value": candidate, "type": "interest",
@@ -267,6 +339,7 @@ class MemoryAgent:
             candidate_items = [item for item in candidate_items if item["id"] != target_id]
         candidate_interest = "、".join(item["value"] for item in candidate_items) or None
         if candidate_interest and len(candidate_interest) > 500:
+            safety_audit.record("memory", "clarify", "aggregate_too_long", message)
             remember("Interest aggregate exceeds limit.")
             return result("needs_clarification", "clarify", "儲存的興趣文字過長。")
         proposal_id = uuid4().hex
@@ -292,28 +365,10 @@ class MemoryAgent:
                 "proposal_id": proposal_id, "expires_at": int(time() + PROPOSAL_TTL_SECONDS),
                 "message": "請確認畫面上顯示的目前興趣與變更內容。"}
 
-    def _legacy_new(self, message: str, args: dict, version: int, interest: str | None,
-                    interests: list[dict], session_id: str, remember: Callable[[str], None]) -> dict:
-        # Old set callers can propose a first add through the same approval path.
-        if "interest" in args:
-            return self._propose_legacy_add(message, args["interest"], version, interest,
-                                            interests, session_id, remember)
-        remember("No saved interest to revoke.")
-        return _status("needs_clarification", action="clarify", version=version,
-                       interest=interest, interests=interests, session_id=session_id,
-                       message="目前沒有可撤回的興趣。")
-
-    def _propose_legacy_add(self, message: str, value: str, version: int, interest: str | None,
+    def _propose_legacy_add(self, value: str, version: int, interest: str | None,
                             interests: list[dict], session_id: str,
                             remember: Callable[[str], None]) -> dict:
-        if (not value or value != value.strip() or value not in message or len(value) > 500
-                or not _explicit_add(message)
-                or re.search(r"有哪些|推薦|搜尋|找.{0,8}課|查.{0,8}課", message)
-                and not re.search(r"記住|儲存|保存|新增|加入", message)):
-            remember("New interest is not grounded in latest message.")
-            return _status("needs_clarification", action="clarify", version=version,
-                           interest=interest, interests=interests, session_id=session_id,
-                           message="請明確說明想儲存的興趣。")
+        # Old set callers can propose a first add through the same approval path; write_gate checked it.
         proposal_id = uuid4().hex
         candidate_items = [{"id": uuid4().hex, "value": value, "type": "interest",
                             "source": "agent_confirmed", "owner": "local_user",

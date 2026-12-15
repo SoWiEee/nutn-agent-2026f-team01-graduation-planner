@@ -10,7 +10,8 @@ import {
 } from "../api";
 import type { IStuImportState } from "../types";
 
-const props = defineProps<{ disabled?: boolean }>();
+// With records already imported, fetching again is an update, not the page's main action.
+const props = defineProps<{ disabled?: boolean; hasRecords?: boolean }>();
 const emit = defineEmits<{ ready: [sourceJson: string] }>();
 const state = ref<IStuImportState | null>(null);
 const starting = ref(false);
@@ -191,11 +192,17 @@ onBeforeUnmount(() => {
     <div class="istu-actions">
       <Button
         type="button"
-        class="primary-button"
+        :class="hasRecords ? 'secondary-button' : 'primary-button'"
         :disabled="disabled || starting || !!active"
         @click="start"
       >
-        {{ starting ? "正在連接 iSTU…" : active ? "正在連接 iSTU…" : "連接 iSTU 並取得清單" }}
+        {{
+          starting || active
+            ? "正在連接 iSTU…"
+            : hasRecords
+              ? "從 iSTU 更新清單"
+              : "連接 iSTU 並取得清單"
+        }}
       </Button>
       <Button v-if="active" type="button" @click="cancel">取消連接</Button>
     </div>
@@ -323,7 +330,7 @@ onBeforeUnmount(() => {
 }
 .istu-actions button:not(.primary-button) {
   border-color: var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
 }
 .istu-actions .primary-button,
 .istu-challenge .primary-button {

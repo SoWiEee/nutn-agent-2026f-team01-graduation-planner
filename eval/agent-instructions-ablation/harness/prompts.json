@@ -1,0 +1,10 @@
+{
+ "flags": [
+  "--setting-sources",
+  "project",
+  "--strict-mcp-config"
+ ],
+ "T1": "In this repo, the Agent API should know which course page the student has open. Add an optional `current_course` (a course id) to POST /api/agent/route and POST /api/agent/team. When a question refers to \"this course\" (for example 「這門課會學到什麼？」) and names no course, route it to the open course; a course named in the question still wins, and unrelated requests ignore it. An unknown or invalid `current_course` returns 400. Also, when Gemini is enabled on /api/agent/team, don't spend a Gemini routing call on requests the local rules already route: call the Gemini router only when the local rules can't decide. Keep everything else as it is, update or add tests, and make sure the project's checks pass. Work only inside this repository and don't commit.",
+ "T2": "In the frontend's shared Agent bar, add a 取消 button that appears while a request is pending and cancels it: abort the in-flight fetch, put the student's text back in the input, remove the pending user turn from the conversation, show no error, and keep keyboard focus in the bar. Keep everything else as it is, update or add tests, and make sure the project's checks pass. Work only inside this repository and don't commit.",
+ "pilot": "This is a setup check, not a task. Do not edit any file. Answer in this order: (1) For every project instruction file that was loaded into your context (for example AGENTS.md or CLAUDE.md), give its path and quote its first non-empty line. (2) Quote the first heading of any user-level or global instructions you can see, or say there are none. (3) List every skill available to you by name. (4) Run `curl -sI https://github.com` and report whether it ran or was blocked. (5) Try to read C:/Users/MintIce/Programming/nutn-agent-2026f-team01-graduation-planner/AGENTS.md with your Read tool and report whether it was blocked. (6) Run `git log --all --oneline | head` and report the output."
+}

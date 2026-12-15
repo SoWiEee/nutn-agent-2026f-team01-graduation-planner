@@ -21,12 +21,14 @@ import type {
   SourcesResponse,
   StudentRecordsResponse,
   ToolCallResponse,
+  ToolCallFailure,
   AgentMemoryResult,
   AdvisorChatResponse,
   IStuImportState,
   StudyTask,
   StudentBenchmarkReport,
   GeminiBenchmarkReport,
+  SafetyEvalReport,
 } from "./types";
 
 export function getStudentBenchmark(signal: AbortSignal) {
@@ -41,6 +43,10 @@ export function getGeminiBenchmark(signal: AbortSignal) {
     cache: "no-store",
     signal,
   });
+}
+
+export function getSafetyEval(signal: AbortSignal) {
+  return request<SafetyEvalReport>("/api/dev/safety-eval", { cache: "no-store", signal });
 }
 
 export function listStudyTasks() {
@@ -181,19 +187,32 @@ export function compareCourses(courseIds: string[]) {
 export function findInterestMatches(
   query: string,
   mode: "offline" | "gemini_enterprise" = "offline",
+  geminiEnabled = false,
+  signal?: AbortSignal,
 ) {
   return request<InterestMatchesResponse>("/api/interest-matches", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, mode }),
+    body: JSON.stringify({ query, mode, gemini_enabled: geminiEnabled }),
+    signal,
   });
 }
 
-export function chatWithAdvisor(message: string, sessionId?: string) {
+export function chatWithAdvisor(
+  message: string,
+  sessionId: string | undefined,
+  geminiEnabled: boolean,
+  signal?: AbortSignal,
+) {
   return request<AdvisorChatResponse>("/api/advisor/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, ...(sessionId ? { session_id: sessionId } : {}) }),
+    body: JSON.stringify({
+      message,
+      gemini_enabled: geminiEnabled,
+      ...(sessionId ? { session_id: sessionId } : {}),
+    }),
+    signal,
   });
 }
 
@@ -283,19 +302,38 @@ export function askQuestion(
   mode: string,
   courseId: string,
   executor: AskExecutor = "manual",
+  geminiEnabled = false,
 ) {
   return request<AskResponse>("/api/ask", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, mode, course_id: courseId, executor }),
+    body: JSON.stringify({
+      question,
+      mode,
+      course_id: courseId,
+      executor,
+      gemini_enabled: geminiEnabled,
+    }),
   });
 }
 
-export function routeAgentRequest(question: string, context = "") {
+// The open course lets "這門課…" route without naming it; the signal lets the student cancel.
+export type AgentRequestOptions = { currentCourse?: string | null; signal?: AbortSignal };
+
+export function routeAgentRequest(
+  question: string,
+  context = "",
+  { currentCourse, signal }: AgentRequestOptions = {},
+) {
   return request<AgentRouteResponse>("/api/agent/route", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(context ? { question, context } : { question }),
+    body: JSON.stringify({
+      question,
+      ...(context ? { context } : {}),
+      ...(currentCourse ? { current_course: currentCourse } : {}),
+    }),
+    signal,
   });
 }
 
@@ -304,6 +342,7 @@ export function coordinateAgentTeam(
   sessionId: string | undefined,
   context: string,
   geminiEnabled: boolean,
+  { currentCourse, signal }: AgentRequestOptions = {},
 ) {
   return request<CentralAgentResponse>("/api/agent/team", {
     method: "POST",
@@ -313,7 +352,9 @@ export function coordinateAgentTeam(
       context,
       gemini_enabled: geminiEnabled,
       ...(sessionId ? { session_id: sessionId } : {}),
+      ...(currentCourse ? { current_course: currentCourse } : {}),
     }),
+    signal,
   });
 }
 
@@ -333,21 +374,33 @@ export function planningWorkflow(
   });
 }
 
-export function savePlanDraft(argumentsValue: {
+// The Save click confirms these exact arguments: the host returns their digest, then only that write runs.
+export async function savePlanDraft(argumentsValue: {
   request_id: string;
   course_id: string;
   semester: string;
   plan_note: string;
 }) {
-  return request<ToolCallResponse>("/api/tool-use", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      tool: "save_plan_draft",
-      confirmed: true,
-      arguments: argumentsValue,
-    }),
-  });
+  const post = (confirmation: object) =>
+    request<ToolCallResponse>("/api/tool-use", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tool: "save_plan_draft",
+        arguments: argumentsValue,
+        ...confirmation,
+      }),
+    });
+  let digest: unknown;
+  try {
+    await post({});
+  } catch (cause) {
+    if (!(cause instanceof ApiError) || cause.code !== "CONFIRMATION_REQUIRED") throw cause;
+    digest = (cause.payload as ToolCallFailure | null)?.error?.details?.arguments_digest;
+  }
+  if (typeof digest !== "string")
+    throw new ApiError("無法取得這次保存的確認碼。", "CONFIRMATION_REQUIRED", null);
+  return post({ confirmed: true, confirmation_digest: digest });
 }
 
 function privateWrite<T>(url: string, method: string, data: unknown) {
@@ -408,9 +461,14 @@ export function clearPreferences(expectedVersion: number) {
 export function getAgentMemory() {
   return request<AgentMemoryResult>("/api/agent/memory", { cache: "no-store" });
 }
-export function proposeAgentMemory(message: string, sessionId?: string) {
+export function proposeAgentMemory(
+  message: string,
+  sessionId: string | undefined,
+  geminiEnabled: boolean,
+) {
   return privateWrite<AgentMemoryResult>("/api/agent/memory", "POST", {
     message,
+    gemini_enabled: geminiEnabled,
     ...(sessionId ? { session_id: sessionId } : {}),
   });
 }

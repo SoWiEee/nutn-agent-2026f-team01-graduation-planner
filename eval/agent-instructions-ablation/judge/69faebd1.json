@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff threads an AbortSignal through the real fetch calls, restores the draft and the prior state, drops the pending turn, shows no error, returns focus to the input, ignores late responses, reuses existing CSS tokens and the Button component, adds no hint text, and updates both the component and API tests."}

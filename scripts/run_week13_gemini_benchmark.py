@@ -26,7 +26,7 @@ def run_attempt(client: TestClient, case_id: str, question: str) -> dict:
     try:
         result = request(client, "POST", "/api/ask", json={
             "question": question, "course_id": "computer-graphics",
-            "mode": "gemini_enterprise", "executor": "manual",
+            "mode": "gemini_enterprise", "gemini_enabled": True, "executor": "manual",
         })
         retrieval = result.get("retrieval") or {}
         generation = result.get("generation") or {}

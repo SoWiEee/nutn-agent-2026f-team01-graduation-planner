@@ -145,7 +145,10 @@ async function askAgentAndFollow(host: HTMLElement) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
   host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
   await vi.waitFor(() => expect(host.querySelector(".shared-agent-choice")).not.toBeNull());
-  host.querySelector<HTMLButtonElement>(".shared-agent-choice")!.click();
+  // User mode follows a single route on its own; only a clarification waits for a click.
+  const response = await vi.mocked(routeAgentRequest).mock.results.at(-1)?.value;
+  if (response?.status !== "routed")
+    host.querySelector<HTMLButtonElement>(".shared-agent-choice")!.click();
 }
 
 test("user mode answers a routed course question without a second input or Gemini", async () => {

@@ -125,7 +125,7 @@ onUnmounted(() => requestId++);
               <dt>已匯入的修課紀錄</dt>
               <dd>{{ records.summary.record_count }} <small>筆</small></dd>
             </div>
-            <div>
+            <div data-tone="success">
               <dt>已標示通過</dt>
               <dd>{{ records.summary.reported_passed_count }} <small>筆</small></dd>
             </div>
@@ -270,6 +270,9 @@ onUnmounted(() => requestId++);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.dashboard-metrics > [data-tone="success"] dd {
+  color: var(--success);
+}
 .dashboard-metrics > [data-attention] dd {
   color: var(--warning);
 }
@@ -300,7 +303,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-plan-status {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--accent-soft);
   color: var(--ink);
   font-size: var(--text-xs);

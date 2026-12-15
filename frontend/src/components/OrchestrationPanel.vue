@@ -140,7 +140,7 @@ legend {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.executor-choices [data-slot="radio"] {
+.executor-choices label :deep([data-slot="radio"]) {
   display: grid;
   place-items: center;
   width: 16px;
@@ -150,10 +150,10 @@ legend {
   border-radius: 50%;
   background: var(--surface);
 }
-.executor-choices [data-slot="radio"][data-checked] {
+.executor-choices label :deep([data-slot="radio"][data-checked]) {
   border-color: var(--accent);
 }
-.executor-choices [data-slot="radio-indicator"] {
+.executor-choices label :deep([data-slot="radio-indicator"]) {
   width: 8px;
   height: 8px;
   border-radius: 50%;

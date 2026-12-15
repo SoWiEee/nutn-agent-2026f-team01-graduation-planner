@@ -321,7 +321,8 @@ class AgentMemoryTests(unittest.TestCase):
         with patch("nutn_agent.web.memory_agent", agent):
             with TestClient(app, base_url=base, client=("127.0.0.1", 50100)) as client:
                 self.assertEqual(client.get("/api/agent/memory", headers=headers).json()["interest"], "3D 圖學")
-                pending = client.post("/api/agent/memory", json={"message": "我對 3D 圖學沒興趣了"}, headers=headers)
+                pending = client.post("/api/agent/memory", json={"message": "我對 3D 圖學沒興趣了",
+                                                                 "gemini_enabled": True}, headers=headers)
                 self.assertEqual(pending.status_code, 200)
                 self.assertRegex(pending.json()["session_id"], r"^[0-9a-f]{32}$")
                 proposal_id = pending.json()["proposal_id"]

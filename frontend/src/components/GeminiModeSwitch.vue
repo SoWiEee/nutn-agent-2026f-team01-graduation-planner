@@ -34,7 +34,7 @@ const emit = defineEmits<{ toggle: [] }>();
   min-height: 40px;
   padding: 6px 18px;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--surface);
   color: var(--muted);
   font-size: var(--text-xs);
@@ -54,11 +54,8 @@ const emit = defineEmits<{ toggle: [] }>();
   color: var(--ink);
 }
 .gemini-switch[aria-checked="true"] svg {
-  color: #225a90;
+  color: var(--gemini-icon);
   fill: currentColor;
-}
-:root[data-theme="dark"] .gemini-switch[aria-checked="true"] svg {
-  color: #98c6f2;
 }
 .gemini-switch:hover:not(:disabled) {
   border-color: var(--accent);

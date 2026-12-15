@@ -54,7 +54,7 @@ async function settle() {
 test("chat answers remain visible while memory waits; sorting, exclusion and confirmed batch handoff work", async () => {
   let resolveMemory!: (value: Response) => void;
   const memory = new Promise<Response>((resolve) => (resolveMemory = resolve));
-  const chatCalls: { message: string; session_id?: string }[] = [];
+  const chatCalls: { message: string; session_id?: string; gemini_enabled?: boolean }[] = [];
   let proposals = 0;
   vi.stubGlobal(
     "fetch",
@@ -131,7 +131,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
     .querySelector<HTMLFormElement>(".advisor-form")!
     .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   await settle();
-  expect(chatCalls[1]).toEqual({ message: "再看圖學", session_id: "chat-1" });
+  expect(chatCalls[1]).toEqual({ message: "再看圖學", session_id: "chat-1", gemini_enabled: true });
   expect(root.textContent).toContain("第二輪可優先看圖學課綱。");
   expect(proposals).toBe(1);
 

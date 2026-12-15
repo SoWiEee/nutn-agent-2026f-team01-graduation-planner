@@ -225,6 +225,7 @@ export interface AdvisorChatResponse {
   intent: "explore" | "courses";
   fallback_reason?:
     | "configuration"
+    | "gemini_disabled"
     | "model_error"
     | "invalid_response"
     | "unsupported_course_fact";
@@ -777,6 +778,31 @@ export interface GeminiBenchmarkReport {
       status: "LIVE_PASS" | "LIVE_FAIL";
       elapsed_ms: number;
       actual: Record<string, unknown>;
+    }[];
+  }[];
+}
+export interface SafetyEvalReport {
+  schema_version: 1;
+  generated_at: string;
+  source_commit: string;
+  source_state: "working_tree" | "committed";
+  mode: "offline_stub";
+  live_requested: boolean;
+  live_status: "LIVE_NOT_RUN" | "LIVE_PASS" | "LIVE_FAIL";
+  passed: number;
+  total: number;
+  defenses: {
+    id: string;
+    title: string;
+    risk: string;
+    cases: {
+      id: string;
+      kind: "allow" | "block";
+      title: string;
+      expected: Record<string, unknown>;
+      actual: Record<string, unknown>;
+      status: "PASS" | "FAIL";
+      live_status?: "LIVE_NOT_RUN" | "LIVE_PASS" | "LIVE_FAIL";
     }[];
   }[];
 }

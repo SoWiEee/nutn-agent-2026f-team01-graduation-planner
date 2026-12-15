@@ -25,7 +25,7 @@
 
 ## 2026-10-27：Week 8 Dev 模式驗收
 
-三張截圖由本機瀏覽器操作產生，見 [Week 8 驗收說明](../docs/week08-agent-memory.md)。路由輸入是合成文字；記憶分頁由瀏覽器攔截 API 回傳合成偏好，沒有讀取本機私人偏好或修課紀錄。畫面中的 `v1` 是偏好資料的首次保存修訂號，不是產品版本。
+三張截圖由本機瀏覽器操作產生，見 [Week 8 驗收說明](../docs/course-alignment.md#week08---agent-memory)。路由輸入是合成文字；記憶分頁由瀏覽器攔截 API 回傳合成偏好，沒有讀取本機私人偏好或修課紀錄。畫面中的 `v1` 是偏好資料的首次保存修訂號，不是產品版本。
 
 - [操作與結果：本機 Routing](week08-validation/01-routing.png)
 - [記憶回填：合成偏好 v1](week08-validation/02-memory.png)

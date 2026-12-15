@@ -48,15 +48,15 @@
 
 ## Week 6–14：由資料到可驗收功能的路線
 
-以下保留使用者於 2026-10-14 提供的課程安排，週次標記可能與後續教師簡報不同，不作為目前完成狀態的唯一依據。偏好記憶與自助紀錄管理後續已實作，見 [Memory 設計](week08-agent-memory.md)與[修課紀錄管理](student-record-import.md)；完整產品效益評估仍未由工程測試取代。產品開發優先順序見 [後續工作](next-weeks-backlog.md)。
+以下保留使用者於 2026-10-14 提供的課程安排，週次標記可能與後續教師簡報不同，不作為目前完成狀態的唯一依據。偏好記憶與自助紀錄管理後續已實作，見 [Memory 設計](course-alignment.md#week08---agent-memory)與[修課紀錄管理](student-record-import.md)；完整產品效益評估仍未由工程測試取代。產品開發優先順序見 [後續工作](next-weeks-backlog.md)。
 
-既有框架比較及 Architecture／Framework Decision Record 已完成，見 [Week 6 文件](week06-frameworks-orchestration.md)。文件名稱與舊 PDF 週次不一致，不代表框架比較仍未實作；耐久記憶與完整 benchmark 也不能因為已有暫停／恢復或單元測試就標為完成。
+既有框架比較及 Architecture／Framework Decision Record 已完成，見 [Week06 - Orchestration](course-alignment.md#week06---orchestration)。文件名稱與舊 PDF 週次不一致，不代表框架比較仍未實作；耐久記憶與完整 benchmark 也不能因為已有暫停／恢復或單元測試就標為完成。
 
 | 週次／日期 | 主題與課堂產出 | 目前狀態／保留工作 |
 | --- | --- | --- |
 | 6／10/14 | Agent Design Patterns & Scaffolds：三種 Pattern 的 Trajectory 比較；實作並論證一種控制模式 | 已有 Direct RAG、ReAct、Plan → Execute → Verify 的合成軌跡及選定模式；Manual／LangGraph 可暫停、恢復並驗證結果。這是控制流程證據，不是 LLM 品質 benchmark。 |
 | 7／10/21 | Agent Memory Architectures：Preference／State／Memory CRUD；Memory Policy 或不採用理由 | 後續已實作本機偏好讀回、批准後新增／更正／撤回、自助修課紀錄管理與計畫管理。多人隔離、耐久對話與跨資料刪除政策仍需補齊；短期 checkpoint 不等同長期記憶。 |
-| 8／10/28 | Multi-Agent Systems：Single Agent vs. Three Agents A/B；Midpoint Demo 與架構比較 | 保留三 Agent 實作與同條件 A/B，未以現有單流程冒稱多 Agent。 |
+| 8／10/28 | Multi-Agent Systems：Single Agent vs. Three Agents A/B；Midpoint Demo 與架構比較 | 已實作中央協調者（Gemini 分流，失敗退回本機規則）、一個 LLM 學習顧問與一個確定性課程證據工人，並以兩個合成案例比較單一顧問與中央團隊；主比較為 `LIVE_FAIL`，品質優劣尚未確立，見 [Week10 - Multi-Agent Systems](course-alignment.md#week10---multi-agent-systems)。 |
 | 9／11/04 | Optimization：固定條件的品質／成本／延遲實驗；一項 Optimization Experiment | 保留冷／暖執行、token、成本及品質的受控量測與一項最佳化，現有單次耗時只作診斷。 |
 | 10／11/11 | Data for Agentic Systems：Curated Trace Dataset、Error Taxonomy、Project Data Card | 保留去識別資料集、錯誤分類、來源與限制的資料卡；不直接把私人紀錄或 demo 當共享訓練資料。 |
 | 11／11/18 | Evaluation Fundamentals：Eagle Rising Benchmark；Evaluation Design Review | 已有 10 題公開課程問答與 5 個合成檢查的固定案例結果；仍需正式學生任務評估、原七個產品情境及普通搜尋／篩選基線。 |

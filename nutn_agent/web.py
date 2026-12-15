@@ -27,7 +27,7 @@ from .course_comparison import compare_courses
 from .course_recommendation import interest_matches
 from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
-from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report
+from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import compare_saved_plans, comparison_ids
 from .semester_planner import build_semester_plan
@@ -36,6 +36,7 @@ from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
 from .graduation_gaps import gaps_payload
 from .tool_use import ToolError, load_tool_host
+from . import safety_audit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,10 +63,12 @@ def load_data() -> tuple[dict, dict, dict]:
     )
 
 
-def tool_use_result(tool: str, arguments: object, *, confirmed: bool = False) -> dict:
+def tool_use_result(tool: str, arguments: object, *, confirmed: bool = False,
+                    confirmation_digest: str | None = None) -> dict:
     """Run one host-mediated tool call and keep the evidence chain in the response."""
     try:
-        result = load_tool_host().call(tool, arguments, confirmed=confirmed)
+        result = load_tool_host().call(tool, arguments, confirmed=confirmed,
+                                       confirmation_digest=confirmation_digest)
     except ToolError as exc:
         return {
             "status": "tool_failed",
@@ -169,6 +172,8 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         raise ValueError("不支援的執行器。")
     if not isinstance(course_id, str) or not course_id:
         raise ValueError("course_id 必須是非空文字。")
+    if mode == "gemini_enterprise":
+        question = safety_audit.redacted("course_qa", question)
 
     def stopped(status, reason, state, generation=None):
         rewrite_requests = state.get("rewrite_requests", 0)
@@ -223,7 +228,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 
     def gate(state):
         if not state["result"]["can_answer"]:
-            return stopped("insufficient_evidence", "檢索與一次補查仍未覆蓋必要面向；系統已停止生成，不代表課綱肯定沒有這項資訊。",
+            return stopped("insufficient_evidence", "課綱片段沒有涵蓋這個問題需要的內容，因此沒有產生回答；這不代表課綱一定沒有這項資訊。",
                            state, {"mode": mode, "llm_actually_called": False})
         return {}
 
@@ -421,6 +426,17 @@ async def _read_json(request: Request):
     return json.loads(body.decode("utf-8"))
 
 
+def _gemini_consent(data: dict, audit_surface: str | None = None) -> bool:
+    """Gemini runs only on an explicit per-request opt-in; anything else stays local."""
+    if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
+        raise ValueError("gemini_enabled 必須是布林值。")
+    enabled = data.get("gemini_enabled", False)
+    if audit_surface and not enabled:
+        safety_audit.record(audit_surface, "blocked", "gemini_consent_required",
+                            data.get("message") or data.get("question") or data.get("query") or "")
+    return enabled
+
+
 def _json(status: int, payload: dict) -> JSONResponse:
     return JSONResponse(status_code=status, content=payload)
 
@@ -484,6 +500,15 @@ async def get_gemini_benchmark(request: Request):
         return await run_in_threadpool(load_gemini_report)
     except BenchmarkUnavailable:
         raise HTTPException(status_code=503, detail="Week13 Gemini 實測報告無法讀取。") from None
+
+
+@app.get("/api/dev/safety-eval")
+async def get_safety_eval(request: Request):
+    _private_plan_request(request)
+    try:
+        return await run_in_threadpool(load_safety_report)
+    except BenchmarkUnavailable:
+        raise HTTPException(status_code=503, detail="Week14 安全評估報告尚未產生或格式無效。") from None
 
 
 async def _record_operation(call, *args, **kwargs):
@@ -648,8 +673,10 @@ async def get_agent_memory(request: Request):
 async def propose_agent_memory(request: Request):
     _private_plan_request(request)
     data = await _read_plan_json(request)
-    if not {"message"} <= set(data) or not set(data) <= {"message", "expected_version", "session_id"}:
+    if not {"message"} <= set(data) or not set(data) <= {"message", "expected_version", "session_id",
+                                                        "gemini_enabled"}:
         raise ValueError("偏好訊息欄位不正確。")
+    gemini_enabled = _gemini_consent(data)  # MemoryAgent records its own consent block.
     if type(data["message"]) is not str or ("expected_version" in data and
             (type(data["expected_version"]) is not int or data["expected_version"] < 0)) or (
             "session_id" in data and type(data["session_id"]) is not str):
@@ -657,7 +684,8 @@ async def propose_agent_memory(request: Request):
     try:
         return await run_in_threadpool(memory_agent.propose, data["message"],
                                        session_id=data.get("session_id"),
-                                       expected_version=data.get("expected_version"))
+                                       expected_version=data.get("expected_version"),
+                                       gemini_enabled=gemini_enabled)
     except record_manager.RecordConflict:
         raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
 
@@ -756,9 +784,11 @@ async def post_agent_route(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    if not isinstance(data, dict) or set(data) - {"question", "context"} or "question" not in data:
+    if (not isinstance(data, dict) or set(data) - {"question", "context", "current_course"}
+            or "question" not in data):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
-    return await run_in_threadpool(route_request, data["question"], data.get("context", ""))
+    return await run_in_threadpool(route_request, data["question"], data.get("context", ""),
+                                   data.get("current_course"))
 
 
 @app.post("/api/agent/team")
@@ -767,7 +797,7 @@ async def post_agent_team(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    allowed = {"message", "session_id", "context", "gemini_enabled"}
+    allowed = {"message", "session_id", "context", "current_course", "gemini_enabled"}
     if not isinstance(data, dict) or set(data) - allowed or "message" not in data:
         raise ValueError("請提供需求與可選的對話脈絡、Gemini 選擇及 session 識別碼。")
     if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
@@ -775,7 +805,7 @@ async def post_agent_team(request: Request):
     return await run_in_threadpool(
         lambda: coordinate_agents(
             data["message"], session_id=data.get("session_id"), context=data.get("context", ""),
-            gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
+            current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
 
@@ -785,9 +815,11 @@ async def post_advisor_chat(request: Request):
     _private_plan_request(request)
     data = await _read_plan_json(request)
     if (not isinstance(data, dict) or "message" not in data
-            or set(data) - {"message", "session_id"}):
+            or set(data) - {"message", "session_id", "gemini_enabled"}):
         raise ValueError("請提供探索訊息與可選的對話識別碼。")
-    return await run_in_threadpool(advisor_chat.reply, data["message"], data.get("session_id"))
+    gemini_enabled = _gemini_consent(data)  # AdvisorChat records its own consent block.
+    return await run_in_threadpool(lambda: advisor_chat.reply(data["message"], data.get("session_id"),
+                                                              gemini_enabled=gemini_enabled))
 
 
 @app.post("/api/interest-matches")
@@ -796,9 +828,13 @@ async def post_interest_matches(request: Request):
     if not _local_same_origin_request(request):
         raise HTTPException(status_code=403, detail="只接受本機同源請求。")
     data = await _read_json(request)
-    if not isinstance(data, dict) or not {"query"} <= set(data) or set(data) - {"query", "mode"}:
+    if not isinstance(data, dict) or not {"query"} <= set(data) or set(data) - {"query", "mode", "gemini_enabled"}:
         raise ValueError("請提供探索內容。")
-    return await run_in_threadpool(interest_matches, data["query"], data.get("mode", "offline"))
+    mode = data.get("mode", "offline")
+    requested = mode == "gemini_enterprise"
+    if not _gemini_consent(data, "interest_matches" if requested else None) and requested:
+        mode = "offline"
+    return await run_in_threadpool(interest_matches, data["query"], mode)
 
 
 @app.post("/api/semester-plan")
@@ -958,12 +994,16 @@ async def post_tool_use(request: Request):
     data = await _read_json(request)
     if not isinstance(data, dict) or not isinstance(data.get("tool"), str):
         raise ValueError("tool 必須是文字。")
+    if "confirmation_digest" in data and type(data["confirmation_digest"]) is not str:
+        raise ValueError("confirmation_digest 必須是文字。")
     result = await run_in_threadpool(
-        lambda: tool_use_result(data["tool"], data.get("arguments", {}), confirmed=data.get("confirmed") is True)
+        lambda: tool_use_result(data["tool"], data.get("arguments", {}), confirmed=data.get("confirmed") is True,
+                                confirmation_digest=data.get("confirmation_digest"))
     )
     error = result.get("error")
     if error:
-        status = 409 if error["code"] in {"CONFIRMATION_REQUIRED", "IDEMPOTENCY_KEY_REUSED"} else 400
+        status = 409 if error["code"] in {"CONFIRMATION_REQUIRED", "CONFIRMATION_MISMATCH",
+                                          "IDEMPOTENCY_KEY_REUSED"} else 400
         return _json(status, result)
     return result
 
@@ -974,10 +1014,14 @@ async def post_ask(request: Request):
     data = await _read_json(request)
     if not isinstance(data, dict) or not isinstance(data.get("question"), str):
         raise ValueError("question 必須是文字。")
+    mode = data.get("mode", "offline")
+    requested = mode == "gemini_enterprise"
+    if not _gemini_consent(data, "course_qa" if requested else None) and requested:
+        mode = "offline"
     return await run_in_threadpool(
         answer_question,
         data["question"],
-        data.get("mode", "offline"),
+        mode,
         data.get("course_id", "computer-graphics"),
         data.get("executor", "manual"),
     )

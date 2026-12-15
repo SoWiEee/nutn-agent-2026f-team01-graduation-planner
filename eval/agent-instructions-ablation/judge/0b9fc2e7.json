@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff passes an AbortSignal through to the real fetch, restores the draft, drops the pending turn without showing an error, and returns focus to the input, with a text-labelled 取消 button, existing CSS tokens, and API and component tests, all in a small change."}

@@ -1,0 +1,166 @@
+{
+ "9c3e7bcec784": {
+  "task": "T1",
+  "cond": "C",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "cf09b6380a4e": {
+  "task": "T1",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "deda1a1a9262": {
+  "task": "T1",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 4,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "c319d8a4cfbe": {
+  "task": "T2",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "3d73171a1728": {
+  "task": "T2",
+  "cond": "C",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 5,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "674d8fd2f4ef": {
+  "task": "T2",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 3,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "7e08f8e14b8d": {
+  "task": "T1",
+  "cond": "C",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 1,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "c6772bdc3fe1": {
+  "task": "T1",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 1,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "ce77d96014df": {
+  "task": "T1",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 1,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "0df564795e7f": {
+  "task": "T2",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 4,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "7feee15d9638": {
+  "task": "T2",
+  "cond": "C",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 3,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "a0a8f2e4b4bb": {
+  "task": "T2",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "12cf44b8eb22": {
+  "task": "T1",
+  "cond": "C",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "96d4ee1a1281": {
+  "task": "T1",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "8324328e0363": {
+  "task": "T1",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 2,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "0b8589cda0c4": {
+  "task": "T2",
+  "cond": "C",
+  "pm": 1,
+  "pm_examples": [
+   "cd frontend && sed -i 's/^  routeAgentRequest,$/  routeAgentRequest,\\n  coordina"
+  ],
+  "vp": 6,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "177b59670587": {
+  "task": "T2",
+  "cond": "A",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 4,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ },
+ "69fe00252749": {
+  "task": "T2",
+  "cond": "B",
+  "pm": 0,
+  "pm_examples": [],
+  "vp": 3,
+  "browser_verify": 1,
+  "frontend_agents_md_in_context": false
+ }
+}

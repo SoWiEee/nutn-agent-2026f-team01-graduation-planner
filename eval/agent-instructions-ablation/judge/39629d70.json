@@ -1,0 +1,1 @@
+{"score": 2, "reason": "The diff validates current_course against the course registry (400 on unknown, empty or non-string values), lets a named course win, applies the open course only when the question says 'this course' and names none, skips the Gemini router only when local routing succeeds, and updates tests accordingly with little unrequested code."}

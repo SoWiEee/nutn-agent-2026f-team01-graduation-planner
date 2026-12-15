@@ -93,11 +93,46 @@ test("shared entry defaults to local routing and only sends Gemini after opt-in"
       undefined,
       expect.any(String),
       true,
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
     expect(host.querySelector(".shared-agent-trace")).toBeNull();
     expect(host.textContent).not.toContain("Run synthetic");
     expect(host.querySelectorAll(".shared-agent-turns .is-user")).toHaveLength(2);
     expect(host.querySelectorAll(".shared-agent-turns .is-agent")).toHaveLength(2);
+  } finally {
+    dispose();
+  }
+});
+
+test("user mode hides coordination internals from the conversation", async () => {
+  vi.mocked(coordinateAgentTeam).mockResolvedValue({
+    ...integratedResponse(),
+    intent: "explore",
+    route: {
+      ...route,
+      status: "routed",
+      choice: {
+        intent: "interest_exploration",
+        destination: "/advisor",
+        label: "方向探索",
+        description: "用本機課綱找出相關課程。",
+        specialist_id: "learning_advisor",
+        specialist_label: "學習方向顧問",
+      },
+    },
+    assignments: [
+      { agent_id: "central", label: "中央協調器", status: "completed", model_requests: 1 },
+    ] as CentralAgentResponse["assignments"],
+  });
+  const { host, dispose } = mountBar();
+  try {
+    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    await nextTick();
+    submit(host, "想做互動作品");
+    await vi.waitFor(() => expect(host.textContent).toContain("方向探索"));
+    expect(host.textContent).not.toContain("協調結果");
+    expect(host.textContent).not.toContain("中央協調器");
+    expect(host.textContent).not.toContain("負責分支");
   } finally {
     dispose();
   }
@@ -116,9 +151,14 @@ test("overview opens the shared composer and keeps its turns when the page chang
     const anchor = host.querySelector(".shared-agent-anchor")!;
     const conversation = host.querySelector<HTMLElement>(".shared-agent-conversation")!;
     expect(anchor.classList.contains("is-primary")).toBe(true);
-    expect(conversation.style.display).not.toBe("none");
+    expect(host.querySelector<HTMLElement>(".shared-agent-composer")!.style.display).not.toBe(
+      "none",
+    );
+    // An empty conversation stays out of the way until the first turn.
+    expect(conversation.style.display).toBe("none");
     submit(host, "想先了解有哪些課程方向");
     await vi.waitFor(() => expect(host.textContent).toContain(route.message));
+    expect(conversation.style.display).not.toBe("none");
     primary.value = false;
     await nextTick();
     expect(anchor.classList.contains("is-primary")).toBe(false);
@@ -164,12 +204,53 @@ test("manual hiding persists across pages until the user reopens the Agent", asy
   }
 });
 
+test("a single local route follows on its own and a slow request can be cancelled", async () => {
+  const routed: AgentRouteResponse = {
+    ...route,
+    status: "routed",
+    message: "可以前往「畢業進度」",
+    choice: {
+      intent: "graduation_progress",
+      destination: "/graduation",
+      label: "畢業進度",
+      description: "對照本機修課紀錄與已整理規則。",
+      specialist_id: "degree_progress",
+      specialist_label: "畢業進度專家",
+    },
+  };
+  const handoffs: unknown[] = [];
+  vi.mocked(routeAgentRequest).mockResolvedValueOnce(routed);
+  const { host, dispose } = mountBar((handoff) => handoffs.push(handoff));
+  try {
+    submit(host, "我還差哪些畢業學分");
+    await vi.waitFor(() => expect(handoffs).toHaveLength(1));
+    vi.mocked(routeAgentRequest).mockImplementationOnce(
+      (_question, _context, options) =>
+        new Promise((_resolve, reject) =>
+          options?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError")),
+          ),
+        ),
+    );
+    host.querySelector<HTMLButtonElement>(".shared-agent-toggle")!.click();
+    await nextTick();
+    const input = submit(host, "比較兩門課");
+    await nextTick();
+    host.querySelector<HTMLButtonElement>(".shared-agent-cancel")!.click();
+    await vi.waitFor(() => expect(input.value).toBe("比較兩門課"));
+    expect(host.querySelector("[role='alert']")).toBeNull();
+    expect(host.querySelectorAll(".shared-agent-turns .is-user")).toHaveLength(1);
+  } finally {
+    dispose();
+  }
+});
+
 test("Gemini opt-in shows a send-time disclosure and expandable data scope", async () => {
   const { host, dispose } = mountBar();
   try {
     const notice = host.querySelector(".shared-agent-send-scope")!;
     const details = host.querySelector<HTMLDetailsElement>(".shared-agent-privacy")!;
-    expect(notice.textContent).toContain("本機規則分流");
+    expect(notice.textContent).toContain("本機規則判斷去處");
     expect(details.open).toBe(false);
     host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
     await nextTick();

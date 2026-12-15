@@ -14,6 +14,7 @@ from .generation import (
     _create_agent_platform_client,
     _load_setting,
 )
+from . import safety_audit
 from .retrieval import retrieve
 from .semantic_rewrite import rewrite_course_query
 from .grounding import SupportError, verify_support
@@ -45,7 +46,7 @@ def interest_matches(query: object, mode: str = "offline") -> dict:
     if mode == "offline":
         return _lexical_matches(query.strip(), mode, sources, chunks)
 
-    current, saved = _split_interest_context(query.strip())
+    current, saved = _split_interest_context(safety_audit.redacted("interest_matches", query.strip()))
     if re.search(r"沒興趣|不感興趣|不喜歡|不要|不想", current):
         saved = ""
     lexical = _lexical_matches(" ".join(filter(None, (current, saved))), mode, sources, chunks)

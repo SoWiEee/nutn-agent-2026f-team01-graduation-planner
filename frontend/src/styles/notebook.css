@@ -1,8 +1,4 @@
 /* Marks follow the notebook hierarchy: page heading, current tab, section edge. */
-:root {
-  --notebook-marker: #e4c678;
-  --notebook-graphite: #756c60;
-}
 
 .page-identity h1 {
   position: relative;
@@ -34,7 +30,7 @@
 }
 
 .navigation a[aria-current="page"] {
-  border-radius: 5px 12px 8px 10px / 8px 6px 11px 7px;
+  border-radius: var(--radius-sketch-nav);
 }
 
 .course-task-jump a {
@@ -42,7 +38,7 @@
   display: inline-flex;
   align-items: center;
   padding-inline: 12px;
-  border-radius: 5px 10px 6px 9px;
+  border-radius: var(--radius-sketch-jump);
   text-decoration: none;
 }
 
@@ -78,7 +74,7 @@
 .shared-agent-anchor.is-primary .shared-agent-shell,
 .dashboard-data > div,
 .study-task-board {
-  border-radius: 15px 12px 17px 10px / 11px 17px 12px 15px;
+  border-radius: var(--radius-sketch-board);
 }
 
 .app-layout > .shared-agent-anchor.is-primary .shared-agent-shell {

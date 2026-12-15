@@ -3,12 +3,18 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input, createInputController } from "@ui-sdk/vue/input";
+import { Switch } from "@ui-sdk/vue/switch";
 import { coordinateAgentTeam, routeAgentRequest } from "../api";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
+import { useCatalogStore } from "../stores/catalog";
 
 const displayMode = useDisplayModeStore();
-const props = withDefaults(defineProps<{ primary?: boolean }>(), { primary: false });
+const catalog = useCatalogStore();
+const props = withDefaults(defineProps<{ primary?: boolean; page?: string }>(), {
+  primary: false,
+  page: "",
+});
 
 const emit = defineEmits<{
   routeAgent: [
@@ -35,6 +41,13 @@ watch(
   },
   { immediate: true },
 );
+// A new page gets the room; the conversation stays one click away.
+watch(
+  () => props.page,
+  () => {
+    if (!props.primary) expanded.value = false;
+  },
+);
 const question = ref("");
 const pendingQuestion = ref("");
 const result = ref<AgentRouteResponse | null>(null);
@@ -57,6 +70,20 @@ const error = ref("");
 const turns = ref<{ role: "user" | "agent"; text: string }[]>([]);
 const elapsedSeconds = ref(0);
 let waitingTimer: ReturnType<typeof setInterval> | undefined;
+let pendingRequest: AbortController | undefined;
+const conversation = ref<HTMLElement | null>(null);
+
+// Keep the newest turn in view instead of leaving the panel scrolled to its first turn.
+watch(
+  () => turns.value.length,
+  async () => {
+    await nextTick();
+    const panel = conversation.value;
+    const latest = panel?.querySelector(".shared-agent-turns > li:last-child");
+    if (!panel || !latest) return;
+    panel.scrollTop += latest.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
+  },
+);
 let previousScrollY = 0;
 
 function onScroll() {
@@ -83,6 +110,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener("scroll", onScroll);
   clearInterval(waitingTimer);
+  pendingRequest?.abort();
 });
 
 async function reopen() {
@@ -125,10 +153,14 @@ async function submit() {
   waitingTimer = setInterval(() => {
     elapsedSeconds.value = Math.floor((performance.now() - started) / 1000);
   }, 1000);
+  pendingRequest = new AbortController();
+  const options = { currentCourse: catalog.selectedCourseId, signal: pendingRequest.signal };
+  // The disabled input drops focus; hand it to the cancel button so the keyboard stays here.
+  void nextTick(() => bar.value?.querySelector<HTMLButtonElement>(".shared-agent-cancel")?.focus());
   try {
     const response = geminiEnabled.value
-      ? await coordinateAgentTeam(text, sessionId.value, context, true)
-      : await routeAgentRequest(text, context);
+      ? await coordinateAgentTeam(text, sessionId.value, context, geminiEnabled.value, options)
+      : await routeAgentRequest(text, context, options);
     const route = "route" in response ? response.route : response;
     if ("route" in response) {
       teamResult.value = response;
@@ -144,13 +176,31 @@ async function submit() {
       ...turns.value,
       { role: "agent", text: ("answer" in response && response.answer) || route.message } as const,
     ].slice(-8);
+    // One clear destination needs no extra click; Dev keeps the confirmation step visible.
+    const answered = teamResult.value !== null && teamResult.value.status !== "handoff";
+    if (!displayMode.developerMode && route.status === "routed" && route.choice && !answered)
+      follow(route.choice);
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : "無法判斷需求，請稍後再試。";
+    if (cause instanceof DOMException && cause.name === "AbortError") {
+      turns.value = turns.value.slice(0, -1);
+    } else {
+      error.value = cause instanceof Error ? cause.message : "無法判斷需求，請稍後再試。";
+    }
     question.value = text;
   } finally {
     clearInterval(waitingTimer);
+    pendingRequest = undefined;
+    const focusWasHere = bar.value?.contains(document.activeElement) ?? false;
     loading.value = false;
+    if (focusWasHere || document.activeElement === document.body)
+      void nextTick(() => {
+        if (expanded.value) questionController.focus();
+      });
   }
+}
+
+function cancelRequest() {
+  pendingRequest?.abort();
 }
 
 function follow(choice: AgentRouteChoice) {
@@ -243,26 +293,12 @@ function toggleComparison(courseId: string, checked: boolean) {
           <Button class="shared-agent-hide" type="button" @click="hideBar">隱藏</Button>
         </div>
       </div>
-      <div v-show="expanded" id="shared-agent-conversation" class="shared-agent-conversation">
-        <label class="shared-agent-mode">
-          <Checkbox id="shared-agent-gemini" v-model:checked="geminiEnabled" :disabled="loading"
-            ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
-          >
-          <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
-        </label>
-        <details class="shared-agent-privacy">
-          <summary>完整資料使用範圍</summary>
-          <p v-if="displayMode.developerMode">
-            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
-          </p>
-          <p>
-            開啟 Gemini 後，本次與前一則需求會送至 Google Cloud
-            分流；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
-            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
-            Google Cloud
-            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
-          </p>
-        </details>
+      <div
+        v-show="expanded && (turns.length > 0 || result !== null)"
+        id="shared-agent-conversation"
+        ref="conversation"
+        class="shared-agent-conversation"
+      >
         <ol
           v-if="turns.length"
           class="shared-agent-turns"
@@ -276,8 +312,11 @@ function toggleComparison(courseId: string, checked: boolean) {
           </li>
         </ol>
         <div v-if="teamResult && teamResult.status !== 'handoff'" class="shared-agent-team">
-          <h2>協調結果</h2>
-          <p :class="{ 'shared-agent-partial': teamResult.status === 'partial' }">
+          <h2 v-if="displayMode.developerMode">協調結果</h2>
+          <p
+            v-if="displayMode.developerMode || teamResult.status === 'partial'"
+            :class="{ 'shared-agent-partial': teamResult.status === 'partial' }"
+          >
             {{
               teamResult.status === "partial"
                 ? "部分專家未完成，請核對結果與來源。"
@@ -286,7 +325,11 @@ function toggleComparison(courseId: string, checked: boolean) {
                   : "這輪先整理方向，未提供課程候選。"
             }}
           </p>
-          <ul class="shared-agent-assignments" aria-label="專家執行狀態">
+          <ul
+            v-if="displayMode.developerMode"
+            class="shared-agent-assignments"
+            aria-label="專家執行狀態"
+          >
             <li v-for="assignment in teamResult.assignments" :key="assignment.agent_id">
               {{ assignment.label }} · {{ assignment.status === "completed" ? "已完成" : "未完成" }}
             </li>
@@ -340,9 +383,11 @@ function toggleComparison(courseId: string, checked: boolean) {
             result?.status === "needs_clarification"
               ? "請先選擇較符合需求的方向，再繼續。"
               : `已選好下一步；請確認後前往對應頁面。${
-                  teamResult.trace.model_requests > 0
-                    ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
-                    : "本次沒有送出模型請求。"
+                  !displayMode.developerMode
+                    ? ""
+                    : teamResult.trace.model_requests > 0
+                      ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
+                      : "本次沒有送出模型請求。"
                 }`
           }}
         </p>
@@ -356,7 +401,9 @@ function toggleComparison(courseId: string, checked: boolean) {
           >
             <strong>{{ choice.label }}</strong>
             <span>{{ choice.description }}</span>
-            <span v-if="choice.specialist_label">負責分支：{{ choice.specialist_label }}</span>
+            <span v-if="displayMode.developerMode && choice.specialist_label"
+              >負責分支：{{ choice.specialist_label }}</span
+            >
           </Button>
         </div>
         <details v-if="displayMode.developerMode && result" class="shared-agent-trace">
@@ -400,18 +447,6 @@ function toggleComparison(courseId: string, checked: boolean) {
         </details>
       </div>
       <div v-show="expanded" class="shared-agent-composer">
-        <p class="shared-agent-send-scope">
-          {{
-            geminiEnabled
-              ? "Gemini 會收到本次與上一則需求，以及你選擇的功能所需的公開課綱與已批准興趣。修課紀錄與計畫不送出。"
-              : "目前由本機規則分流與回答，不呼叫 Gemini。"
-          }}
-        </p>
-        <p v-if="loading" role="status" class="shared-agent-waiting">
-          處理中 ·
-          <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒。</span
-          >你可以收合對話，完成後再查看結果。
-        </p>
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div>
@@ -423,7 +458,7 @@ function toggleComparison(courseId: string, checked: boolean) {
               autocomplete="off"
               type="text"
               maxlength="500"
-              placeholder="例如：想比較圖學與影像處理…"
+              placeholder="例如：比較計算機圖學和資料結構"
               required
               :disabled="loading"
             />
@@ -432,7 +467,49 @@ function toggleComparison(courseId: string, checked: boolean) {
             </Button>
           </div>
         </form>
+        <div v-if="loading" class="shared-agent-waiting">
+          <p role="status">
+            處理中 · <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒</span>
+          </p>
+          <Button class="shared-agent-cancel" type="button" @click="cancelRequest">取消</Button>
+        </div>
         <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
+        <div class="shared-agent-options">
+          <Switch
+            id="shared-agent-gemini"
+            v-model:checked="geminiEnabled"
+            class="gemini-switch"
+            aria-describedby="shared-agent-send-scope"
+            :disabled="loading"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
+              />
+            </svg>
+            <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
+          </Switch>
+          <p id="shared-agent-send-scope" class="shared-agent-send-scope">
+            {{
+              geminiEnabled
+                ? "本機規則判斷不了去處時，Gemini 會收到本次與上一則需求；探索方向時另送公開課綱與已批准興趣。修課紀錄與計畫不送出。"
+                : "目前由本機規則判斷去處與回答，不呼叫 Gemini。"
+            }}
+          </p>
+        </div>
+        <details class="shared-agent-privacy">
+          <summary>完整資料使用範圍</summary>
+          <p v-if="displayMode.developerMode">
+            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
+          </p>
+          <p>
+            開啟 Gemini 後，本機規則判斷不了去處時，本次與前一則需求會送至 Google Cloud
+            判斷；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
+            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
+            Google Cloud
+            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
+          </p>
+        </details>
       </div>
     </div>
   </section>
@@ -528,12 +605,15 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-hide,
 .shared-agent-choice {
   border-color: var(--pencil-soft);
-  border-radius: 11px 13px 10px 12px / 12px 10px 13px 11px;
+  border-radius: var(--radius-sketch);
 }
 .shared-agent-reopen {
   position: fixed;
-  top: 76px;
+  /* Bottom corner keeps the pill off page headers and wide comparison tables. */
+  bottom: 24px;
   right: 28px;
+  /* The hidden anchor is static, so the button needs its own layer above page cards (below the nav drawer). */
+  z-index: 20;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -569,9 +649,24 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 .shared-agent-waiting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
   color: var(--muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+}
+.shared-agent-waiting p {
+  margin: 0;
+}
+.shared-agent-cancel {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 4px 12px;
+  font-size: var(--text-xs);
 }
 .shared-agent-shell {
   overflow-wrap: anywhere;
@@ -587,13 +682,23 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-scope {
   margin: 12px 0;
 }
+.shared-agent-options {
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.shared-agent-options .gemini-switch {
+  flex: none;
+}
 .shared-agent-send-scope {
-  margin: 0 0 8px;
+  margin: 0;
   color: var(--muted);
   font-size: var(--text-xs);
+  max-width: 72ch;
 }
 .shared-agent-privacy {
-  margin-top: 8px;
+  margin-top: 6px;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -606,13 +711,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   max-width: 72ch;
   margin: 8px 0 12px;
 }
-.shared-agent-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-}
-.shared-agent-mode [role="checkbox"],
 .shared-agent-match-select [role="checkbox"] {
   width: 18px;
   height: 18px;
@@ -625,7 +723,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0;
   flex: none;
 }
-.shared-agent-mode [role="checkbox"][data-checked],
 .shared-agent-match-select [role="checkbox"][data-checked] {
   background: var(--accent);
 }

@@ -17,16 +17,18 @@ export async function runAdvisorTurn(
   },
   // A reply the top Agent already received; reusing it avoids sending the same turn twice.
   prefetched?: AdvisorChatResponse,
+  // Cancels the course search only; a memory proposal already sent still needs its decision.
+  signal?: AbortSignal,
 ) {
   const memory =
     manageMemory && gemini
-      ? proposeAgentMemory(message, memorySessionId)
+      ? proposeAgentMemory(message, memorySessionId, gemini)
           .then(handlers.memory)
           .catch(handlers.memoryError)
       : Promise.resolve();
   const search = (async () => {
     if (gemini) {
-      const result = prefetched ?? (await chatWithAdvisor(message, chatSessionId));
+      const result = prefetched ?? (await chatWithAdvisor(message, chatSessionId, gemini, signal));
       handlers.chat(result);
       handlers.matches(result.matches, "");
     } else {
@@ -35,7 +37,7 @@ export async function runAdvisorTurn(
       const query = interest
         ? `${message}\n已確認興趣（僅供參考，當次需求優先）：${interest}`
         : message;
-      handlers.matches(await findInterestMatches(query, "offline"), interest);
+      handlers.matches(await findInterestMatches(query, "offline", gemini, signal), interest);
     }
   })().catch(handlers.searchError);
   await Promise.all([memory, search]);

@@ -600,8 +600,8 @@ button {
 .course-choices label {
   display: flex;
 }
-.executor-choice [data-slot="radio"],
-.course-choices [data-slot="checkbox"] {
+.executor-choice :deep([data-slot="radio"]),
+.course-choices :deep([data-slot="checkbox"]) {
   display: inline-grid;
   place-items: center;
   flex: 0 0 18px;
@@ -613,17 +613,17 @@ button {
   color: var(--action-ink);
   font-size: var(--text-xs);
 }
-.executor-choice [data-slot="radio"] {
+.executor-choice :deep([data-slot="radio"]) {
   border-radius: 50%;
 }
-.course-choices [data-slot="checkbox"] {
+.course-choices :deep([data-slot="checkbox"]) {
   border-radius: 4px;
 }
-.executor-choice [data-slot="radio"][data-checked],
-.course-choices [data-slot="checkbox"][data-checked] {
+.executor-choice :deep([data-slot="radio"][data-checked]),
+.course-choices :deep([data-slot="checkbox"][data-checked]) {
   background: var(--accent);
 }
-.executor-choice [data-slot="radio-indicator"] {
+.executor-choice :deep([data-slot="radio-indicator"]) {
   width: 8px;
   height: 8px;
   border-radius: 50%;

@@ -42,6 +42,19 @@ class AgentRoutingTests(unittest.TestCase):
             {"course_question", "course_compare"},
         )
 
+    def test_open_course_answers_this_course_questions_only(self):
+        routed = route_request("這門課會學到什麼？", "", "computer-graphics")
+        self.assertEqual(routed["status"], "routed")
+        self.assertEqual(routed["course"], {"course_id": "computer-graphics", "title": "計算機圖學"})
+        # A named course wins over the open one, and unrelated requests ignore it.
+        named = route_request("資料結構課綱", "", "computer-graphics")
+        self.assertEqual(named["course"]["course_id"], "data-structures")
+        self.assertEqual(route_request("今天天氣如何？", "", "computer-graphics")["status"],
+                         "needs_clarification")
+        for invalid in ("not-a-course", 3):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                route_request("這門課會學到什麼？", "", invalid)
+
     def test_ambiguous_or_unsupported_request_stops_at_router(self):
         ambiguous = route_request("我想看畢業進度，並規劃下學期")
         self.assertEqual(ambiguous["status"], "needs_clarification")

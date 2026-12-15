@@ -11,6 +11,7 @@ from time import monotonic
 from uuid import uuid4
 from typing import Any
 
+from . import safety_audit
 from .course_recommendation import interest_matches
 from .generation import (DEFAULT_GEMINI_ENTERPRISE_LOCATION, DEFAULT_GEMINI_MODEL,
                          _create_agent_platform_client, _load_setting)
@@ -115,13 +116,14 @@ class AdvisorChat:
         self._sessions: dict[str, dict] = {}
         self._lock = Lock()
 
-    def reply(self, message: str, session_id: str | None = None) -> dict:
+    def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
         if type(message) is not str or not 0 < len(message.strip()) <= 2000:
             raise ValueError("請提供 1–2000 字的探索訊息。")
         if session_id is not None and (type(session_id) is not str or
                                        re.fullmatch(r"[0-9a-f]{32}", session_id) is None):
             raise ValueError("對話識別碼無效；請開始新對話。")
-        message = message.strip()
+        # History keeps the redacted text, so later turns cannot resend the original identifiers.
+        message = safety_audit.redacted("advisor", message.strip())
         with self._lock:
             now = self.clock()
             self._sessions = {key: value for key, value in self._sessions.items()
@@ -151,6 +153,7 @@ class AdvisorChat:
             interests = [item["value"] for item in saved.get("interests", [])]
             if not interests and saved.get("interest"):
                 interests = [saved["interest"]]
+            interests = [safety_audit.redacted("advisor", interest) for interest in interests]
             correction = bool(CORRECTION.search(message))
             positive = re.search(r"(?:想改看|改看|想看|想學|改學|改成|想找)([^，。；;]+)", message) if correction else None
             query = positive.group(1).strip() if positive else message
@@ -177,16 +180,23 @@ class AdvisorChat:
             fallback_matches = ({**lexical, "matches": [],
                                  "notice": "未沿用被否定方向，請明確提供新方向或重試。"}
                                 if correction else lexical)
-            result = {"status": "offline_fallback", "intent": "courses" if COURSE_REQUEST.search(message)
+            # Naming a course ("圖學") asks about courses even without the word 課程.
+            names_course = any(course["title"][i:i + 2] in message for course in lexical["matches"]
+                               for i in range(len(course["title"]) - 1))
+            asks_courses = bool(COURSE_REQUEST.search(message)) or names_course
+            result = {"status": "offline_fallback", "intent": "courses" if asks_courses
                       else "explore", "session_id": session_id,
                       "answer": FALLBACK,
-                      "matches": fallback_matches if COURSE_REQUEST.search(message)
+                      "matches": fallback_matches if asks_courses
                       else {**fallback_matches, "matches": []},
                       "skill_version": "1.1", "instruction_sha256": digest,
                       "fallback_reason": "model_error"}
             client = None
             model_requests = 0
             try:
+                if not gemini_enabled:
+                    safety_audit.record("advisor", "blocked", "gemini_consent_required", message)
+                    return {**result, "fallback_reason": "gemini_disabled"}
                 if self.client_factory is not None:
                     client = self.client_factory()
                 else:
@@ -303,10 +313,12 @@ class AdvisorChat:
                     session["matches"] = lexical["matches"]
                 return result
             except SupportError:
+                safety_audit.record("advisor", "blocked", "unsupported_course_fact", message)
                 return {**result, "answer": GROUNDING_FALLBACK,
                         "fallback_reason": "unsupported_course_fact",
                         "matches": {**result["matches"], "model_requests": model_requests}}
             except (ValueError, TypeError, KeyError):
+                safety_audit.record("advisor", "blocked", "invalid_response", message)
                 return {**result, "fallback_reason": "invalid_response",
                         "matches": {**result["matches"], "model_requests": model_requests}}
             except Exception as error:

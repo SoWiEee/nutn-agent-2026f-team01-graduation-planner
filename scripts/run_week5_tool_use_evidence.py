@@ -18,7 +18,7 @@ from nutn_agent.agent import (
     run_gemini_flow,
 )
 from nutn_agent.mcp import McpServer
-from nutn_agent.tool_use import ToolError, load_tool_host
+from nutn_agent.tool_use import ToolError, arguments_digest, load_tool_host
 
 
 OUTPUT = ROOT / "artifacts" / "week05-tool-use-evidence.json"
@@ -76,16 +76,17 @@ def main() -> None:
 
         write_proposal = default_write_proposal("week5-evidence-write-001")
         confirmation_failure = run_fixture_flow(host, write_proposal)
-        saved = run_fixture_flow(host, write_proposal, confirmed=True)
-        replayed = host.call("save_plan_draft", write_proposal["arguments"], confirmed=True)
+        digest = confirmation_failure["error"]["details"]["arguments_digest"]
+        saved = run_fixture_flow(host, write_proposal, confirmed=True, confirmation_digest=digest)
+        replayed = host.call("save_plan_draft", write_proposal["arguments"], confirmed=True,
+                             confirmation_digest=digest)
 
         invalid_failure: dict = {}
+        invalid_arguments = {**write_proposal["arguments"], "request_id": "week5-evidence-invalid-001",
+                             "semester": "next-term"}
         try:
-            host.call(
-                "save_plan_draft",
-                {**write_proposal["arguments"], "request_id": "week5-evidence-invalid-001", "semester": "next-term"},
-                confirmed=True,
-            )
+            host.call("save_plan_draft", invalid_arguments, confirmed=True,
+                      confirmation_digest=arguments_digest(invalid_arguments))
         except ToolError as exc:
             invalid_failure = {
                 "error": exc.as_dict(),
