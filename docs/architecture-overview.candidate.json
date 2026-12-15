@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "整體架構：學生介面、本機 FastAPI 與 Gemini 閘道",
+    "locale": "zh-TW",
+    "output": "docs/architecture-overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
+      "revision": "4da6f0f61a91093b6924d1fcfe7a4d07e479ed9e",
+      "provider": "github",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "student", "type": "external", "label": "學生", "sublabel": "瀏覽器", "icon": "person",
+      "sources": [{ "path": "frontend/src/router.ts", "line": 4, "end_line": 13 }]
+    },
+    {
+      "id": "vue", "type": "frontend", "label": "Vue 學生介面", "sublabel": "總覽・畢業・計畫・課程・方向",
+      "sources": [
+        { "path": "frontend/src/router.ts", "line": 1, "end_line": 13 },
+        { "path": "frontend/src/api.ts", "line": 91, "end_line": 121 }
+      ]
+    },
+    {
+      "id": "handoff", "type": "frontend", "label": "選課交接 store", "sublabel": "上限 23 門・目標 500 字",
+      "sources": [{ "path": "frontend/src/stores/planSelection.ts", "line": 1, "end_line": 20 }]
+    },
+    {
+      "id": "fastapi", "type": "backend", "label": "FastAPI 本機入口", "sublabel": "同源檢查・錯誤對應",
+      "sources": [
+        { "path": "nutn_agent/web.py", "line": 297, "end_line": 299 },
+        { "path": "nutn_agent/web.py", "line": 322, "end_line": 352 },
+        { "path": "nutn_agent/web.py", "line": 441, "end_line": 449 }
+      ]
+    },
+    {
+      "id": "course-qa", "type": "backend", "label": "課程問答", "sublabel": "混合檢索＋課綱證據",
+      "sources": [
+        { "path": "nutn_agent/web.py", "line": 166, "end_line": 200 },
+        { "path": "nutn_agent/retrieval.py", "line": 88, "end_line": 90 },
+        { "path": "nutn_agent/web.py", "line": 972, "end_line": 987 }
+      ]
+    },
+    {
+      "id": "agents", "type": "backend", "label": "中央協調與方向顧問", "sublabel": "路由・顧問・記憶提案",
+      "sources": [
+        { "path": "nutn_agent/central_agent.py", "line": 40, "end_line": 45 },
+        { "path": "nutn_agent/advisor_chat.py", "line": 195, "end_line": 203 },
+        { "path": "nutn_agent/agent_memory.py", "line": 293, "end_line": 294 }
+      ]
+    },
+    {
+      "id": "planning", "type": "backend", "label": "候選計畫", "sublabel": "建立・保存・比較",
+      "sources": [
+        { "path": "nutn_agent/semester_planner.py", "line": 31, "end_line": 44 },
+        { "path": "nutn_agent/plan_store.py", "line": 270, "end_line": 276 },
+        { "path": "nutn_agent/plan_store.py", "line": 410, "end_line": 411 }
+      ]
+    },
+    {
+      "id": "records", "type": "backend", "label": "修課紀錄與畢業缺口", "sublabel": "匯入・對照 112 規則",
+      "sources": [
+        { "path": "nutn_agent/student_records.py", "line": 340, "end_line": 341 },
+        { "path": "nutn_agent/graduation_gaps.py", "line": 9, "end_line": 9 }
+      ]
+    },
+    {
+      "id": "gateway", "type": "security", "label": "Gemini 閘道", "sublabel": "同意・設定・連線・稽核",
+      "tag": "只有 true 放行",
+      "sources": [
+        { "path": "nutn_agent/gemini_gateway.py", "line": 45, "end_line": 64 },
+        { "path": "nutn_agent/gemini_gateway.py", "line": 66, "end_line": 71 }
+      ]
+    },
+    {
+      "id": "storage", "type": "security", "label": "私人資料位置", "sublabel": "NUTN_PRIVATE_DIR 或 .local",
+      "sources": [{ "path": "nutn_agent/private_storage.py", "line": 11, "end_line": 29 }]
+    },
+    {
+      "id": "private-data", "type": "database", "label": "本機私人資料", "sublabel": "紀錄・計畫・偏好・稽核",
+      "sources": [
+        { "path": "nutn_agent/plan_store.py", "line": 276, "end_line": 276 },
+        { "path": "nutn_agent/preferences.py", "line": 116, "end_line": 118 },
+        { "path": "nutn_agent/safety_audit.py", "line": 29, "end_line": 29 }
+      ]
+    },
+    {
+      "id": "public-data", "type": "database", "label": "公開課綱與規則", "sublabel": "corpus・來源登錄",
+      "sources": [{ "path": "nutn_agent/web.py", "line": 59, "end_line": 63 }]
+    },
+    {
+      "id": "gemini", "type": "cloud", "label": "Gemini", "sublabel": "Google Cloud",
+      "sources": [{ "path": "nutn_agent/gemini_gateway.py", "line": 52, "end_line": 64 }]
+    },
+    {
+      "id": "istu", "type": "external", "label": "iSTU", "sublabel": "學校修課系統",
+      "sources": [{ "path": "nutn_agent/istu_import.py", "line": 17, "end_line": 17 }]
+    },
+    {
+      "id": "mcp", "type": "external", "label": "MCP 呼叫端", "sublabel": "外部工具客戶端",
+      "sources": [{ "path": "nutn_agent/web.py", "line": 944, "end_line": 949 }]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "瀏覽器", "wraps": ["vue", "handoff"] },
+    { "kind": "region", "label": "本機 FastAPI 程序", "wraps": ["fastapi", "course-qa", "agents", "planning", "records", "gateway", "storage"] }
+  ],
+  "connections": [
+    { "id": "student-vue", "from": "student", "to": "vue", "label": "操作頁面", "variant": "emphasis" },
+    { "id": "vue-handoff", "from": "vue", "to": "handoff", "label": "帶到計畫" },
+    { "id": "vue-api", "from": "vue", "to": "fastapi", "label": "同源 JSON", "variant": "emphasis" },
+    { "id": "api-qa", "from": "fastapi", "to": "course-qa", "label": "/api/ask" },
+    { "id": "api-agents", "from": "fastapi", "to": "agents", "label": "agent・advisor" },
+    { "id": "api-plan", "from": "fastapi", "to": "planning", "label": "計畫路由" },
+    { "id": "api-records", "from": "fastapi", "to": "records", "label": "紀錄・缺口" },
+    { "id": "qa-public", "from": "course-qa", "to": "public-data", "label": "檢索課綱" },
+    { "id": "qa-gateway", "from": "course-qa", "to": "gateway", "label": "改寫・生成" },
+    { "id": "agents-gateway", "from": "agents", "to": "gateway", "label": "需使用者同意", "variant": "security" },
+    { "id": "gateway-gemini", "from": "gateway", "to": "gemini", "label": "HTTPS 30 秒", "variant": "security" },
+    { "id": "records-istu", "from": "records", "to": "istu", "label": "選用登入", "variant": "dashed" },
+    { "id": "plan-storage", "from": "planning", "to": "storage", "label": "取路徑" },
+    { "id": "records-storage", "from": "records", "to": "storage", "label": "取路徑" },
+    { "id": "storage-private", "from": "storage", "to": "private-data", "label": "讀寫" },
+    { "id": "mcp-api", "from": "mcp", "to": "fastapi", "label": "/mcp", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "信任邊界", "items": ["Gemini 只在 gemini_enabled 為 true 時呼叫", "被擋下的請求只記雜湊稽核", "修課紀錄與計畫不送模型"] },
+    { "dot": "emerald", "title": "這次加深的 module", "items": ["私人資料位置：一個設定重導所有儲存", "Gemini 閘道：測試只換一個 seam", "候選計畫：比較不再碰私有 helper", "交接 store：上限只在一處"] },
+    { "dot": "cyan", "title": "閱讀方式", "items": ["粗線是主要使用路徑", "虛線是選用功能", "紅線跨越本機與雲端"] }
+  ]
+}
