@@ -153,6 +153,7 @@ class AdvisorChat:
             interests = [item["value"] for item in saved.get("interests", [])]
             if not interests and saved.get("interest"):
                 interests = [saved["interest"]]
+            interests = [safety_audit.redacted("advisor", interest) for interest in interests]
             correction = bool(CORRECTION.search(message))
             positive = re.search(r"(?:想改看|改看|想看|想學|改學|改成|想找)([^，。；;]+)", message) if correction else None
             query = positive.group(1).strip() if positive else message

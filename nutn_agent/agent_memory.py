@@ -226,7 +226,9 @@ class MemoryAgent:
             result = client.models.generate_content(
                 model=self.model or _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
                 contents=[types.Content(role="user", parts=[types.Part.from_text(text=json.dumps({
-                    "saved_interests": [{"id": item["id"], "value": item["value"]} for item in interests],
+                    "saved_interests": [{"id": item["id"],
+                                         "value": safety_audit.redacted("memory", item["value"])}
+                                        for item in interests],
                     "recent_context": history, "latest_message": message}, ensure_ascii=False))])],
                 config=types.GenerateContentConfig(
                     system_instruction=_SYSTEM,
