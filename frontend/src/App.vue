@@ -7,10 +7,17 @@ import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, 
 import { storeToRefs } from "pinia";
 import { useRoute, useRouter } from "vue-router";
 import {
-  explorationGoal,
+  agentComparisonCourseIds,
+  agentHandoffMessage,
+  agentHandoffPage,
+  bumpStudentDataRevision,
+  clearAgentHandoff,
+  clearAgentHandoffMessage,
   queuePlanCourse,
   queuePlanCourses,
-  studentDataRevision,
+  setAgentComparisonCourseIds,
+  setAgentHandoff,
+  setExplorationGoal,
 } from "./stores/planSelection";
 import { askQuestion, getStudentRecords } from "./api";
 import {
@@ -110,31 +117,25 @@ const navigationIcons: Record<Page, string> = {
 const route = useRoute();
 const router = useRouter();
 function addCourseToPlan(id: string) {
-  explorationGoal.value = null;
+  setExplorationGoal(null);
   queuePlanCourse(id);
   const title = courses.value.find((course) => course.course_id === id)?.title || "選取的課程";
-  agentHandoffMessage.value = `已帶入「${title}」。建立候選、確認安排後再保存。`;
-  agentHandoffPage.value = "plan";
+  setAgentHandoff(`已帶入「${title}」。建立候選、確認安排後再保存。`, "plan");
   void router.push("/plan");
 }
 function addCoursesToPlan(ids: string[], goal: string) {
   queuePlanCourses(ids, goal);
-  agentHandoffMessage.value = `已帶入 ${ids.length} 門課程${goal ? "與你確認的探索目標" : ""}。建立候選、確認安排後再保存。`;
-  agentHandoffPage.value = "plan";
+  setAgentHandoff(
+    `已帶入 ${ids.length} 門課程${goal ? "與你確認的探索目標" : ""}。建立候選、確認安排後再保存。`,
+    "plan",
+  );
   void router.push("/plan");
 }
 const agentPlanningQuestion = ref("");
 const agentExplorationQuestion = ref("");
 const agentExplorationTeam = ref<CentralAgentResponse>();
 const agentBar = ref<InstanceType<typeof SharedAgentBar> | null>(null);
-const agentComparisonCourseIds = ref<string[]>([]);
-const agentHandoffMessage = ref("");
-const agentHandoffPage = ref<Page | null>(null);
-function clearAdvisorHandoff() {
-  agentComparisonCourseIds.value = [];
-  agentHandoffMessage.value = "";
-  agentHandoffPage.value = null;
-}
+const clearAdvisorHandoff = clearAgentHandoff;
 const planningHelpDetails = ref<HTMLDetailsElement | null>(null);
 const courseCatalogDetails = ref<HTMLDetailsElement | null>(null);
 function openCourseCatalog() {
@@ -145,12 +146,11 @@ function openCourseCatalog() {
   void router.push({ hash: "#course-catalog" });
 }
 async function compareCoursesFromAdvisor(ids: string[], goal: string) {
-  explorationGoal.value = goal;
-  agentComparisonCourseIds.value = [];
+  setExplorationGoal(goal);
+  setAgentComparisonCourseIds([]);
   await nextTick();
-  agentComparisonCourseIds.value = [...ids];
-  agentHandoffMessage.value = `已帶入 ${ids.length} 門課程。確認選擇後按「建立課程比較」。`;
-  agentHandoffPage.value = "courses";
+  setAgentComparisonCourseIds(ids);
+  setAgentHandoff(`已帶入 ${ids.length} 門課程。確認選擇後按「建立課程比較」。`, "courses");
   await router.push({ path: "/courses", hash: "#course-comparison-heading" });
   await nextTick();
   document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
@@ -169,7 +169,7 @@ async function followAgentRoute(handoff: {
   agentPlanningQuestion.value = "";
   agentExplorationQuestion.value = "";
   agentExplorationTeam.value = handoff.team;
-  agentComparisonCourseIds.value = [];
+  setAgentComparisonCourseIds([]);
   await nextTick();
   const continuation = autoRun
     ? choice.intent === "course_question"
@@ -198,8 +198,7 @@ async function followAgentRoute(handoff: {
               ? "已預選需求中提到的課程，請確認後按「建立課程比較」。"
               : "請選擇要比較的課程。"
             : "可在此查看本機修課紀錄與已整理規則的對照。";
-  agentHandoffMessage.value = `已前往「${choice.label}」。${continuation}`;
-  agentHandoffPage.value = choice.destination.slice(1) as Page;
+  setAgentHandoff(`已前往「${choice.label}」。${continuation}`, choice.destination.slice(1));
   if (choice.intent === "course_question") {
     if (handoff.course) catalog.select(handoff.course);
     question.value = routedQuestion;
@@ -213,7 +212,7 @@ async function followAgentRoute(handoff: {
           ? `已帶入問題；請確認目前選取的${selectedCourse.value.title}是否正確。`
           : "已帶入問題；請選擇一門課後再送出。";
   } else if (choice.intent === "course_compare") {
-    agentComparisonCourseIds.value = handoff.courses ?? [];
+    setAgentComparisonCourseIds(handoff.courses ?? []);
   } else if (choice.intent === "semester_plan") {
     agentPlanningQuestion.value = routedQuestion;
   } else if (choice.intent === "interest_exploration") {
@@ -257,7 +256,7 @@ async function followAgentRoute(handoff: {
   document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "start" });
 }
 function recordsChanged() {
-  studentDataRevision.value += 1;
+  bumpStudentDataRevision();
   void loadStudentRecords();
 }
 const currentPage = computed(() => route.path.slice(1) as Page);
@@ -585,7 +584,7 @@ async function submitQuestion() {
   asking.value = true;
   courseNotice.value = "";
   // The "正在依課綱回答" banner from the Agent handoff is stale once this answer lands.
-  if (agentHandoffPage.value === "courses") agentHandoffMessage.value = "";
+  if (agentHandoffPage.value === "courses") clearAgentHandoffMessage();
   submittedQuestion.value = question.value.trim();
   submittedMode.value = mode.value;
   submittedExecutor.value = executor.value;

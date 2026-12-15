@@ -1,17 +1,64 @@
-import { ref } from "vue";
+import { computed, ref } from "vue";
 
-// Session-only choices; a saved plan persists its own selected catalog IDs.
-export const selectedPlanCourses = ref<string[]>([]);
-export const explorationGoal = ref<string | null>(null);
-export const studentDataRevision = ref(0);
+export const MAX_PLAN_COURSES = 23;
+export const MAX_GOAL_LENGTH = 500;
+
+// Session-only choices and cross-page handoff; a saved plan persists its own selected catalog IDs.
+// State is private; consumers read the computed views and change it only through the operations.
+const courseIds = ref<string[]>([]);
+const goal = ref<string | null>(null);
+const handoffMessageState = ref("");
+const handoffPageState = ref<string | null>(null);
+const comparisonIds = ref<string[]>([]);
+const revision = ref(0);
+
+export const selectedPlanCourses = computed(() => courseIds.value);
+export const explorationGoal = computed(() => goal.value);
+export const agentHandoffMessage = computed(() => handoffMessageState.value);
+export const agentHandoffPage = computed(() => handoffPageState.value);
+export const agentComparisonCourseIds = computed(() => comparisonIds.value);
+export const studentDataRevision = computed(() => revision.value);
+
+const normalizeGoal = (value: string) => value.trim().slice(0, MAX_GOAL_LENGTH);
+const capIds = (ids: Iterable<string>) => [...new Set(ids)].slice(0, MAX_PLAN_COURSES);
+
 export function queuePlanCourse(id: string) {
-  if (!selectedPlanCourses.value.includes(id) && selectedPlanCourses.value.length < 23)
-    selectedPlanCourses.value = [...selectedPlanCourses.value, id];
+  if (!courseIds.value.includes(id) && courseIds.value.length < MAX_PLAN_COURSES)
+    courseIds.value = [...courseIds.value, id];
 }
-export function queuePlanCourses(ids: string[], goal: string) {
-  selectedPlanCourses.value = [...new Set([...selectedPlanCourses.value, ...ids])].slice(0, 23);
-  explorationGoal.value = goal.trim().slice(0, 500);
+export function queuePlanCourses(ids: string[], value: string) {
+  courseIds.value = capIds([...courseIds.value, ...ids]);
+  goal.value = normalizeGoal(value);
 }
 export function removePlanCourse(id: string) {
-  selectedPlanCourses.value = selectedPlanCourses.value.filter((value) => value !== id);
+  courseIds.value = courseIds.value.filter((value) => value !== id);
+}
+export function clearPlanSelection() {
+  courseIds.value = [];
+  goal.value = null;
+}
+export function loadStudyTaskSelection(ids: string[], value: string | null) {
+  courseIds.value = capIds(ids);
+  goal.value = value === null ? null : normalizeGoal(value);
+}
+export function setExplorationGoal(value: string | null) {
+  goal.value = value === null ? null : normalizeGoal(value);
+}
+export function setAgentHandoff(message: string, page: string) {
+  handoffMessageState.value = message;
+  handoffPageState.value = page;
+}
+export function clearAgentHandoffMessage() {
+  handoffMessageState.value = "";
+}
+export function clearAgentHandoff() {
+  comparisonIds.value = [];
+  handoffMessageState.value = "";
+  handoffPageState.value = null;
+}
+export function setAgentComparisonCourseIds(ids: string[]) {
+  comparisonIds.value = [...ids];
+}
+export function bumpStudentDataRevision() {
+  revision.value += 1;
 }

@@ -34,7 +34,7 @@ import StudyTaskBoard from "./StudyTaskBoard.vue";
 import StudentBenchmark from "./StudentBenchmark.vue";
 import SafetyEval from "./SafetyEval.vue";
 import { useDisplayModeStore } from "../stores/displayMode";
-import { explorationGoal } from "../stores/planSelection";
+import { setExplorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
 const route = useRoute();
 
@@ -108,7 +108,7 @@ function startNewConversation() {
   excludedCourseIds.value = [];
   sortMode.value = "relevance";
   handoffGoal.value = "";
-  explorationGoal.value = null;
+  setExplorationGoal(null);
   emit("newConversation");
   memoryActionNotice.value = "已開始新對話；保留已批准的興趣，不沿用上一輪對話。";
   void refreshAgentMemory();
@@ -263,7 +263,7 @@ function applyExploration(value: string) {
   excludedCourseIds.value = [];
   sortMode.value = "relevance";
   handoffGoal.value = "";
-  explorationGoal.value = null;
+  setExplorationGoal(null);
 }
 
 function excludeCourse(id: string) {

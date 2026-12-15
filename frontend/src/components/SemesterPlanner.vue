@@ -29,7 +29,9 @@ import {
   getStudyTask,
 } from "../api";
 import {
+  clearPlanSelection,
   explorationGoal,
+  loadStudyTaskSelection,
   selectedPlanCourses,
   removePlanCourse,
   studentDataRevision,
@@ -255,8 +257,7 @@ function syncPlanUrl(id: string | null) {
 
 function openSaved(value: SavedSemesterPlan) {
   if (activeTaskTitle.value) {
-    selectedPlanCourses.value = [];
-    explorationGoal.value = null;
+    clearPlanSelection();
     activeTaskTitle.value = "";
   }
   comparison.value = null;
@@ -417,8 +418,7 @@ async function loadTask(id: string) {
     const task = await getStudyTask(id);
     if (requestedTaskId.value !== id || requestedPlanId.value) return;
     if (!task.confirmed_priority) throw new Error("請先在總覽確認學習任務的優先順序。");
-    selectedPlanCourses.value = [...task.selected_course_ids];
-    explorationGoal.value = task.goal;
+    loadStudyTaskSelection(task.selected_course_ids, task.goal);
     taskPriority.value = task.confirmed_priority;
     activeTaskTitle.value = task.title;
     notice.value = `已接續「${task.title}」；優先順序已確認。建立候選並核對安排後，仍需人工保存計畫。`;
@@ -454,8 +454,7 @@ async function createPlan() {
     selectedOptionPresent.value = true;
     extraIds.value = selectedIds;
     if (pendingGoal !== null) planGoal.value = pendingGoal;
-    selectedPlanCourses.value = [];
-    explorationGoal.value = null;
+    clearPlanSelection();
     activeTaskTitle.value = "";
     comparison.value = null;
     saved.value = null;

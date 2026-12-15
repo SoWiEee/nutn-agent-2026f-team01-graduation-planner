@@ -3,11 +3,11 @@ import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import CourseComparison from "./CourseComparison.vue";
-import { explorationGoal } from "../stores/planSelection";
+import { setExplorationGoal } from "../stores/planSelection";
 import type { Course, CourseComparisonResponse } from "../types";
 
 afterEach(() => {
-  explorationGoal.value = null;
+  setExplorationGoal(null);
   vi.unstubAllGlobals();
 });
 
@@ -49,7 +49,7 @@ test("comparison carries an edited goal and all compared courses to planning wit
       return Response.json(result);
     }),
   );
-  explorationGoal.value = "想做互動作品";
+  setExplorationGoal("想做互動作品");
   const handed: { ids: string[]; goal: string }[] = [];
   const root = document.createElement("div");
   document.body.append(root);
