@@ -6,6 +6,7 @@ import SharedAgentBar from "./SharedAgentBar.vue";
 import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
 import { setComparisonContext } from "../stores/comparisonContext";
 import type { AgentRouteResponse, CentralAgentResponse } from "../types";
+import { planBusy } from "../stores/planCollaboration";
 
 vi.mock("../api", () => ({
   compareCourses: vi.fn(),
@@ -48,6 +49,35 @@ function submit(host: HTMLElement, message: string) {
   host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
   return input;
 }
+
+test.each(["記下我想把圖學移到下學期", "加入行動把圖學移到下學期"])(
+  "notebook handles explicit writes before plan edits: %s",
+  async (message) => {
+    const { host, dispose } = mountBar();
+    try {
+      submit(host, message);
+      await nextTick();
+      expect(host.textContent).toContain(
+        message.startsWith("記下") ? "批准保存" : "請先選擇要加入行動或回顧的探索",
+      );
+      expect(routeAgentRequest).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+    }
+  },
+);
+
+test("busy plan edits retain input", async () => {
+  const { host, dispose } = mountBar();
+  try {
+    planBusy.value = true;
+    await nextTick();
+    expect(host.querySelector<HTMLButtonElement>(".shared-agent-form button")?.disabled).toBe(true);
+  } finally {
+    planBusy.value = false;
+    dispose();
+  }
+});
 
 function integratedResponse(matches: CentralAgentResponse["matches"] = []): CentralAgentResponse {
   return {

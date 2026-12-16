@@ -2,6 +2,7 @@
 import json
 import re
 from pathlib import Path
+from typing import Any, cast
 
 HERE = Path(__file__).resolve().parent.parent
 INSTR = re.compile(r"(^|[\\/])(AGENTS\.md|CLAUDE\.md|DESIGN\.md|PRODUCT\.md|skills-lock\.json)$|\.impeccable[\\/]|"
@@ -63,5 +64,5 @@ for line in (HERE / "secret/key.jsonl").read_text(encoding="utf-8").splitlines()
                                for x in denials]}
 (HERE / "secret/audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
 for run, r in report.items():
-    print(run, r["task"], r["cond"], "tools", r["tool_calls"], "flags", len(r["flags"]), "denials", len(r["denials"]),
+    print(run, r["task"], r["cond"], "tools", r["tool_calls"], "flags", len(cast(list[Any], r["flags"])), "denials", len(cast(list[Any], r["denials"])),
           "opened", r["opened"])

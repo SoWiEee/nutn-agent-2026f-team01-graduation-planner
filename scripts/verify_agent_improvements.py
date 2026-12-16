@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from nutn_agent import agent_memory, gemini_gateway, web
+from nutn_agent import agent_memory, course_recommendation, gemini_gateway, web
 
 
 def main() -> None:

@@ -100,7 +100,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
+export async function request<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, init);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

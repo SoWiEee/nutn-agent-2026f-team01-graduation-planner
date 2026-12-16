@@ -40,6 +40,11 @@ import { usePreferencesStore } from "../stores/preferences";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
+import {
+  registerPlanEditor,
+  type PlanIntent,
+  type PlanProposal,
+} from "../stores/planCollaboration";
 import type {
   Course,
   SavedSemesterPlan,
@@ -223,6 +228,84 @@ const editError = computed(() => {
     return "部分安排沒有相同學期的歷年開課依據，請調整後再保存。";
   return "";
 });
+
+function proposeAgentEdit(intent: PlanIntent): PlanProposal {
+  const original = saved.value;
+  const snapshot = plan.value;
+  if (!original || !snapshot || dirty.value || original.stale || loading.value)
+    throw new Error("請先開啟有效的已保存計畫，並完成目前尚未保存的調整。");
+  const matches = candidates.value.filter(
+    (course) => course.title === intent.course || course.title.includes(intent.course),
+  );
+  if (matches.length !== 1) throw new Error("無法唯一確認這門課，請使用計畫中的完整課名。");
+  const course = matches[0]!;
+  const before = { ...assignments.value };
+  const from = before[course.course_key] ?? null;
+  let target: string | null = intent.action === "unschedule" ? null : intent.target;
+  if (target === "下學期") {
+    const index = snapshot.terms.findIndex((term) => term.term === from);
+    target = index >= 0 ? (snapshot.terms[index + 1]?.term ?? "") : "";
+  }
+  if (target !== null && !snapshot.terms.some((term) => term.term === target))
+    throw new Error("目標學期不在目前計畫內，請指定計畫中的學期。");
+  if (target === from) throw new Error("這門課已在該位置，沒有需要保存的調整。");
+  if (target && !course.eligible_semesters.includes(target.split("-")[1]!))
+    throw new Error("該學期缺少這門課的歷年開課依據，請改選其他學期。");
+  const after = { ...before, [course.course_key]: target };
+  const credits = snapshot.terms
+    .map((term) => {
+      const total = (values: Record<string, string | null>) =>
+        candidates.value.reduce(
+          (sum, item) => sum + (values[item.course_key] === term.term ? item.credits : 0),
+          0,
+        );
+      const oldTotal = total(before);
+      const newTotal = total(after);
+      if (newTotal > snapshot.max_credits)
+        throw new Error(`${term.term} 將超過 ${snapshot.max_credits} 學分，請先調整其他課程。`);
+      return oldTotal !== newTotal ? `${term.term} 從 ${oldTotal} 改為 ${newTotal} 學分` : "";
+    })
+    .filter(Boolean);
+  return {
+    title: course.title,
+    from: from ?? "暫不安排",
+    to: target ?? "暫不安排",
+    credits,
+    async approve() {
+      if (
+        saved.value?.id !== original.id ||
+        saved.value.revision !== original.revision ||
+        dirty.value ||
+        loading.value ||
+        saved.value.stale ||
+        JSON.stringify(assignments.value) !== JSON.stringify(before)
+      )
+        throw new Error("計畫已改變，請重新提出調整並確認。");
+      loading.value = true;
+      try {
+        const updated = await updateSemesterPlan(original.id, {
+          expected_revision: original.revision,
+          basis_version: original.basis_version,
+          title: original.title,
+          learning_goal: original.learning_goal ?? "",
+          assignments: after,
+        });
+        openSaved(updated);
+        void refreshSaved().catch(() => {
+          libraryError.value = "清單更新失敗，調整已保存。";
+        });
+      } finally {
+        loading.value = false;
+      }
+    },
+  };
+}
+onMounted(() => registerPlanEditor(proposeAgentEdit));
+watch(
+  () => [saved.value?.id, saved.value?.revision],
+  () => registerPlanEditor(proposeAgentEdit),
+);
+onUnmounted(() => registerPlanEditor(null));
 
 let libraryRequestId = 0;
 onUnmounted(() => libraryRequestId++);

@@ -24,7 +24,7 @@ class CentralAgentTests(unittest.TestCase):
 
     def advisor(self, intent, matches):
         class StubAdvisor:
-            def reply(self, message: str, session_id: str | None = None) -> dict:
+            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
                 return {"status": "answered", "intent": intent, "answer": "合成顧問回覆",
                         "session_id": "synthetic", "matches": {"matches": matches, "model_requests": 2}}
         return StubAdvisor()
@@ -36,7 +36,7 @@ class CentralAgentTests(unittest.TestCase):
 
     def test_gemini_opt_out_hands_off_without_running_advisor_or_evidence_worker(self):
         class UnexpectedAdvisor(AdvisorChat):
-            def reply(self, message: str, session_id: str | None = None) -> dict:
+            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
                 raise AssertionError("advisor must not run without Gemini opt-in")
 
         with patch("nutn_agent.central_agent.interest_matches", side_effect=AssertionError("evidence worker ran")):

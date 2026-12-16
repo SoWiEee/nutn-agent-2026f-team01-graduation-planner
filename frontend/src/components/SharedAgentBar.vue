@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
+import AgentNotebook from "./AgentNotebook.vue";
+import AgentPlanEdit from "./AgentPlanEdit.vue";
+import { isPlanEdit, planBusy, proposePlanEdit } from "../stores/planCollaboration";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input, createInputController } from "@ui-sdk/vue/input";
@@ -34,6 +37,7 @@ const emit = defineEmits<{
 const bar = ref<HTMLElement | null>(null);
 const questionController = createInputController();
 const question = ref("");
+const notebook = ref<InstanceType<typeof AgentNotebook> | null>(null);
 const pendingQuestion = ref("");
 const followed = ref(false);
 const result = ref<AgentRouteResponse | null>(null);
@@ -77,7 +81,16 @@ onUnmounted(() => {
 
 async function submit() {
   const text = question.value.trim();
-  if (!text || loading.value) return;
+  if (!text || loading.value || planBusy.value) return;
+  if (notebook.value?.handle(text)) {
+    question.value = "";
+    return;
+  }
+  if (isPlanEdit(text)) {
+    question.value = "";
+    await proposePlanEdit(text, geminiEnabled.value);
+    return;
+  }
   loading.value = true;
   followed.value = false;
   error.value = "";
@@ -437,6 +450,8 @@ function toggleComparison(courseId: string, checked: boolean) {
             }}
           </p>
         </details>
+        <AgentPlanEdit />
+        <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
       </div>
       <div class="shared-agent-composer">
         <form class="shared-agent-form" @submit.prevent="submit">
@@ -452,10 +467,10 @@ function toggleComparison(courseId: string, checked: boolean) {
               maxlength="500"
               placeholder="例如：比較計算機圖學和資料結構"
               required
-              :disabled="loading"
+              :disabled="loading || planBusy"
             />
-            <Button type="submit" :disabled="loading">
-              {{ loading ? "正在判斷…" : "送出需求" }}
+            <Button type="submit" :disabled="loading || planBusy">
+              {{ loading || planBusy ? "正在判斷…" : "送出需求" }}
             </Button>
           </div>
         </form>

@@ -20,6 +20,7 @@ from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
 from .advisor_chat import AdvisorChat
 from .central_agent import coordinate as coordinate_agents
+from .agent_collaboration import plan_edit, discuss_task
 from .agent_routing import route_request
 from .mcp import McpServer
 from .orchestration import execute
@@ -801,6 +802,29 @@ async def post_agent_route(request: Request):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
     return await run_in_threadpool(route_request, data["question"], data.get("context", ""),
                                    data.get("current_course"))
+
+
+@app.post("/api/agent/plan-edit")
+async def post_agent_plan_edit(request: Request):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request, 2048)
+    if set(payload) != {"question"}:
+        raise ValueError("調整需求欄位無效。")
+    return await run_in_threadpool(plan_edit, payload["question"])
+
+
+@app.post("/api/agent/task-discuss")
+async def post_agent_task_discuss(request: Request):
+    _private_plan_request(request)
+    payload = await _read_plan_json(request, 2048)
+    if set(payload) != {"question", "task_id", "expected_revision", "consent"} or payload["consent"] is not True:
+        raise ValueError("請確認這次要帶入所選任務資料。")
+    if type(payload["expected_revision"]) is not int or payload["expected_revision"] < 1:
+        raise ValueError("任務版本無效。")
+    task = await run_in_threadpool(StudyTaskStore().get, payload["task_id"])
+    if task["revision"] != payload["expected_revision"]:
+        raise TaskConflict("任務版本已更新，請重新載入後確認。")
+    return await run_in_threadpool(discuss_task, payload["question"], task)
 
 
 @app.post("/api/agent/team")

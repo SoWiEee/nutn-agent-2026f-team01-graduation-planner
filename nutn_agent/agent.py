@@ -155,7 +155,7 @@ def run_gemini_flow(
                           "model_proposal": [], "host_validation": "not_needed",
                           "stop_layer": "intent_gate", "stop_reason": "ambiguous_write_intent"},
                 "answer": "請確認是否要保存這份規劃草稿。"}
-    allowed_tools = READ_ONLY_TOOL_NAMES + ((SAVE_PLAN_TOOL["name"],) if intent == "write" else ())
+    allowed_tools = tuple(str(name) for name in READ_ONLY_TOOL_NAMES) + ((str(SAVE_PLAN_TOOL["name"]),) if intent == "write" else ())
     try:
         from google.genai import types
     except ImportError:
