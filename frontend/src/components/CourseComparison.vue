@@ -7,6 +7,7 @@ import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
 import { explorationGoal } from "../stores/planSelection";
+import { comparisonGoal, comparisonIds, setComparisonContext } from "../stores/comparisonContext";
 import { useDisplayModeStore } from "../stores/displayMode";
 import type { Course, CourseComparisonResponse } from "../types";
 
@@ -14,32 +15,75 @@ const emit = defineEmits<{
   addCourse: [courseId: string];
   addCourses: [courseIds: string[], goal: string];
 }>();
-const props = defineProps<{ courses: Course[]; initialCourseIds?: string[] }>();
+const props = defineProps<{ courses: Course[]; initialCourseIds?: string[]; autoRun?: boolean }>();
 const displayMode = useDisplayModeStore();
-const selected = ref<string[]>([]);
+const selected = ref<string[]>([...comparisonIds.value]);
 const result = ref<CourseComparisonResponse | null>(null);
 const loading = ref(false);
 const error = ref("");
 const optionsOpen = ref(false);
-const goalDraft = ref(explorationGoal.value ?? "");
+const goalDraft = ref(comparisonGoal.value || explorationGoal.value || "");
 const pendingCourseIds = ref<string[]>([]);
 const canCompare = computed(() => selected.value.length >= 2 && selected.value.length <= 4);
 const selectedNames = computed(() =>
-  selected.value.map((id) => props.courses.find((course) => course.course_id === id)?.title ?? id),
+  selected.value.flatMap((id) => {
+    const title = props.courses.find((course) => course.course_id === id)?.title;
+    return title ? [title] : [];
+  }),
+);
+watch(
+  [selectedNames, goalDraft, selected],
+  ([names, goal, ids]) => setComparisonContext(names, goal, ids),
+  {
+    immediate: true,
+  },
 );
 
+let handledIds: string[] | undefined;
+let queuedIds: string[] | undefined;
 watch(
-  () => props.initialCourseIds,
-  (ids) => {
-    if (!ids?.length) return;
-    if (selected.value.length || result.value) {
-      pendingCourseIds.value = ids;
+  [() => props.initialCourseIds, () => props.courses],
+  ([ids, courses]) => {
+    if (!ids?.length) {
+      handledIds = undefined;
+      queuedIds = undefined;
       return;
     }
-    applyInitialCourses(ids);
+    if (ids === handledIds || !courses.length) return;
+    handledIds = ids;
+    queuedIds = undefined;
+    const uniqueIds = [...new Set(ids)];
+    const valid =
+      uniqueIds.length >= 2 &&
+      uniqueIds.length <= 4 &&
+      uniqueIds.every((id) => courses.some((course) => course.course_id === id));
+    if (props.autoRun && valid && loading.value) {
+      queuedIds = uniqueIds;
+      return;
+    }
+    if (props.autoRun && valid) {
+      pendingCourseIds.value = [];
+      applyInitialCourses(uniqueIds);
+      void runComparison();
+      return;
+    }
+    if (selected.value.length || result.value) {
+      pendingCourseIds.value = uniqueIds;
+      return;
+    }
+    applyInitialCourses(uniqueIds);
   },
   { immediate: true },
 );
+
+watch(loading, (busy) => {
+  if (busy || !queuedIds) return;
+  const ids = queuedIds;
+  queuedIds = undefined;
+  pendingCourseIds.value = [];
+  applyInitialCourses(ids);
+  void runComparison();
+});
 
 function applyInitialCourses(ids: string[]) {
   goalDraft.value = explorationGoal.value ?? "";
@@ -118,9 +162,9 @@ function requirementLabel(requirement?: string) {
 <template>
   <section class="course-comparison" aria-labelledby="course-comparison-heading">
     <h3 id="course-comparison-heading" tabindex="-1">並排比較官方課綱</h3>
-    <p class="comparison-intro">並排核對課綱、學分、112 規則與歷年開課。</p>
+    <p class="comparison-intro">選取 2–4 門課，對照課綱、學分、112 規則與歷年開課。</p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
-      <p>方向探索帶回的課程</p>
+      <p>新帶入的課程</p>
       <Button class="secondary-button" type="button" :disabled="loading" @click="usePendingCourses"
         >{{ pendingCourseIds.length >= 2 ? "比較" : "選取"
         }}{{
@@ -130,6 +174,10 @@ function requirementLabel(requirement?: string) {
         }}</Button
       >
     </div>
+    <Field v-if="goalDraft || explorationGoal" class="comparison-goal">
+      <FieldLabel>本次探索目標或選課條件</FieldLabel>
+      <Textarea id="comparison-goal" v-model:value="goalDraft" maxlength="500" rows="2" />
+    </Field>
     <Collapsible v-model:open="optionsOpen">
       <div class="comparison-actions">
         <CollapsibleTrigger class="comparison-toggle">
@@ -151,7 +199,7 @@ function requirementLabel(requirement?: string) {
       </div>
       <CollapsiblePanel class="comparison-picker">
         <div class="comparison-picker-inner">
-          <p class="comparison-hint">選 2–4 門課；不影響單門課提問。</p>
+          <p class="comparison-hint">最多選 4 門，至少選 2 門即可比較。</p>
           <CheckboxGroup
             v-model:value="selected"
             class="comparison-options"
@@ -177,10 +225,6 @@ function requirementLabel(requirement?: string) {
     <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
     <div v-if="result" class="comparison-next">
       <p>目前比較：{{ result.courses.map((course) => course.title).join("、") }}</p>
-      <Field v-if="goalDraft || explorationGoal" class="comparison-goal">
-        <FieldLabel>本次探索目標或選課條件</FieldLabel>
-        <Textarea id="comparison-goal" v-model:value="goalDraft" maxlength="500" rows="2" />
-      </Field>
       <Button
         class="comparison-add"
         :disabled="loading"
@@ -197,8 +241,14 @@ function requirementLabel(requirement?: string) {
         {{ result.courses.length }} 門帶到修課計畫
       </Button>
     </div>
-    <div v-if="result" class="comparison-table-scroll">
-      <p class="comparison-scroll-hint">表格可左右捲動，查看各門課程。</p>
+    <div
+      v-if="result"
+      class="comparison-table-scroll"
+      tabindex="0"
+      role="region"
+      aria-labelledby="course-comparison-heading"
+    >
+      <p class="comparison-scroll-hint">左右捲動表格可查看所有課程。</p>
       <table :style="{ minWidth: `${112 + result.courses.length * 220}px` }">
         <caption>
           公開課綱內容與 112 學年度課程表對照 ·
@@ -653,5 +703,27 @@ function requirementLabel(requirement?: string) {
   margin-top: 0.75rem;
   padding: var(--control-padding-block) var(--control-padding-inline);
   font-size: var(--text-sm);
+}
+
+.course-comparison .comparison-intro {
+  margin: 0;
+  line-height: var(--leading-body);
+}
+.comparison-next {
+  margin-top: 20px;
+}
+.comparison-add-one {
+  display: block;
+  margin-top: 8px;
+}
+.course-comparison th[scope="col"] {
+  color: var(--ink);
+}
+.course-comparison td {
+  line-height: var(--leading-body);
+}
+.comparison-table-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 </style>

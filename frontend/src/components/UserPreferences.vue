@@ -117,8 +117,8 @@ onMounted(reload);
       </summary>
       <div class="preferences-content">
         <p>
-          這裡只保存畢業規劃預設值，不會自動建立計畫或傳送到 Gemini。課程興趣由「方向探索」中的
-          Agent 提案管理，須經你批准才會變更。
+          這些預設值用於建立計畫，不會傳送到
+          Gemini。課程興趣請至「方向探索」提出變更，經你批准後才會更新。
         </p>
         <p v-if="store.loading && !store.preferences" role="status">正在載入偏好…</p>
         <p v-if="store.error" class="error" role="alert">

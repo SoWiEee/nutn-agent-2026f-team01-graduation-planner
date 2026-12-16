@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input, createInputController } from "@ui-sdk/vue/input";
 import { Switch } from "@ui-sdk/vue/switch";
-import { coordinateAgentTeam, routeAgentRequest } from "../api";
+import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
+import { practicalComparisonSummary } from "../comparisonPresentation";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { useCatalogStore } from "../stores/catalog";
+import { comparisonGoal, comparisonTitles } from "../stores/comparisonContext";
 
 const displayMode = useDisplayModeStore();
 const catalog = useCatalogStore();
@@ -17,6 +19,7 @@ const props = withDefaults(defineProps<{ primary?: boolean; page?: string }>(), 
 });
 
 const emit = defineEmits<{
+  collapse: [];
   routeAgent: [
     handoff: {
       choice: AgentRouteChoice;
@@ -30,26 +33,9 @@ const emit = defineEmits<{
 
 const bar = ref<HTMLElement | null>(null);
 const questionController = createInputController();
-const hidden = ref(false);
-const manuallyHidden = ref(false);
-const expanded = ref(false);
-watch(
-  () => props.primary,
-  (primary) => {
-    if (!manuallyHidden.value) hidden.value = false;
-    expanded.value = primary && !manuallyHidden.value;
-  },
-  { immediate: true },
-);
-// A new page gets the room; the conversation stays one click away.
-watch(
-  () => props.page,
-  () => {
-    if (!props.primary) expanded.value = false;
-  },
-);
 const question = ref("");
 const pendingQuestion = ref("");
+const followed = ref(false);
 const result = ref<AgentRouteResponse | null>(null);
 const teamResult = ref<CentralAgentResponse | null>(null);
 const courseIntent = computed(
@@ -84,68 +70,30 @@ watch(
     panel.scrollTop += latest.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
   },
 );
-let previousScrollY = 0;
-
-function onScroll() {
-  const current = window.scrollY;
-  if (manuallyHidden.value) {
-    previousScrollY = current;
-    return;
-  }
-  if (current < 120 || current < previousScrollY - 8) hidden.value = false;
-  else if (current > 160 && current > previousScrollY + 8 && !expanded.value) {
-    hidden.value = true;
-    if (bar.value?.contains(document.activeElement))
-      void nextTick(() =>
-        bar.value?.querySelector<HTMLButtonElement>(".shared-agent-reopen")?.focus(),
-      );
-  }
-  if (Math.abs(current - previousScrollY) > 8) previousScrollY = current;
-}
-
-onMounted(() => {
-  previousScrollY = window.scrollY;
-  window.addEventListener("scroll", onScroll, { passive: true });
-});
 onUnmounted(() => {
-  window.removeEventListener("scroll", onScroll);
   clearInterval(waitingTimer);
   pendingRequest?.abort();
 });
-
-async function reopen() {
-  manuallyHidden.value = false;
-  hidden.value = false;
-  expanded.value = true;
-  await nextTick();
-  questionController.focus();
-}
-
-async function hideBar() {
-  manuallyHidden.value = true;
-  expanded.value = false;
-  hidden.value = true;
-  await nextTick();
-  bar.value?.querySelector<HTMLButtonElement>(".shared-agent-reopen")?.focus();
-}
-
-async function toggleConversation() {
-  expanded.value = !expanded.value;
-  if (expanded.value) {
-    await nextTick();
-    questionController.focus();
-  }
-}
 
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value) return;
   loading.value = true;
+  followed.value = false;
   error.value = "";
   result.value = null;
   teamResult.value = null;
   comparisonSelection.value = [];
-  const context = [...turns.value].reverse().find((turn) => turn.role === "user")?.text ?? "";
+  const previous = [...turns.value].reverse().find((turn) => turn.role === "user")?.text ?? "";
+  // Resolve references to the publicly selected courses before calling the existing router.
+  const refersToSelection =
+    comparisonTitles.value.length >= 2 &&
+    /這兩門|這幾門|這些課|兩門課|哪門|哪一門|哪個比較/.test(text) &&
+    !catalog.courses.some((course) => text.includes(course.title));
+  const routedText = refersToSelection
+    ? `比較 ${comparisonTitles.value.join("、")}：${text}`.slice(0, 500)
+    : text;
+  const context = refersToSelection ? "" : previous.slice(0, 500);
   turns.value = [...turns.value, { role: "user", text } as const].slice(-8);
   question.value = "";
   elapsedSeconds.value = 0;
@@ -159,9 +107,32 @@ async function submit() {
   void nextTick(() => bar.value?.querySelector<HTMLButtonElement>(".shared-agent-cancel")?.focus());
   try {
     const response = geminiEnabled.value
-      ? await coordinateAgentTeam(text, sessionId.value, context, geminiEnabled.value, options)
-      : await routeAgentRequest(text, context, options);
+      ? await coordinateAgentTeam(
+          routedText,
+          sessionId.value,
+          context,
+          geminiEnabled.value,
+          options,
+        )
+      : await routeAgentRequest(routedText, context, options);
     const route = "route" in response ? response.route : response;
+    let comparisonAnswer = "";
+    if (
+      refersToSelection &&
+      /實作|實驗|專題|動手/.test(text) &&
+      route.status === "routed" &&
+      route.choice?.intent === "course_compare" &&
+      (route.courses?.length ?? 0) >= 2
+    ) {
+      try {
+        comparisonAnswer = practicalComparisonSummary(
+          await compareCourses(route.courses!.map((course) => course.course_id)),
+        );
+      } catch {
+        comparisonAnswer = "暫時無法取得課綱比較資料，請到比較頁重試。";
+      }
+      if (pendingRequest.signal.aborted) throw new DOMException("aborted", "AbortError");
+    }
     if ("route" in response) {
       teamResult.value = response;
       if (response.status !== "handoff") sessionId.value = response.session_id;
@@ -174,11 +145,20 @@ async function submit() {
     result.value = route;
     turns.value = [
       ...turns.value,
-      { role: "agent", text: ("answer" in response && response.answer) || route.message } as const,
+      {
+        role: "agent",
+        text: comparisonAnswer || ("answer" in response && response.answer) || route.message,
+      } as const,
     ].slice(-8);
     // One clear destination needs no extra click; Dev keeps the confirmation step visible.
     const answered = teamResult.value !== null && teamResult.value.status !== "handoff";
-    if (!displayMode.developerMode && route.status === "routed" && route.choice && !answered)
+    const exploration = route.choice?.intent === "interest_exploration";
+    if (
+      !displayMode.developerMode &&
+      route.status === "routed" &&
+      route.choice &&
+      (!answered || exploration)
+    )
       follow(route.choice);
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -194,7 +174,7 @@ async function submit() {
     loading.value = false;
     if (focusWasHere || document.activeElement === document.body)
       void nextTick(() => {
-        if (expanded.value) questionController.focus();
+        questionController.focus();
       });
   }
 }
@@ -204,15 +184,20 @@ function cancelRequest() {
 }
 
 function follow(choice: AgentRouteChoice) {
+  followed.value = true;
   emit("routeAgent", {
     choice,
     question: result.value?.handoff_question ?? pendingQuestion.value,
     course: result.value?.course?.course_id,
     courses: result.value?.courses?.map((course) => course.course_id),
     // An answered exploration is reused on the advisor page instead of being sent again.
-    team: teamResult.value && teamResult.value.status !== "handoff" ? teamResult.value : undefined,
+    team:
+      teamResult.value &&
+      teamResult.value.status !== "handoff" &&
+      (choice.intent !== "interest_exploration" || teamResult.value.status === "integrated")
+        ? teamResult.value
+        : undefined,
   });
-  expanded.value = false;
 }
 
 function compareSelectedCourses() {
@@ -234,14 +219,34 @@ function compareSelectedCourses() {
     question: pendingQuestion.value,
     courses: [...comparisonSelection.value],
   });
-  expanded.value = false;
 }
 
 // Pages without their own composer send edits back here.
 defineExpose({
+  answerTarget(request: string) {
+    const index = turns.value.length - 1;
+    const turn = turns.value[index];
+    const user = turns.value[index - 1];
+    return (answer: string) => {
+      if (
+        turn?.role !== "agent" ||
+        user?.role !== "user" ||
+        (user.text !== request && result.value?.handoff_question !== request) ||
+        turns.value[index] !== turn ||
+        turns.value.length !== index + 1
+      )
+        return;
+      turns.value[index] = { role: "agent", text: answer };
+    };
+  },
   async openWith(text: string) {
     question.value = text;
-    await reopen();
+    await nextTick();
+    questionController.focus();
+  },
+  async focus() {
+    await nextTick();
+    questionController.focus();
   },
 });
 
@@ -258,47 +263,30 @@ function toggleComparison(courseId: string, checked: boolean) {
   <section
     ref="bar"
     class="shared-agent-anchor"
-    :class="{ 'is-hidden': hidden, 'is-primary': primary }"
+    :class="{ 'is-primary': primary }"
     aria-label="跨頁 Agent 對話"
   >
-    <Button
-      v-if="hidden"
-      class="shared-agent-reopen"
-      type="button"
-      aria-controls="shared-agent-conversation"
-      :aria-expanded="false"
-      @click="reopen"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 5h16v12H8l-4 3V5Zm4 5h8m-8 4h5" />
-      </svg>
-      {{ loading ? "Agent 處理中 · 開啟對話" : "開啟 Agent 對話" }}
-    </Button>
-    <div v-show="!hidden" class="shared-agent-shell notebook-frame">
+    <div class="shared-agent-shell notebook-frame">
       <div class="shared-agent-heading">
         <div>
-          <strong>Agent 對話</strong>
+          <h2>Agent 對話</h2>
           <span>說明需求，確認後前往課程、方向探索、畢業進度或計畫。</span>
         </div>
         <div class="shared-agent-actions">
-          <Button
-            class="shared-agent-toggle"
-            type="button"
-            aria-controls="shared-agent-conversation"
-            :aria-expanded="expanded"
-            @click="toggleConversation"
+          <Button class="shared-agent-hide" type="button" @click="emit('collapse')"
+            >收合對話</Button
           >
-            {{ expanded ? "收合對話" : "展開對話" }}
-          </Button>
-          <Button class="shared-agent-hide" type="button" @click="hideBar">隱藏</Button>
         </div>
       </div>
-      <div
-        v-show="expanded && (turns.length > 0 || result !== null)"
-        id="shared-agent-conversation"
-        ref="conversation"
-        class="shared-agent-conversation"
-      >
+      <div id="shared-agent-conversation" ref="conversation" class="shared-agent-conversation">
+        <div v-if="comparisonTitles.length || comparisonGoal" class="shared-agent-context">
+          <strong>課程比較脈絡</strong>
+          <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
+          <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
+        </div>
+        <p v-if="!turns.length && !result" class="shared-agent-empty">
+          輸入需求，或接續詢問已選課程。
+        </p>
         <ol
           v-if="turns.length"
           class="shared-agent-turns"
@@ -378,7 +366,11 @@ function toggleComparison(courseId: string, checked: boolean) {
             </div>
           </div>
         </div>
-        <p v-if="teamResult?.status === 'handoff'" class="shared-agent-scope" role="status">
+        <p
+          v-if="teamResult?.status === 'handoff' && !followed"
+          class="shared-agent-scope"
+          role="status"
+        >
           {{
             result?.status === "needs_clarification"
               ? "請先選擇較符合需求的方向，再繼續。"
@@ -391,7 +383,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                 }`
           }}
         </p>
-        <div v-if="result" class="shared-agent-choices" aria-label="確認下一步">
+        <div v-if="result && !followed" class="shared-agent-choices" aria-label="確認下一步">
           <Button
             v-for="choice in result.status === 'routed' ? [result.choice!] : result.choices"
             :key="choice.intent"
@@ -446,7 +438,7 @@ function toggleComparison(courseId: string, checked: boolean) {
           </p>
         </details>
       </div>
-      <div v-show="expanded" class="shared-agent-composer">
+      <div class="shared-agent-composer">
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div>
@@ -517,20 +509,23 @@ function toggleComparison(courseId: string, checked: boolean) {
 
 <style>
 .shared-agent-anchor {
-  position: sticky;
-  top: 16px;
-  z-index: 25;
-  height: 70px;
-  margin: 16px 36px 0;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.shared-agent-anchor:not(.is-primary) {
+  margin: 0;
+}
+.shared-agent-anchor:not(.is-primary) .shared-agent-shell {
+  position: static;
+  width: 100%;
 }
 .shared-agent-anchor.is-hidden {
   position: static;
   pointer-events: none;
 }
 .shared-agent-anchor.is-primary {
-  position: relative;
-  top: auto;
-  height: auto;
+  position: static;
 }
 .shared-agent-anchor.is-primary.is-hidden {
   height: 0;
@@ -539,7 +534,8 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-shell {
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 24px);
+  height: 100%;
+  min-height: 0;
   max-width: 960px;
   margin-inline: auto;
   background: var(--surface);
@@ -553,7 +549,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .is-primary .shared-agent-shell {
   max-width: 1180px;
-  max-height: none;
+  max-height: 100%;
   box-shadow: var(--shadow-card);
 }
 .shared-agent-heading,
@@ -574,7 +570,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-.shared-agent-heading strong {
+.shared-agent-heading h2 {
   font-size: var(--text-lg);
   letter-spacing: -0.02em;
 }
@@ -602,7 +598,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-color: var(--action);
   color: var(--action-ink);
 }
-.shared-agent-hide,
+.shared-agent-actions .shared-agent-hide,
 .shared-agent-choice {
   border-color: var(--pencil-soft);
   border-radius: var(--radius-sketch);
@@ -624,6 +620,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0 20px 18px;
   border-top: 1px solid var(--rule);
   min-height: 0;
+  flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -638,15 +635,23 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 .is-primary .shared-agent-composer {
-  order: 1;
   padding: 12px 24px 16px;
-  border-radius: 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 .is-primary .shared-agent-conversation {
-  order: 2;
-  max-height: min(52dvh, 500px);
   border-top: 0;
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+.shared-agent-context {
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--rule);
+}
+.shared-agent-context p {
+  margin: 4px 0;
+}
+.shared-agent-empty {
+  color: var(--muted);
 }
 .shared-agent-waiting {
   display: flex;
@@ -684,6 +689,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-options {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
   margin-top: 12px;
@@ -743,6 +749,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-turns li p {
   overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .shared-agent-team {
   margin: 12px 0;
@@ -870,12 +877,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   overflow-wrap: anywhere;
 }
 @media (max-width: 680px) {
-  .shared-agent-anchor {
-    margin-inline: 12px;
-    height: 76px;
-  }
   .shared-agent-heading {
-    align-items: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    padding-inline: 12px;
   }
   .shared-agent-heading > div:first-child span {
     display: none;
@@ -891,6 +896,13 @@ function toggleComparison(courseId: string, checked: boolean) {
   }
   .shared-agent-form input {
     flex-basis: 100%;
+  }
+  .shared-agent-composer,
+  .is-primary .shared-agent-composer {
+    padding-inline: 12px;
+  }
+  .shared-agent-conversation {
+    padding-inline: 12px;
   }
 }
 </style>

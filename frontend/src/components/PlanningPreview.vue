@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@ui-sdk/vue/select";
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { decideAgentMemoryProposal, getAgentMemory } from "../api";
 import type {
   AgentMemoryResult,
@@ -37,6 +37,12 @@ import { useDisplayModeStore } from "../stores/displayMode";
 import { setExplorationGoal } from "../stores/planSelection";
 const displayMode = useDisplayModeStore();
 const route = useRoute();
+const router = useRouter();
+const taskHandoff = ref<string | null>(null);
+function openExplorationTask(text: string) {
+  taskHandoff.value = text;
+  void router.push({ path: "/overview", hash: "#study-task-heading" });
+}
 
 const props = defineProps<{
   page: "overview" | "graduation" | "advisor";
@@ -59,6 +65,7 @@ const emit = defineEmits<{
   addCourse: [courseID: string];
   addCourses: [courseIDs: string[], goal: string];
   newConversation: [];
+  focusAgent: [text?: string];
 }>();
 
 const recordRevision = ref(0);
@@ -175,7 +182,6 @@ const explorationLoading = ref(false);
 const explorationError = ref("");
 const explorationCancelled = ref(false);
 const explorationElapsed = ref(0);
-const followUp = ref("");
 let explorationRequest: AbortController | undefined;
 let explorationTimer: ReturnType<typeof setInterval> | undefined;
 onUnmounted(() => {
@@ -187,14 +193,6 @@ function cancelExploration() {
   explorationRequest?.abort();
 }
 
-// Student mode has no composer here, so a follow-up continues the same advisor session.
-function sendFollowUp() {
-  const text = followUp.value.trim();
-  if (!text || text.length > 500 || explorationLoading.value) return;
-  explorationText.value = text;
-  followUp.value = "";
-  void summarizeExploration();
-}
 const geminiInterestEnabled = computed({
   get: () => displayMode.geminiFor("advisor"),
   set: (value: boolean) => displayMode.setGemini("advisor", value),
@@ -404,16 +402,11 @@ async function decideMemoryProposal(approved: boolean) {
       <OverviewDashboard v-if="overviewActive !== false" />
       <StudentBenchmark v-if="overviewActive !== false && displayMode.developerMode" />
       <SafetyEval v-if="overviewActive !== false && displayMode.developerMode" />
-      <StudyTaskBoard v-if="overviewActive !== false" />
-      <section class="overview-hero notebook-frame" aria-labelledby="overview-guide-heading">
-        <div class="overview-hero-copy">
-          <h2 id="overview-guide-heading">從修課進度走到下學期安排</h2>
-          <p>從你提供的修課狀態出發，核對部分畢業要求，再整理供你確認的候選學期。</p>
-        </div>
-        <RouterLink class="overview-primary" to="/graduation">
-          整理畢業進度 <span aria-hidden="true">↗</span>
-        </RouterLink>
-      </section>
+      <StudyTaskBoard
+        v-if="overviewActive !== false"
+        :handoff="taskHandoff"
+        @handoff-consumed="taskHandoff = null"
+      />
       <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
       <div v-else-if="error" class="overview-status" role="alert">
         <p>課程資料載入失敗：{{ error }}</p>
@@ -424,7 +417,7 @@ async function decideMemoryProposal(approved: boolean) {
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
         <h2 id="graduation-heading">核對修課進度</h2>
-        <p class="intro">先匯入並確認修課紀錄，再查看畢業要求對照。這不是官方畢業資格認定。</p>
+        <p class="intro">確認修課紀錄後，查看畢業要求對照。這不是官方畢業資格認定。</p>
       </section>
       <nav class="graduation-sections" aria-label="畢業進度頁內導覽">
         <a href="#record-manager-heading">確認修課紀錄</a>
@@ -495,7 +488,7 @@ async function decideMemoryProposal(approved: boolean) {
             type="button"
             @click="showPendingRecords"
           >
-            查看待確認的實際課程
+            查看待確認課程
           </Button>
           <a
             v-else-if="!studentRecordsLoading"
@@ -521,8 +514,16 @@ async function decideMemoryProposal(approved: boolean) {
           </a>
         </div>
       </section>
+      <GraduationGaps
+        v-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count"
+        :refresh-key="recordRevision"
+        :courses="courses"
+        :records="studentRecords"
+        @add-course="emit('addCourse', $event)"
+      />
       <RecordManager ref="recordManager" @records-changed="recordsChanged" />
       <GraduationGaps
+        v-if="studentRecords?.status !== 'imported' || !studentRecords.summary.record_count"
         :refresh-key="recordRevision"
         :courses="courses"
         :records="studentRecords"
@@ -553,9 +554,9 @@ async function decideMemoryProposal(approved: boolean) {
           </Button>
         </div>
         <p class="intro">
-          說說想學的主題或想做的作品，找出有課綱證據的候選課程，再比較並帶入修課計畫。
+          輸入想學的主題或作品目標，找出有課綱證據的課程。
           <span class="advisor-example"
-            >例如：「我想做互動作品，該先看計算機圖學還是物件導向程式設計？」</span
+            >例如：「想做互動作品，該先看計算機圖學還是物件導向程式設計？」</span
           >
         </p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
@@ -677,29 +678,13 @@ async function decideMemoryProposal(approved: boolean) {
         </ol>
       </section>
       <section v-if="autoRun" aria-label="回覆 Agent">
-        <form class="advisor-follow-up" @submit.prevent="sendFollowUp">
-          <label for="advisor-follow-up" class="sr-only">回覆 Agent</label>
-          <input
-            id="advisor-follow-up"
-            v-model="followUp"
-            type="text"
-            maxlength="500"
-            autocomplete="off"
-            :placeholder="
-              advisorTurns.length
-                ? '回覆 Agent，例如：那資料結構呢？'
-                : '說說想學什麼，例如：我想做互動作品'
-            "
-            :disabled="explorationLoading"
-          />
-          <Button
-            class="primary-button"
-            type="submit"
-            :disabled="explorationLoading || !followUp.trim()"
-          >
-            {{ advisorTurns.length ? "回覆" : "送出" }}
-          </Button>
-        </form>
+        <Button
+          class="secondary-button"
+          type="button"
+          @click="emit('focusAgent', explorationText ? `關於「${explorationText}」，` : undefined)"
+        >
+          {{ advisorTurns.length ? "到 Agent 繼續探索" : "到 Agent 說說想學什麼" }}
+        </Button>
       </section>
       <section
         class="advisor-result"
@@ -739,12 +724,19 @@ async function decideMemoryProposal(approved: boolean) {
           Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
         <div v-if="explorationSummary" class="preview-complete">
+          <button
+            class="secondary-button"
+            type="button"
+            @click="openExplorationTask(explorationSummary.text)"
+          >
+            將探索目標帶到學習任務
+          </button>
           <details class="exploration-input-summary">
             <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
             <p class="verbatim">{{ explorationSummary.text }}</p>
           </details>
           <p v-if="explorationSummary.memory" class="memory-ranking-note">
-            已確認興趣：{{ explorationSummary.memory }}。本輪需求與課綱證據仍以實際回答為準。
+            已確認興趣：{{ explorationSummary.memory }}。
           </p>
           <div v-if="advisorResponse?.status === 'offline_fallback'" class="advisor-waiting">
             <p class="memory-ranking-note">Gemini 這次沒有回覆，以下是課綱文字搜尋結果。</p>
@@ -897,7 +889,7 @@ async function decideMemoryProposal(approved: boolean) {
               <FieldDescription>保存計畫前仍可修改目標。</FieldDescription>
             </Field>
             <p>
-              選擇 1–4 門帶到修課計畫，或選 2–4 門帶到比較頁；已選
+              選 1–4 門規劃，或 2–4 門比較。已選
               {{ comparisonSelection.length }} / 4 門。
             </p>
             <Button

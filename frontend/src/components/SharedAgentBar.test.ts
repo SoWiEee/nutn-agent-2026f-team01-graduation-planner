@@ -3,10 +3,15 @@ import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { expect, test, vi } from "vite-plus/test";
 import SharedAgentBar from "./SharedAgentBar.vue";
-import { coordinateAgentTeam, routeAgentRequest } from "../api";
+import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
+import { setComparisonContext } from "../stores/comparisonContext";
 import type { AgentRouteResponse, CentralAgentResponse } from "../types";
 
-vi.mock("../api", () => ({ coordinateAgentTeam: vi.fn(), routeAgentRequest: vi.fn() }));
+vi.mock("../api", () => ({
+  compareCourses: vi.fn(),
+  coordinateAgentTeam: vi.fn(),
+  routeAgentRequest: vi.fn(),
+}));
 
 const route: AgentRouteResponse = {
   status: "needs_clarification",
@@ -24,7 +29,7 @@ const route: AgentRouteResponse = {
 function mountBar(onRouteAgent?: (handoff: { courses?: string[] }) => void) {
   const host = document.createElement("div");
   document.body.append(host);
-  const app = createApp(SharedAgentBar, { onRouteAgent }).use(createPinia());
+  const app = createApp(SharedAgentBar, { primary: true, onRouteAgent }).use(createPinia());
   app.mount(host);
   return {
     host,
@@ -138,36 +143,28 @@ test("user mode hides coordination internals from the conversation", async () =>
   }
 });
 
-test("overview opens the shared composer and keeps its turns when the page changes", async () => {
+test("workspace retains turns and drafts across pages and emits collapse", async () => {
   vi.mocked(routeAgentRequest).mockResolvedValue(route);
-  const primary = ref(true);
+  const page = ref("overview");
+  const collapsed = vi.fn();
   const host = document.createElement("div");
   document.body.append(host);
-  const app = createApp({ setup: () => () => h(SharedAgentBar, { primary: primary.value }) }).use(
-    createPinia(),
-  );
+  const app = createApp({
+    setup: () => () => h(SharedAgentBar, { page: page.value, onCollapse: collapsed }),
+  }).use(createPinia());
   app.mount(host);
   try {
-    const anchor = host.querySelector(".shared-agent-anchor")!;
-    const conversation = host.querySelector<HTMLElement>(".shared-agent-conversation")!;
-    expect(anchor.classList.contains("is-primary")).toBe(true);
-    expect(host.querySelector<HTMLElement>(".shared-agent-composer")!.style.display).not.toBe(
-      "none",
-    );
-    // An empty conversation stays out of the way until the first turn.
-    expect(conversation.style.display).toBe("none");
-    submit(host, "想先了解有哪些課程方向");
+    submit(host, "first question");
     await vi.waitFor(() => expect(host.textContent).toContain(route.message));
-    expect(conversation.style.display).not.toBe("none");
-    primary.value = false;
+    const input = host.querySelector<HTMLInputElement>("#shared-agent-question")!;
+    input.value = "draft question";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    page.value = "courses";
     await nextTick();
-    expect(anchor.classList.contains("is-primary")).toBe(false);
-    expect(conversation.style.display).toBe("none");
-    expect(host.querySelectorAll(".shared-agent-turns .is-user")).toHaveLength(1);
-    host.querySelector<HTMLButtonElement>(".shared-agent-toggle")!.click();
-    await nextTick();
-    expect(conversation.style.display).not.toBe("none");
+    expect(input.value).toBe("draft question");
     expect(host.querySelectorAll(".shared-agent-turns .is-agent")).toHaveLength(1);
+    host.querySelector<HTMLButtonElement>(".shared-agent-hide")!.click();
+    expect(collapsed).toHaveBeenCalledOnce();
   } finally {
     app.unmount();
     host.remove();
@@ -175,32 +172,67 @@ test("overview opens the shared composer and keeps its turns when the page chang
   }
 });
 
-test("manual hiding persists across pages until the user reopens the Agent", async () => {
-  const primary = ref(true);
-  const host = document.createElement("div");
-  document.body.append(host);
-  const app = createApp({ setup: () => () => h(SharedAgentBar, { primary: primary.value }) }).use(
-    createPinia(),
-  );
-  app.mount(host);
+test("a comparison follow-up routes with selected public titles and excludes the goal", async () => {
+  setComparisonContext(["資料探勘", "計算機圖學"], "私人目標", ["a", "b"]);
+  vi.mocked(routeAgentRequest).mockResolvedValue(route);
+  const { host, dispose } = mountBar();
   try {
-    host.querySelector<HTMLButtonElement>(".shared-agent-hide")!.click();
-    await nextTick();
-    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(true);
-    primary.value = false;
-    await nextTick();
-    primary.value = true;
-    await nextTick();
-    window.dispatchEvent(new Event("scroll"));
-    await nextTick();
-    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(true);
-    host.querySelector<HTMLButtonElement>(".shared-agent-reopen")!.click();
-    await nextTick();
-    expect(host.querySelector(".shared-agent-anchor")?.classList.contains("is-hidden")).toBe(false);
-    expect(host.querySelector(".shared-agent-toggle")?.getAttribute("aria-expanded")).toBe("true");
+    expect(host.textContent).toContain("私人目標");
+    submit(host, "這兩門課哪門偏實作");
+    await vi.waitFor(() => expect(routeAgentRequest).toHaveBeenCalled());
+    const [question, context] = vi.mocked(routeAgentRequest).mock.calls[0];
+    expect(question).toContain("資料探勘");
+    expect(question).toContain("計算機圖學");
+    expect(question).toContain("這兩門課哪門偏實作");
+    expect(question).not.toContain("私人目標");
+    expect(context).toBe("");
   } finally {
-    app.unmount();
-    host.remove();
+    dispose();
+    setComparisonContext([], "", []);
+  }
+});
+
+test("a routed practical comparison displays local syllabus evidence and hands off", async () => {
+  setComparisonContext(["課程甲", "課程乙"], "", ["a", "b"]);
+  vi.mocked(routeAgentRequest).mockResolvedValue({
+    ...route,
+    status: "routed",
+    choice: {
+      intent: "course_compare",
+      destination: "/courses",
+      label: "課程比較",
+      description: "比較課綱",
+      specialist_id: "course_research",
+      specialist_label: "課程資料專家",
+    },
+    courses: [
+      { course_id: "a", title: "課程甲" },
+      { course_id: "b", title: "課程乙" },
+    ],
+  });
+  vi.mocked(compareCourses).mockResolvedValue({
+    courses: [
+      {
+        title: "課程甲",
+        source: { url: "https://example.test/a" },
+        evidence: [
+          { supported_aspects: ["project_format"], text: "製作期末專題", locator: "期末" },
+        ],
+      },
+      { title: "課程乙", source: { url: "https://example.test/b" }, evidence: [] },
+    ],
+  } as unknown as Awaited<ReturnType<typeof compareCourses>>);
+  const handoff = vi.fn();
+  const { host, dispose } = mountBar(handoff);
+  try {
+    submit(host, "這兩門課哪門偏實作");
+    await vi.waitFor(() => expect(host.textContent).toContain("課程甲 有較明確"));
+    expect(compareCourses).toHaveBeenCalledWith(["a", "b"]);
+    expect(host.textContent).toContain("https://example.test/a");
+    expect(handoff).toHaveBeenCalledOnce();
+  } finally {
+    dispose();
+    setComparisonContext([], "", []);
   }
 });
 
@@ -232,8 +264,6 @@ test("a single local route follows on its own and a slow request can be cancelle
           ),
         ),
     );
-    host.querySelector<HTMLButtonElement>(".shared-agent-toggle")!.click();
-    await nextTick();
     const input = submit(host, "比較兩門課");
     await nextTick();
     host.querySelector<HTMLButtonElement>(".shared-agent-cancel")!.click();

@@ -219,8 +219,8 @@ class StudyTaskStore:
                 item["confirmed_priority"] = item["proposed_priority"]
                 item["confirmed_at"] = datetime.now(timezone.utc).isoformat()
             elif operation == "add_action":
-                if item["confirmed_priority"] is None or item["review"] is not None:
-                    raise TaskConflict("請先確認優先順序；已回顧任務不可再加入行動。")
+                if item["review"] is not None:
+                    raise TaskConflict("已回顧任務不可再加入行動。")
                 if len(item["actions"]) >= 5:
                     raise TaskConflict("每個任務最多保存 5 項行動。")
                 item["actions"].append(value)

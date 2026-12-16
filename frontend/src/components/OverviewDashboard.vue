@@ -73,22 +73,41 @@ async function refresh() {
   ]);
 }
 
-const nextSteps = computed(() => {
-  const steps: { text: string; to: string }[] = [];
-  if (records.value) {
-    if (records.value.status === "not_imported" || records.value.summary.record_count === 0)
-      steps.push({ text: "匯入修課紀錄，開始整理個人進度", to: "/graduation" });
-    else if (records.value.summary.pending_status_count > 0)
-      steps.push({ text: "確認課程通過狀態，補齊修課紀錄", to: "/graduation" });
-  }
-  if (plans.value) {
-    if (staleCount.value > 0)
-      steps.push({ text: "重新核對計畫，確認資料更新後的差異", to: "/plan" });
-    if (plans.value.length === 0) steps.push({ text: "建立候選計畫，安排後續學期", to: "/plan" });
-  }
-  if (!steps.length && records.value && plans.value)
-    steps.push({ text: "繼續規劃，調整下一學期的候選安排", to: "/plan" });
-  return steps.slice(0, 2);
+const nextStep = computed(() => {
+  if (!records.value) return null;
+  if (records.value.status === "not_imported" || records.value.summary.record_count === 0)
+    return {
+      text: "匯入修課紀錄",
+      detail: "先匯入紀錄，才能對照畢業要求。",
+      to: "/graduation#record-manager-heading",
+    };
+  if (records.value.summary.pending_status_count > 0)
+    return {
+      text: "確認課程通過狀態",
+      detail: "確認尚未回報的狀態，讓畢業進度估算更完整。",
+      to: "/graduation#record-manager-heading",
+    };
+  const remaining = Object.values(records.value.progress ?? {}).some(
+    (category) => category.required_credits > category.completed_credits,
+  );
+  if (remaining)
+    return {
+      text: "查看畢業要求缺口",
+      detail: "核對尚未達門檻的類別，再決定下一步修課方向。",
+      to: "/graduation#gaps-heading",
+    };
+  if (!plans.value) return null;
+  if (staleCount.value > 0)
+    return {
+      text: "核對資料更新後的計畫",
+      detail: "已有計畫的資料版本需要重新核對。",
+      to: "/plan",
+    };
+  return {
+    text: plans.value.length ? "調整下一學期候選安排" : "建立候選計畫",
+    detail: "檢視可安排的課程並保存候選計畫。",
+    to: "/plan",
+  };
 });
 
 onMounted(() => void refresh());
@@ -105,6 +124,17 @@ onUnmounted(() => requestId++);
       <Button class="secondary-button" type="button" @click="refresh">重新整理概況</Button>
     </header>
 
+    <div class="dashboard-next" aria-labelledby="overview-next-heading">
+      <h3 id="overview-next-heading">下一步建議</h3>
+      <p v-if="loading" role="status">正在確認下一步…</p>
+      <template v-else>
+        <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
+        <template v-if="nextStep">
+          <p>{{ nextStep.detail }}</p>
+          <RouterLink class="overview-primary" :to="nextStep.to">{{ nextStep.text }}</RouterLink>
+        </template>
+      </template>
+    </div>
     <div class="dashboard-data" :aria-busy="loading">
       <div class="dashboard-records">
         <h3>修課紀錄</h3>
@@ -172,19 +202,6 @@ onUnmounted(() => requestId++);
           </ul>
         </template>
       </div>
-    </div>
-
-    <div class="dashboard-next" aria-labelledby="overview-next-heading">
-      <h3 id="overview-next-heading">下一步建議</h3>
-      <p v-if="loading" role="status">正在確認下一步…</p>
-      <template v-else>
-        <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
-        <ul v-if="nextSteps.length">
-          <li v-for="step in nextSteps" :key="step.text">
-            <RouterLink :to="step.to">{{ step.text }}</RouterLink>
-          </li>
-        </ul>
-      </template>
     </div>
   </section>
 </template>
@@ -322,11 +339,27 @@ onUnmounted(() => requestId++);
   border-top: 1px solid var(--rule);
 }
 .dashboard-next ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
   margin: 8px 0 0;
-  padding-left: 20px;
+  padding: 0;
+  list-style: none;
 }
-.dashboard-next li + li {
-  margin-top: 8px;
+.dashboard-next a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  color: var(--action-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.dashboard-next a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 @media (max-width: 700px) {
   .dashboard-header {

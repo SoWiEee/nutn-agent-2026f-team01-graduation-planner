@@ -44,20 +44,25 @@ def serve(listener: socket.socket):
 
 def create_task(page, title: str, kind: str):
     board = page.get_by_role("region", name="持續學習任務")
+    board.get_by_role("button", name="建立新任務").click()
     board.get_by_label("任務方式").select_option(kind)
     board.get_by_label("任務名稱").fill(title)
     board.get_by_label("目前想釐清或完成什麼").fill("用合成資料確認下一步")
     if kind == "directed":
+        board.get_by_text("選課與排課設定（選填）", exact=True).click()
         board.get_by_label("先排我挑選的公開課程").check()
         board.get_by_text("挑選公開課程", exact=False).click()
         board.get_by_label("搜尋課程").fill("計算機圖學")
         board.get_by_role("checkbox", name="計算機圖學", exact=False).check()
-    board.get_by_role("button", name="建立並等待確認").click()
+    board.get_by_role("button", name="建立任務", exact=True).click()
     active = board.get_by_role("region", name="目前任務")
     expect(active.get_by_role("heading", name=title)).to_be_visible()
     expect(active.get_by_role("button", name="帶到修課計畫建立候選")).to_have_count(0)
-    active.get_by_role("button", name="確認這個優先順序").click()
-    expect(active.get_by_role("button", name="帶到修課計畫建立候選")).to_be_visible()
+    if kind == "directed":
+        active.get_by_role("button", name="確認這個優先順序").click()
+        expect(active.get_by_role("button", name="帶到修課計畫建立候選")).to_be_visible()
+    else:
+        expect(active.get_by_role("button", name="確認這個優先順序")).to_have_count(0)
     return active
 
 
@@ -86,6 +91,7 @@ def verify(page, base_url: str):
     expect(page.get_by_text("已保存到這台電腦。", exact=False)).to_be_visible()
     page.goto(f"{base_url}/overview")
     page.get_by_role("link", name="圖學候選計畫").click()
+    page.get_by_role("button", name="查看與調整計畫").click()
     expect(page.locator("#semester-plan-title")).to_have_value("圖學候選計畫")
     print("PASS directed: confirmed priority, preview, explicit save, overview readback")
 

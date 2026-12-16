@@ -85,6 +85,10 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
     expect(savedButtons).toHaveLength(2);
     savedButtons[0].click();
     await settle();
+    const openEditor = () =>
+      root.querySelector<HTMLButtonElement>(".saved-summary button")!.click();
+    openEditor();
+    await settle();
     const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
     expect(title.value).toBe("原計畫");
     expect(title.labels?.[0]?.textContent).toBe("計畫名稱");
@@ -117,12 +121,15 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
     await settle();
     dialogActions()[1]!.click();
     await settle();
-    expect(title.value).toBe("另一份計畫");
+    openEditor();
+    await settle();
+    const nextTitle = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
+    expect(nextTitle.value).toBe("另一份計畫");
     expect(requests.filter((path) => path === "/api/semester-plans/other")).toHaveLength(1);
     expect(beforeUnloadPrevented()).toBe(false);
 
-    title.value = "仍未保存";
-    title.dispatchEvent(new Event("input", { bubbles: true }));
+    nextTitle.value = "仍未保存";
+    nextTitle.dispatchEvent(new Event("input", { bubbles: true }));
     await nextTick();
     expect(beforeUnloadPrevented()).toBe(true);
     app.unmount();

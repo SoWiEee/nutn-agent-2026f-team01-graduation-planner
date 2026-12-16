@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import {
   createStudyTask,
   deleteStudyTask,
@@ -10,7 +10,11 @@ import {
 } from "../api";
 import type { Course, StudyTask } from "../types";
 
+const props = defineProps<{ handoff?: string | null }>();
+const emit = defineEmits<{ handoffConsumed: [] }>();
+
 const router = useRouter();
+const route = useRoute();
 const tasks = ref<StudyTask[]>([]);
 const active = ref<StudyTask | null>(null);
 const courses = ref<Course[]>([]);
@@ -23,7 +27,33 @@ const priority = ref<StudyTask["proposed_priority"]>("required_first");
 const selected = ref<string[]>([]);
 const courseQuery = ref("");
 const actionText = ref("");
+const suggestedAction = ref("");
 const reviewText = ref("");
+const creating = ref(false);
+const notice = ref("");
+watch(
+  () => props.handoff,
+  (value) => {
+    if (value?.trim()) {
+      goal.value = value.slice(0, 500);
+      suggestedAction.value = `查閱與「${value.slice(0, 100)}」相關的課綱`;
+      title.value = "探索學習方向";
+      kind.value = "exploratory";
+      selected.value = [];
+      priority.value = "required_first";
+      creating.value = true;
+      emit("handoffConsumed");
+    }
+  },
+  { immediate: true },
+);
+watch(
+  () => route.query.task_id,
+  (id) => {
+    if (typeof id === "string")
+      active.value = tasks.value.find((task) => task.id === id) ?? active.value;
+  },
+);
 const filteredCourses = computed(() =>
   courses.value.filter((course) =>
     `${course.title} ${course.title_en}`
@@ -47,6 +77,8 @@ onMounted(async () => {
   try {
     const [meta] = await Promise.all([getMeta(), reload()]);
     courses.value = meta.courses;
+    active.value =
+      tasks.value.find((task) => task.id === route.query.task_id) ?? tasks.value[0] ?? null;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "學習任務暫時無法讀取。";
   }
@@ -65,13 +97,27 @@ async function create() {
       kind: kind.value,
       title: title.value.trim(),
       goal: goal.value.trim(),
-      selected_course_ids: selected.value,
-      proposed_priority: priority.value,
+      selected_course_ids: kind.value === "directed" ? selected.value : [],
+      proposed_priority: kind.value === "directed" ? priority.value : "required_first",
     });
     title.value = "";
     goal.value = "";
     selected.value = [];
+    actionText.value = kind.value === "exploratory" ? suggestedAction.value : "";
+    suggestedAction.value = "";
+    reviewText.value = "";
+    courseQuery.value = "";
+    priority.value = "required_first";
+    creating.value = false;
+    notice.value = "任務已建立，可以直接保存下一步行動。";
     await reload();
+    if (route.query.task_id) {
+      await router.replace({
+        path: "/overview",
+        query: { task_id: active.value!.id },
+        hash: "#study-task-heading",
+      });
+    }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "任務未建立。";
   } finally {
@@ -92,6 +138,12 @@ async function transition(operation: "confirm" | "add_action" | "review") {
     } as Parameters<typeof transitionStudyTask>[1]);
     if (operation === "add_action") actionText.value = "";
     if (operation === "review") reviewText.value = "";
+    notice.value =
+      operation === "add_action"
+        ? "行動已保存。"
+        : operation === "review"
+          ? "回顧已保存。"
+          : "排課優先順序已確認。";
     await reload();
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "更新未完成；請重新載入任務。";
@@ -129,11 +181,23 @@ function openPlan() {
   <section class="study-task-board" aria-labelledby="study-task-heading">
     <header>
       <h2 id="study-task-heading">持續學習任務</h2>
-      <p>留下方向與下一步；優先順序由你確認後，才會帶入候選計畫。本機保存，不會自動選課。</p>
+      <p>記下目標與下一步。需要建立候選計畫時，再確認排課優先順序。</p>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="notice" role="status">{{ notice }}</p>
+    <button
+      v-if="!creating"
+      type="button"
+      class="secondary-button"
+      @click="
+        creating = true;
+        notice = '';
+      "
+    >
+      建立新任務
+    </button>
     <div class="study-task-layout">
-      <form class="study-task-editor" @submit.prevent="create">
+      <form v-if="creating" class="study-task-editor" @submit.prevent="create">
         <h3>建立任務</h3>
         <label
           >任務方式
@@ -159,40 +223,56 @@ function openPlan() {
             placeholder="用自己的話記下方向、困惑或目標"
           ></textarea>
         </label>
-        <fieldset>
-          <legend>提議的排課優先順序（建立後還要確認）</legend>
-          <label
-            ><input v-model="priority" type="radio" value="required_first" />先排畢業要求候選</label
-          >
-          <label
-            ><input
-              v-model="priority"
-              type="radio"
-              value="selected_first"
-            />先排我挑選的公開課程</label
-          >
-        </fieldset>
-        <details>
-          <summary>挑選公開課程（可留空，{{ selected.length }} 門）</summary>
-          <label>搜尋課程<input v-model="courseQuery" type="search" placeholder="課名" /></label>
-          <div class="study-task-courses">
-            <label v-for="course in filteredCourses" :key="course.course_id">
-              <input
-                type="checkbox"
-                :checked="selected.includes(course.course_id)"
-                @change="toggleCourse(course.course_id)"
-              />
-              {{ course.title }} · {{ course.credits }} 學分
-            </label>
-            <p v-if="!filteredCourses.length">沒有符合的課程；清除搜尋即可看完整清單。</p>
-          </div>
+        <details v-if="kind === 'directed'">
+          <summary>選課與排課設定（選填）</summary>
+          <fieldset>
+            <legend>排課優先順序（建立後確認）</legend>
+            <label
+              ><input
+                v-model="priority"
+                type="radio"
+                value="required_first"
+              />先排畢業要求候選</label
+            >
+            <label
+              ><input
+                v-model="priority"
+                type="radio"
+                value="selected_first"
+              />先排我挑選的公開課程</label
+            >
+          </fieldset>
+          <details>
+            <summary>挑選公開課程（可留空，{{ selected.length }} 門）</summary>
+            <label>搜尋課程<input v-model="courseQuery" type="search" placeholder="課名" /></label>
+            <div class="study-task-courses">
+              <label v-for="course in filteredCourses" :key="course.course_id">
+                <input
+                  type="checkbox"
+                  :checked="selected.includes(course.course_id)"
+                  @change="toggleCourse(course.course_id)"
+                />
+                {{ course.title }} · {{ course.credits }} 學分
+              </label>
+              <p v-if="!filteredCourses.length">沒有符合的課程；清除搜尋即可看完整清單。</p>
+            </div>
+          </details>
         </details>
         <button
           type="submit"
           class="primary-button"
           :disabled="loading || !title.trim() || !goal.trim()"
         >
-          建立並等待確認
+          建立任務
+        </button>
+        <button
+          type="button"
+          @click="
+            creating = false;
+            suggestedAction = '';
+          "
+        >
+          取消
         </button>
       </form>
       <div class="study-task-resume">
@@ -204,7 +284,12 @@ function openPlan() {
               type="button"
               :aria-current="active?.id === task.id ? 'true' : undefined"
               :disabled="loading"
-              @click="active = task"
+              @click="
+                active = task;
+                notice = '';
+                actionText = '';
+                reviewText = '';
+              "
             >
               <strong>{{ task.title }}</strong>
               <span>{{
@@ -214,7 +299,9 @@ function openPlan() {
                     ? "已保存行動"
                     : task.confirmed_priority
                       ? "優先順序已確認"
-                      : "待確認優先順序"
+                      : task.kind === "exploratory"
+                        ? "探索中"
+                        : "待確認優先順序"
               }}</span>
             </button>
           </li>
@@ -232,54 +319,73 @@ function openPlan() {
         {{ active.revision }}
       </p>
       <p>挑選的公開課程：{{ courseNames.length ? courseNames.join("、") : "尚未挑選" }}</p>
-      <p>
-        排課優先：{{
-          active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
-        }}{{ active.confirmed_priority ? "（已確認）" : "（待確認）" }}
-      </p>
-      <button
-        v-if="!active.confirmed_priority"
-        type="button"
-        class="primary-button"
-        :disabled="loading"
-        @click="transition('confirm')"
+      <form
+        v-if="!active.review && active.actions.length < 5"
+        @submit.prevent="transition('add_action')"
       >
-        確認這個優先順序
-      </button>
-      <template v-else>
+        <label
+          >保存下一步學習行動<input
+            v-model="actionText"
+            maxlength="300"
+            required
+            placeholder="例如：核對圖學課綱的期末專題"
+        /></label>
+        <button type="submit" :disabled="loading || !actionText.trim()">保存行動</button>
+      </form>
+      <ol>
+        <li v-for="(action, index) in active.actions" :key="index">{{ action }}</li>
+      </ol>
+      <form v-if="active.actions.length && !active.review" @submit.prevent="transition('review')">
+        <label
+          >回顧結果<textarea
+            v-model="reviewText"
+            maxlength="500"
+            required
+            rows="2"
+            placeholder="這次行動後，你確認了什麼？下一步要調整嗎？"
+          ></textarea>
+        </label>
+        <button type="submit" :disabled="loading || !reviewText.trim()">保存回顧</button>
+      </form>
+      <p v-if="active.review">回顧：{{ active.review }}</p>
+      <details v-if="active.kind === 'exploratory' && !active.confirmed_priority">
+        <summary>準備開始排課</summary>
+        <p>
+          排課優先：{{
+            active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
+          }}
+        </p>
+        <button
+          type="button"
+          class="secondary-button"
+          :disabled="loading"
+          @click="transition('confirm')"
+        >
+          確認這個優先順序
+        </button>
+      </details>
+      <div v-if="active.kind === 'directed' && !active.confirmed_priority">
+        <h4>建立候選計畫前確認排課優先順序</h4>
+        <p>
+          排課優先：{{
+            active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
+          }}
+        </p>
+        <button
+          type="button"
+          class="secondary-button"
+          :disabled="loading"
+          @click="transition('confirm')"
+        >
+          確認這個優先順序
+        </button>
+      </div>
+      <template v-else-if="active.confirmed_priority">
+        <p>排課優先順序已確認。</p>
         <button type="button" class="secondary-button" @click="openPlan">
           帶到修課計畫建立候選
         </button>
-        <p>即使排在前面，仍須符合歷年開課與學分限制；無法安排時會列出原因。計畫需另外人工保存。</p>
-        <form
-          v-if="!active.review && active.actions.length < 5"
-          @submit.prevent="transition('add_action')"
-        >
-          <label
-            >保存下一步學習行動<input
-              v-model="actionText"
-              maxlength="300"
-              required
-              placeholder="例如：核對圖學課綱的期末專題"
-          /></label>
-          <button type="submit" :disabled="loading || !actionText.trim()">保存行動</button>
-        </form>
-        <ol>
-          <li v-for="(action, index) in active.actions" :key="index">{{ action }}</li>
-        </ol>
-        <form v-if="active.actions.length && !active.review" @submit.prevent="transition('review')">
-          <label
-            >回顧結果<textarea
-              v-model="reviewText"
-              maxlength="500"
-              required
-              rows="2"
-              placeholder="這次行動後，你確認了什麼？下一步要調整嗎？"
-            ></textarea>
-          </label>
-          <button type="submit" :disabled="loading || !reviewText.trim()">保存回顧</button>
-        </form>
-        <p v-if="active.review">回顧：{{ active.review }}</p>
+        <p>排課仍受歷年開課與學分限制。無法安排時會列出原因；請另行保存計畫。</p>
       </template>
     </section>
   </section>

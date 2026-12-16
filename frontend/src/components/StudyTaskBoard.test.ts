@@ -14,7 +14,7 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await nextTick();
 }
-async function mount() {
+async function mount(handoff?: string) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -25,7 +25,7 @@ async function mount() {
   await router.push("/overview");
   const root = document.createElement("div");
   document.body.append(root);
-  const app = createApp(StudyTaskBoard).use(router);
+  const app = createApp(StudyTaskBoard, { handoff }).use(router);
   app.mount(root);
   cleanup.push(() => {
     app.unmount();
@@ -33,6 +33,23 @@ async function mount() {
   });
   return { root, router };
 }
+
+test("an exploration handoff opens an unsaved draft without scheduling fields", async () => {
+  const fetch = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url === "/api/meta") return Response.json({ courses: [], examples: [] });
+    if (url === "/api/study-tasks") return Response.json({ tasks: [] });
+    throw new Error(`Unexpected request ${url}`);
+  });
+  vi.stubGlobal("fetch", fetch);
+  const { root, router } = await mount("私人探索方向");
+  await settle();
+  expect(root.querySelector("textarea")?.value).toBe("私人探索方向");
+  expect(root.textContent).not.toContain("排課優先順序（建立後確認）");
+  expect(root.textContent).not.toContain("挑選公開課程（可留空");
+  expect(router.currentRoute.value.fullPath).toBe("/overview");
+  expect(fetch.mock.calls.every(([url]) => !String(url).includes("私人探索方向"))).toBe(true);
+});
 
 test("a resumed task requires explicit priority confirmation before plan handoff", async () => {
   const task: StudyTask = {

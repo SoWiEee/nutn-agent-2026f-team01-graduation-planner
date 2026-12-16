@@ -58,7 +58,7 @@ const options = [
 }
 .course-filter .filter-option:has([data-disabled]) {
   opacity: 0.6;
-  cursor: wait;
+  cursor: not-allowed;
 }
 @media (prefers-reduced-motion: reduce) {
   .course-filter .filter-option {

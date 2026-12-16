@@ -15,7 +15,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/vue/menu";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/vue/select";
 import { Textarea } from "@ui-sdk/vue/textarea";
-import { computed, inject, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { routeLocationKey, routerKey } from "vue-router";
 import {
   buildSemesterPlan,
@@ -75,8 +75,14 @@ const inferredStartTerm = computed(() => {
   const [year, semester] = term.split("-").map(Number);
   return semester === 1 ? `${year}-2` : `${year + 1}-1`;
 });
+const editingSetup = ref(false);
+const reviewingSaved = ref(false);
 const stage = computed(() =>
-  saved.value && !dirty.value ? "saved" : plan.value ? "review" : "setup",
+  editingSetup.value || !plan.value
+    ? "setup"
+    : saved.value && !dirty.value && !reviewingSaved.value
+      ? "saved"
+      : "review",
 );
 const queuedCourses = computed(() =>
   props.courses.filter((course) => selectedPlanCourses.value.includes(course.course_id)),
@@ -123,7 +129,7 @@ onUnmounted(() => window.removeEventListener("beforeunload", warnUnsaved));
 const assignmentDetails = ref<HTMLDetailsElement | null>(null);
 const plannerOptions = ref<HTMLFormElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
-const saveButton = ref<HTMLButtonElement | null>(null);
+
 const candidates = computed(() =>
   plan.value
     ? [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled]
@@ -256,6 +262,8 @@ function syncPlanUrl(id: string | null) {
 }
 
 function openSaved(value: SavedSemesterPlan) {
+  editingSetup.value = false;
+  reviewingSaved.value = false;
   if (activeTaskTitle.value) {
     clearPlanSelection();
     activeTaskTitle.value = "";
@@ -337,7 +345,11 @@ async function savePlan() {
         });
     openSaved(value);
     notice.value = "已保存到這台電腦。沒有送出選課，也沒有傳送至 Gemini。";
-    await refreshSaved();
+    try {
+      await refreshSaved();
+    } catch {
+      // The saved plan remains available even if the library refresh fails.
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "保存未完成，原計畫保留。";
   } finally {
@@ -357,7 +369,11 @@ async function removePlan() {
     dirty.value = false;
     deletePending.value = false;
     notice.value = "已刪除選定計畫；修課紀錄和其他計畫保留。";
-    await refreshSaved();
+    try {
+      await refreshSaved();
+    } catch {
+      // The deletion succeeded even if the library refresh fails.
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "刪除未完成。";
   } finally {
@@ -433,7 +449,9 @@ async function createPlan() {
     return;
   const previousTitle = planTitle.value;
   const previousAssignments = { ...assignments.value };
-  const preserveMoves = selectedPlanCourses.value.length > 0 && !!plan.value;
+  const rebuildingSettings = editingSetup.value && !!plan.value;
+  const preserveMoves =
+    !!plan.value && (selectedPlanCourses.value.length > 0 || rebuildingSettings);
   loading.value = true;
   error.value = "";
   try {
@@ -460,9 +478,11 @@ async function createPlan() {
     saved.value = null;
     syncPlanUrl(null);
     newPlanId.value = crypto.randomUUID();
-    planTitle.value = preserveMoves
-      ? `${previousTitle}（加入探索課程）`.slice(0, 100)
-      : "我的修課計畫";
+    planTitle.value = rebuildingSettings
+      ? `${previousTitle}（更新）`.slice(0, 100)
+      : preserveMoves
+        ? `${previousTitle}（加入探索課程）`.slice(0, 100)
+        : "我的修課計畫";
     assignments.value = {
       ...Object.fromEntries(
         plan.value.terms.flatMap((term) =>
@@ -505,9 +525,11 @@ async function createPlan() {
         } else preserved[course.course_key] = null;
       }
       assignments.value = preserved;
-      notice.value = `已加入探索課程並沿用有效安排。${conflicts ? `${conflicts} 項安排需重新確認。` : ""}請確認後保存為新計畫。`;
+      notice.value = `${rebuildingSettings ? "已依新設定重建候選" : "已加入探索課程"}並沿用有效安排。${conflicts ? `${conflicts} 項安排需重新確認。` : ""}請確認後保存為新計畫。`;
     }
-    dirty.value = preserveMoves;
+    editingSetup.value = false;
+    reviewingSaved.value = false;
+    dirty.value = true;
     deletePending.value = false;
     if (!preserveMoves) notice.value = "候選尚未保存。可調整安排，再按「保存計畫」。";
   } catch (caught) {
@@ -560,6 +582,8 @@ async function useComparedCopy() {
   completedIds.value = [...result.original.options.completed_course_ids];
   selectedOptionPresent.value = result.original.options.selected_course_ids !== undefined;
   saved.value = null;
+  editingSetup.value = false;
+  reviewingSaved.value = false;
   syncPlanUrl(null);
   newPlanId.value = crypto.randomUUID();
   dirty.value = true;
@@ -600,12 +624,12 @@ function jumpToAssignments() {
 }
 
 function focusPlanSettings() {
-  plannerOptions.value?.querySelector<HTMLInputElement>("input")?.focus();
+  editingSetup.value = true;
+  void nextTick(() => plannerOptions.value?.querySelector<HTMLInputElement>("input")?.focus());
 }
 
 function jumpToSave() {
-  if (saveButton.value && !saveButton.value.disabled) saveButton.value.focus();
-  else planEditorHeading.value?.focus();
+  planEditorHeading.value?.focus();
 }
 </script>
 
@@ -629,7 +653,6 @@ function jumpToSave() {
           </p>
           <p v-else>可載回或匯出這份計畫；若修課資料更新，先比較差異再另存新候選。</p>
         </div>
-        <RouterLink v-if="stage === 'saved'" to="/courses">繼續探索課程</RouterLink>
       </div>
     </Transition>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
@@ -637,7 +660,7 @@ function jumpToSave() {
       <p v-if="explorationGoal">
         已確認的探索目標：{{ explorationGoal }}。建立候選後可再編輯，保存計畫時才會寫入。
       </p>
-      <p>這些課程正等待納入候選；建立或更新候選後核對安排，再保存計畫。</p>
+      <p>建立或更新候選後，核對這些課程的安排，再保存計畫。</p>
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
           {{ course.title }} · {{ course.credits }} 學分
@@ -646,12 +669,23 @@ function jumpToSave() {
           </Button>
         </li>
       </ul>
+      <Button v-if="stage !== 'setup'" type="button" :disabled="loading" @click="focusPlanSettings">
+        設定並加入候選
+      </Button>
     </section>
     <p v-if="activeTaskTitle" class="planner-privacy" role="status">
       接續任務「{{ activeTaskTitle }}」：{{
         taskPriority === "selected_first" ? "先排挑選課程" : "先排畢業要求候選"
       }}。 仍依學分上限與歷年開課核對；不能排入的課程會顯示原因。
     </p>
+    <Button
+      v-if="activeTaskTitle && stage !== 'setup'"
+      type="button"
+      :disabled="loading"
+      @click="focusPlanSettings"
+    >
+      設定任務候選
+    </Button>
     <p
       v-if="preferencesStore.preferences && preferencesStore.preferences.entry_year !== 112"
       class="planner-cohort-note"
@@ -662,7 +696,12 @@ function jumpToSave() {
       <RouterLink to="/graduation#preferences-heading">畢業進度的規劃偏好</RouterLink>
       修正。若年度正確，目前無法建立此年度的個人候選。
     </p>
-    <form ref="plannerOptions" class="planner-options" @submit.prevent="createPlan">
+    <form
+      v-if="stage === 'setup'"
+      ref="plannerOptions"
+      class="planner-options"
+      @submit.prevent="createPlan"
+    >
       <Field class="planner-field">
         <FieldLabel>每學期學分上限</FieldLabel>
         <NumberInput v-model:value="maxCredits" :min="3" :max="24" :disabled="loading" required>
@@ -692,6 +731,17 @@ function jumpToSave() {
       >
         {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
       </Button>
+      <p v-if="editingSetup && plan" class="planner-privacy">
+        重建會建立新候選；已保存的原計畫會保留。
+      </p>
+      <Button
+        v-if="editingSetup && plan"
+        type="button"
+        :disabled="loading"
+        @click="editingSetup = false"
+      >
+        返回候選結果
+      </Button>
       <p id="default-start-term" class="planner-default-term">
         <template v-if="inferredStartTerm"
           >留空預設 {{ inferredStartTerm }}，依最新歷年開課
@@ -706,7 +756,34 @@ function jumpToSave() {
     <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
       {{ notice }}
     </p>
-    <div v-if="plan" class="planner-result">
+    <section
+      v-if="stage === 'saved' && saved && plan"
+      class="saved-summary"
+      aria-label="已保存計畫摘要"
+    >
+      <h3>{{ saved.title }}</h3>
+      <p v-if="saved.learning_goal">{{ saved.learning_goal }}</p>
+      <p>
+        {{ plan.start_term }} 起 · {{ plan.term_count }} 學期 · 每學期最多
+        {{ plan.max_credits }} 學分
+      </p>
+      <p>
+        已安排 {{ arrangedTerms.reduce((total, term) => total + term.courses.length, 0) }} 門 ·
+        未安排 {{ unarrangedCourses.length }} 門
+      </p>
+      <p v-if="saved.stale" class="planner-warnings">資料或規則已更新，請比較差異後建立新候選。</p>
+      <div class="plan-actions">
+        <Button class="primary-button" type="button" @click="reviewingSaved = true"
+          >查看與調整計畫</Button
+        >
+        <RouterLink to="/overview">返回總覽</RouterLink>
+        <RouterLink to="/courses">繼續探索課程</RouterLink>
+      </div>
+    </section>
+    <div
+      v-if="plan && (stage === 'review' || (stage === 'saved' && comparison))"
+      class="planner-result"
+    >
       <h3>候選結果</h3>
       <p class="planner-context" role="status">
         {{ plan.cohort }} 學年度入學 · 從 {{ plan.start_term }} 起 {{ plan.term_count }} 學期 ·
@@ -761,10 +838,20 @@ function jumpToSave() {
         </ul>
       </section>
       <div class="planner-shortcuts">
+        <Button class="primary-button" type="button" @click="jumpToSave">前往保存計畫</Button>
         <Button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
           調整課程安排
         </Button>
-        <Button type="button" @click="jumpToSave">前往保存計畫</Button>
+        <Button type="button" @click="focusPlanSettings">調整規劃設定</Button>
+        <Button
+          v-if="saved && !dirty"
+          type="button"
+          @click="
+            reviewingSaved = false;
+            comparison = null;
+          "
+          >返回已保存摘要</Button
+        >
       </div>
       <p v-if="saved?.stale" class="planner-warnings" role="status">
         資料或規則已更新，這份計畫需要重新核對。原安排仍保留，可匯出；請建立新候選後另存，不會自動覆寫。
@@ -943,7 +1030,6 @@ function jumpToSave() {
         </Field>
         <div class="plan-actions">
           <Button
-            ref="saveButton"
             type="button"
             class="primary-button"
             :disabled="loading || !planTitle.trim() || !!editError || saved?.stale"
@@ -1063,6 +1149,17 @@ function jumpToSave() {
 </template>
 
 <style scoped>
+.saved-summary {
+  margin-top: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--rule);
+}
+.saved-summary p {
+  margin-top: 8px;
+}
+.saved-summary .plan-actions {
+  margin-top: 16px;
+}
 .semester-planner {
   margin: 24px 0 38px;
   padding-bottom: 32px;
@@ -1697,6 +1794,30 @@ function jumpToSave() {
   .planner-stage-enter-active,
   .planner-stage-leave-active {
     transition: none;
+  }
+}
+
+.planner-result-summary {
+  font-variant-numeric: tabular-nums;
+}
+.planner-result > h3,
+.semester-planner > .saved-plans > h3 {
+  letter-spacing: -0.02em;
+}
+.planner-stage > div {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .planner-stage {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .planner-stage > div {
+    flex: 1 1 200px;
+  }
+  .planner-stage a {
+    margin-left: 32px;
+    white-space: normal;
   }
 }
 </style>

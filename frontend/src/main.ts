@@ -10,15 +10,30 @@ import { routes } from "./router";
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior(to, from) {
-    if (to.hash) return { el: to.hash };
-    if (to.path !== from.path) return { top: 0 };
+  async scrollBehavior(to, from) {
+    await nextTick();
+    if (to.hash) {
+      try {
+        document.getElementById(decodeURIComponent(to.hash.slice(1)))?.scrollIntoView();
+      } catch (error) {
+        if (!(error instanceof URIError)) throw error;
+      }
+    } else if (to.path !== from.path) {
+      document.getElementById("main-content")?.scrollTo({ top: 0 });
+    }
+    return false as const;
   },
 });
 
 // Cross-page swaps get a short view transition; same-page hash jumps stay instant.
 router.beforeResolve((to, from) => {
-  if (!from.matched.length || to.path === from.path || !document.startViewTransition) return;
+  if (
+    !from.matched.length ||
+    to.path === from.path ||
+    !document.startViewTransition ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
   return new Promise<void>((resolve) => {
     const transition = document.startViewTransition(async () => {
       resolve();

@@ -34,6 +34,8 @@ import { useDisplayModeStore } from "./stores/displayMode";
 import { safeToolTrace } from "./toolTracePresentation";
 import PlanningPreview from "./components/PlanningPreview.vue";
 import SharedAgentBar from "./components/SharedAgentBar.vue";
+import FavoriteCourses from "./components/FavoriteCourses.vue";
+import { useFavoritesStore } from "./stores/favorites";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import DevModeSwitch from "./components/DevModeSwitch.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
@@ -56,6 +58,7 @@ import type {
   ToolTrace,
 } from "./types";
 
+const favorites = useFavoritesStore();
 const catalog = useCatalogStore();
 const { courses, examples, selectedCourse, selectedCourseId, loading, error } =
   storeToRefs(catalog);
@@ -104,7 +107,7 @@ const pages = {
   },
 } as const;
 type Page = keyof typeof pages;
-const navigationPages: Page[] = ["overview", "graduation", "plan", "courses", "advisor"];
+const navigationPages: Page[] = ["overview", "graduation", "plan", "courses", "advisor", "sources"];
 const navigationIcons: Record<Page, string> = {
   overview: "M3 20V8l9-5 9 5v12h-6v-7H9v7z",
   graduation: "m2 9 10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7",
@@ -138,6 +141,15 @@ const agentBar = ref<InstanceType<typeof SharedAgentBar> | null>(null);
 const clearAdvisorHandoff = clearAgentHandoff;
 const planningHelpDetails = ref<HTMLDetailsElement | null>(null);
 const courseCatalogDetails = ref<HTMLDetailsElement | null>(null);
+function canAutoCompare(ids: string[]) {
+  const uniqueIds = [...new Set(ids)];
+  return (
+    !developerMode.value &&
+    uniqueIds.length >= 2 &&
+    uniqueIds.length <= 4 &&
+    uniqueIds.every((id) => courses.value.some((course) => course.course_id === id))
+  );
+}
 function openCourseCatalog() {
   if (!courseCatalogDetails.value) return;
   courseCatalogDetails.value.open = true;
@@ -150,7 +162,12 @@ async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   setAgentComparisonCourseIds([]);
   await nextTick();
   setAgentComparisonCourseIds(ids);
-  setAgentHandoff(`已帶入 ${ids.length} 門課程。確認選擇後按「建立課程比較」。`, "courses");
+  setAgentHandoff(
+    canAutoCompare(ids)
+      ? `已帶入 ${ids.length} 門課程，將整理課程比較。`
+      : `已帶入 ${ids.length} 門課程。請確認選擇後建立比較。`,
+    "courses",
+  );
   await router.push({ path: "/courses", hash: "#course-comparison-heading" });
   await nextTick();
   document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
@@ -163,7 +180,9 @@ async function followAgentRoute(handoff: {
   courses?: string[];
   team?: CentralAgentResponse;
 }) {
+  if (isMobile.value) closeMobileAgent(false);
   const { choice, question: routedQuestion } = handoff;
+  const deliverAnswer = agentBar.value?.answerTarget(routedQuestion);
   // User mode answers through the top Agent; Dev keeps the old fill-then-submit flow for comparisons.
   const autoRun = !developerMode.value;
   agentPlanningQuestion.value = "";
@@ -184,7 +203,9 @@ async function followAgentRoute(handoff: {
           ? "候選課程會列在下方。"
           : choice.intent === "course_compare"
             ? handoff.courses?.length
-              ? "已預選需求中提到的課程，請確認後按「建立課程比較」。"
+              ? canAutoCompare(handoff.courses)
+                ? "正在整理需求中提到的課程比較。"
+                : "已預選需求中提到的課程，請確認比較清單。"
               : "請選擇要比較的課程。"
             : "可在此查看本機修課紀錄與已整理規則的對照。"
     : choice.intent === "course_question"
@@ -235,7 +256,8 @@ async function followAgentRoute(handoff: {
     planningHelpDetails.value.open = true;
   await nextTick();
   // Without a named course the question waits for the student to pick one.
-  if (autoRun && choice.intent === "course_question" && handoff.course) void submitQuestion();
+  if (autoRun && choice.intent === "course_question" && handoff.course)
+    void submitQuestion(deliverAnswer);
   const focusTarget =
     choice.intent === "course_question"
       ? autoRun
@@ -280,7 +302,91 @@ async function loadStudentRecords() {
 }
 const menuOpen = ref(false);
 const isMobile = ref(false);
-const desktopNavigationHidden = ref(false);
+const mobileAgentOpen = ref(false);
+const mobileAgentTrigger = ref<HTMLButtonElement | null>(null);
+const mobileAgentPanel = ref<HTMLElement | null>(null);
+async function openMobileAgent() {
+  mobileAgentOpen.value = true;
+  await nextTick();
+  mobileAgentPanel.value?.querySelector<HTMLButtonElement>(".mobile-agent-close")?.focus();
+}
+function closeMobileAgent(restoreFocus = true) {
+  mobileAgentOpen.value = false;
+  if (restoreFocus) void nextTick(() => mobileAgentTrigger.value?.focus());
+}
+function handleMobileAgentKey(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeMobileAgent();
+  } else if (event.key === "Tab") {
+    const items = Array.from(
+      mobileAgentPanel.value?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex="0"]',
+      ) || [],
+    ).filter((item) => item.getClientRects().length > 0);
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
+  }
+}
+function collapseAgent() {
+  if (isMobile.value) closeMobileAgent();
+  else setAgentCollapsed(true);
+}
+const agentCollapsed = ref(false);
+const agentWidth = ref(380);
+const workspace = ref<HTMLElement | null>(null);
+function persistWorkspace() {
+  try {
+    localStorage.setItem(
+      "nutn-workspace-v1",
+      JSON.stringify({ width: agentWidth.value, collapsed: agentCollapsed.value }),
+    );
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+function setAgentCollapsed(value: boolean) {
+  agentCollapsed.value = value;
+  persistWorkspace();
+}
+function setAgentWidth(value: number) {
+  agentWidth.value = Math.max(340, Math.min(420, value));
+}
+function resizeAgent(event: PointerEvent) {
+  const target = event.currentTarget as HTMLElement;
+  target.setPointerCapture(event.pointerId);
+  const move = (e: PointerEvent) => {
+    if (workspace.value) setAgentWidth(e.clientX - workspace.value.getBoundingClientRect().left);
+  };
+  const end = () => {
+    target.removeEventListener("pointermove", move);
+    target.removeEventListener("pointerup", end);
+    target.removeEventListener("pointercancel", end);
+    persistWorkspace();
+  };
+  target.addEventListener("pointermove", move);
+  target.addEventListener("pointerup", end);
+  target.addEventListener("pointercancel", end);
+}
+function resizeAgentKey(event: KeyboardEvent) {
+  const values: Record<string, number> = {
+    ArrowLeft: agentWidth.value - 10,
+    ArrowRight: agentWidth.value + 10,
+    Home: 340,
+    End: 420,
+  };
+  if (!(event.key in values)) return;
+  event.preventDefault();
+  setAgentWidth(values[event.key]);
+  persistWorkspace();
+}
 const courseFilter = ref<"all" | "required" | "elective">("all");
 const courseSearch = ref("");
 const catalogTerms = computed(() => [...new Set(courses.value.map((course) => course.term))]);
@@ -462,7 +568,6 @@ function closeNavigation(restoreFocus = false) {
 
 function onMenuToggle() {
   if (isMobile.value) menuOpen.value = !menuOpen.value;
-  else desktopNavigationHidden.value = !desktopNavigationHidden.value;
 }
 
 function handleNavigationKey(event: KeyboardEvent) {
@@ -541,9 +646,14 @@ function retryQuestion() {
   else editQuestion();
 }
 
-function editQuestion() {
+async function editQuestion() {
   if (!developerMode.value) {
-    void agentBar.value?.openWith(question.value);
+    if (isMobile.value) await openMobileAgent();
+    else {
+      setAgentCollapsed(false);
+      await nextTick();
+    }
+    await agentBar.value?.openWith(question.value);
     return;
   }
   const input = document.querySelector<HTMLTextAreaElement>("#question");
@@ -569,19 +679,20 @@ function syncPlanTrace(event: Event) {
   if (target instanceof HTMLDetailsElement) draft.setTraceOpen(target.open);
 }
 
-const courseFollowUp = ref("");
-// Student mode has no course composer; a follow-up asks the open course directly.
-function askFollowUp() {
-  const text = courseFollowUp.value.trim();
-  if (!text || asking.value || !selectedCourse.value) return;
-  question.value = text;
-  courseFollowUp.value = "";
-  void submitQuestion();
+async function focusAgent(text?: string) {
+  if (isMobile.value) await openMobileAgent();
+  else {
+    setAgentCollapsed(false);
+    await nextTick();
+  }
+  if (text) await agentBar.value?.openWith(text);
+  else await agentBar.value?.focus();
 }
 
-async function submitQuestion() {
+async function submitQuestion(deliverAnswer?: (answer: string) => void) {
   if (!canAsk.value || !selectedCourse.value) return;
   asking.value = true;
+  const courseTitle = selectedCourse.value.title;
   courseNotice.value = "";
   // The "正在依課綱回答" banner from the Agent handoff is stale once this answer lands.
   if (agentHandoffPage.value === "courses") clearAgentHandoffMessage();
@@ -599,11 +710,14 @@ async function submitQuestion() {
       executor.value,
       displayMode.geminiFor("courseQa"),
     );
+    const answer = presentedAnswer(answerData.value);
+    deliverAnswer?.(`「${courseTitle}」\n${answer || generationFailureMessage(answerData.value)}`);
   } catch (cause) {
     askError.value =
       cause instanceof Error
         ? `連線或服務錯誤：${cause.message}。請確認本機服務正在執行。`
         : "目前無法連線到服務。";
+    deliverAnswer?.(`「${courseTitle}」查詢失敗，請稍後重試。`);
   } finally {
     asking.value = false;
   }
@@ -678,6 +792,11 @@ watch(
   () => route.path,
   () => {
     closeNavigation();
+    closeMobileAgent(false);
+    void nextTick(() => {
+      const main = document.getElementById("main-content");
+      if (main) main.scrollTop = 0;
+    });
     document.title = `${pageInfo.value.title}｜NUTN 資工系課程理解與畢業規劃 Agent`;
   },
   { immediate: true },
@@ -699,10 +818,18 @@ watch(currentPage, (page) => {
 });
 
 onMounted(async () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("nutn-workspace-v1") || "{}");
+    if (typeof saved.width === "number" && Number.isFinite(saved.width)) setAgentWidth(saved.width);
+    agentCollapsed.value = saved.collapsed === true;
+  } catch {
+    /* Storage may be unavailable. */
+  }
   mediaQuery = window.matchMedia("(max-width: 960px)");
   isMobile.value = mediaQuery.matches;
   mediaQuery.addEventListener("change", (event) => {
     isMobile.value = event.matches;
+    closeMobileAgent(false);
     if (!event.matches) closeNavigation();
   });
   const savedTheme = localStorage.getItem("nutn-color-theme");
@@ -729,39 +856,16 @@ onUnmounted(() => {
     @click="closeNavigation(true)"
   ></Button>
   <aside
+    v-if="isMobile"
     id="sidebar"
     class="sidebar"
-    :class="{ 'is-open': menuOpen, 'is-collapsed': !isMobile && desktopNavigationHidden }"
-    :inert="isMobile && !menuOpen"
+    :class="{ 'is-open': menuOpen }"
+    :inert="!menuOpen"
     aria-label="主要導覽"
     @keydown="handleNavigationKey"
   >
-    <div v-if="!isMobile" class="sidebar-controls">
-      <Button
-        id="menu-toggle"
-        class="icon-button menu-toggle"
-        type="button"
-        :aria-label="desktopNavigationHidden ? '開啟導覽' : '收合導覽'"
-        aria-controls="sidebar"
-        :aria-expanded="!desktopNavigationHidden"
-        @click="onMenuToggle"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            :d="
-              desktopNavigationHidden ? 'm4 6 6 6-6 6m6-12 6 6-6 6' : 'm14 6-6 6 6 6m6-12-6 6 6 6'
-            "
-          />
-        </svg>
-      </Button>
-    </div>
-    <RouterLink
-      v-if="isMobile"
-      class="brand"
-      to="/overview"
-      aria-label="NUTN 資工系課程理解與畢業規劃 Agent"
-      @click="closeNavigation()"
-      ><strong>NUTN</strong><span>課程理解<br />與畢業規劃</span></RouterLink
+    <RouterLink class="brand" to="/overview" @click="closeNavigation()"
+      ><strong>NUTN</strong><span>課程理解與畢業規劃</span></RouterLink
     >
     <nav class="navigation" aria-label="規劃工作區">
       <RouterLink
@@ -775,54 +879,47 @@ onUnmounted(() => {
         <span>{{ pages[page].title }}</span>
       </RouterLink>
     </nav>
-    <nav class="navigation future-navigation" aria-label="輔助資訊">
-      <RouterLink
-        to="/sources"
-        :aria-current="currentPage === 'sources' ? 'page' : undefined"
-        @click="closeNavigation()"
-        ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="navigationIcons.sources" /></svg
-        ><span>資料來源</span></RouterLink
-      >
-    </nav>
-    <div class="sidebar-footer"><strong>國立臺南大學</strong><span>資訊工程學系</span></div>
   </aside>
-
-  <div
-    class="app-layout"
-    :class="{ 'navigation-hidden': !isMobile && desktopNavigationHidden }"
-    :inert="isMobile && menuOpen"
-  >
-    <header class="topbar">
+  <div class="app-layout workspace-layout" :inert="isMobile && menuOpen">
+    <header class="topbar workspace-topbar" :inert="isMobile && mobileAgentOpen">
       <div class="topbar-left">
         <Button
           v-if="isMobile"
           id="menu-toggle"
           class="icon-button menu-toggle"
           type="button"
-          :aria-label="(isMobile ? menuOpen : !desktopNavigationHidden) ? '收合導覽' : '開啟導覽'"
+          aria-label="開啟導覽"
           aria-controls="sidebar"
-          :aria-expanded="isMobile ? menuOpen : !desktopNavigationHidden"
+          :aria-expanded="menuOpen"
           @click="onMenuToggle"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              :d="
-                (isMobile ? menuOpen : !desktopNavigationHidden)
-                  ? 'm14 6-6 6 6 6m6-12-6 6 6 6'
-                  : 'M4 6h16M4 12h16M4 18h16'
-              "
-            />
-          </svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </Button>
-        <div class="page-identity">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path :d="navigationIcons[currentPage]" />
-          </svg>
-          <h1>{{ pageInfo.title }}</h1>
-        </div>
+        <RouterLink class="workspace-brand" to="/overview"
+          ><strong>NUTN</strong><span>畢業規劃</span></RouterLink
+        >
       </div>
-      <span v-if="!isMobile" class="topbar-brand">NUTN 畢業規劃</span>
+      <nav v-if="!isMobile" class="navigation workspace-navigation" aria-label="規劃工作區">
+        <RouterLink
+          v-for="page in navigationPages"
+          :key="page"
+          :to="`/${page}`"
+          :aria-current="currentPage === page ? 'page' : undefined"
+          >{{ pages[page].title }}</RouterLink
+        >
+      </nav>
       <div class="topbar-actions">
+        <button
+          v-if="isMobile"
+          ref="mobileAgentTrigger"
+          class="agent-reopen mobile-agent-trigger"
+          type="button"
+          aria-controls="workspace-agent-panel"
+          :aria-expanded="mobileAgentOpen"
+          @click="openMobileAgent"
+        >
+          開啟 Agent
+        </button>
         <DevModeSwitch :enabled="developerMode" @toggle="displayMode.toggle" />
         <Switch
           class="theme-switch"
@@ -832,930 +929,1014 @@ onUnmounted(() => {
           :title="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
           @checked-change="toggleTheme"
         >
-          <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="4" />
+          <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
             <path
-              d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
-            /></svg
-          ><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M19.7 16.5c-2.7 1-5.6.2-7.5-1.6-2.5-2.4-3.1-6.2-1.3-9.8.2-.5.5-.9.8-1.3-4.2.2-7.5 3.7-7.5 7.9 0 4.7 3.7 8.3 8.2 8.3 3 0 5.7-1.7 7-4.2Z"
+              d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"
             />
-            <path d="m6.2 15.3 2.2-1.8m-.9 4.2 2.6-2.1m-.2 3.4 2.1-1.6m2.2 1.2 1.7-1.3" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11z" />
           </svg>
         </Switch>
       </div>
     </header>
-
-    <SharedAgentBar
-      ref="agentBar"
-      :primary="currentPage === 'overview'"
-      :page="currentPage"
-      @route-agent="followAgentRoute"
-    />
-
-    <main id="main-content" :data-page="currentPage" tabindex="-1">
-      <p class="sr-only">{{ pageInfo.description }}</p>
-      <p
-        v-if="agentHandoffMessage && agentHandoffPage === currentPage"
-        :key="agentHandoffMessage"
-        class="agent-handoff-message"
-        role="status"
-        aria-live="polite"
+    <div
+      ref="workspace"
+      class="workspace-body"
+      :class="{ 'agent-collapsed': agentCollapsed }"
+      :style="{ '--agent-width': agentWidth + 'px' }"
+    >
+      <button
+        v-if="isMobile && mobileAgentOpen"
+        class="mobile-agent-backdrop"
+        type="button"
+        tabindex="-1"
+        aria-label="關閉 Agent"
+        @click="closeMobileAgent()"
+      ></button>
+      <aside
+        id="workspace-agent-panel"
+        ref="mobileAgentPanel"
+        class="workspace-chat"
+        :class="{ 'mobile-agent-open': mobileAgentOpen }"
+        :role="isMobile ? 'dialog' : undefined"
+        :aria-modal="isMobile && mobileAgentOpen ? true : undefined"
+        aria-label="Agent 工作區"
+        :inert="isMobile && !mobileAgentOpen"
+        @keydown="isMobile && handleMobileAgentKey($event)"
       >
-        {{ agentHandoffMessage }}
-      </p>
-      <PlanningPreview
-        v-show="
-          currentPage === 'overview' || currentPage === 'graduation' || currentPage === 'advisor'
-        "
-        :page="currentPage === 'graduation' || currentPage === 'advisor' ? currentPage : 'overview'"
-        :overview-active="currentPage === 'overview'"
-        :courses="courses"
-        :loading="loading"
-        :error="error"
-        :student-records="studentRecords"
-        :student-records-loading="studentRecordsLoading"
-        :student-records-error="studentRecordsError"
-        :initial-exploration="agentExplorationQuestion"
-        :initial-team="agentExplorationTeam"
-        :auto-run="!developerMode"
-        @retry="catalog.load"
-        @records-changed="recordsChanged"
-        @add-course="addCourseToPlan"
-        @add-courses="addCoursesToPlan"
-        @compare-courses="compareCoursesFromAdvisor"
-        @new-conversation="clearAdvisorHandoff"
-      />
-
-      <section
-        v-if="currentPage === 'courses'"
-        id="courses-page"
-        class="courses-page"
-        :class="{ 'has-selection': selectedCourse }"
-        aria-label="課程探索"
-      >
-        <nav class="course-task-jump" aria-label="課程探索操作">
-          <a
-            href="#course-catalog"
-            :aria-current="route.hash !== '#course-comparison-heading' ? 'location' : undefined"
-            @click.prevent="openCourseCatalog"
-            >選一門課提問</a
-          >
-          <RouterLink
-            v-slot="{ href, navigate }"
-            :to="{ hash: '#course-comparison-heading' }"
-            custom
-          >
-            <a
-              :href="href"
-              :aria-current="route.hash === '#course-comparison-heading' ? 'location' : undefined"
-              @click="navigate"
-              >比較 2–4 門課</a
-            >
-          </RouterLink>
-        </nav>
-        <details
-          id="course-catalog"
-          ref="courseCatalogDetails"
-          class="course-catalog-disclosure"
-          :open="!selectedCourse"
+        <button
+          v-if="isMobile"
+          class="mobile-agent-close agent-reopen"
+          type="button"
+          @click="closeMobileAgent()"
         >
-          <summary>
-            選擇單門課提問
-            <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
-          </summary>
-          <fieldset class="course-picker">
-            <legend class="sr-only">選擇要提問的課程</legend>
-            <div class="course-toolbar">
-              <CourseFilter v-model="courseFilter" :disabled="asking" />
-              <label class="course-search" for="course-search-input">
-                課名搜尋
-                <Input
-                  id="course-search-input"
-                  v-model="courseSearch"
-                  type="search"
-                  maxlength="80"
-                  autocomplete="off"
-                  placeholder="輸入課程名稱"
-                  :disabled="asking"
-                />
-              </label>
-              <span id="course-search-count" role="status" aria-live="polite"
-                >{{ filteredCourses.length }} 門課<template v-if="catalogTerms.length === 1">
-                  · 課綱 {{ catalogTerms[0] }}</template
-                ></span
-              >
-            </div>
-            <RadioGroup
-              class="course-list"
-              name="course"
-              :value="selectedCourseId"
-              :disabled="asking"
-              @value-change="
-                (value) => {
-                  if (value) selectCourse(value);
-                }
-              "
-            >
-              <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
-                <label class="course-choice"
-                  ><Radio
-                    class="sr-only"
-                    :value="course.course_id"
-                    :disabled="asking"
-                    aria-controls="course-workspace"
-                  /><span class="course-title-line"
-                    ><strong>{{ course.title }}</strong
-                    ><span
-                      class="course-kind"
-                      :data-kind="
-                        course.category === '必修'
-                          ? 'required'
-                          : course.category.includes('待確認')
-                            ? 'pending'
-                            : 'elective'
-                      "
-                      >{{ course.category }}</span
-                    ></span
-                  >
-                  <span class="course-meta"
-                    >{{ course.credits }} 學分<template v-if="catalogTerms.length > 1">
-                      · 課綱學期 {{ course.term }}</template
-                    ></span
-                  >
-                  <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 12l4 4L19 6" />
-                  </svg>
-                </label>
-                <a
-                  class="course-source"
-                  :href="course.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="`${course.title}官方課綱（另開分頁）`"
-                  title="官方課綱（另開分頁）"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="m8 12.5 5-5a3 3 0 0 1 4.2 4.2l-7 7a5 5 0 0 1-7.1-7.1l8-8a7 7 0 0 1 9.9 9.9l-8 8"
-                    />
-                  </svg>
-                </a>
-              </div>
-            </RadioGroup>
-            <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
-              <p v-if="courseSearch.trim()">
-                沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
-              </p>
-              <p v-else-if="courseFilter !== 'all'">目前沒有符合修課屬性的課程；可查看全部課程。</p>
-              <p v-else>目前沒有可選課程，請重新載入課程資料。</p>
-              <Button
-                v-if="courseSearch.trim()"
-                class="secondary-button"
-                type="button"
-                @click="courseSearch = ''"
-                >清除課名搜尋</Button
-              >
-              <Button
-                v-else-if="courseFilter !== 'all'"
-                class="secondary-button"
-                type="button"
-                @click="courseFilter = 'all'"
-                >查看全部課程</Button
-              >
-              <Button v-else class="secondary-button" type="button" @click="catalog.load">
-                重新載入課程
-              </Button>
-            </div>
-          </fieldset>
-        </details>
-        <p v-if="loading" class="selection-hint" role="status">正在載入課程資料…</p>
-        <p v-else-if="error" class="selection-hint query-error" role="alert">
-          {{ error }} 請確認本機服務正在執行。
+          關閉 Agent
+        </button>
+        <button
+          v-if="!isMobile && agentCollapsed"
+          class="agent-reopen"
+          type="button"
+          @click="setAgentCollapsed(false)"
+        >
+          開啟 Agent
+        </button>
+        <div v-show="isMobile || !agentCollapsed" class="workspace-chat-content">
+          <SharedAgentBar
+            ref="agentBar"
+            :primary="true"
+            :page="currentPage"
+            @collapse="collapseAgent"
+            @route-agent="followAgentRoute"
+          />
+        </div>
+      </aside>
+      <div
+        v-if="!agentCollapsed && !isMobile"
+        class="workspace-resizer"
+        role="separator"
+        tabindex="0"
+        aria-label="調整 Agent 工作區寬度"
+        aria-orientation="vertical"
+        :aria-valuemin="340"
+        :aria-valuemax="420"
+        :aria-valuenow="agentWidth"
+        @pointerdown="resizeAgent"
+        @keydown="resizeAgentKey"
+      ></div>
+      <main
+        id="main-content"
+        :data-page="currentPage"
+        tabindex="-1"
+        :inert="isMobile && mobileAgentOpen"
+      >
+        <div class="page-identity workspace-page-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path :d="navigationIcons[currentPage]" />
+          </svg>
+          <h1>{{ pageInfo.title }}</h1>
+        </div>
+        <p class="sr-only">{{ pageInfo.description }}</p>
+        <p
+          v-if="agentHandoffMessage && agentHandoffPage === currentPage"
+          :key="agentHandoffMessage"
+          class="agent-handoff-message"
+          role="status"
+          aria-live="polite"
+        >
+          {{ agentHandoffMessage }}
         </p>
-        <Button v-if="error" class="secondary-button" type="button" @click="catalog.load">
-          重新載入課程
-        </Button>
-        <div v-if="draftNotice" class="draft-notice">
-          <p>{{ draftNotice }}</p>
-          <Button class="secondary-button" type="button" @click="clearCourseDraft">
-            清除問題與選課
-          </Button>
-        </div>
-
-        <div id="course-workspace" class="course-workspace">
-          <section class="qa-panel" aria-labelledby="qa-heading">
-            <div class="qa-header">
-              <div>
-                <h2 id="qa-heading" tabindex="-1">
-                  {{ selectedCourse ? `詢問${selectedCourse.title}` : "想了解哪門課？" }}
-                </h2>
-                <p v-if="developerMode || !selectedCourse">
-                  {{
-                    !developerMode
-                      ? "先在上方選一門課，或在頂端 Agent 說明想了解什麼。"
-                      : selectedCourse
-                        ? "選個問題，或直接寫下你想了解的內容。"
-                        : "先選擇上方課程，再輸入問題。"
-                  }}
-                </p>
-                <p
-                  v-text="courseNotice"
-                  class="course-selection-feedback"
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                ></p>
-              </div>
-            </div>
-            <div
-              v-if="!developerMode && question.trim() && !answerData && !asking && !askError"
-              class="pending-question"
-            >
-              <p>{{ question }}</p>
-              <Button
-                class="primary-button"
-                type="button"
-                :disabled="!canAsk"
-                @click="submitQuestion"
-              >
-                {{
-                  selectedCourse ? `用「${selectedCourse.title}」回答剛才的問題` : "先選擇一門課"
-                }}
-              </Button>
-            </div>
-            <form
-              v-if="
-                !developerMode &&
-                selectedCourse &&
-                !(question.trim() && !answerData && !asking && !askError)
-              "
-              class="course-follow-up"
-              @submit.prevent="askFollowUp"
-            >
-              <label for="course-follow-up" class="sr-only">詢問{{ selectedCourse.title }}</label>
-              <input
-                id="course-follow-up"
-                v-model="courseFollowUp"
-                type="text"
-                maxlength="500"
-                autocomplete="off"
-                :placeholder="
-                  answerData ? '追問這門課，例如：評量方式呢？' : '例如：這門課會學到什麼？'
-                "
-                :disabled="asking"
-              />
-              <Button
-                class="primary-button"
-                type="submit"
-                :disabled="asking || !courseFollowUp.trim()"
-              >
-                {{ answerData ? "追問" : "詢問" }}
-              </Button>
-            </form>
-            <form v-if="developerMode" id="ask-form" @submit.prevent="submitQuestion">
-              <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
-                <label for="question">你的問題</label>
-                <ExpandableTextarea
-                  id="question"
-                  v-model="question"
-                  label="你的問題"
-                  :maxlength="500"
-                  :rows="3"
-                  placeholder="例如：這門課會學到什麼？期末能做出什麼？"
-                  aria-describedby="question-help query-status"
-                  required
-                  :disabled="asking || !selectedCourse"
-                  @keydown="handleQuestionKeydown"
-                />
-                <div class="composer-bottom">
-                  <div id="examples" class="example-section">
-                    <Button
-                      v-for="example in courseExamples"
-                      :key="example"
-                      type="button"
-                      :aria-label="example"
-                      :title="example"
-                      :disabled="asking || !selectedCourse"
-                      @click="fillExample(example)"
-                    >
-                      {{
-                        example.includes("課綱主題")
-                          ? "課綱主題"
-                          : example.includes("期末專題一定")
-                            ? "專題形式"
-                            : example.includes("期末")
-                              ? "期末成果"
-                              : example.includes("先備")
-                                ? "先備知識"
-                                : example.includes("評量") ||
-                                    example.includes("評分") ||
-                                    example.includes("如何評")
-                                  ? "評量方式"
-                                  : "課程內容"
-                      }}
-                    </Button>
-                  </div>
-                  <Button
-                    id="submit"
-                    class="send-button"
-                    type="submit"
-                    :disabled="!canAsk"
-                    :aria-label="asking ? '正在查找' : '送出查詢'"
-                    :title="asking ? '正在查找' : '送出查詢'"
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M5 12h14m-5-5 5 5-5 5" />
-                    </svg>
-                  </Button>
-                </div>
-              </div>
-              <div class="composer-tools">
-                <GeminiModeSwitch
-                  :enabled="mode === 'gemini_enterprise'"
-                  :disabled="asking || !selectedCourse"
-                  @toggle="toggleGeminiMode"
-                />
-                <span class="character-count">{{ question.length }} / 500</span>
-              </div>
-              <span id="query-status" class="sr-only" role="status" aria-live="polite">{{
-                asking
-                  ? developerMode
-                    ? "正在呼叫 read_course_data，再進行 RAG 檢索。"
-                    : "正在讀取課綱資料，整理有依據的回答。"
-                  : ""
-              }}</span>
-            </form>
-            <p v-if="developerMode" id="mode-help" class="composer-note mode-help">
-              {{
-                mode === "gemini_enterprise"
-                  ? "Gemini 依課綱證據生成回答，使用 Google Cloud 專案額度。"
-                  : "目前直接整理課綱證據，不使用模型額度。"
-              }}
-            </p>
-            <OrchestrationPanel
-              v-if="developerMode"
-              v-model="executor"
-              :disabled="asking || !selectedCourse"
-              :orchestration="null"
-            />
-            <details v-if="developerMode" class="query-help">
-              <summary>提問與暫存說明</summary>
-              <p id="question-help" class="composer-note">
-                Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
-              </p>
-              <p class="composer-note">
-                問題與選課僅在這個分頁暫存，重新整理可恢復；答案不會暫存。關閉分頁後，問題與選課也會清除。
-              </p>
-            </details>
-            <div class="conversation" aria-live="polite">
-              <div v-if="asking" class="loading-state" aria-busy="true">
-                <p>正在查找課綱證據，整理有依據的回答…</p>
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-                <div class="skeleton"></div>
-              </div>
-              <div v-else-if="askError" class="empty">
-                <h3>查詢未完成</h3>
-                <p class="query-error">{{ askError }}</p>
-                <p>問題仍保留，可修改後送出，或重新查詢。</p>
-                <div class="recovery-options">
-                  <Button
-                    type="button"
-                    class="secondary-button"
-                    :disabled="!canAsk"
-                    @click="retryQuestion"
-                  >
-                    重新查詢
-                  </Button>
-                </div>
-                <p v-if="mode === 'gemini_enterprise'" class="composer-note">
-                  重新查詢會再次嘗試 Gemini，可能使用額外額度。
-                </p>
-              </div>
-              <template v-else-if="!answerData">
-                <div v-if="developerMode" class="empty">
-                  <h3>尚未查詢</h3>
-                  <p>送出後，查詢結果會顯示在這裡。</p>
-                </div>
-              </template>
-              <div v-else class="answer-panel">
-                <p
-                  v-if="visibleAnswerReason(answerData, developerMode)"
-                  :class="isCourseRefusal(answerData) ? 'answer-refusal' : 'hint'"
-                >
-                  {{ visibleAnswerReason(answerData, developerMode) }}
-                </p>
-                <div v-if="displayedAnswer" class="answer">
-                  <template v-for="(block, blockIndex) in answerBlocks" :key="blockIndex">
-                    <h3 v-if="block.type === 'heading'">
-                      <template v-for="(part, partIndex) in block.parts" :key="partIndex">
-                        <strong v-if="part.bold">{{ part.text }}</strong
-                        ><span v-else>{{ part.text }}</span>
-                      </template>
-                    </h3>
-                    <p v-else-if="block.type === 'paragraph'">
-                      <template v-for="(part, partIndex) in block.parts" :key="partIndex">
-                        <strong v-if="part.bold">{{ part.text }}</strong
-                        ><span v-else>{{ part.text }}</span>
-                      </template>
-                    </p>
-                    <template v-else-if="block.type === 'list'">
-                      <component
-                        :is="block.ordered ? 'ol' : 'ul'"
-                        :start="block.ordered ? block.start : undefined"
-                      >
-                        <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
-                          <template v-for="(part, partIndex) in item" :key="partIndex">
-                            <strong v-if="part.bold">{{ part.text }}</strong
-                            ><span v-else>{{ part.text }}</span>
-                          </template>
-                        </li>
-                      </component>
-                    </template>
-                  </template>
-                </div>
-                <GenerationFailure
-                  v-else-if="answerData.status === 'generation_failed'"
-                  :response="answerData"
-                  :source-url="selectedSourceUrl"
-                  @retry="retryQuestion"
-                  @edit="editQuestion"
-                />
-                <p v-else-if="!isCourseRefusal(answerData)" class="query-error">
-                  {{
-                    developerMode
-                      ? `${generationFailureMessage(answerData)} 可查看下方檢索證據。`
-                      : generationFailureMessage(answerData)
-                  }}
-                </p>
-                <section
-                  v-if="['insufficient_evidence', 'unsupported'].includes(answerData.status)"
-                  class="recovery"
-                >
-                  <h3>接下來可以怎麼查？</h3>
-                  <p v-if="foundAspects.length">
-                    目前檢索到的片段涉及：{{
-                      foundAspects.map((aspect) => aspectLabels[aspect]).join("、")
-                    }}。這只是片段範圍，不是本題已獲得回答。
-                  </p>
-                  <p v-if="answerData.retrieval?.missing_aspects.length">
-                    本次仍缺少：{{
-                      answerData.retrieval.missing_aspects
-                        .map((aspect) => aspectLabels[aspect] || aspect)
-                        .join("、")
-                    }}。請查看官方課綱，或向授課教師確認實際要求；不能據此判定課程沒有這項內容。
-                  </p>
-                  <p v-else>
-                    {{
-                      selectedCourse?.title || "這門課"
-                    }}目前可查詢已收錄的官方課綱；畢業要求與其他課程請向系辦或授課教師確認。
-                  </p>
-                  <div class="recovery-options">
-                    <Button
-                      v-for="suggestion in recoverySuggestions"
-                      :key="suggestion.aspect"
-                      class="secondary-button"
-                      type="button"
-                      @click="fillExample(suggestion.question)"
-                    >
-                      {{ suggestion.label }}
-                    </Button>
-                    <a
-                      class="source-button"
-                      :href="selectedSourceUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      >查看官方課綱</a
-                    >
-                  </div>
-                </section>
-                <div v-if="answerData.retrieval?.citations?.length" class="citations">
-                  <strong>引用來源</strong
-                  ><a
-                    v-for="(citation, index) in answerData.retrieval.citations"
-                    :key="citation.url"
-                    :href="citation.url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    >{{ index + 1 }}. {{ citation.locator }}</a
-                  >
-                </div>
-                <p v-if="answerData.generation" class="hint">
-                  {{ developerMode ? generationSummary : userGenerationSummary }}
-                </p>
-                <div class="result-actions">
-                  <template v-if="displayedAnswer">
-                    <Button class="secondary-button" type="button" @click="copyAnswer">
-                      複製回答
-                    </Button>
-                    <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
-                  </template>
-                  <Button
-                    v-else-if="answerData.status !== 'generation_failed'"
-                    class="secondary-button"
-                    type="button"
-                    @click="editQuestion"
-                  >
-                    修改問題
-                  </Button>
-                </div>
-                <p
-                  v-if="answerData.tool_use"
-                  class="tool-call-status"
-                  :data-state="answerData.tool_use.status === 'tool_executed' ? 'success' : 'error'"
-                  role="status"
-                >
-                  {{
-                    developerMode
-                      ? answerData.tool_use.status === "tool_executed"
-                        ? "工具完成 · read_course_data"
-                        : `工具停止 · ${answerData.tool_use.error?.code || "TOOL_CALL_FAILED"}`
-                      : answerData.tool_use.status === "tool_executed"
-                        ? "課程資料已讀取。"
-                        : "課程資料讀取未完成，請重試。"
-                  }}
-                </p>
-                <details v-if="developerMode" class="answer-dev-details">
-                  <summary>Dev · 本次問答執行與模型診斷</summary>
-                  <OrchestrationPanel
-                    v-model="executor"
-                    :disabled="true"
-                    :orchestration="answerData.orchestration"
-                    results-only
-                  />
-                  <dl v-if="answerData.generation?.diagnostics" class="answer-diagnostics">
-                    <div>
-                      <dt>階段</dt>
-                      <dd>{{ answerData.generation.diagnostics.stage }}</dd>
-                    </div>
-                    <div>
-                      <dt>類別</dt>
-                      <dd>{{ answerData.generation.diagnostics.category }}</dd>
-                    </div>
-                    <div v-if="answerData.generation.diagnostics.error_type">
-                      <dt>錯誤類型</dt>
-                      <dd>{{ answerData.generation.diagnostics.error_type }}</dd>
-                    </div>
-                    <div v-if="answerData.generation.diagnostics.provider_code != null">
-                      <dt>Provider code</dt>
-                      <dd>{{ answerData.generation.diagnostics.provider_code }}</dd>
-                    </div>
-                    <div v-if="answerData.generation.semantic_verification">
-                      <dt>原始回答支持方式</dt>
-                      <dd>
-                        {{
-                          answerData.generation.semantic_verification.method ===
-                          "exact_public_evidence"
-                            ? "逐字課綱句核對（未呼叫第二模型）"
-                            : "Gemini 逐項語意核對"
-                        }}
-                        · {{ answerData.generation.semantic_verification.claim_count }} 項主張
-                      </dd>
-                    </div>
-                    <div v-if="answerData.generation.diagnostics.verification">
-                      <dt>語意核對</dt>
-                      <dd>
-                        {{ answerData.generation.diagnostics.verification.claim_count }} 項主張 ·
-                        不支持
-                        {{ answerData.generation.diagnostics.verification.unsupported ?? 0 }} ·
-                        未確定 {{ answerData.generation.diagnostics.verification.uncertain ?? 0 }}
-                      </dd>
-                    </div>
-                    <div v-if="answerData.generation.diagnostics.verification?.format_reason">
-                      <dt>格式拒絕</dt>
-                      <dd>
-                        {{ answerData.generation.diagnostics.verification.format_reason
-                        }}<template
-                          v-if="answerData.generation.diagnostics.verification.row_index != null"
-                        >
-                          · row
-                          {{ answerData.generation.diagnostics.verification.row_index }}</template
-                        ><template v-if="answerData.generation.diagnostics.verification.field">
-                          · {{ answerData.generation.diagnostics.verification.field }}</template
-                        >
-                      </dd>
-                    </div>
-                    <div
-                      v-if="
-                        answerData.generation.diagnostics.verification?.unsupported_ids?.length ||
-                        answerData.generation.diagnostics.verification?.uncertain_ids?.length
-                      "
-                    >
-                      <dt>拒絕主張索引（從 0 起）</dt>
-                      <dd>
-                        不支持：{{
-                          answerData.generation.diagnostics.verification?.unsupported_ids?.join(
-                            ", ",
-                          ) || "無"
-                        }}；未確定：{{
-                          answerData.generation.diagnostics.verification?.uncertain_ids?.join(
-                            ", ",
-                          ) || "無"
-                        }}
-                      </dd>
-                    </div>
-                  </dl>
-                </details>
-                <details v-if="developerMode && answerData.retrieval" class="inspector">
-                  <summary>
-                    <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
-                    <span class="inspector-summary"
-                      >證據覆蓋 {{ answerData.retrieval.covered }} /
-                      {{ answerData.retrieval.total }}</span
-                    >
-                  </summary>
-                  <div class="inspector-body">
-                    <div class="metrics">
-                      <p>
-                        <span>證據覆蓋</span
-                        ><strong
-                          >{{ answerData.retrieval.covered }} /
-                          {{ answerData.retrieval.total }}</strong
-                        ><span>{{
-                          answerData.retrieval.missing_aspects.length
-                            ? `缺少：${answerData.retrieval.missing_aspects.map((aspect) => aspectLabels[aspect] || aspect).join("、")}`
-                            : "必要面向皆有 top-k 證據"
-                        }}</span>
-                      </p>
-                      <p>
-                        <span>檢索設定</span><strong>Top-{{ answerData.retrieval.top_k }}</strong
-                        ><span
-                          >檢索 {{ answerData.retrieval.latency_ms }} ms ·
-                          {{ answerData.retrieval.algorithm }}</span
-                        >
-                      </p>
-                    </div>
-                    <div id="aspects">
-                      <span
-                        v-for="aspect in answerData.retrieval.required_aspects"
-                        :key="aspect"
-                        class="aspect"
-                        :class="{
-                          missing: !answerData.retrieval.aspect_evidence?.[aspect]?.length,
-                        }"
-                      >
-                        {{ aspectLabels[aspect] || aspect }} ·
-                        {{ answerData.retrieval.aspect_evidence?.[aspect]?.join(", ") || "缺證據" }}
-                      </span>
-                    </div>
-                    <div class="table-wrap">
-                      <table>
-                        <caption>
-                          候選片段與排序分數
-                        </caption>
-                        <thead>
-                          <tr>
-                            <th>片段／定位</th>
-                            <th>BM25</th>
-                            <th>TF-IDF</th>
-                            <th>RRF</th>
-                            <th>狀態</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr
-                            v-for="(candidate, index) in retrievalCandidates"
-                            :key="candidate.chunk_id"
-                          >
-                            <td>
-                              <strong>{{ index + 1 }}. {{ candidate.chunk_id }}</strong>
-                              <small>{{ candidate.locator }}</small>
-                              <details>
-                                <summary>查看證據摘要</summary>
-                                <p>{{ candidate.text }}</p>
-                              </details>
-                            </td>
-                            <td class="number">{{ candidate.bm25_score.toFixed(4) }}</td>
-                            <td class="number">{{ candidate.tfidf_cosine_score.toFixed(4) }}</td>
-                            <td class="number">{{ candidate.rrf_score.toFixed(4) }}</td>
-                            <td>{{ candidate.selected ? "採用" : "未採用" }}</td>
-                          </tr>
-                          <tr v-if="!retrievalCandidates.length">
-                            <td colspan="5">沒有符合的片段。</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                    <p class="small-note">
-                      檢索結果只代表目前索引與 top-k
-                      片段；未出現在片段中的事實仍需查看官方來源確認。
-                    </p>
-                  </div>
-                </details>
-                <section
-                  v-if="developerMode && answerData.tool_use"
-                  class="tool-evidence rag-tool-evidence"
-                  id="read-tool-evidence"
-                >
-                  <div class="tool-evidence-header">
-                    <div>
-                      <h3>課程資料讀取紀錄</h3>
-                      <p>
-                        查詢時先透過 <code>read_course_data</code> 讀取課程資料，再查找課綱證據。
-                      </p>
-                    </div>
-                  </div>
-                  <details v-if="toolTrace" class="tool-trace">
-                    <summary>查看讀取工具的執行細節</summary>
-                    <pre class="tool-trace-code">{{ safeToolTrace(toolTrace) }}</pre>
-                  </details>
-                </section>
-              </div>
-            </div>
-          </section>
-        </div>
-        <CourseComparison
+        <PlanningPreview
+          v-show="
+            currentPage === 'overview' || currentPage === 'graduation' || currentPage === 'advisor'
+          "
+          :page="
+            currentPage === 'graduation' || currentPage === 'advisor' ? currentPage : 'overview'
+          "
+          :overview-active="currentPage === 'overview'"
           :courses="courses"
-          :initial-course-ids="agentComparisonCourseIds"
+          :loading="loading"
+          :error="error"
+          :student-records="studentRecords"
+          :student-records-loading="studentRecordsLoading"
+          :student-records-error="studentRecordsError"
+          :initial-exploration="agentExplorationQuestion"
+          :initial-team="agentExplorationTeam"
+          :auto-run="!developerMode"
+          @retry="catalog.load"
+          @records-changed="recordsChanged"
           @add-course="addCourseToPlan"
           @add-courses="addCoursesToPlan"
+          @compare-courses="compareCoursesFromAdvisor"
+          @new-conversation="clearAdvisorHandoff"
+          @focus-agent="focusAgent"
         />
-      </section>
 
-      <section
-        v-if="planVisited"
-        v-show="currentPage === 'plan'"
-        class="plan-page"
-        aria-labelledby="semester-planner-heading"
-      >
-        <SemesterPlanner :courses="courses" />
-        <details ref="planningHelpDetails" class="plan-secondary">
-          <summary>查詢規則與規劃問題</summary>
-          <PlanningAssistant
-            :developer-mode="developerMode"
+        <section
+          v-if="currentPage === 'courses'"
+          id="courses-page"
+          class="courses-page"
+          :class="{ 'has-selection': selectedCourse }"
+          aria-label="課程探索"
+        >
+          <nav class="course-task-jump" aria-label="課程探索操作">
+            <a
+              href="#course-catalog"
+              :aria-current="route.hash !== '#course-comparison-heading' ? 'location' : undefined"
+              @click.prevent="openCourseCatalog"
+              >選一門課提問</a
+            >
+            <RouterLink
+              v-slot="{ href, navigate }"
+              :to="{ hash: '#course-comparison-heading' }"
+              custom
+            >
+              <a
+                :href="href"
+                :aria-current="route.hash === '#course-comparison-heading' ? 'location' : undefined"
+                @click="navigate"
+                >比較 2–4 門課</a
+              >
+            </RouterLink>
+          </nav>
+          <FavoriteCourses
             :courses="courses"
-            :initial-question="agentPlanningQuestion"
-            :auto-run="!developerMode"
+            @compare="compareCoursesFromAdvisor"
+            @plan="addCoursesToPlan"
           />
-        </details>
-        <details class="plan-secondary">
-          <summary>單門課規劃筆記（獨立保存）</summary>
-          <section class="semester-overview" aria-label="單門課筆記預覽">
-            <div>
-              <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 單門課筆記</h2>
-              <p>
-                {{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} ·
-                單門課草稿獨立於上方多學期候選計畫
-              </p>
-            </div>
-            <dl>
-              <div>
-                <dt>必修</dt>
-                <dd>
-                  {{
-                    draftCourse ? (draftCourse.category === "必修" ? draftCourse.credits : 0) : "—"
-                  }}
-                  學分
-                </dd>
+          <details
+            id="course-catalog"
+            ref="courseCatalogDetails"
+            class="course-catalog-disclosure"
+            :open="!selectedCourse"
+          >
+            <summary>
+              選擇單門課提問
+              <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
+            </summary>
+            <fieldset class="course-picker">
+              <legend class="sr-only">選擇要提問的課程</legend>
+              <div class="course-toolbar">
+                <CourseFilter v-model="courseFilter" :disabled="asking" />
+                <label class="course-search" for="course-search-input">
+                  課名搜尋
+                  <Input
+                    id="course-search-input"
+                    v-model="courseSearch"
+                    type="search"
+                    maxlength="80"
+                    autocomplete="off"
+                    placeholder="輸入課程名稱"
+                    :disabled="asking"
+                  />
+                </label>
+                <span id="course-search-count" role="status" aria-live="polite"
+                  >{{ filteredCourses.length }} 門課<template v-if="catalogTerms.length === 1">
+                    · 課綱 {{ catalogTerms[0] }}</template
+                  ></span
+                >
               </div>
-              <div>
-                <dt>選修</dt>
-                <dd>
-                  {{
-                    draftCourse ? (draftCourse.category !== "必修" ? draftCourse.credits : 0) : "—"
-                  }}
-                  學分
-                </dd>
+              <RadioGroup
+                class="course-list"
+                name="course"
+                :value="selectedCourseId"
+                :disabled="asking"
+                @value-change="
+                  (value) => {
+                    if (value) selectCourse(value);
+                  }
+                "
+              >
+                <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
+                  <label class="course-choice"
+                    ><Radio
+                      class="sr-only"
+                      :value="course.course_id"
+                      :disabled="asking"
+                      aria-controls="course-workspace"
+                    /><span class="course-title-line"
+                      ><strong>{{ course.title }}</strong
+                      ><span
+                        class="course-kind"
+                        :data-kind="
+                          course.category === '必修'
+                            ? 'required'
+                            : course.category.includes('待確認')
+                              ? 'pending'
+                              : 'elective'
+                        "
+                        >{{ course.category }}</span
+                      ></span
+                    >
+                    <span class="course-meta"
+                      >{{ course.credits }} 學分<template v-if="catalogTerms.length > 1">
+                        · 課綱學期 {{ course.term }}</template
+                      ></span
+                    >
+                    <svg class="course-selection" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12l4 4L19 6" />
+                    </svg>
+                  </label>
+                  <button
+                    type="button"
+                    class="course-favorite"
+                    :aria-label="`收藏${course.title}`"
+                    :aria-pressed="favorites.has(course.course_id)"
+                    @click="favorites.toggle(course.course_id)"
+                  >
+                    {{ favorites.has(course.course_id) ? "★" : "☆" }}
+                  </button>
+                  <a
+                    class="course-source"
+                    :href="course.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    :aria-label="`${course.title}官方課綱（另開分頁）`"
+                    title="官方課綱（另開分頁）"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="m8 12.5 5-5a3 3 0 0 1 4.2 4.2l-7 7a5 5 0 0 1-7.1-7.1l8-8a7 7 0 0 1 9.9 9.9l-8 8"
+                      />
+                    </svg>
+                  </a>
+                </div>
+              </RadioGroup>
+              <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
+                <p v-if="courseSearch.trim()">
+                  沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
+                </p>
+                <p v-else-if="courseFilter !== 'all'">
+                  目前沒有符合修課屬性的課程；可查看全部課程。
+                </p>
+                <p v-else>目前沒有可選課程，請重新載入課程資料。</p>
+                <Button
+                  v-if="courseSearch.trim()"
+                  class="secondary-button"
+                  type="button"
+                  @click="courseSearch = ''"
+                  >清除課名搜尋</Button
+                >
+                <Button
+                  v-else-if="courseFilter !== 'all'"
+                  class="secondary-button"
+                  type="button"
+                  @click="courseFilter = 'all'"
+                  >查看全部課程</Button
+                >
+                <Button v-else class="secondary-button" type="button" @click="catalog.load">
+                  重新載入課程
+                </Button>
               </div>
-              <div>
-                <dt>合計</dt>
-                <dd>{{ draftCourse?.credits ?? "—" }} 學分</dd>
-              </div>
-            </dl>
-            <p class="semester-course">
-              {{ draftCourse?.title || "課程資料尚未載入"
-              }}<span>{{ draftCourse?.category || "待確認" }}</span>
-            </p>
-            <p class="composer-note">以上只計算這份單門課草稿，不代表整學期課表或已確認開課。</p>
-          </section>
-          <section class="qa-panel" aria-labelledby="single-course-note-heading">
-            <div class="qa-header">
-              <div>
-                <h2 id="single-course-note-heading">保存單門課規劃筆記</h2>
-                <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
-              </div>
-              <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
-            </div>
-            <form class="plan-form" @submit.prevent="submitPlan">
-              <p>規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong></p>
-              <label for="plan-semester">規劃學期</label>
-              <Input
-                id="plan-semester"
-                v-model="semester"
-                name="semester"
-                pattern="[0-9]{3}-[12]"
-                maxlength="5"
-                required
-                aria-describedby="plan-semester-help"
-                :disabled="savingDraft"
-              />
-              <p id="plan-semester-help" class="composer-note">
-                例如 116-1：116 學年度第 1 學期。格式為 3 位數學年度－1 或 2。
-              </p>
-              <label for="plan-note">規劃備註（選填）</label>
-              <ExpandableTextarea
-                id="plan-note"
-                v-model="planNote"
-                label="規劃備註"
-                name="plan-note"
-                :maxlength="1000"
-                :rows="4"
-                placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
-                :disabled="savingDraft"
-              />
-              <Button type="submit" :disabled="!canSaveDraft">
-                {{ savingDraft ? "正在保存…" : "保存草稿" }}
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5l5 5-5 5" /></svg>
-              </Button>
-              <p class="composer-note">
-                草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
-              </p>
-              <p class="composer-note" role="status" aria-live="polite">{{ draftResultMessage }}</p>
-            </form>
-            <section class="plan-summary" aria-labelledby="draft-summary-heading">
-              <h3 id="draft-summary-heading">
-                {{ savedDraft ? "本次已保存的單門課筆記" : "單門課筆記預覽" }}
-              </h3>
-              <dl>
-                <dt>規劃課程</dt>
-                <dd>
-                  {{ draftCourse?.title || draft.courseId
-                  }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
-                </dd>
-                <dt>規劃學期</dt>
-                <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
-                <dt>規劃備註</dt>
-                <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
-                <template v-if="savedDraft">
-                  <dt>草稿編號</dt>
-                  <dd>{{ savedDraft.draft_id }}</dd>
-                </template>
-              </dl>
-              <p class="composer-note">
-                {{
-                  savedDraft
-                    ? "此處顯示本次最近保存的一份單門課筆記。"
-                    : "這份草稿尚未保存；按「保存草稿」才會寫入，備註可留空。"
-                }}
-              </p>
-            </section>
-            <p
-              v-if="draftToolCallStatus"
-              class="tool-call-status"
-              :data-state="draftToolCallState"
-              role="status"
-              aria-live="polite"
-            >
-              {{ developerMode ? draftToolCallStatus : userDraftToolStatus }}
-            </p>
-            <section
-              v-if="developerMode"
-              class="tool-evidence"
-              aria-labelledby="tool-evidence-heading"
-            >
-              <div class="tool-evidence-header">
+            </fieldset>
+          </details>
+          <p v-if="loading" class="selection-hint" role="status">正在載入課程資料…</p>
+          <p v-else-if="error" class="selection-hint query-error" role="alert">
+            {{ error }} 請確認本機服務正在執行。
+          </p>
+          <Button v-if="error" class="secondary-button" type="button" @click="catalog.load">
+            重新載入課程
+          </Button>
+          <div v-if="draftNotice" class="draft-notice">
+            <p>{{ draftNotice }}</p>
+            <Button class="secondary-button" type="button" @click="clearCourseDraft">
+              清除問題與選課
+            </Button>
+          </div>
+
+          <div id="course-workspace" class="course-workspace">
+            <section class="qa-panel" aria-labelledby="qa-heading">
+              <div class="qa-header">
                 <div>
-                  <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
-                  <p>
-                    按下「保存草稿」即確認寫入。執行細節包含參數驗證、保存結果與
-                    <code>functionResponse</code>。
+                  <h2 id="qa-heading" tabindex="-1">
+                    {{ selectedCourse ? `詢問${selectedCourse.title}` : "想了解哪門課？" }}
+                  </h2>
+                  <p v-if="developerMode || !selectedCourse">
+                    {{
+                      !developerMode
+                        ? "先在上方選一門課，或在頂端 Agent 說明想了解什麼。"
+                        : selectedCourse
+                          ? "選個問題，或直接寫下你想了解的內容。"
+                          : "先選擇上方課程，再輸入問題。"
+                    }}
                   </p>
+                  <p
+                    v-text="courseNotice"
+                    class="course-selection-feedback"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  ></p>
                 </div>
               </div>
-              <div class="tool-evidence-list">
-                <article class="tool-evidence-row">
-                  <div class="tool-evidence-meta">
-                    <div>
-                      <span class="tool-evidence-kind">WRITE · 確認後寫入</span>
-                      <strong>save_plan_draft</strong>
+              <div
+                v-if="!developerMode && question.trim() && !answerData && !asking && !askError"
+                class="pending-question"
+              >
+                <p>{{ question }}</p>
+                <Button
+                  class="primary-button"
+                  type="button"
+                  :disabled="!canAsk"
+                  @click="submitQuestion()"
+                >
+                  {{
+                    selectedCourse ? `用「${selectedCourse.title}」回答剛才的問題` : "先選擇一門課"
+                  }}
+                </Button>
+              </div>
+              <Button
+                v-if="
+                  !developerMode &&
+                  selectedCourse &&
+                  !(question.trim() && !answerData && !asking && !askError)
+                "
+                class="secondary-button"
+                type="button"
+                @click="focusAgent(`「${selectedCourse.title}」的`)"
+              >
+                到 Agent 追問這門課
+              </Button>
+              <form v-if="developerMode" id="ask-form" @submit.prevent="submitQuestion()">
+                <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
+                  <label for="question">你的問題</label>
+                  <ExpandableTextarea
+                    id="question"
+                    v-model="question"
+                    label="你的問題"
+                    :maxlength="500"
+                    :rows="3"
+                    placeholder="例如：這門課會學到什麼？期末能做出什麼？"
+                    aria-describedby="question-help query-status"
+                    required
+                    :disabled="asking || !selectedCourse"
+                    @keydown="handleQuestionKeydown"
+                  />
+                  <div class="composer-bottom">
+                    <div id="examples" class="example-section">
+                      <Button
+                        v-for="example in courseExamples"
+                        :key="example"
+                        type="button"
+                        :aria-label="example"
+                        :title="example"
+                        :disabled="asking || !selectedCourse"
+                        @click="fillExample(example)"
+                      >
+                        {{
+                          example.includes("課綱主題")
+                            ? "課綱主題"
+                            : example.includes("期末專題一定")
+                              ? "專題形式"
+                              : example.includes("期末")
+                                ? "期末成果"
+                                : example.includes("先備")
+                                  ? "先備知識"
+                                  : example.includes("評量") ||
+                                      example.includes("評分") ||
+                                      example.includes("如何評")
+                                    ? "評量方式"
+                                    : "課程內容"
+                        }}
+                      </Button>
                     </div>
+                    <Button
+                      id="submit"
+                      class="send-button"
+                      type="submit"
+                      :disabled="!canAsk"
+                      :aria-label="asking ? '正在查找' : '送出查詢'"
+                      :title="asking ? '正在查找' : '送出查詢'"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h14m-5-5 5 5-5 5" />
+                      </svg>
+                    </Button>
                   </div>
-                  <p class="tool-evidence-status" :data-state="draftEvidenceState">
-                    {{ draftEvidenceStatus }}
+                </div>
+                <div class="composer-tools">
+                  <GeminiModeSwitch
+                    :enabled="mode === 'gemini_enterprise'"
+                    :disabled="asking || !selectedCourse"
+                    @toggle="toggleGeminiMode"
+                  />
+                  <span class="character-count">{{ question.length }} / 500</span>
+                </div>
+                <span id="query-status" class="sr-only" role="status" aria-live="polite">{{
+                  asking
+                    ? developerMode
+                      ? "正在呼叫 read_course_data，再進行 RAG 檢索。"
+                      : "正在讀取課綱資料，整理有依據的回答。"
+                    : ""
+                }}</span>
+              </form>
+              <p v-if="developerMode" id="mode-help" class="composer-note mode-help">
+                {{
+                  mode === "gemini_enterprise"
+                    ? "Gemini 依課綱證據生成回答，使用 Google Cloud 專案額度。"
+                    : "目前直接整理課綱證據，不使用模型額度。"
+                }}
+              </p>
+              <OrchestrationPanel
+                v-if="developerMode"
+                v-model="executor"
+                :disabled="asking || !selectedCourse"
+                :orchestration="null"
+              />
+              <details v-if="developerMode" class="query-help">
+                <summary>提問與暫存說明</summary>
+                <p id="question-help" class="composer-note">
+                  Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
+                </p>
+                <p class="composer-note">
+                  問題與選課僅在這個分頁暫存，重新整理可恢復；答案不會暫存。關閉分頁後，問題與選課也會清除。
+                </p>
+              </details>
+              <div class="conversation" aria-live="polite">
+                <div v-if="asking" class="loading-state" aria-busy="true">
+                  <p>正在查找課綱證據，整理有依據的回答…</p>
+                  <div class="skeleton"></div>
+                  <div class="skeleton"></div>
+                  <div class="skeleton"></div>
+                </div>
+                <div v-else-if="askError" class="empty">
+                  <h3>查詢未完成</h3>
+                  <p class="query-error">{{ askError }}</p>
+                  <p>問題仍保留，可修改後送出，或重新查詢。</p>
+                  <div class="recovery-options">
+                    <Button
+                      type="button"
+                      class="secondary-button"
+                      :disabled="!canAsk"
+                      @click="retryQuestion"
+                    >
+                      重新查詢
+                    </Button>
+                  </div>
+                  <p v-if="mode === 'gemini_enterprise'" class="composer-note">
+                    重新查詢會再次嘗試 Gemini，可能使用額外額度。
                   </p>
-                  <details
-                    v-if="draftToolTrace"
-                    class="tool-trace"
-                    :open="draftTraceOpen"
-                    @toggle="syncPlanTrace"
+                </div>
+                <template v-else-if="!answerData">
+                  <div v-if="developerMode" class="empty">
+                    <h3>尚未查詢</h3>
+                    <p>送出後，查詢結果會顯示在這裡。</p>
+                  </div>
+                </template>
+                <div v-else class="answer-panel">
+                  <p
+                    v-if="visibleAnswerReason(answerData, developerMode)"
+                    :class="isCourseRefusal(answerData) ? 'answer-refusal' : 'hint'"
                   >
-                    <summary>查看保存工具的執行細節</summary>
-                    <pre class="tool-trace-code">{{ safeToolTrace(draftToolTrace) }}</pre>
+                    {{ visibleAnswerReason(answerData, developerMode) }}
+                  </p>
+                  <div v-if="displayedAnswer" class="answer">
+                    <template v-for="(block, blockIndex) in answerBlocks" :key="blockIndex">
+                      <h3 v-if="block.type === 'heading'">
+                        <template v-for="(part, partIndex) in block.parts" :key="partIndex">
+                          <strong v-if="part.bold">{{ part.text }}</strong
+                          ><span v-else>{{ part.text }}</span>
+                        </template>
+                      </h3>
+                      <p v-else-if="block.type === 'paragraph'">
+                        <template v-for="(part, partIndex) in block.parts" :key="partIndex">
+                          <strong v-if="part.bold">{{ part.text }}</strong
+                          ><span v-else>{{ part.text }}</span>
+                        </template>
+                      </p>
+                      <template v-else-if="block.type === 'list'">
+                        <component
+                          :is="block.ordered ? 'ol' : 'ul'"
+                          :start="block.ordered ? block.start : undefined"
+                        >
+                          <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
+                            <template v-for="(part, partIndex) in item" :key="partIndex">
+                              <strong v-if="part.bold">{{ part.text }}</strong
+                              ><span v-else>{{ part.text }}</span>
+                            </template>
+                          </li>
+                        </component>
+                      </template>
+                    </template>
+                  </div>
+                  <GenerationFailure
+                    v-else-if="answerData.status === 'generation_failed'"
+                    :response="answerData"
+                    :source-url="selectedSourceUrl"
+                    @retry="retryQuestion"
+                    @edit="editQuestion"
+                  />
+                  <p v-else-if="!isCourseRefusal(answerData)" class="query-error">
+                    {{
+                      developerMode
+                        ? `${generationFailureMessage(answerData)} 可查看下方檢索證據。`
+                        : generationFailureMessage(answerData)
+                    }}
+                  </p>
+                  <section
+                    v-if="['insufficient_evidence', 'unsupported'].includes(answerData.status)"
+                    class="recovery"
+                  >
+                    <h3>接下來可以怎麼查？</h3>
+                    <p v-if="foundAspects.length">
+                      目前檢索到的片段涉及：{{
+                        foundAspects.map((aspect) => aspectLabels[aspect]).join("、")
+                      }}。這只是片段範圍，不是本題已獲得回答。
+                    </p>
+                    <p v-if="answerData.retrieval?.missing_aspects.length">
+                      本次仍缺少：{{
+                        answerData.retrieval.missing_aspects
+                          .map((aspect) => aspectLabels[aspect] || aspect)
+                          .join("、")
+                      }}。請查看官方課綱，或向授課教師確認實際要求；不能據此判定課程沒有這項內容。
+                    </p>
+                    <p v-else>
+                      {{
+                        selectedCourse?.title || "這門課"
+                      }}目前可查詢已收錄的官方課綱；畢業要求與其他課程請向系辦或授課教師確認。
+                    </p>
+                    <div class="recovery-options">
+                      <Button
+                        v-for="suggestion in recoverySuggestions"
+                        :key="suggestion.aspect"
+                        class="secondary-button"
+                        type="button"
+                        @click="fillExample(suggestion.question)"
+                      >
+                        {{ suggestion.label }}
+                      </Button>
+                      <a
+                        class="source-button"
+                        :href="selectedSourceUrl"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        >查看官方課綱</a
+                      >
+                    </div>
+                  </section>
+                  <div v-if="answerData.retrieval?.citations?.length" class="citations">
+                    <strong>引用來源</strong
+                    ><a
+                      v-for="(citation, index) in answerData.retrieval.citations"
+                      :key="citation.url"
+                      :href="citation.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >{{ index + 1 }}. {{ citation.locator }}</a
+                    >
+                  </div>
+                  <p v-if="answerData.generation" class="hint">
+                    {{ developerMode ? generationSummary : userGenerationSummary }}
+                  </p>
+                  <div class="result-actions">
+                    <template v-if="displayedAnswer">
+                      <Button class="secondary-button" type="button" @click="copyAnswer">
+                        複製回答
+                      </Button>
+                      <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
+                    </template>
+                    <Button
+                      v-else-if="answerData.status !== 'generation_failed'"
+                      class="secondary-button"
+                      type="button"
+                      @click="editQuestion"
+                    >
+                      修改問題
+                    </Button>
+                  </div>
+                  <p
+                    v-if="answerData.tool_use"
+                    class="tool-call-status"
+                    :data-state="
+                      answerData.tool_use.status === 'tool_executed' ? 'success' : 'error'
+                    "
+                    role="status"
+                  >
+                    {{
+                      developerMode
+                        ? answerData.tool_use.status === "tool_executed"
+                          ? "工具完成 · read_course_data"
+                          : `工具停止 · ${answerData.tool_use.error?.code || "TOOL_CALL_FAILED"}`
+                        : answerData.tool_use.status === "tool_executed"
+                          ? "課程資料已讀取。"
+                          : "課程資料讀取未完成，請重試。"
+                    }}
+                  </p>
+                  <details v-if="developerMode" class="answer-dev-details">
+                    <summary>Dev · 本次問答執行與模型診斷</summary>
+                    <OrchestrationPanel
+                      v-model="executor"
+                      :disabled="true"
+                      :orchestration="answerData.orchestration"
+                      results-only
+                    />
+                    <dl v-if="answerData.generation?.diagnostics" class="answer-diagnostics">
+                      <div>
+                        <dt>階段</dt>
+                        <dd>{{ answerData.generation.diagnostics.stage }}</dd>
+                      </div>
+                      <div>
+                        <dt>類別</dt>
+                        <dd>{{ answerData.generation.diagnostics.category }}</dd>
+                      </div>
+                      <div v-if="answerData.generation.diagnostics.error_type">
+                        <dt>錯誤類型</dt>
+                        <dd>{{ answerData.generation.diagnostics.error_type }}</dd>
+                      </div>
+                      <div v-if="answerData.generation.diagnostics.provider_code != null">
+                        <dt>Provider code</dt>
+                        <dd>{{ answerData.generation.diagnostics.provider_code }}</dd>
+                      </div>
+                      <div v-if="answerData.generation.semantic_verification">
+                        <dt>原始回答支持方式</dt>
+                        <dd>
+                          {{
+                            answerData.generation.semantic_verification.method ===
+                            "exact_public_evidence"
+                              ? "逐字課綱句核對（未呼叫第二模型）"
+                              : "Gemini 逐項語意核對"
+                          }}
+                          · {{ answerData.generation.semantic_verification.claim_count }} 項主張
+                        </dd>
+                      </div>
+                      <div v-if="answerData.generation.diagnostics.verification">
+                        <dt>語意核對</dt>
+                        <dd>
+                          {{ answerData.generation.diagnostics.verification.claim_count }} 項主張 ·
+                          不支持
+                          {{ answerData.generation.diagnostics.verification.unsupported ?? 0 }} ·
+                          未確定 {{ answerData.generation.diagnostics.verification.uncertain ?? 0 }}
+                        </dd>
+                      </div>
+                      <div v-if="answerData.generation.diagnostics.verification?.format_reason">
+                        <dt>格式拒絕</dt>
+                        <dd>
+                          {{ answerData.generation.diagnostics.verification.format_reason
+                          }}<template
+                            v-if="answerData.generation.diagnostics.verification.row_index != null"
+                          >
+                            · row
+                            {{ answerData.generation.diagnostics.verification.row_index }}</template
+                          ><template v-if="answerData.generation.diagnostics.verification.field">
+                            · {{ answerData.generation.diagnostics.verification.field }}</template
+                          >
+                        </dd>
+                      </div>
+                      <div
+                        v-if="
+                          answerData.generation.diagnostics.verification?.unsupported_ids?.length ||
+                          answerData.generation.diagnostics.verification?.uncertain_ids?.length
+                        "
+                      >
+                        <dt>拒絕主張索引（從 0 起）</dt>
+                        <dd>
+                          不支持：{{
+                            answerData.generation.diagnostics.verification?.unsupported_ids?.join(
+                              ", ",
+                            ) || "無"
+                          }}；未確定：{{
+                            answerData.generation.diagnostics.verification?.uncertain_ids?.join(
+                              ", ",
+                            ) || "無"
+                          }}
+                        </dd>
+                      </div>
+                    </dl>
                   </details>
-                </article>
+                  <details v-if="developerMode && answerData.retrieval" class="inspector">
+                    <summary>
+                      <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
+                      <span class="inspector-summary"
+                        >證據覆蓋 {{ answerData.retrieval.covered }} /
+                        {{ answerData.retrieval.total }}</span
+                      >
+                    </summary>
+                    <div class="inspector-body">
+                      <div class="metrics">
+                        <p>
+                          <span>證據覆蓋</span
+                          ><strong
+                            >{{ answerData.retrieval.covered }} /
+                            {{ answerData.retrieval.total }}</strong
+                          ><span>{{
+                            answerData.retrieval.missing_aspects.length
+                              ? `缺少：${answerData.retrieval.missing_aspects.map((aspect) => aspectLabels[aspect] || aspect).join("、")}`
+                              : "必要面向皆有 top-k 證據"
+                          }}</span>
+                        </p>
+                        <p>
+                          <span>檢索設定</span><strong>Top-{{ answerData.retrieval.top_k }}</strong
+                          ><span
+                            >檢索 {{ answerData.retrieval.latency_ms }} ms ·
+                            {{ answerData.retrieval.algorithm }}</span
+                          >
+                        </p>
+                      </div>
+                      <div id="aspects">
+                        <span
+                          v-for="aspect in answerData.retrieval.required_aspects"
+                          :key="aspect"
+                          class="aspect"
+                          :class="{
+                            missing: !answerData.retrieval.aspect_evidence?.[aspect]?.length,
+                          }"
+                        >
+                          {{ aspectLabels[aspect] || aspect }} ·
+                          {{
+                            answerData.retrieval.aspect_evidence?.[aspect]?.join(", ") || "缺證據"
+                          }}
+                        </span>
+                      </div>
+                      <div class="table-wrap">
+                        <table>
+                          <caption>
+                            候選片段與排序分數
+                          </caption>
+                          <thead>
+                            <tr>
+                              <th>片段／定位</th>
+                              <th>BM25</th>
+                              <th>TF-IDF</th>
+                              <th>RRF</th>
+                              <th>狀態</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr
+                              v-for="(candidate, index) in retrievalCandidates"
+                              :key="candidate.chunk_id"
+                            >
+                              <td>
+                                <strong>{{ index + 1 }}. {{ candidate.chunk_id }}</strong>
+                                <small>{{ candidate.locator }}</small>
+                                <details>
+                                  <summary>查看證據摘要</summary>
+                                  <p>{{ candidate.text }}</p>
+                                </details>
+                              </td>
+                              <td class="number">{{ candidate.bm25_score.toFixed(4) }}</td>
+                              <td class="number">{{ candidate.tfidf_cosine_score.toFixed(4) }}</td>
+                              <td class="number">{{ candidate.rrf_score.toFixed(4) }}</td>
+                              <td>{{ candidate.selected ? "採用" : "未採用" }}</td>
+                            </tr>
+                            <tr v-if="!retrievalCandidates.length">
+                              <td colspan="5">沒有符合的片段。</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <p class="small-note">
+                        檢索結果只代表目前索引與 top-k
+                        片段；未出現在片段中的事實仍需查看官方來源確認。
+                      </p>
+                    </div>
+                  </details>
+                  <section
+                    v-if="developerMode && answerData.tool_use"
+                    class="tool-evidence rag-tool-evidence"
+                    id="read-tool-evidence"
+                  >
+                    <div class="tool-evidence-header">
+                      <div>
+                        <h3>課程資料讀取紀錄</h3>
+                        <p>
+                          查詢時先透過 <code>read_course_data</code> 讀取課程資料，再查找課綱證據。
+                        </p>
+                      </div>
+                    </div>
+                    <details v-if="toolTrace" class="tool-trace">
+                      <summary>查看讀取工具的執行細節</summary>
+                      <pre class="tool-trace-code">{{ safeToolTrace(toolTrace) }}</pre>
+                    </details>
+                  </section>
+                </div>
               </div>
             </section>
-          </section>
-        </details>
-      </section>
+          </div>
+          <CourseComparison
+            :courses="courses"
+            :initial-course-ids="agentComparisonCourseIds"
+            :auto-run="!developerMode"
+            @add-course="addCourseToPlan"
+            @add-courses="addCoursesToPlan"
+          />
+        </section>
 
-      <SourcesPanel v-if="currentPage === 'sources'" />
-      <footer class="page-footer">
-        <span>NUTN 資工系課程理解與畢業規劃 Agent</span>
-      </footer>
-    </main>
+        <section
+          v-if="planVisited"
+          v-show="currentPage === 'plan'"
+          class="plan-page"
+          aria-labelledby="semester-planner-heading"
+        >
+          <SemesterPlanner :courses="courses" />
+          <details ref="planningHelpDetails" class="plan-secondary">
+            <summary>查詢規則與規劃問題</summary>
+            <PlanningAssistant
+              :developer-mode="developerMode"
+              :courses="courses"
+              :initial-question="agentPlanningQuestion"
+              :auto-run="!developerMode"
+            />
+          </details>
+          <details class="plan-secondary">
+            <summary>單門課規劃筆記（獨立保存）</summary>
+            <section class="semester-overview" aria-label="單門課筆記預覽">
+              <div>
+                <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 單門課筆記</h2>
+                <p>
+                  {{ savedDraft ? "本次保存的草稿" : "尚未保存的預覽" }} ·
+                  單門課草稿獨立於上方多學期候選計畫
+                </p>
+              </div>
+              <dl>
+                <div>
+                  <dt>必修</dt>
+                  <dd>
+                    {{
+                      draftCourse
+                        ? draftCourse.category === "必修"
+                          ? draftCourse.credits
+                          : 0
+                        : "—"
+                    }}
+                    學分
+                  </dd>
+                </div>
+                <div>
+                  <dt>選修</dt>
+                  <dd>
+                    {{
+                      draftCourse
+                        ? draftCourse.category !== "必修"
+                          ? draftCourse.credits
+                          : 0
+                        : "—"
+                    }}
+                    學分
+                  </dd>
+                </div>
+                <div>
+                  <dt>合計</dt>
+                  <dd>{{ draftCourse?.credits ?? "—" }} 學分</dd>
+                </div>
+              </dl>
+              <p class="semester-course">
+                {{ draftCourse?.title || "課程資料尚未載入"
+                }}<span>{{ draftCourse?.category || "待確認" }}</span>
+              </p>
+              <p class="composer-note">以上只計算這份單門課草稿，不代表整學期課表或已確認開課。</p>
+            </section>
+            <section class="qa-panel" aria-labelledby="single-course-note-heading">
+              <div class="qa-header">
+                <div>
+                  <h2 id="single-course-note-heading">保存單門課規劃筆記</h2>
+                  <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
+                </div>
+                <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
+              </div>
+              <form class="plan-form" @submit.prevent="submitPlan">
+                <p>規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong></p>
+                <label for="plan-semester">規劃學期</label>
+                <Input
+                  id="plan-semester"
+                  v-model="semester"
+                  name="semester"
+                  pattern="[0-9]{3}-[12]"
+                  maxlength="5"
+                  required
+                  aria-describedby="plan-semester-help"
+                  :disabled="savingDraft"
+                />
+                <p id="plan-semester-help" class="composer-note">
+                  例如 116-1：116 學年度第 1 學期。格式為 3 位數學年度－1 或 2。
+                </p>
+                <label for="plan-note">規劃備註（選填）</label>
+                <ExpandableTextarea
+                  id="plan-note"
+                  v-model="planNote"
+                  label="規劃備註"
+                  name="plan-note"
+                  :maxlength="1000"
+                  :rows="4"
+                  placeholder="例如：先閱讀課綱，再評估是否安排這門課。"
+                  :disabled="savingDraft"
+                />
+                <Button type="submit" :disabled="!canSaveDraft">
+                  {{ savingDraft ? "正在保存…" : "保存草稿" }}
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 12h14m-5-5l5 5-5 5" />
+                  </svg>
+                </Button>
+                <p class="composer-note">
+                  草稿保存於服務所在的電腦；重新整理不會自動載入。這不是正式選課。
+                </p>
+                <p class="composer-note" role="status" aria-live="polite">
+                  {{ draftResultMessage }}
+                </p>
+              </form>
+              <section class="plan-summary" aria-labelledby="draft-summary-heading">
+                <h3 id="draft-summary-heading">
+                  {{ savedDraft ? "本次已保存的單門課筆記" : "單門課筆記預覽" }}
+                </h3>
+                <dl>
+                  <dt>規劃課程</dt>
+                  <dd>
+                    {{ draftCourse?.title || draft.courseId
+                    }}<template v-if="draftCourse"> · {{ draftCourse.credits }} 學分</template>
+                  </dd>
+                  <dt>規劃學期</dt>
+                  <dd>{{ savedDraft?.semester || semester || "尚未填寫" }}</dd>
+                  <dt>規劃備註</dt>
+                  <dd>{{ (savedDraft ? savedDraft.plan_note : planNote) || "未填寫備註" }}</dd>
+                  <template v-if="savedDraft">
+                    <dt>草稿編號</dt>
+                    <dd>{{ savedDraft.draft_id }}</dd>
+                  </template>
+                </dl>
+                <p class="composer-note">
+                  {{
+                    savedDraft
+                      ? "此處顯示本次最近保存的一份單門課筆記。"
+                      : "這份草稿尚未保存；按「保存草稿」才會寫入，備註可留空。"
+                  }}
+                </p>
+              </section>
+              <p
+                v-if="draftToolCallStatus"
+                class="tool-call-status"
+                :data-state="draftToolCallState"
+                role="status"
+                aria-live="polite"
+              >
+                {{ developerMode ? draftToolCallStatus : userDraftToolStatus }}
+              </p>
+              <section
+                v-if="developerMode"
+                class="tool-evidence"
+                aria-labelledby="tool-evidence-heading"
+              >
+                <div class="tool-evidence-header">
+                  <div>
+                    <h3 id="tool-evidence-heading">草稿保存紀錄</h3>
+                    <p>
+                      按下「保存草稿」即確認寫入。執行細節包含參數驗證、保存結果與
+                      <code>functionResponse</code>。
+                    </p>
+                  </div>
+                </div>
+                <div class="tool-evidence-list">
+                  <article class="tool-evidence-row">
+                    <div class="tool-evidence-meta">
+                      <div>
+                        <span class="tool-evidence-kind">WRITE · 確認後寫入</span>
+                        <strong>save_plan_draft</strong>
+                      </div>
+                    </div>
+                    <p class="tool-evidence-status" :data-state="draftEvidenceState">
+                      {{ draftEvidenceStatus }}
+                    </p>
+                    <details
+                      v-if="draftToolTrace"
+                      class="tool-trace"
+                      :open="draftTraceOpen"
+                      @toggle="syncPlanTrace"
+                    >
+                      <summary>查看保存工具的執行細節</summary>
+                      <pre class="tool-trace-code">{{ safeToolTrace(draftToolTrace) }}</pre>
+                    </details>
+                  </article>
+                </div>
+              </section>
+            </section>
+          </details>
+        </section>
+
+        <SourcesPanel v-if="currentPage === 'sources'" />
+        <footer class="page-footer">
+          <span>NUTN 資工系課程理解與畢業規劃 Agent</span>
+        </footer>
+      </main>
+    </div>
   </div>
 </template>
 

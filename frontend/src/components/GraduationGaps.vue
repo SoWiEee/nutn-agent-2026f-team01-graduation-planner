@@ -85,9 +85,7 @@ onMounted(async () => {
 <template>
   <section class="graduation-gaps" aria-labelledby="gaps-heading">
     <h3 id="gaps-heading">畢業要求待確認項目</h3>
-    <p>
-      目前只支援 112 學年度入學的部分規則；通過學分採你提供的狀態，仍須以正式紀錄及適用公告核實。
-    </p>
+    <p>僅支援 112 學年度入學的部分規則。通過學分依你的回報計算，請核對正式紀錄及適用公告。</p>
     <p v-if="loading" role="status">正在整理待確認項目…</p>
     <p v-else-if="error" class="error" role="alert">
       {{ error }} <Button type="button" @click="load">重試</Button>
@@ -97,6 +95,17 @@ onMounted(async () => {
         目前只支援 112 學年度入學的部分規則。{{ gaps.next_action }}
       </p>
       <template v-else>
+        <p class="next-action">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+          <span
+            ><strong>下一步：</strong>{{ gaps.next_action }}
+            <RouterLink
+              v-if="gaps.unresolved.some((item) => item.category === 'unmapped_records')"
+              to="/sources"
+              >查看官方採計規則</RouterLink
+            >
+          </span>
+        </p>
         <div class="gap-categories">
           <section
             v-for="category in gaps.categories"
@@ -176,17 +185,6 @@ onMounted(async () => {
             </li>
           </ul>
         </section>
-        <p class="next-action">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
-          <span
-            ><strong>下一步：</strong>{{ gaps.next_action }}
-            <RouterLink
-              v-if="gaps.unresolved.some((item) => item.category === 'unmapped_records')"
-              to="/sources"
-              >查看官方採計規則</RouterLink
-            ></span
-          >
-        </p>
       </template>
     </template>
     <p v-else-if="!preferences.preferences">載入偏好後顯示適用年度的待確認項目。</p>

@@ -85,7 +85,7 @@ onMounted(load);
 
 <template>
   <div class="sources-panel">
-    <p class="sources-intro">每項資料的出處、適用範圍與待核對缺口。</p>
+    <p class="sources-intro">查看資料出處、適用範圍與尚待核對的項目。</p>
     <p v-if="loading" role="status">正在載入資料來源…</p>
     <div v-else-if="error" role="alert" class="sources-error">
       <p>{{ error }}</p>
@@ -210,34 +210,37 @@ onMounted(load);
         <h2 id="sources-mapping-heading">課程代碼對照</h2>
         <p>已列出的對照要求課名與學分都符合 112 課程表；未對照項目及正式學分採認仍需系所確認。</p>
         <p v-if="!sources.course_mapping.length">目前沒有課程代碼對照。</p>
-        <div v-else class="sources-table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">課程</th>
-                <th scope="col">課綱學期</th>
-                <th scope="col">開課代碼</th>
-                <th scope="col">課程表代碼</th>
-                <th scope="col">對照狀態</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in sources.course_mapping" :key="`${item.course_id}-${item.term}`">
-                <th scope="row">{{ item.title }}</th>
-                <td>{{ item.term }}</td>
-                <td>{{ item.offering_code }}</td>
-                <td>
-                  {{
-                    item.curriculum_code
-                      ? `${item.curriculum_code} ${item.curriculum_title || ""}`
-                      : "尚未確認"
-                  }}
-                </td>
-                <td>{{ statusLabel(item.status) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <details v-else class="sources-disclosure">
+          <summary>查看課程代碼對照明細 · {{ sources.course_mapping.length }} 筆</summary>
+          <div class="sources-table-scroll" tabindex="0" role="region" aria-label="課程代碼對照表">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">課程</th>
+                  <th scope="col">課綱學期</th>
+                  <th scope="col">開課代碼</th>
+                  <th scope="col">課程表代碼</th>
+                  <th scope="col">對照狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="item in sources.course_mapping" :key="`${item.course_id}-${item.term}`">
+                  <th scope="row">{{ item.title }}</th>
+                  <td>{{ item.term }}</td>
+                  <td>{{ item.offering_code }}</td>
+                  <td>
+                    {{
+                      item.curriculum_code
+                        ? `${item.curriculum_code} ${item.curriculum_title || ""}`
+                        : "尚未確認"
+                    }}
+                  </td>
+                  <td>{{ statusLabel(item.status) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
       </section>
 
       <section aria-labelledby="sources-private-heading">
@@ -272,6 +275,15 @@ onMounted(load);
 </template>
 
 <style scoped>
+.sources-disclosure summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+.sources-disclosure summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .sources-panel {
   max-width: 1040px;
 }
@@ -385,5 +397,24 @@ onMounted(load);
   .sources-panel section {
     padding: 22px 0;
   }
+}
+
+.sources-index a {
+  text-underline-offset: 3px;
+}
+.sources-index a:focus-visible,
+.sources-panel a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.sources-panel section > p {
+  line-height: var(--leading-body);
+}
+.sources-shared-status {
+  display: inline-block;
+  margin-top: 6px;
+}
+.sources-table-scroll {
+  border-top: 1px solid var(--rule);
 }
 </style>

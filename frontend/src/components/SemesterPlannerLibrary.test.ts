@@ -50,6 +50,14 @@ function savedPlan(): SavedSemesterPlan {
   };
 }
 
+function openPlanEditor(root: HTMLElement) {
+  const button = [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (item) => item.textContent?.trim() === "查看與調整計畫",
+  );
+  if (!button) throw new Error("Saved summary is not available");
+  button.click();
+}
+
 test("an exploratory task without courses saves its goal and consumes the task link", async () => {
   const saved = savedPlan();
   const learningGoal = "先整理感興趣的課綱主題";
@@ -183,9 +191,10 @@ test("a recent-plan URL loads its exact plan and shows selected course placement
     app.unmount();
     root.remove();
   });
-  await vi.waitFor(() =>
-    expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("指定計畫"),
-  );
+  await vi.waitFor(() => expect(root.querySelector(".saved-summary")).not.toBeNull());
+  openPlanEditor(root);
+  await nextTick();
+  expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("指定計畫");
   await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe("/plan?plan_id=b"));
   expect(fetch.mock.calls.some(([path]) => path.startsWith("/api/study-tasks/"))).toBe(false);
   const outcomes = root.querySelector(".planner-selected-outcomes")!;
@@ -197,6 +206,10 @@ test("a recent-plan URL loads its exact plan and shows selected course placement
   settings.click();
   await nextTick();
   expect(document.activeElement).toBe(root.querySelector(".planner-options input"));
+  [...root.querySelectorAll<HTMLButtonElement>("button")]
+    .find((button) => button.textContent?.trim() === "返回候選結果")!
+    .click();
+  await nextTick();
   const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
   title.value = "尚未保存的修改";
   title.dispatchEvent(new Event("input", { bubbles: true }));
@@ -211,7 +224,7 @@ test("a recent-plan URL loads its exact plan and shows selected course placement
   await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"]')).not.toBeNull());
   document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-close"]')[1]!.click();
   await vi.waitFor(() =>
-    expect(root.querySelector<HTMLInputElement>("#semester-plan-title")?.value).toBe("原計畫"),
+    expect(root.querySelector(".saved-summary h3")?.textContent).toBe("原計畫"),
   );
   expect(fetch.mock.calls.filter(([path]) => path === "/api/semester-plans/b")).toHaveLength(1);
   expect(fetch.mock.calls.filter(([path]) => path === "/api/semester-plans/a")).toHaveLength(1);
@@ -245,6 +258,8 @@ test("the saved-plan menu opens deletion confirmation without deleting the plan"
   });
   await settle();
   root.querySelector<HTMLButtonElement>(".saved-plans button")!.click();
+  await settle();
+  openPlanEditor(root);
   await settle();
   const trigger = root.querySelector<HTMLButtonElement>('[data-slot="menu-trigger"]')!;
   trigger.click();
@@ -320,6 +335,8 @@ test.each(["success", "failure"])(
     root.querySelector<HTMLButtonElement>(".plan-comparison header button")!.click();
     await settle();
     root.querySelector<HTMLButtonElement>(".saved-plans button")!.click();
+    await settle();
+    openPlanEditor(root);
     await settle();
     const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;
     title.value = "更新後計畫";

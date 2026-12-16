@@ -177,7 +177,7 @@ async function focusNextQuestion() {
           {{
             autoRun
               ? "在頂端 Agent 描述需求；需要條件時會在這裡逐步詢問，再整理有來源的候選結果。"
-              : "先描述需求；需要條件時會逐步詢問，再整理有來源的候選結果。"
+              : "描述需求後，依提示補充條件，即可查看附來源的候選結果。"
           }}
         </p>
       </div>
@@ -394,15 +394,15 @@ async function focusNextQuestion() {
             <li v-for="warning in response.result.warnings" :key="warning">{{ warning }}</li>
           </ul>
         </div>
-        <div v-if="response.result.sources.length" class="sources">
-          <h3>公開來源</h3>
+        <details v-if="response.result.sources.length" class="sources workflow-trace">
+          <summary>公開來源 · {{ response.result.sources.length }} 筆</summary>
           <ul>
             <li v-for="source in response.result.sources" :key="`${source.url}-${source.locator}`">
               <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
               <span> · {{ source.version }}{{ source.locator ? ` · ${source.locator}` : "" }}</span>
             </li>
           </ul>
-        </div>
+        </details>
       </template>
       <p class="scope-note">
         規則依 112 入學年度資料部分核對；候選課程限目前收錄的 115-1
@@ -765,5 +765,13 @@ button:disabled {
   .assistant-heading {
     flex-wrap: wrap;
   }
+}
+
+.planning-assistant .status-message {
+  line-height: var(--leading-body);
+}
+.planning-assistant .scope-note,
+.planning-assistant .memory-note {
+  line-height: var(--leading-body);
 }
 </style>

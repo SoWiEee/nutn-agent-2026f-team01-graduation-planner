@@ -39,9 +39,10 @@ test("overview opens the shared Agent input before the supporting dashboard", as
   try {
     const html = await renderToString(createSSRApp(App).use(createPinia()).use(router));
     expect(html).toContain("is-primary");
-    expect(html.indexOf('id="shared-agent-question"')).toBeLessThan(
-      html.indexOf('id="overview-guide-heading"'),
-    );
+    const agent = html.indexOf('id="shared-agent-question"');
+    const dashboard = html.indexOf('id="overview-dashboard-heading"');
+    expect(agent).toBeGreaterThan(-1);
+    expect(dashboard).toBeGreaterThan(agent);
     expect(html).toContain("送出需求");
   } finally {
     vi.unstubAllGlobals();
@@ -127,6 +128,43 @@ test("User hides execution controls while Dev keeps them beside the course quest
       expect(html).not.toContain("候選片段與排序分數");
     }
   } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("workspace navigation and Agent width remain available across routes", async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  await router.push("/overview");
+  await router.isReady();
+  const pinia = createPinia();
+  const catalog = useCatalogStore(pinia);
+  vi.spyOn(catalog, "load").mockResolvedValue();
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(App).use(pinia).use(router);
+  app.mount(host);
+  try {
+    await nextTick();
+    expect(host.querySelectorAll(".workspace-navigation a")).toHaveLength(6);
+    const separator = host.querySelector<HTMLElement>('[role="separator"]')!;
+    separator.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+    await nextTick();
+    expect(separator.getAttribute("aria-valuenow")).toBe("420");
+    const agent = host.querySelector(".workspace-chat-content");
+    await router.push("/sources");
+    await nextTick();
+    expect(host.querySelector(".workspace-chat-content")).toBe(agent);
+    expect(host.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/sources");
+    expect(JSON.parse(localStorage.getItem("nutn-workspace-v1") || "{}").width).toBe(420);
+  } finally {
+    app.unmount();
+    host.remove();
+    localStorage.removeItem("nutn-workspace-v1");
     vi.unstubAllGlobals();
   }
 });

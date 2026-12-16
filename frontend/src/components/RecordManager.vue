@@ -257,8 +257,7 @@ onMounted(reload);
   <section class="record-manager" aria-labelledby="record-manager-heading">
     <h3 id="record-manager-heading">個人修課紀錄</h3>
     <p class="supporting">
-      修課明細保存在這台電腦，不送給 Gemini。可連接 iSTU
-      取得清單，或匯入已有的檔案；先預覽再確認取代。
+      修課明細僅保存在本機，不送給 Gemini。可連接 iSTU 取得清單，或匯入檔案。預覽後再確認是否取代。
     </p>
     <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
     <p v-if="error" class="error" role="alert">
@@ -293,7 +292,7 @@ onMounted(reload);
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
         </summary>
         <div class="record-import">
-          <p class="record-file-label">選取 iSTU 清單或整理後的 JSON 匯出檔</p>
+          <p class="record-file-label">選取 iSTU 或自行整理的 JSON 檔</p>
           <FileInput
             :controller="fileInput"
             :accept="['.json', 'application/json']"

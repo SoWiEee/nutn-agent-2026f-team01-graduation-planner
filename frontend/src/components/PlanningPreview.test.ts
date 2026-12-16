@@ -46,25 +46,24 @@ async function renderPage(
 
 test("overview presents graduation planning as the goal without repeating the sidebar", async () => {
   const html = await renderPage("overview");
-  expect(html).toContain("畢業要求");
-  expect(html).toContain("修課進度");
-  expect(html).toContain("候選");
+  expect(html).toContain("我的規劃概況");
+  expect(html).toContain("下一步建議");
+  expect(html).toContain("持續學習任務");
   expect(html).not.toContain('id="overview-agent-question"');
   expect(html).toContain("並非正式畢業資格認定");
-  expect(html).toContain('href="/graduation"');
   // Other pages are one click away in the sidebar; the overview does not repeat them.
   expect(html).not.toContain('class="overview-routes"');
   expect(html).not.toContain("計算機圖學");
 });
 
-test("integrated overview puts personal progress before the compact guide", async () => {
+test("integrated overview puts personal progress before learning tasks", async () => {
   const html = await renderPage("overview");
-  const guide = html.indexOf('id="overview-guide-heading"');
+  const guide = html.indexOf('id="study-task-heading"');
   const dashboard = html.indexOf('id="overview-dashboard-heading"');
   expect(guide).toBeGreaterThan(-1);
   expect(dashboard).toBeLessThan(guide);
   expect(html).toContain('<h2 id="overview-dashboard-heading"');
-  expect(html.match(/id="overview-guide-heading"/g)).toHaveLength(1);
+  expect(html.match(/id="study-task-heading"/g)).toHaveLength(1);
   expect(html.match(/id="overview-dashboard-heading"/g)).toHaveLength(1);
 
   const inactive = await renderPage("overview", false, null, false);
@@ -76,12 +75,12 @@ test("graduation presents the scoped rule, local record, and preference sections
   expect(html).toContain('href="#gaps-heading"');
   expect(html).toContain('href="#record-manager-heading"');
   expect(html).toContain('href="#preferences-heading"');
-  expect(html).toContain("目前只支援 112 學年度入學的部分規則");
-  expect(html).toContain("通過學分採你提供的狀態");
-  expect(html).toContain("修課明細保存在這台電腦，不送給 Gemini");
-  expect(html).toContain("先預覽再確認取代");
-  expect(html).toContain("這裡只保存畢業規劃預設值");
-  expect(html).toContain("課程興趣由「方向探索」中的 Agent 提案管理");
+  expect(html).toContain("僅支援 112 學年度入學的部分規則");
+  expect(html).toContain("通過學分依你的回報計算");
+  expect(html).toContain("修課明細僅保存在本機，不送給 Gemini");
+  expect(html).toContain("預覽後再確認是否取代");
+  expect(html).toContain("這些預設值用於建立計畫");
+  expect(html).toContain("課程興趣請至「方向探索」提出變更");
   expect(html).toContain("保存規劃預設值");
   expect(html).toContain("恢復規劃預設值");
   expect(html).not.toContain("興趣與方向");
@@ -124,7 +123,7 @@ test("graduation separates all unknown records from mapped unknown requirements"
   const html = await renderPage("graduation", true, studentRecords);
   expect(html).toContain("2 筆狀態待確認");
   expect(html).toContain("1 筆屬於已對照的畢業要求");
-  expect(html).toContain("查看待確認的實際課程");
+  expect(html).toContain("查看待確認課程");
   expect(html).toContain("先確認待確認課程");
   const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
   expect(readiness).toContain('data-state="pending"');
@@ -147,14 +146,14 @@ test("graduation moves to requirement comparison only after every imported statu
   expect(html).toContain("接著核對畢業要求");
   expect(readiness).toContain('href="#gaps-heading"');
   expect(readiness).toContain("查看要求對照</a>");
-  expect(html).not.toContain("查看待確認的實際課程");
+  expect(html).not.toContain("查看待確認課程");
   expect(html).not.toContain("已通過 2 筆");
 });
 
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
   const html = await renderPage("advisor");
-  expect(html).toContain("找出有課綱證據的候選課程");
-  expect(html).toContain("我想做互動作品，該先看計算機圖學還是物件導向程式設計？");
+  expect(html).toContain("找出有課綱證據的課程");
+  expect(html).toContain("想做互動作品，該先看計算機圖學還是物件導向程式設計？");
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');

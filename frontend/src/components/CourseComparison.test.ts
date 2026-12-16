@@ -108,11 +108,11 @@ test("course comparison offers public offerings and bounds selection instruction
     }).use(createPinia()),
   );
   expect(html).toContain("並排比較官方課綱");
-  expect(html).toContain("選 2–4 門課");
+  expect(html).toContain("選取 2–4 門課");
   expect(html).toContain("計算機圖學");
   expect(html).toContain("資料探勘");
   expect(html).toContain("已選 2 / 4 門");
-  expect(html).toContain("不影響單門課提問");
+  expect(html).toContain("最多選 4 門，至少選 2 門即可比較");
 });
 
 test("comparison limits checkbox selection to four and keeps long names and source evidence accessible", async () => {

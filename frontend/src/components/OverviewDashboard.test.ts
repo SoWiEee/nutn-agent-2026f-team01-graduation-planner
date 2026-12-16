@@ -114,7 +114,7 @@ test("distinguishes first load, missing import and known zero counts without gue
   expect(find(root, "dd").map(text)).toEqual(["0 筆", "0 筆", "0 筆"]);
   expect(
     text(find(root, "div").find((n) => n.getAttribute("class") === "dashboard-next")!),
-  ).toContain("建立候選計畫");
+  ).toContain("匯入修課紀錄");
   pending.resolve(Response.json({}));
   await settle();
   expect(text(root)).toContain("尚未匯入修課紀錄");
@@ -156,21 +156,32 @@ test("uses API summary counts, sorts the newest three plans, and only reads priv
   expect(text(root)).toContain("並非正式畢業資格認定");
 });
 
-test("prioritizes record confirmation and stale plans, otherwise offers continuing planning", async () => {
+test("offers one next step based on record and plan state", async () => {
   respond(recordData({ record_count: 5, pending_status_count: 2 }), [
     plan("current", "2026-11-01T00:00:00Z", true),
   ]);
   const { root } = await mountDashboard();
   await settle();
   const steps = () => find(root, "div").find((n) => n.getAttribute("class") === "dashboard-next")!;
-  expect(find(steps(), "li").map(text)).toEqual([
-    "確認課程通過狀態，補齊修課紀錄",
-    "重新核對計畫，確認資料更新後的差異",
-  ]);
+  expect(find(steps(), "a").map(text)).toEqual(["確認課程通過狀態"]);
   respond(recordData({ record_count: 5 }), [plan("current", "2026-11-01T00:00:00Z")]);
   click(root, "重新整理概況");
   await settle();
-  expect(find(steps(), "li").map(text)).toEqual(["繼續規劃，調整下一學期的候選安排"]);
+  expect(find(steps(), "a").map(text)).toEqual(["調整下一學期候選安排"]);
+});
+
+test("prioritizes graduation gaps when imported records show a shortfall", async () => {
+  const records = recordData({ record_count: 5 });
+  records.progress.professional_required = {
+    completed_credits: 3,
+    completed_courses: 1,
+    required_credits: 6,
+  };
+  respond(records, [plan("old", "2026-11-01T00:00:00Z", true)]);
+  const { root } = await mountDashboard();
+  await settle();
+  const next = find(root, ".dashboard-next")[0]!;
+  expect(find(next, "a").map(text)).toEqual(["查看畢業要求缺口"]);
 });
 
 test("API failure stays distinct from zero, preserves the successful source, and can retry", async () => {
@@ -186,7 +197,7 @@ test("API failure stays distinct from zero, preserves the successful source, and
   await settle();
   expect(text(root)).toContain("修課紀錄載入失敗：暫時無法使用");
   expect(text(root)).not.toContain("尚未匯入");
-  expect(text(root)).not.toContain("繼續規劃，調整");
+  expect(text(root)).not.toContain("調整下一學期候選安排");
   expect(find(root, "dd").map(text)).toEqual(["1 份", "0 份"]);
   respond(recordData({ record_count: 8, reported_passed_count: 6 }));
   click(root, "重試修課紀錄");
