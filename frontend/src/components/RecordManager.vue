@@ -338,7 +338,12 @@ onMounted(reload);
                     : "準備取代現有紀錄"
               }}
             </Button>
-            <Button v-if="replacePending" type="button" data-variant="secondary" @click="replacePending = false">
+            <Button
+              v-if="replacePending"
+              type="button"
+              data-variant="secondary"
+              @click="replacePending = false"
+            >
               取消
             </Button>
           </div>
@@ -397,12 +402,12 @@ onMounted(reload);
                       <span
                         v-if="records.some((record) => record.status === 'unknown')"
                         class="record-group-pending"
-                        >{{
-                          records.filter((record) => record.status === "unknown").length
-                        }}
+                        >{{ records.filter((record) => record.status === "unknown").length }}
                         門待確認</span
                       >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path :d="icons.chevronRight" />
+                      </svg>
                     </AccordionTrigger>
                   </h4>
                 </template>
@@ -455,10 +460,21 @@ onMounted(reload);
         </Accordion>
       </template>
       <div v-if="editor.status === 'imported'" class="clear-actions">
-        <Button type="button" data-variant="secondary" data-tone="danger" :disabled="loading" @click="clear">
+        <Button
+          type="button"
+          data-variant="secondary"
+          data-tone="danger"
+          :disabled="loading"
+          @click="clear"
+        >
           {{ clearPending ? "確認清除修課紀錄" : "清除修課紀錄" }}
         </Button>
-        <Button v-if="clearPending" type="button" data-variant="secondary" @click="clearPending = false">
+        <Button
+          v-if="clearPending"
+          type="button"
+          data-variant="secondary"
+          @click="clearPending = false"
+        >
           取消
         </Button>
         <p v-if="clearPending">

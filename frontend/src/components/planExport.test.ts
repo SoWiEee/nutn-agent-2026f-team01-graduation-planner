@@ -46,7 +46,9 @@ function plan(): SavedSemesterPlan {
       ],
       pending_confirmation: [],
       unscheduled: [{ ...ml, reason: "超過學分上限。" }],
-      unresolved_requirements: [{ category: "通識", required_credits: 10, status: "unknown", reason: "需人工核對" }],
+      unresolved_requirements: [
+        { category: "通識", required_credits: 10, status: "unknown", reason: "需人工核對" },
+      ],
       warnings: [],
     },
   };

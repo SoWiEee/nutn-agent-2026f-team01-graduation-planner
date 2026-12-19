@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { Menu, MenuCheckboxItem, MenuContent, MenuItemIndicator, MenuTrigger } from "@ui-sdk/vue/menu";
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuItemIndicator,
+  MenuTrigger,
+} from "@ui-sdk/vue/menu";
 import { icons } from "../icons";
 
 defineProps<{ developerMode: boolean }>();

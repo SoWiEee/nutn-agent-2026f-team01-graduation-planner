@@ -331,7 +331,9 @@ function openPlan() {
             required
             placeholder="例如：核對圖學課綱的期末專題"
         /></label>
-        <Button data-variant="primary" type="submit" :disabled="loading || !actionText.trim()">保存行動</Button>
+        <Button data-variant="primary" type="submit" :disabled="loading || !actionText.trim()"
+          >保存行動</Button
+        >
       </form>
       <ol>
         <li v-for="(action, index) in active.actions" :key="index">{{ action }}</li>
@@ -346,7 +348,9 @@ function openPlan() {
             placeholder="這次行動後，你確認了什麼？下一步要調整嗎？"
           ></textarea>
         </label>
-        <Button data-variant="primary" type="submit" :disabled="loading || !reviewText.trim()">保存回顧</Button>
+        <Button data-variant="primary" type="submit" :disabled="loading || !reviewText.trim()"
+          >保存回顧</Button
+        >
       </form>
       <p v-if="active.review">回顧：{{ active.review }}</p>
       <details v-if="active.kind === 'exploratory' && !active.confirmed_priority">

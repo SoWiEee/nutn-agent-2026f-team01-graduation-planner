@@ -81,7 +81,6 @@
   border-radius: var(--radius-sketch-board);
 }
 
-
 @media (forced-colors: active) {
   .page-identity h1::after {
     display: none;

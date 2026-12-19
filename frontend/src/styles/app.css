@@ -94,7 +94,13 @@ select {
   border-color: var(--action-hover);
   background: var(--action-hover);
 }
-:is([data-variant="secondary"], .comparison-toggle, .comparison-add, .shared-agent-hide, .shared-agent-choice):not(#v) {
+:is(
+  [data-variant="secondary"],
+  .comparison-toggle,
+  .comparison-add,
+  .shared-agent-hide,
+  .shared-agent-choice
+):not(#v) {
   border-color: var(--pencil-soft);
   background: transparent;
   color: var(--ink);
@@ -140,11 +146,11 @@ summary {
    typography; the four panels listed draw their own marker. */
 :where(
     details:not(
-        .record-import-disclosure,
-        .preferences-panel,
-        .course-catalog-disclosure,
-        .inspector
-      )
+      .record-import-disclosure,
+      .preferences-panel,
+      .course-catalog-disclosure,
+      .inspector
+    )
   )
   > summary {
   list-style: none;
@@ -158,11 +164,11 @@ summary {
 }
 :where(
     details:not(
-        .record-import-disclosure,
-        .preferences-panel,
-        .course-catalog-disclosure,
-        .inspector
-      )
+      .record-import-disclosure,
+      .preferences-panel,
+      .course-catalog-disclosure,
+      .inspector
+    )
   )
   > summary::before {
   content: "";

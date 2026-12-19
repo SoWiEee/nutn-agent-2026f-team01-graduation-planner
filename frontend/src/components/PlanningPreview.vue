@@ -687,7 +687,11 @@ async function decideMemoryProposal(approved: boolean) {
         </form>
       </section>
 
-      <section v-if="autoRun && needsArea" class="advisor-areas" aria-labelledby="advisor-areas-heading">
+      <section
+        v-if="autoRun && needsArea"
+        class="advisor-areas"
+        aria-labelledby="advisor-areas-heading"
+      >
         <h3 id="advisor-areas-heading" tabindex="-1">先挑一個可能有興趣的領域</h3>
         <p>還沒有方向很正常。選一個看看，Agent 會依課綱找出相關課程；之後隨時可以換。</p>
         <ul>

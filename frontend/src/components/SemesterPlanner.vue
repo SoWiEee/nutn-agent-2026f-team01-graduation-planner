@@ -485,7 +485,11 @@ function download(content: string, type: string, name: string) {
 // Every export reads the saved version, so unsaved edits never leave the page by accident.
 function downloadPlan() {
   if (!saved.value) return;
-  download(planMarkdown(saved.value), "text/markdown;charset=utf-8", planFileName(saved.value, "md"));
+  download(
+    planMarkdown(saved.value),
+    "text/markdown;charset=utf-8",
+    planFileName(saved.value, "md"),
+  );
 }
 
 function printPlan() {
@@ -707,7 +711,6 @@ async function useComparedCopy() {
   notice.value = "已建立更新候選並保留有效安排。請檢查未安排項目，再保存為新計畫；原計畫保留。";
 }
 
-
 function recordStatusLabel(status: string) {
   return status === "reported_failed"
     ? "使用者回報未通過"
@@ -750,7 +753,9 @@ function jumpToSave() {
           <p v-else-if="stage === 'review'">
             查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
           </p>
-          <p v-else>下載或列印這份計畫，帶去和老師、同學討論；若修課資料更新，先比較差異再另存新候選。</p>
+          <p v-else>
+            下載或列印這份計畫，帶去和老師、同學討論；若修課資料更新，先比較差異再另存新候選。
+          </p>
         </div>
       </div>
     </Transition>

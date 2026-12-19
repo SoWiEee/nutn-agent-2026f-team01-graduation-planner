@@ -64,17 +64,23 @@ export function planSections(plan: SavedSemesterPlan): Section[] {
     });
   const pending = [
     ...snapshot.pending_confirmation.map((item) => `${item.title}：修課狀態待確認`),
-    ...snapshot.unresolved_requirements.map((item) => `${categoryLabel(item.category)}：${item.reason}`),
+    ...snapshot.unresolved_requirements.map(
+      (item) => `${categoryLabel(item.category)}：${item.reason}`,
+    ),
   ];
   if (pending.length) sections.push({ heading: "還需要確認", items: pending });
   if (snapshot.warnings.length) sections.push({ heading: "資料限制", items: snapshot.warnings });
   const sources = new Map<string, string>([
     [snapshot.history_source.url, snapshot.history_source.title],
   ]);
-  for (const course of courses) if (course.source) sources.set(course.source.url, course.source.title);
+  for (const course of courses)
+    if (course.source) sources.set(course.source.url, course.source.title);
   sections.push({
     heading: "資料來源",
-    items: [...[...sources].map(([url, title]) => `${title}：${url}`), `資料版本：${plan.basis_version}`],
+    items: [
+      ...[...sources].map(([url, title]) => `${title}：${url}`),
+      `資料版本：${plan.basis_version}`,
+    ],
   });
   return sections;
 }
@@ -104,7 +110,10 @@ export function planMarkdown(plan: SavedSemesterPlan): string {
 }
 
 const escape = (text: string) =>
-  text.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+  text.replace(
+    /[&<>"]/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!,
+  );
 
 /** A standalone page for the browser's print dialog, where "Save as PDF" lives. */
 // stylesheet: absolute URL of public/plan-print.css; the print window has no base URL of its own.
@@ -115,7 +124,9 @@ export function planPrintHtml(plan: SavedSemesterPlan, stylesheet = "/plan-print
         `<h2>${escape(section.heading)}</h2><ul>${section.items.map((item) => `<li>${escape(item)}</li>`).join("")}</ul>`,
     )
     .join("");
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${escape(plan.title)}</title><link rel="stylesheet" href="${escape(stylesheet)}"></head><body><h1>${escape(plan.title)}</h1>${header(plan)
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>${escape(plan.title)}</title><link rel="stylesheet" href="${escape(stylesheet)}"></head><body><h1>${escape(plan.title)}</h1>${header(
+    plan,
+  )
     .map((line) => `<p class="meta">${escape(line)}</p>`)
     .join("")}<p class="note">${escape(DISCLAIMER)}</p>${body}</body></html>`;
 }

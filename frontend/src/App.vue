@@ -933,9 +933,7 @@ onUnmounted(() => {
           @checked-change="toggleTheme"
         >
           <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              :d="icons.sun"
-            />
+            <path :d="icons.sun" />
           </svg>
           <svg v-else viewBox="0 0 24 24" aria-hidden="true">
             <path :d="icons.moon" />
@@ -1178,9 +1176,7 @@ onUnmounted(() => {
                     title="官方課綱（另開分頁）"
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        :d="icons.arrowUpRight"
-                      />
+                      <path :d="icons.arrowUpRight" />
                     </svg>
                   </a>
                 </div>

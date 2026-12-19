@@ -1,9 +1,40 @@
 /* Print view for a saved plan (planPrintHtml). A file, not inline <style>: the print window
    inherits the app's CSP (style-src 'self'), which blocks inline styles. */
-body{font:15px/1.7 "Microsoft JhengHei","PingFang TC",sans-serif;color:#2f2c27;max-width:42rem;margin:2.5rem auto;padding:0 1.5rem}
-h1{font-size:1.6rem;margin:0 0 .25rem}
-h2{font-size:1.05rem;margin:1.75rem 0 .4rem;padding-bottom:.25rem;border-bottom:1px solid #d8cfbf}
-ul{margin:0;padding-left:1.2rem}
-li{margin:.15rem 0}
-.meta{color:#5f5b54;margin:0}
-.note{margin:1rem 0 0;padding:.6rem .8rem;border:1px solid #d8cfbf;border-radius:8px;font-size:.9rem}
+body {
+  font:
+    15px/1.7 "Microsoft JhengHei",
+    "PingFang TC",
+    sans-serif;
+  color: #2f2c27;
+  max-width: 42rem;
+  margin: 2.5rem auto;
+  padding: 0 1.5rem;
+}
+h1 {
+  font-size: 1.6rem;
+  margin: 0 0 0.25rem;
+}
+h2 {
+  font-size: 1.05rem;
+  margin: 1.75rem 0 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #d8cfbf;
+}
+ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+li {
+  margin: 0.15rem 0;
+}
+.meta {
+  color: #5f5b54;
+  margin: 0;
+}
+.note {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #d8cfbf;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}

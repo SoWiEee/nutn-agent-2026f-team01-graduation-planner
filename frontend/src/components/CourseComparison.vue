@@ -190,7 +190,8 @@ function requirementLabel(requirement?: string) {
           </span>
         </CollapsibleTrigger>
         <Button
-          class="comparison-submit" data-variant="primary"
+          class="comparison-submit"
+          data-variant="primary"
           type="button"
           :disabled="!canCompare || loading"
           @click="runComparison"
