@@ -2,29 +2,11 @@
 
 ## 給評閱者：先看目前系統，再看模組概念
 
-本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。先看目前的整體架構，再看 RAG 與 Tool Call 的局部分工；細節與 Week 8 記憶驗收見各自說明。
+本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。整體架構見[互動架構圖](architecture-overview.html)（2026-12-19，依目前程式碼繪製）。圖中標出課程問答（RAG）、工具層（Tool Calling／MCP）、興趣記憶（Memory）、中央協調（Routing／Chaining）與 Gemini 閘道的安全防護。以下各節說明 RAG、Tool Call 與 Memory 的分工；Week 8 記憶驗收見[設計與驗收說明](course-alignment.md#week08---agent-memory)。
 
-2026-11-11 新增：共用 Agent 對話列可選擇 Gemini 中央協調器，在固定任務清單中理解需求、分流或提出澄清；方向探索分支並行執行學習方向顧問與本機公開課綱檢索，再由 Host 整合。進入顧問後會讀取已批准興趣，並可能將其與短期對話和公開課綱候選送往 Gemini；修課紀錄與已保存計畫不讀取、不送出。Gemini 關閉或無法使用時使用本機規則分流。架構圖仍保留其原始來源版本，未繪入此新增執行路徑。
+共用 Agent 對話列可選擇 Gemini 中央協調器，在固定任務清單中理解需求、分流或提出澄清；方向探索分支並行執行學習方向顧問與本機公開課綱檢索，再由 Host 整合。進入顧問後會讀取已批准興趣，並可能把它們連同短期對話和公開課綱候選送往 Gemini；修課紀錄與已保存計畫不讀取、也不送出。Gemini 關閉或無法使用時，改用本機規則分流。
 
-- [系統架構圖：RAG、Tool Call、Routing／Chaining、Memory](diagrams/system-architecture/system-architecture.html)
-- [RAG：先找課綱證據，再回答問題](diagrams/rag-concept.html)
-- [Tool Call／MCP：確認後才執行，結果留下紀錄](diagrams/tool-call-concept.html)
-- [Week 8 Memory 設計與驗收](course-alignment.md#week08---agent-memory)
-
-HTML 架構圖請下載後用瀏覽器開啟。GitHub 頁面會顯示檔案內容，無法直接呈現互動圖。
-
-### 圖檔的版本與適用範圍
-
-2026-10-27 更新整體圖。統一圖涵蓋 RAG、受控 Tool Call、Routing／Chaining、偏好記憶與本機個人資料；局部圖只補充特定機制。
-
-| 圖檔 | 正確定位 | 本輪處理與來源 |
-| --- | --- | --- |
-| [系統架構圖](diagrams/system-architecture/system-architecture.html) | 全系統概念分工 | Routing 選擇既有分支；圖中另標 RAG、Tool Call、偏好記憶、修課紀錄與 Gemini 資料界線；來源固定於 `668b014`。 |
-| [RAG 概念圖](diagrams/rag-concept.html) | 課程 RAG 的局部流程 | 一次證據擴充、證據不足時停止，以及答案的來源與數字檢查；來源固定於 `3ed21e5`。 |
-| [Tool Call／MCP 概念圖](diagrams/tool-call-concept.html) | 工具與確認邊界 | 核心語意仍適用，保留 `812a2e9` 來源；一般 Host 讀取與獨立模型提案不混為一條路徑。 |
-| [前後端分離圖](frontend-backend-separation-architecture.html) | Vue 與 FastAPI 的切片 | 展示瀏覽器、本機 API、公開課綱與私有計畫檔；來源固定於 `3ed21e5`。 |
-
-每張圖都有候選規格與 Archify 的檢查紀錄。圖的來源版本寫在互動 HTML 中；局部概念圖不代替整份系統總覽。
+HTML 架構圖請下載後用瀏覽器開啟；GitHub 頁面只會顯示原始碼，無法呈現互動圖。圖的規格見 `architecture-overview.candidate.json`。
 
 ### RAG 負責「回答有沒有根據」
 
@@ -246,7 +228,6 @@ flowchart LR
 - [Week05 - Function Calling](course-alignment.md#week05---function-calling)：工具 schema、MCP request、UI 一讀一寫操作與重跑方式。
 - [Week 5 evidence artifact](../artifacts/week05-tool-use-evidence.json)：`function_call_trace`、MCP `tools/list`／`tools/call`、確認閘門、idempotency、429／timeout deterministic failure。
 - [Week 5 tests](../tests/test_week5_tool_use.py)：寫入確認、重送、MCP allowlist、工具流程與可重現失敗案例。
-- [Week 5 動態架構圖](week5-tool-use-architecture.html)：可互動查看 Tool Use、Host、MCP 與資料狀態的關係。
 
 ## 4. Week 6：控制模式、編排比較與採用決策
 

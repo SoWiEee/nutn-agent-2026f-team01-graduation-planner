@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "7b481c16-d0e8-4d60-90d4-553c65bf8048",
+  "receiptId": "7dff6adc-eee1-408e-a7f5-b7d5263bc8da",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\architecture-overview.candidate.json",
+  "input": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\.archify\\architecture-overview-techniques-20261219\\candidate.json",
   "output": "C:\\Users\\MintIce\\Programming\\nutn-agent-2026f-team01-graduation-planner\\docs\\architecture-overview.html",
   "specification": {
-    "sha256": "e110322142cf86bb12ea07eb6b995251c958db47aa9bcfd470b3bf35eef7ef11",
-    "bytes": 7341
+    "sha256": "082b5dd91d2a2c3dc1b64fdc43ce340c2c0e40b1ee397ac40943b298d1f70612",
+    "bytes": 11812
   },
   "artifact": {
-    "sha256": "4a09f3c389835614cba25822d03d9bf42dfbe083757f1c7ddb59bd2488375877",
-    "bytes": 970713
+    "sha256": "2c37f13e03282dc7a3cbee867aaa5ab3fddcaf40d5e680615d3ed688a4b81492",
+    "bytes": 985366
   }
 }

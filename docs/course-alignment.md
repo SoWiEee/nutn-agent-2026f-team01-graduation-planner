@@ -110,7 +110,7 @@ flowchart LR
 
 - 測試：`tests/test_week4_rag.py`（17 個）、`tests/test_grounding.py`（14 個）。
 - Artifact：`artifacts/week03-generator-comparison.json`。腳本 `scripts/run_studio_generator_lab.py` 在任何檢查不通過時以 `SystemExit` 中止，因此 artifact 裡的驗收欄位只有全部通過才會寫入。
-- 圖：[RAG 概念圖](diagrams/rag-concept.html)；基準設定見 [Baseline Declaration](baseline-declaration.md)。
+- 基準設定見 [Baseline Declaration](baseline-declaration.md)；整體位置見[架構圖](architecture-overview.html)。
 
 ### 失敗案例與限制
 
@@ -175,7 +175,7 @@ sequenceDiagram
 
 - 測試：`tests/test_week5_tool_use.py`（18 個）。
 - Artifact：`artifacts/week05-tool-use-evidence.json`，全部驗收 PASS，`live_status: LIVE_PASS`。重跑：`uv run --locked python scripts/run_week5_tool_use_evidence.py`（預設 `LIVE_NOT_RUN`，加 `--live` 才呼叫 Gemini）。
-- 圖：[Tool Call 概念圖](diagrams/tool-call-concept.html)。
+- 整體位置見[架構圖](architecture-overview.html)。
 
 ### 失敗案例與限制
 

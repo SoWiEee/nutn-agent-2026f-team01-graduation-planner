@@ -21,7 +21,7 @@
 | 教授想看什麼 | 文件／展示 | 驗證證據或閱讀重點 |
 | --- | --- | --- |
 | 各週實作統整（Week04–Week14） | [各週實作：問題、設計、證據與限制](docs/course-alignment.md) | 每週以引導問題說明設計理由，附流程圖、A/B 比較、測試與 artifact，並記錄失敗案例與目前限制。 |
-| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
+| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動架構圖](docs/architecture-overview.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [Demo 影片](Agentic%20AI%20Final%20Demo.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；截圖不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
@@ -125,9 +125,9 @@
 
 ## 🧭 技術架構與驗收
 
-前端、RAG、Tool Use、MCP、編排執行器與 Week 3–6 驗收證據見[架構文件](docs/architecture.md)；詳細流程與測試 artifact 見上方 GitHub 閱讀入口。
+前端、RAG、Tool Use、MCP 與編排執行器見[架構文件](docs/architecture.md)，Week04–Week14 驗收證據見[各週實作](docs/course-alignment.md)；詳細流程與測試 artifact 見上方 GitHub 閱讀入口。
 
-### 期中報告的環境與重現步驟
+### 環境與重現步驟
 
 需要預先安裝 Python 3.10 以上，以及開發工具 [uv](https://docs.astral.sh/uv/)、[Vite+](https://viteplus.dev/guide/)、[pnpm](https://pnpm.io/installation) ，以下示範 Windows Powershell 的安裝指令：
 
