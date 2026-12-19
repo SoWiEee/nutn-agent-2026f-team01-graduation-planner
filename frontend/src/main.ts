@@ -1,7 +1,7 @@
 import { createApp, h, nextTick } from "vue";
 import { createPinia } from "pinia";
 import { createRouter, createWebHistory, RouterView } from "vue-router";
-import "@ui-sdk/core/web.css";
+import "./styles/uispace.css";
 import "./styles/app.css";
 import "./styles/responsive.css";
 import "./styles/notebook.css";

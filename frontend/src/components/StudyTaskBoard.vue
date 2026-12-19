@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -185,17 +186,17 @@ function openPlan() {
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <button
+    <Button
       v-if="!creating"
       type="button"
-      class="secondary-button"
+      data-variant="secondary"
       @click="
         creating = true;
         notice = '';
       "
     >
       建立新任務
-    </button>
+    </Button>
     <div class="study-task-layout">
       <form v-if="creating" class="study-task-editor" @submit.prevent="create">
         <h3>建立任務</h3>
@@ -258,14 +259,14 @@ function openPlan() {
             </div>
           </details>
         </details>
-        <button
+        <Button
           type="submit"
-          class="primary-button"
+          data-variant="primary"
           :disabled="loading || !title.trim() || !goal.trim()"
         >
           建立任務
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           @click="
             creating = false;
@@ -273,14 +274,14 @@ function openPlan() {
           "
         >
           取消
-        </button>
+        </Button>
       </form>
       <div class="study-task-resume">
         <h3>接續任務</h3>
         <p v-if="!tasks.length">尚未建立任務。</p>
         <ul v-else>
           <li v-for="task in tasks" :key="task.id">
-            <button
+            <Button
               type="button"
               :aria-current="active?.id === task.id ? 'true' : undefined"
               :disabled="loading"
@@ -303,16 +304,16 @@ function openPlan() {
                         ? "探索中"
                         : "待確認優先順序"
               }}</span>
-            </button>
+            </Button>
           </li>
         </ul>
       </div>
     </div>
     <section v-if="active" class="study-task-active" aria-label="目前任務">
       <h3>{{ active.title }}</h3>
-      <button type="button" class="secondary-button" :disabled="loading" @click="removeTask">
+      <Button type="button" data-variant="secondary" :disabled="loading" @click="removeTask">
         刪除任務
-      </button>
+      </Button>
       <p>{{ active.goal }}</p>
       <p>
         任務方式：{{ active.kind === "directed" ? "已有方向" : "仍在探索" }} · 保存版本
@@ -330,7 +331,7 @@ function openPlan() {
             required
             placeholder="例如：核對圖學課綱的期末專題"
         /></label>
-        <button type="submit" :disabled="loading || !actionText.trim()">保存行動</button>
+        <Button data-variant="primary" type="submit" :disabled="loading || !actionText.trim()">保存行動</Button>
       </form>
       <ol>
         <li v-for="(action, index) in active.actions" :key="index">{{ action }}</li>
@@ -345,7 +346,7 @@ function openPlan() {
             placeholder="這次行動後，你確認了什麼？下一步要調整嗎？"
           ></textarea>
         </label>
-        <button type="submit" :disabled="loading || !reviewText.trim()">保存回顧</button>
+        <Button data-variant="primary" type="submit" :disabled="loading || !reviewText.trim()">保存回顧</Button>
       </form>
       <p v-if="active.review">回顧：{{ active.review }}</p>
       <details v-if="active.kind === 'exploratory' && !active.confirmed_priority">
@@ -355,14 +356,14 @@ function openPlan() {
             active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
           }}
         </p>
-        <button
+        <Button
           type="button"
-          class="secondary-button"
+          data-variant="secondary"
           :disabled="loading"
           @click="transition('confirm')"
         >
           確認這個優先順序
-        </button>
+        </Button>
       </details>
       <div v-if="active.kind === 'directed' && !active.confirmed_priority">
         <h4>建立候選計畫前確認排課優先順序</h4>
@@ -371,20 +372,20 @@ function openPlan() {
             active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
           }}
         </p>
-        <button
+        <Button
           type="button"
-          class="secondary-button"
+          data-variant="secondary"
           :disabled="loading"
           @click="transition('confirm')"
         >
           確認這個優先順序
-        </button>
+        </Button>
       </div>
       <template v-else-if="active.confirmed_priority">
         <p>排課優先順序已確認。</p>
-        <button type="button" class="secondary-button" @click="openPlan">
+        <Button type="button" data-variant="secondary" @click="openPlan">
           帶到修課計畫建立候選
-        </button>
+        </Button>
         <p>排課仍受歷年開課與學分限制。無法安排時會列出原因；請另行保存計畫。</p>
       </template>
     </section>

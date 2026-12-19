@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import { createFileInputController } from "@ui-sdk/core/file-input";
 import {
   Accordion,
@@ -179,10 +180,12 @@ async function receiveIStuRecords(json: string) {
 
 async function replaceImport() {
   if (!preview.value || !editor.value || editor.value.status === "invalid" || loading.value) return;
-  if (!replacePending.value) {
+  // Nothing stored yet means nothing to lose, so the first import saves in one step.
+  if (!replacePending.value && editor.value.records.length) {
     replacePending.value = true;
     return;
   }
+  const firstImport = !editor.value.records.length;
   loading.value = true;
   error.value = "";
   try {
@@ -197,7 +200,9 @@ async function replaceImport() {
     fileReadVersion++;
     fileInput.clear();
     replacePending.value = false;
-    notice.value = "修課紀錄已取代；請逐筆確認通過狀態與待對照項目。";
+    notice.value = firstImport
+      ? "修課紀錄已保存；請逐筆確認通過狀態與待對照項目。"
+      : "修課紀錄已取代；請逐筆確認通過狀態與待對照項目。";
     emit("recordsChanged");
   } catch (cause) {
     error.value = failure(cause, "修課紀錄未取代。");
@@ -268,10 +273,7 @@ onMounted(reload);
       <p v-if="editor.status === 'invalid'" role="alert">
         本機檔案無法驗證，為保護原資料已停止更新。請先處理本機檔案。
       </p>
-      <p v-else-if="editor.status === 'not_imported'">
-        尚無保存的修課紀錄。可連接 iSTU 取得清單，或選取 JSON 檔後預覽。
-      </p>
-      <p v-else class="record-source">
+      <p v-else-if="editor.status !== 'not_imported'" class="record-source">
         已保存 {{ editor.records.length }} 筆 · {{ sourceName(editor.source) }} · 保存時間
         <time :datetime="editor.captured_at ?? undefined">{{
           displayTime(editor.captured_at)
@@ -289,7 +291,7 @@ onMounted(reload);
       <details class="record-import-disclosure" :open="editor.status !== 'imported' || !!preview">
         <summary>
           <span>{{ editor.status === "imported" ? "匯入或更新清單" : "匯入你的修課清單" }}</span
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
         </summary>
         <div class="record-import">
           <p class="record-file-label">選取 iSTU 或自行整理的 JSON 檔</p>
@@ -305,18 +307,41 @@ onMounted(reload);
             <span v-if="fileName" class="record-file-name">{{ fileName }}</span>
           </FileInput>
           <p>支援 UTF-8 JSON，最多 256 KiB、500 筆。預覽不會改動已保存清單。</p>
-          <Button type="button" :disabled="!sourceJson || loading" @click="inspectImport">
+          <Button
+            type="button"
+            :data-variant="preview ? 'secondary' : 'primary'"
+            :disabled="!sourceJson || loading"
+            @click="inspectImport"
+          >
             {{ loading ? "處理中…" : "預覽匯入內容" }}
           </Button>
         </div>
         <div v-if="preview" class="record-preview">
           <p class="sr-only" role="status">
-            匯入預覽已備妥，共 {{ preview.record_count }} 筆，尚未取代現有紀錄。
+            匯入預覽已備妥，共 {{ preview.record_count }} 筆，尚未保存。
           </p>
           <h4>匯入預覽 · {{ preview.record_count }} 筆</h4>
           <p>
             檔案：{{ fileName }} · 來源：{{ sourceName(preview.source) }}。請核對課名、學分與狀態。
           </p>
+          <p v-if="replacePending">
+            確認後，現有 {{ editor.records.length }} 筆清單會被這
+            {{ preview.record_count }} 筆取代；原清單無法在頁面還原。
+          </p>
+          <div v-if="editor.status !== 'invalid'" class="actions">
+            <Button type="button" data-variant="primary" :disabled="loading" @click="replaceImport">
+              {{
+                !editor.records.length
+                  ? `保存這 ${preview.record_count} 筆修課紀錄`
+                  : replacePending
+                    ? "確認取代修課紀錄"
+                    : "準備取代現有紀錄"
+              }}
+            </Button>
+            <Button v-if="replacePending" type="button" data-variant="secondary" @click="replacePending = false">
+              取消
+            </Button>
+          </div>
           <div class="table-scroll">
             <table>
               <thead>
@@ -346,18 +371,6 @@ onMounted(reload);
                 </tr>
               </tbody>
             </table>
-          </div>
-          <p v-if="replacePending">
-            確認後，現有 {{ editor.records.length }} 筆清單會被這
-            {{ preview.record_count }} 筆取代；原清單無法在頁面還原。
-          </p>
-          <div v-if="editor.status !== 'invalid'" class="actions">
-            <Button type="button" :disabled="loading" @click="replaceImport">
-              {{ replacePending ? "確認取代修課紀錄" : "準備取代現有紀錄" }}
-            </Button>
-            <Button v-if="replacePending" type="button" @click="replacePending = false">
-              取消
-            </Button>
           </div>
         </div>
       </details>
@@ -389,7 +402,7 @@ onMounted(reload);
                         }}
                         門待確認</span
                       >
-                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
                     </AccordionTrigger>
                   </h4>
                 </template>
@@ -442,10 +455,12 @@ onMounted(reload);
         </Accordion>
       </template>
       <div v-if="editor.status === 'imported'" class="clear-actions">
-        <Button type="button" :disabled="loading" @click="clear">
+        <Button type="button" data-variant="secondary" data-tone="danger" :disabled="loading" @click="clear">
           {{ clearPending ? "確認清除修課紀錄" : "清除修課紀錄" }}
         </Button>
-        <Button v-if="clearPending" type="button" @click="clearPending = false">取消</Button>
+        <Button v-if="clearPending" type="button" data-variant="secondary" @click="clearPending = false">
+          取消
+        </Button>
         <p v-if="clearPending">
           會移除本機保存的整份修課清單；已保存計畫仍保留當時課程與狀態，請到修課計畫另行刪除。
         </p>
@@ -547,6 +562,9 @@ onMounted(reload);
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
+}
+.record-preview .actions {
+  margin-bottom: 16px;
 }
 .clear-actions {
   border-top: 1px solid var(--rule);
@@ -701,22 +719,6 @@ onMounted(reload);
 .record-manager button:not(:disabled):hover {
   border-color: var(--accent);
   background: var(--accent-soft);
-}
-.record-manager .actions button:first-child:not(:disabled):hover,
-.record-import > button:not(:disabled):hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-  color: var(--action-ink);
-}
-.record-manager .actions button:first-child,
-.record-import > button:not(:disabled) {
-  color: var(--action-ink);
-  background: var(--action);
-  border-color: var(--action);
-}
-.record-manager .clear-actions > button:first-child {
-  color: var(--query-error);
-  background: transparent;
 }
 .record-notice {
   margin: 16px 0;

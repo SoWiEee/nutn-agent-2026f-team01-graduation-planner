@@ -78,11 +78,16 @@ test("an exploratory task without courses saves its goal and consumes the task l
         start_term: "115-1",
       });
     if (path === "/api/semester-plan") return Response.json(saved.snapshot);
-    if (path === "/api/semester-plans" && init?.method === "POST")
+    if (path === "/api/semester-plans" && init?.method === "POST") {
+      posted = true;
       return Response.json({ ...saved, learning_goal: learningGoal });
-    if (path === "/api/semester-plans") return Response.json({ plans: [] });
+    }
+    // After saving, the library refresh stalls: the new plan must already be listed.
+    if (path === "/api/semester-plans")
+      return posted ? new Promise<Response>(() => {}) : Response.json({ plans: [] });
     throw new Error(`Unexpected request: ${path}`);
   });
+  let posted = false;
   vi.stubGlobal("fetch", fetch);
   const router = createRouter({
     history: createMemoryHistory(),
@@ -118,6 +123,10 @@ test("an exploratory task without courses saves its goal and consumes the task l
     ([path, init]) => path === "/api/semester-plans" && init?.method === "POST",
   );
   expect(JSON.parse(String(save?.[1]?.body)).learning_goal).toBe(learningGoal);
+  await vi.waitFor(() => {
+    expect(root.querySelector(".saved-plans")?.textContent).toContain(saved.title);
+    expect(root.textContent).not.toContain("尚未保存計畫");
+  });
 });
 
 test("a recent-plan URL loads its exact plan and shows selected course placement and recovery", async () => {
@@ -266,8 +275,12 @@ test("the saved-plan menu opens deletion confirmation without deleting the plan"
   await settle();
   const menu = document.querySelector('[role="menu"]')!;
   const entries = [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-  expect(entries.map((item) => item.textContent?.trim())).toEqual(["匯出已保存版本", "刪除計畫"]);
-  entries[1]!.click();
+  expect(entries.map((item) => item.textContent?.trim())).toEqual([
+    "列印或存成 PDF",
+    "下載 JSON 備份",
+    "刪除計畫",
+  ]);
+  entries[2]!.click();
   await settle();
   expect(root.textContent).toContain("確認刪除這份計畫");
   expect(requests.some((request) => request.method === "DELETE")).toBe(false);

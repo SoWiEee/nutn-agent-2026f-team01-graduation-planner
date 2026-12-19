@@ -183,7 +183,7 @@ async function focusNextQuestion() {
       </div>
       <Button
         v-if="response"
-        class="secondary-button"
+        data-variant="secondary"
         type="button"
         :disabled="busy"
         @click="reset"
@@ -193,7 +193,7 @@ async function focusNextQuestion() {
     </div>
     <div v-if="pendingInitialQuestion" class="assistant-handoff" role="status">
       <p>總覽帶入了新需求；目前顯示的規劃結果先保留。</p>
-      <Button class="secondary-button" type="button" :disabled="busy" @click="usePendingQuestion">
+      <Button data-variant="secondary" type="button" :disabled="busy" @click="usePendingQuestion">
         改用新需求重新開始
       </Button>
     </div>
@@ -238,7 +238,7 @@ async function focusNextQuestion() {
           >
         </RadioGroup>
       </fieldset>
-      <Button class="primary-button" type="submit" :disabled="busy || !question.trim()">
+      <Button data-variant="primary" type="submit" :disabled="busy || !question.trim()">
         {{ busy ? "正在查詢…" : "開始查詢" }}
       </Button>
     </form>
@@ -339,7 +339,7 @@ async function focusNextQuestion() {
             >
           </fieldset>
         </template>
-        <Button class="primary-button" type="submit" :disabled="busy || !canResume">
+        <Button data-variant="primary" type="submit" :disabled="busy || !canResume">
           {{ busy ? "正在整理…" : "送出補充條件" }}
         </Button>
       </form>
@@ -571,18 +571,6 @@ button {
   border-radius: var(--radius-sm);
 }
 .examples button,
-.secondary-button {
-  padding: 7px 18px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-}
-.primary-button {
-  padding: 8px 22px;
-  color: var(--action-ink);
-  background: var(--action);
-  border: 1px solid var(--action);
-}
 .executor-choice,
 .course-choices {
   padding: 0;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import {
   Accordion,
   AccordionHeader,
@@ -43,7 +44,7 @@ onUnmounted(() => controller.abort());
     <p v-if="loading" role="status">正在讀取評估紀錄…</p>
     <div v-else-if="error">
       <p role="alert">{{ error }}</p>
-      <Button class="secondary-button" type="button" @click="load">重試讀取</Button>
+      <Button data-variant="secondary" type="button" @click="load">重試讀取</Button>
     </div>
     <template v-else-if="report">
       <p>
@@ -68,7 +69,7 @@ onUnmounted(() => controller.abort());
                 :title="item.title"
                 >{{ kindLabel[item.kind] }} {{ item.status }}</span
               >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
             </AccordionTrigger>
           </AccordionHeader>
           <AccordionPanel>
@@ -148,7 +149,6 @@ onUnmounted(() => controller.abort());
   height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
   transition: transform 180ms var(--ease-out);
 }
 .safety-defenses :deep([data-slot="accordion-trigger"][data-open]) svg {

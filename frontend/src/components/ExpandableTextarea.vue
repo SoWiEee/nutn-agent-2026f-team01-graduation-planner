@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import {
   Dialog,
   DialogBackdrop,
@@ -37,7 +38,7 @@ const model = defineModel<string>({ required: true });
         :disabled="props.disabled"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M8 4H4v4m0-4 6 6m6 10h4v-4m0 4-6-6" />
+          <path :d="icons.maximize" />
         </svg>
       </DialogTrigger>
       <DialogBackdrop class="input-dialog-backdrop" />
@@ -45,7 +46,7 @@ const model = defineModel<string>({ required: true });
         <div class="input-dialog-header">
           <DialogTitle :id="`${props.id}-dialog-title`">{{ props.label }}</DialogTitle>
           <DialogClose class="icon-button" aria-label="關閉放大輸入區">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.x" /></svg>
           </DialogClose>
         </div>
         <Textarea
@@ -59,7 +60,7 @@ const model = defineModel<string>({ required: true });
           rows="10"
         />
         <p>{{ model.length }} / {{ props.maxlength }} 字</p>
-        <DialogClose class="secondary-button">完成輸入</DialogClose>
+        <DialogClose data-variant="secondary">完成輸入</DialogClose>
       </DialogContent>
     </Dialog>
   </div>
@@ -80,8 +81,5 @@ const model = defineModel<string>({ required: true });
   margin: 0;
   overflow-y: auto;
   translate: -50% -50%;
-}
-:global(.input-dialog[data-open]) {
-  animation: input-expand 160ms var(--ease-out);
 }
 </style>

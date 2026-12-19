@@ -27,8 +27,8 @@ const evidence = computed(() => selectedFailedEvidence(props.response));
       >
     </div>
     <div class="result-actions">
-      <Button class="secondary-button" type="button" @click="emit('retry')">重新查詢</Button>
-      <Button class="secondary-button" type="button" @click="emit('edit')">修改問題</Button>
+      <Button data-variant="secondary" type="button" @click="emit('retry')">重新查詢</Button>
+      <Button data-variant="secondary" type="button" @click="emit('edit')">修改問題</Button>
     </div>
   </section>
 </template>

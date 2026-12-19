@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
     <div class="istu-actions">
       <Button
         type="button"
-        :class="hasRecords ? 'secondary-button' : 'primary-button'"
+        :data-variant="hasRecords ? 'secondary' : 'primary'"
         :disabled="disabled || starting || !!active"
         @click="start"
       >
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
         />
         <Button
           type="submit"
-          class="primary-button"
+          data-variant="primary"
           :disabled="disabled || verifying || refreshing || state?.submitting || !canSubmitCode"
         >
           {{ verifying ? "正在送出驗證碼…" : "送出驗證碼" }}
@@ -327,22 +327,6 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-}
-.istu-actions button:not(.primary-button) {
-  border-color: var(--pencil-soft);
-  border-radius: var(--radius-sketch);
-}
-.istu-actions .primary-button,
-.istu-challenge .primary-button {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--action-ink);
-  font-weight: 700;
-}
-.istu-actions .primary-button:not(:disabled):hover,
-.istu-challenge .primary-button:not(:disabled):hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
 }
 .istu-challenge :is(input, button):focus-visible {
   outline: 2px solid var(--accent);

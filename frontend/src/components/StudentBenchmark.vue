@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { onMounted, onUnmounted, ref } from "vue";
 import { getGeminiBenchmark, getStudentBenchmark } from "../api";
 import type { GeminiBenchmarkReport, StudentBenchmarkReport } from "../types";
@@ -50,7 +51,7 @@ onUnmounted(() => controller.abort());
     <p v-if="loading" role="status">正在讀取評估紀錄…</p>
     <div v-else-if="error">
       <p role="alert">{{ error }}</p>
-      <button class="secondary-button" type="button" @click="load">重試讀取</button>
+      <Button data-variant="secondary" type="button" @click="load">重試讀取</Button>
     </div>
     <template v-else-if="report">
       <p>

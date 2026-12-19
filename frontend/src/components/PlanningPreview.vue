@@ -198,6 +198,28 @@ const geminiInterestEnabled = computed({
   set: (value: boolean) => displayMode.setGemini("advisor", value),
 });
 const pendingExploration = ref("");
+// A student who has no direction yet gets areas to pick from; searching the catalog
+// for "不知道要修什麼" only matches generic required courses.
+const startAreas = ["互動與電腦圖學", "人工智慧與機器學習", "資料分析與資料庫", "網路與系統"];
+const undecided = /不確定|不知道|還沒決定|沒有方向|沒想法|迷惘/;
+const needsArea = ref(false);
+
+function runOrAskArea(team?: CentralAgentResponse) {
+  const text = explorationText.value;
+  if (!team?.answer && undecided.test(text) && !startAreas.some((area) => text.includes(area))) {
+    needsArea.value = true;
+    return;
+  }
+  needsArea.value = false;
+  void summarizeExploration(team);
+}
+
+function chooseArea(area: string) {
+  needsArea.value = false;
+  explorationText.value = `我對${area}有興趣，可以先修哪些課？`;
+  void summarizeExploration();
+}
+
 const canSummarize = computed(
   () => Boolean(explorationText.value.trim()) && explorationText.value.length <= 500,
 );
@@ -221,7 +243,7 @@ watch(
     if (!value) return;
     if (props.autoRun && !explorationLoading.value) {
       applyExploration(value);
-      void summarizeExploration(props.initialTeam);
+      runOrAskArea(props.initialTeam);
     } else if (explorationLoading.value || explorationSummary.value)
       pendingExploration.value = value;
     else applyExploration(value);
@@ -251,6 +273,7 @@ function applyExploration(value: string) {
   chatSessionId.value = undefined;
   memorySessionId.value = undefined;
   advisorTurns.value = [];
+  needsArea.value = false;
   topic.value = "";
   explorationText.value = value;
   explorationMatches.value = null;
@@ -274,7 +297,7 @@ function usePendingExploration() {
   applyExploration(pendingExploration.value);
   pendingExploration.value = "";
   // User mode has no composer to edit, so the newer request runs right away.
-  if (props.autoRun) void summarizeExploration(props.initialTeam);
+  if (props.autoRun) runOrAskArea(props.initialTeam);
   else void nextTick(() => document.getElementById("exploration-text")?.focus());
 }
 
@@ -410,7 +433,7 @@ async function decideMemoryProposal(approved: boolean) {
       <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
       <div v-else-if="error" class="overview-status" role="alert">
         <p>課程資料載入失敗：{{ error }}</p>
-        <Button class="secondary-button" type="button" @click="emit('retry')">重新載入課程</Button>
+        <Button data-variant="secondary" type="button" @click="emit('retry')">重新載入課程</Button>
       </div>
     </template>
 
@@ -461,7 +484,7 @@ async function decideMemoryProposal(approved: boolean) {
           >
             {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態，可以核對畢業要求。
           </p>
-          <p v-else>尚無可用的修課紀錄。先在下方匯入清單並確認課程狀態，再查看要求對照。</p>
+          <p v-else>尚無可用的修課紀錄。匯入後才能對照畢業要求。</p>
         </div>
         <div class="record-readiness-next">
           <h3 id="record-readiness-heading">
@@ -484,7 +507,8 @@ async function decideMemoryProposal(approved: boolean) {
               studentRecords?.status === 'imported' &&
               studentRecords.summary.pending_status_count
             "
-            class="secondary-button"
+            data-variant="secondary"
+            data-tone="warning"
             type="button"
             @click="showPendingRecords"
           >
@@ -540,7 +564,7 @@ async function decideMemoryProposal(approved: boolean) {
         <div class="advisor-conversation-header">
           <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
           <Button
-            class="secondary-button"
+            data-variant="secondary"
             type="button"
             :disabled="
               explorationLoading ||
@@ -562,7 +586,7 @@ async function decideMemoryProposal(approved: boolean) {
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
           <Button
-            class="secondary-button"
+            data-variant="secondary"
             type="button"
             :disabled="explorationLoading"
             @click="usePendingExploration"
@@ -636,7 +660,7 @@ async function decideMemoryProposal(approved: boolean) {
               </p>
             </div>
             <Button
-              class="primary-button"
+              data-variant="primary"
               type="submit"
               :disabled="!canSummarize || explorationLoading"
             >
@@ -663,6 +687,17 @@ async function decideMemoryProposal(approved: boolean) {
         </form>
       </section>
 
+      <section v-if="autoRun && needsArea" class="advisor-areas" aria-labelledby="advisor-areas-heading">
+        <h3 id="advisor-areas-heading" tabindex="-1">先挑一個可能有興趣的領域</h3>
+        <p>還沒有方向很正常。選一個看看，Agent 會依課綱找出相關課程；之後隨時可以換。</p>
+        <ul>
+          <li v-for="area in startAreas" :key="area">
+            <Button data-variant="secondary" type="button" @click="chooseArea(area)">{{
+              area
+            }}</Button>
+          </li>
+        </ul>
+      </section>
       <section
         v-if="advisorTurns.length"
         class="advisor-conversation"
@@ -677,9 +712,9 @@ async function decideMemoryProposal(approved: boolean) {
           </li>
         </ol>
       </section>
-      <section v-if="autoRun" aria-label="回覆 Agent">
+      <section v-if="autoRun" class="advisor-agent-link" aria-label="回覆 Agent">
         <Button
-          class="secondary-button"
+          data-variant="quiet"
           type="button"
           @click="emit('focusAgent', explorationText ? `關於「${explorationText}」，` : undefined)"
         >
@@ -710,13 +745,13 @@ async function decideMemoryProposal(approved: boolean) {
             {{ geminiInterestEnabled ? "Agent 正在整理回答與課綱候選" : "正在搜尋課綱" }} ·
             <span aria-hidden="true">已等待 {{ explorationElapsed }} 秒</span>
           </p>
-          <Button class="secondary-button" type="button" @click="cancelExploration">取消</Button>
+          <Button data-variant="secondary" type="button" @click="cancelExploration">取消</Button>
         </div>
         <div v-else-if="explorationCancelled || explorationError" class="advisor-waiting">
           <p :role="explorationError ? 'alert' : 'status'">
             {{ explorationError || "已取消這次查詢。" }}
           </p>
-          <Button class="secondary-button" type="button" @click="summarizeExploration()">
+          <Button data-variant="secondary" type="button" @click="summarizeExploration()">
             重試
           </Button>
         </div>
@@ -725,7 +760,7 @@ async function decideMemoryProposal(approved: boolean) {
         </p>
         <div v-if="explorationSummary" class="preview-complete">
           <button
-            class="secondary-button"
+            data-variant="secondary"
             type="button"
             @click="openExplorationTask(explorationSummary.text)"
           >
@@ -741,7 +776,7 @@ async function decideMemoryProposal(approved: boolean) {
           <div v-if="advisorResponse?.status === 'offline_fallback'" class="advisor-waiting">
             <p class="memory-ranking-note">Gemini 這次沒有回覆，以下是課綱文字搜尋結果。</p>
             <Button
-              class="secondary-button"
+              data-variant="secondary"
               type="button"
               :disabled="explorationLoading"
               @click="summarizeExploration()"
@@ -786,7 +821,7 @@ async function decideMemoryProposal(approved: boolean) {
             <Button
               v-for="id in excludedCourseIds"
               :key="id"
-              class="secondary-button"
+              data-variant="secondary"
               type="button"
               @click="excludedCourseIds = excludedCourseIds.filter((value) => value !== id)"
             >
@@ -861,7 +896,7 @@ async function decideMemoryProposal(approved: boolean) {
             </p>
             <p v-else>排序依據：課綱文字與本輪需求的相關性；本課沒有另附模型理由。</p>
             <a :href="match.url" target="_blank" rel="noopener noreferrer">官方課綱來源</a>
-            <Button class="secondary-button" type="button" @click="excludeCourse(match.course_id)">
+            <Button data-variant="secondary" type="button" @click="excludeCourse(match.course_id)">
               本輪排除這門課
             </Button>
             <details class="interest-evidence">
@@ -893,7 +928,7 @@ async function decideMemoryProposal(approved: boolean) {
               {{ comparisonSelection.length }} / 4 門。
             </p>
             <Button
-              class="secondary-button"
+              data-variant="secondary"
               type="button"
               :disabled="comparisonSelection.length < 2 || !handoffGoal.trim()"
               @click="emit('compareCourses', [...comparisonSelection], handoffGoal.trim())"
@@ -901,7 +936,7 @@ async function decideMemoryProposal(approved: boolean) {
               確認目標並帶入比較頁
             </Button>
             <Button
-              class="secondary-button"
+              data-variant="secondary"
               type="button"
               :disabled="comparisonSelection.length < 1 || !handoffGoal.trim()"
               @click="emit('addCourses', [...comparisonSelection], handoffGoal.trim())"
@@ -925,7 +960,7 @@ async function decideMemoryProposal(approved: boolean) {
             <h3 id="advisor-memory-heading">已確認的課程興趣</h3>
           </div>
           <Button
-            class="secondary-button"
+            data-variant="secondary"
             type="button"
             :disabled="agentMemoryLoading || memoryDecisionLoading"
             @click="refreshAgentMemory"
@@ -1029,7 +1064,7 @@ async function decideMemoryProposal(approved: boolean) {
             </dl>
             <div class="memory-proposal-actions">
               <Button
-                class="primary-button"
+                data-variant="primary"
                 type="button"
                 :disabled="memoryDecisionLoading"
                 @click="decideMemoryProposal(true)"
@@ -1045,7 +1080,7 @@ async function decideMemoryProposal(approved: boolean) {
                 }}
               </Button>
               <Button
-                class="secondary-button"
+                data-variant="secondary"
                 type="button"
                 :disabled="memoryDecisionLoading"
                 @click="decideMemoryProposal(false)"
@@ -1193,31 +1228,14 @@ async function decideMemoryProposal(approved: boolean) {
     background-color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
-.planning-preview .primary-button:not(:disabled):hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
 .planning-preview button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
-.planning-preview .primary-button,
-.planning-preview .secondary-button {
-  border-radius: var(--radius-sm);
-  padding: 8px 20px;
-  min-height: 42px;
-}
-.planning-preview .primary-button {
+.planning-preview [data-variant="primary"] {
   margin-left: 0;
-  border: 1px solid var(--action);
-  background: var(--action);
-  color: var(--action-ink);
 }
-.planning-preview .secondary-button {
-  border: 1px solid var(--pencil-soft);
-  border-radius: var(--radius-sketch);
-  background: var(--surface);
-  color: var(--ink);
+.planning-preview [data-variant="secondary"] {
   margin-top: 12px;
 }
 
@@ -1254,38 +1272,6 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: var(--text-md);
   color: var(--muted);
 }
-.planning-preview .overview-primary {
-  flex: none;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  min-width: 168px;
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border-radius: var(--radius-sm);
-  corner-shape: superellipse(1.5);
-  background: var(--action);
-  color: var(--action-ink);
-  font-weight: 700;
-  text-decoration: none;
-  transition: background var(--dur-fast) var(--ease-out);
-}
-.overview-primary span {
-  font-size: var(--text-xl);
-  font-weight: 400;
-  line-height: 1;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.overview-primary:focus-visible span {
-  transform: translate(3px, -3px);
-}
-@media (hover: hover) and (pointer: fine) {
-  .overview-primary:hover span {
-    transform: translate(3px, -3px);
-  }
-}
 .overview-agent-result {
   grid-column: 1 / -1;
   padding-top: 14px;
@@ -1299,7 +1285,7 @@ async function decideMemoryProposal(approved: boolean) {
     opacity: 0.55;
   }
 }
-.overview-agent-result .secondary-button + .secondary-button {
+.overview-agent-result [data-variant="secondary"] + [data-variant="secondary"] {
   margin-left: 8px;
 }
 .overview-status {
@@ -1497,10 +1483,8 @@ async function decideMemoryProposal(approved: boolean) {
 .record-readiness strong {
   color: var(--warning);
 }
-.record-readiness .secondary-button {
+.record-readiness [data-variant="secondary"] {
   margin-top: 12px;
-  border-color: var(--warning);
-  color: var(--warning);
 }
 .topic-clear {
   margin-top: 8px;
@@ -1563,7 +1547,7 @@ async function decideMemoryProposal(approved: boolean) {
   font: inherit;
   resize: none;
 }
-.comparison-handoff .secondary-button + .secondary-button {
+.comparison-handoff [data-variant="secondary"] + [data-variant="secondary"] {
   margin-left: 8px;
 }
 .advisor-conversation-header {
@@ -1576,19 +1560,6 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-conversation-header > button {
   flex: none;
   white-space: nowrap;
-}
-.advisor-conversation-header::before {
-  content: "";
-  position: absolute;
-  top: -15px;
-  left: 28px;
-  width: 88px;
-  height: 24px;
-  background: var(--tape);
-  -webkit-mask: url("/notebook-tape.svg") center / 100% 100% no-repeat;
-  mask: url("/notebook-tape.svg") center / 100% 100% no-repeat;
-  transform: rotate(-5deg);
-  pointer-events: none;
 }
 .advisor-conversation {
   padding-block: 16px;
@@ -1664,7 +1635,7 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-excluded {
   margin-top: 16px;
 }
-.advisor-excluded .secondary-button {
+.advisor-excluded [data-variant="secondary"] {
   margin: 8px 8px 0 0;
 }
 .memory-interest-list {
@@ -1685,6 +1656,18 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-form fieldset > .field-hint {
   margin: -4px 0 10px;
+}
+.advisor-areas ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.advisor-areas p {
+  margin: 4px 0 0;
+  color: var(--muted);
 }
 .topic-options {
   display: flex;
@@ -1919,7 +1902,7 @@ async function decideMemoryProposal(approved: boolean) {
   justify-content: space-between;
   gap: 24px;
 }
-.advisor-submit-row > .primary-button {
+.advisor-submit-row > [data-variant="primary"] {
   flex: 0 0 auto;
   align-self: flex-start;
   margin-top: 0;
@@ -2100,9 +2083,6 @@ async function decideMemoryProposal(approved: boolean) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .overview-primary span {
-    transition: none;
-  }
   .preview-complete {
     animation: none;
   }

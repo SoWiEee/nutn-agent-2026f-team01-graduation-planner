@@ -175,7 +175,7 @@ function location(present: boolean, term: string | null) {
         </div>
       </div>
       <p v-if="planA && planA === planB">請選擇兩份不同的計畫。</p>
-      <Button type="submit" :disabled="!canCompare">
+      <Button data-variant="primary" type="submit" :disabled="!canCompare">
         {{ comparing ? "正在比較…" : "開始比較" }}
       </Button>
     </form>
@@ -360,8 +360,6 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison button[type="submit"] {
   margin-top: 12px;
-  background: var(--action);
-  color: var(--action-ink);
 }
 .comparison-selectors,
 .comparison-statistics {

@@ -353,3 +353,27 @@ test("editing a course question in user mode reopens the top Agent with the ques
     dispose();
   }
 });
+
+test("an undecided starter asks for an area before searching the catalog", async () => {
+  vi.mocked(routeAgentRequest).mockResolvedValue({
+    ...routed("interest_exploration"),
+    handoff_question: "我還不確定要往哪個方向",
+  });
+  const { host, router, dispose } = await mountApp();
+  try {
+    const starter = [...host.querySelectorAll<HTMLButtonElement>(".shared-agent-starters button")];
+    expect(starter.map((button) => button.textContent?.trim())).toContain("我還不確定方向");
+    starter.find((button) => button.textContent?.trim() === "我還不確定方向")!.click();
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe("/advisor"));
+    await vi.waitFor(() => expect(host.querySelector(".advisor-areas")).not.toBeNull());
+    expect(findInterestMatches).not.toHaveBeenCalled();
+    [...host.querySelectorAll<HTMLButtonElement>(".advisor-areas button")]
+      .find((button) => button.textContent?.trim() === "互動與電腦圖學")!
+      .click();
+    await vi.waitFor(() => expect(findInterestMatches).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(findInterestMatches).mock.calls[0][0]).toContain("互動與電腦圖學");
+    expect(host.querySelector(".advisor-areas")).toBeNull();
+  } finally {
+    dispose();
+  }
+});

@@ -196,7 +196,7 @@
     align-items: flex-start;
     flex-wrap: wrap;
   }
-  .tool-evidence-meta .secondary-button {
+  .tool-evidence-meta [data-variant="secondary"] {
     margin-left: 0;
   }
   .tool-trace-step {

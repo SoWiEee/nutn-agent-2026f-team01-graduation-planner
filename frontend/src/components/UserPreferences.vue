@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import { Button } from "@ui-sdk/vue/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
@@ -113,7 +114,7 @@ onMounted(reload);
         <span v-if="store.preferences"
           >{{ store.preferences.entry_year }} 入學 · 上限 {{ store.preferences.max_credits }} 學分 ·
           {{ store.preferences.term_count }} 學期</span
-        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
       </summary>
       <div class="preferences-content">
         <p>
@@ -172,7 +173,7 @@ onMounted(reload);
             >
           </div>
           <div class="preferences-actions">
-            <Button class="primary-button" type="submit" :disabled="store.loading">
+            <Button data-variant="primary" type="submit" :disabled="store.loading">
               保存規劃預設值
             </Button>
             <Button type="button" :disabled="store.loading" @click="clear">
@@ -249,11 +250,6 @@ onMounted(reload);
   background: var(--surface);
   font: inherit;
   cursor: pointer;
-}
-.preferences-actions .primary-button {
-  color: var(--action-ink);
-  background: var(--action);
-  border-color: var(--action);
 }
 .preferences :is(button, input, textarea):focus-visible {
   outline: 2px solid var(--accent);

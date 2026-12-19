@@ -57,7 +57,7 @@ function select(id: string, checked: boolean) {
       <div class="favorites-actions">
         <button
           type="button"
-          class="secondary-button"
+          data-variant="secondary"
           :disabled="availableSelection.length < 2"
           @click="emit('compare', availableSelection, explorationGoal ?? '')"
         >
@@ -65,7 +65,7 @@ function select(id: string, checked: boolean) {
         </button>
         <button
           type="button"
-          class="secondary-button"
+          data-variant="secondary"
           :disabled="!availableSelection.length"
           @click="emit('plan', availableSelection, explorationGoal ?? '')"
         >

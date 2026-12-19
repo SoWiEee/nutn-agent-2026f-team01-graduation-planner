@@ -1,0 +1,51 @@
+/* uispace (@uispace/theme 0.3.0, MIT): the soft, tactile finish for ui-sdk parts — a lit top edge,
+   warm shadows and spring presses. Only the files for parts this app uses; blocks, charts and maps
+   are left out (the full theme is 843 KB). Everything sits in layers, so app.css still wins. */
+@layer uispace-helpers, ui-sdk, uispace;
+@import "@ui-sdk/core/web.css";
+@import "@uispace/theme/tokens.css";
+@import "@uispace/theme/controls.css";
+@import "@uispace/theme/surfaces.css";
+@import "@uispace/theme/motion.css";
+@import "@uispace/theme/focus.css";
+
+/* uispace reads --ui-* / --us-*; point them at our paper-and-blue-ink palette (tokens.css),
+   which already switches with [data-theme]. Unlayered, so this beats the theme's own values. */
+:root {
+  --ui-background: var(--paper);
+  --ui-foreground: var(--ink);
+  --ui-muted: var(--surface-subtle);
+  --ui-muted-foreground: var(--muted);
+  --ui-border: var(--rule);
+  --ui-input: var(--pencil-soft);
+  --ui-primary: var(--action);
+  --ui-primary-foreground: var(--action-ink);
+  --ui-destructive: var(--query-error);
+  --ui-ring: color-mix(in oklab, var(--accent) 25%, transparent);
+  --ui-ring-border: var(--accent);
+  --ui-radius: var(--radius-sm);
+  --ui-font-sans: var(--font-body);
+  --us-surface: var(--paper);
+  --us-raised: var(--surface);
+  --us-control-edge: var(--pencil);
+  --us-track: var(--pencil-soft);
+  --us-selected-bg: var(--accent-soft);
+  --us-primary-ink: var(--accent);
+  --us-ink-ok: var(--success);
+  --us-ink-warn: var(--warning);
+  --us-ink-danger: var(--query-error);
+  --us-danger-fill: var(--query-error);
+  /* Springs 15% quicker than uispace's default: menu ~360ms, dialog ~473ms (inside a modal's 500ms). */
+  --us-spring-snappy-duration: 360ms;
+  --us-spring-bouncy-duration: 612ms;
+  --us-spring-gentle-duration: 473ms;
+}
+
+/* Overriding the durations above also overrides uispace's own reduced-motion reset, so repeat it. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --us-spring-snappy-duration: 0ms;
+    --us-spring-bouncy-duration: 0ms;
+    --us-spring-gentle-duration: 0ms;
+  }
+}

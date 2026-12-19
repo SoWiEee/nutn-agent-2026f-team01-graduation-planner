@@ -73,6 +73,17 @@ async function refresh() {
   ]);
 }
 
+// Nothing imported and nothing saved: show the three-step path instead of zero counts.
+const firstRun = computed(
+  () =>
+    !recordsError.value &&
+    !plansError.value &&
+    records.value !== null &&
+    (records.value.status === "not_imported" || records.value.summary.record_count === 0) &&
+    plans.value !== null &&
+    plans.value.length === 0,
+);
+
 const nextStep = computed(() => {
   if (!records.value) return null;
   if (records.value.status === "not_imported" || records.value.summary.record_count === 0)
@@ -121,27 +132,55 @@ onUnmounted(() => requestId++);
         <h2 id="overview-dashboard-heading">我的規劃概況</h2>
         <p>通過狀態依你回報的內容整理，並非正式畢業資格認定。</p>
       </div>
-      <Button class="secondary-button" type="button" @click="refresh">重新整理概況</Button>
+      <Button data-variant="secondary" type="button" @click="refresh">重新整理概況</Button>
     </header>
 
-    <div class="dashboard-next" aria-labelledby="overview-next-heading">
+    <section v-if="firstRun" class="dashboard-start" aria-labelledby="overview-start-heading">
+      <h3 id="overview-start-heading">三步完成你的修課規劃</h3>
+      <ol>
+        <li data-current>
+          <div>
+            <strong>匯入修課紀錄</strong>
+            <p>從 iSTU 取得或選取 JSON 檔，預覽確認後才保存；只存在這台電腦。</p>
+          </div>
+          <RouterLink data-variant="primary" to="/graduation#record-manager-heading"
+            >匯入修課紀錄</RouterLink
+          >
+        </li>
+        <li>
+          <div>
+            <strong>和 Agent 釐清方向</strong>
+            <p>在左側 Agent 點一個起手問題，或直接說想學什麼；它會帶你到對應頁面。</p>
+          </div>
+          <RouterLink data-variant="secondary" to="/advisor">先探索方向</RouterLink>
+        </li>
+        <li>
+          <div>
+            <strong>建立並帶走計畫</strong>
+            <p>排好候選學期後保存，可下載成好讀的計畫帶去和老師或同學討論。</p>
+          </div>
+          <RouterLink data-variant="secondary" to="/plan">建立候選計畫</RouterLink>
+        </li>
+      </ol>
+    </section>
+    <div v-if="!firstRun" class="dashboard-next" aria-labelledby="overview-next-heading">
       <h3 id="overview-next-heading">下一步建議</h3>
       <p v-if="loading" role="status">正在確認下一步…</p>
       <template v-else>
         <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
         <template v-if="nextStep">
           <p>{{ nextStep.detail }}</p>
-          <RouterLink class="overview-primary" :to="nextStep.to">{{ nextStep.text }}</RouterLink>
+          <RouterLink data-variant="primary" :to="nextStep.to">{{ nextStep.text }}</RouterLink>
         </template>
       </template>
     </div>
-    <div class="dashboard-data" :aria-busy="loading">
+    <div v-if="!firstRun" class="dashboard-data" :aria-busy="loading">
       <div class="dashboard-records">
         <h3>修課紀錄</h3>
         <p v-if="recordsLoading" role="status">正在載入修課紀錄…</p>
         <div v-else-if="recordsError" role="alert" class="dashboard-error">
           <p>修課紀錄載入失敗：{{ recordsError }}</p>
-          <Button class="secondary-button" type="button" @click="refresh">重試修課紀錄</Button>
+          <Button data-variant="secondary" type="button" @click="refresh">重試修課紀錄</Button>
         </div>
         <template v-else-if="records">
           <p v-if="records.status === 'not_imported'" class="dashboard-empty">
@@ -172,7 +211,7 @@ onUnmounted(() => requestId++);
         <p v-if="plansLoading" role="status">正在載入修課計畫…</p>
         <div v-else-if="plansError" role="alert" class="dashboard-error">
           <p>修課計畫載入失敗：{{ plansError }}</p>
-          <Button class="secondary-button" type="button" @click="refresh">重試修課計畫</Button>
+          <Button data-variant="secondary" type="button" @click="refresh">重試修課計畫</Button>
         </div>
         <p v-else-if="plans && plans.length === 0" class="dashboard-empty">
           尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
@@ -189,6 +228,7 @@ onUnmounted(() => requestId++);
             </div>
           </dl>
           <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
+          <p class="dashboard-take-away">打開計畫即可下載成好讀的檔案，或列印、存成 PDF。</p>
           <ul class="dashboard-recent">
             <li v-for="plan in recentPlans" :key="plan.id">
               <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
@@ -252,9 +292,6 @@ onUnmounted(() => requestId++);
 }
 .dashboard-plans > .dashboard-empty {
   font-size: var(--text-md);
-}
-.dashboard-data > .dashboard-records {
-  background: var(--cozy-sage, var(--accent-soft));
 }
 .overview-dashboard h3 {
   margin: 0 0 12px;
@@ -334,9 +371,7 @@ onUnmounted(() => requestId++);
   overflow-wrap: anywhere;
 }
 .dashboard-next {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--rule);
+  margin: 8px 0 28px;
 }
 .dashboard-next ul {
   display: flex;
@@ -346,22 +381,71 @@ onUnmounted(() => requestId++);
   padding: 0;
   list-style: none;
 }
-.dashboard-next a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: var(--radius-sm);
-  background: var(--action);
-  color: var(--action-ink);
-  font-weight: 700;
-  text-decoration: none;
-}
 .dashboard-next a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+.dashboard-take-away {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.dashboard-start {
+  margin: 8px 0 28px;
+}
+.dashboard-start h3 {
+  margin: 0 0 12px;
+}
+.dashboard-start ol {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-block: 1px solid var(--rule);
+}
+.dashboard-start li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  counter-increment: step;
+}
+.dashboard-start li + li {
+  border-top: 1px solid var(--rule);
+}
+.dashboard-start li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--pencil-soft);
+  border-radius: 50%;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-start li[data-current]::before {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--action-ink);
+}
+.dashboard-start p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 @media (max-width: 700px) {
+  .dashboard-start li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+  .dashboard-start li > a {
+    grid-column: 2;
+    justify-self: start;
+  }
+
   .dashboard-header {
     flex-direction: column;
   }

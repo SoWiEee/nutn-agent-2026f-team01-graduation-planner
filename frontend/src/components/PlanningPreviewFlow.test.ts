@@ -146,7 +146,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
     "程式設計",
     "資料探勘",
   ]);
-  root.querySelector<HTMLButtonElement>(".interest-match .secondary-button")!.click();
+  root.querySelector<HTMLButtonElement>(".interest-match [data-variant='secondary']")!.click();
   await nextTick();
   expect(root.querySelectorAll(".interest-match")).toHaveLength(2);
   root.querySelector<HTMLButtonElement>(".advisor-excluded button")!.click();

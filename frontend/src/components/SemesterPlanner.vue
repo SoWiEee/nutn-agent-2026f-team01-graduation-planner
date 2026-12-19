@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import {
   AlertDialog,
   AlertDialogBackdrop,
@@ -40,6 +41,7 @@ import { usePreferencesStore } from "../stores/preferences";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
+import { categoryLabel, planFileName, planMarkdown, planPrintHtml } from "./planExport";
 import {
   registerPlanEditor,
   type PlanIntent,
@@ -427,7 +429,14 @@ async function savePlan() {
           },
         });
     openSaved(value);
+    // Show the plan in the library now; the refresh below only reconciles order and staleness.
+    const { id, title, revision, updated_at, stale } = value;
+    savedPlans.value = [
+      { id, title, revision, updated_at, stale },
+      ...savedPlans.value.filter((item) => item.id !== id),
+    ];
     notice.value = "已保存到這台電腦。沒有送出選課，也沒有傳送至 Gemini。";
+    loading.value = false;
     try {
       await refreshSaved();
     } catch {
@@ -464,20 +473,44 @@ async function removePlan() {
   }
 }
 
-function exportPlan() {
-  if (!saved.value) return;
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(saved.value, null, 2)], { type: "application/json" }),
-  );
+function download(content: string, type: string, name: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `semester-plan-${saved.value.id}.json`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// Every export reads the saved version, so unsaved edits never leave the page by accident.
+function downloadPlan() {
+  if (!saved.value) return;
+  download(planMarkdown(saved.value), "text/markdown;charset=utf-8", planFileName(saved.value, "md"));
+}
+
+function printPlan() {
+  if (!saved.value) return;
+  const view = window.open("", "_blank");
+  if (!view) {
+    error.value = "瀏覽器擋下了列印視窗；請允許彈出視窗，或改用「下載計畫」。";
+    return;
+  }
+  view.document.write(planPrintHtml(saved.value, new URL("/plan-print.css", location.origin).href));
+  view.document.close();
+  view.focus();
+  // Print once the linked stylesheet has loaded, or the page prints unstyled.
+  if (view.document.readyState === "complete") view.print();
+  else view.addEventListener("load", () => view.print(), { once: true });
+}
+
 function handlePlanAction(action: string) {
-  if (action === "export") exportPlan();
+  if (action === "print") printPlan();
+  if (action === "export")
+    download(
+      JSON.stringify(saved.value, null, 2),
+      "application/json",
+      planFileName(saved.value!, "json"),
+    );
   if (action === "delete") deletePending.value = true;
 }
 
@@ -614,7 +647,7 @@ async function createPlan() {
     reviewingSaved.value = false;
     dirty.value = true;
     deletePending.value = false;
-    if (!preserveMoves) notice.value = "候選尚未保存。可調整安排，再按「保存計畫」。";
+    if (!preserveMoves) notice.value = "候選尚未保存。";
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "候選計畫暫時無法建立。";
   } finally {
@@ -674,23 +707,6 @@ async function useComparedCopy() {
   notice.value = "已建立更新候選並保留有效安排。請檢查未安排項目，再保存為新計畫；原計畫保留。";
 }
 
-function categoryLabel(category: string) {
-  return (
-    (
-      {
-        public_catalog: "公開課程（尚未採認）",
-        professional_required: "專業必修",
-        professional_elective: "專業選修",
-        college_core: "院核心",
-        general_education_core: "通識核心",
-        general_education_electives: "通識領域選修",
-        free_electives: "自由選修",
-        field_programs: "領域學程",
-        noncredit_conditions: "非學分條件",
-      } as Record<string, string>
-    )[category] || category
-  );
-}
 
 function recordStatusLabel(status: string) {
   return status === "reported_failed"
@@ -719,9 +735,9 @@ function jumpToSave() {
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 id="semester-planner-heading">多學期候選規劃</h2>
-    <Transition name="planner-stage" mode="out-in">
+    <Transition name="planner-stage">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
         <div>
           <strong>{{
             stage === "setup"
@@ -734,7 +750,7 @@ function jumpToSave() {
           <p v-else-if="stage === 'review'">
             查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
           </p>
-          <p v-else>可載回或匯出這份計畫；若修課資料更新，先比較差異再另存新候選。</p>
+          <p v-else>下載或列印這份計畫，帶去和老師、同學討論；若修課資料更新，先比較差異再另存新候選。</p>
         </div>
       </div>
     </Transition>
@@ -808,7 +824,7 @@ function jumpToSave() {
         />
       </Field>
       <Button
-        class="primary-button"
+        data-variant="primary"
         type="submit"
         :disabled="loading || preferencesStore.preferences?.entry_year !== 112"
       >
@@ -856,7 +872,15 @@ function jumpToSave() {
       </p>
       <p v-if="saved.stale" class="planner-warnings">資料或規則已更新，請比較差異後建立新候選。</p>
       <div class="plan-actions">
-        <Button class="primary-button" type="button" @click="reviewingSaved = true"
+        <Button data-variant="primary" type="button" @click="downloadPlan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.download" /></svg>
+          下載計畫
+        </Button>
+        <Button data-variant="secondary" type="button" @click="printPlan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.printer" /></svg>
+          列印或存成 PDF
+        </Button>
+        <Button data-variant="secondary" type="button" @click="reviewingSaved = true"
           >查看與調整計畫</Button
         >
         <RouterLink to="/overview">返回總覽</RouterLink>
@@ -921,7 +945,7 @@ function jumpToSave() {
         </ul>
       </section>
       <div class="planner-shortcuts">
-        <Button class="primary-button" type="button" @click="jumpToSave">前往保存計畫</Button>
+        <Button data-variant="primary" type="button" @click="jumpToSave">前往保存計畫</Button>
         <Button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
           調整課程安排
         </Button>
@@ -1114,16 +1138,28 @@ function jumpToSave() {
         <div class="plan-actions">
           <Button
             type="button"
-            class="primary-button"
+            data-variant="primary"
             :disabled="loading || !planTitle.trim() || !!editError || saved?.stale"
             @click="savePlan"
           >
             {{ saved ? "保存修改" : "保存計畫" }}
           </Button>
+          <Button
+            v-if="saved"
+            type="button"
+            data-variant="secondary"
+            :disabled="loading"
+            :title="dirty ? '下載的是上次保存的版本' : undefined"
+            @click="downloadPlan"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.download" /></svg>
+            下載計畫
+          </Button>
           <Menu v-if="saved" @action="handlePlanAction">
             <MenuTrigger type="button" :disabled="loading">更多計畫操作</MenuTrigger>
             <MenuContent class="planner-menu" align="end" :side-offset="6">
-              <MenuItem value="export">匯出已保存版本</MenuItem>
+              <MenuItem value="print">列印或存成 PDF</MenuItem>
+              <MenuItem value="export">下載 JSON 備份</MenuItem>
               <MenuItem value="delete">刪除計畫</MenuItem>
             </MenuContent>
           </Menu>
@@ -1216,7 +1252,7 @@ function jumpToSave() {
         </AlertDialogDescription>
         <div class="plan-actions">
           <AlertDialogClose>繼續編輯</AlertDialogClose>
-          <AlertDialogClose class="primary-button" value="confirm">放棄修改</AlertDialogClose>
+          <AlertDialogClose data-variant="primary" value="confirm">放棄修改</AlertDialogClose>
         </div>
       </DiscardDialogContent>
     </AlertDialog>
@@ -1435,11 +1471,6 @@ function jumpToSave() {
   font: inherit;
   cursor: pointer;
 }
-.plan-actions .primary-button {
-  background: var(--action);
-  color: var(--action-ink);
-  border-color: var(--action);
-}
 .saved-plans button:hover,
 .plan-actions button:hover {
   border-color: var(--ink);
@@ -1655,6 +1686,8 @@ function jumpToSave() {
 .semester-planner {
   max-width: 960px;
   margin-inline: auto;
+  /* The Agent sidebar narrows this column, so the form follows its own width. */
+  container: planner / inline-size;
 }
 .semester-planner h2 {
   font-size: clamp(1.625rem, 2.4vw, 2rem);
@@ -1683,7 +1716,6 @@ function jumpToSave() {
   margin-top: 3px;
   fill: none;
   stroke: var(--accent);
-  stroke-width: 1.8;
 }
 .planner-stage[data-stage="review"] svg {
   stroke: var(--warning);
@@ -1749,13 +1781,15 @@ function jumpToSave() {
   margin: 12px 0 8px;
   color: var(--muted);
 }
-.planner-stage-enter-active,
-.planner-stage-leave-active {
+.planner-stage-enter-active {
   transition: opacity 160ms var(--ease-out);
 }
-.planner-stage-enter-from,
-.planner-stage-leave-to {
+.planner-stage-enter-from {
   opacity: 0.55;
+}
+/* The old status leaves at once, so the two never stack and the new one isn't held back. */
+.planner-stage-leave-active {
+  display: none;
 }
 .planner-options {
   padding: 16px 24px;
@@ -1765,7 +1799,7 @@ function jumpToSave() {
   border-radius: var(--radius-md);
   gap: 8px 16px;
 }
-@media (max-width: 900px) {
+@container planner (max-width: 780px) {
   .planner-options {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1787,13 +1821,7 @@ function jumpToSave() {
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
-.semester-planner button.primary-button {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--action-ink);
-  font-weight: 700;
-}
-.semester-planner button:not(:disabled):not(.primary-button):hover {
+.semester-planner button:not(:disabled):not([data-variant="primary"]):hover {
   background: var(--accent-soft);
   border-color: var(--accent);
 }

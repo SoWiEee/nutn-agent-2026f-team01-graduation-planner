@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref, watch } from "vue";
 import { getGraduationGaps } from "../api";
@@ -14,6 +15,12 @@ const emit = defineEmits<{ addCourse: [courseID: string] }>();
 const preferences = usePreferencesStore();
 const gaps = ref<GraduationGapsResponse | null>(null);
 const loading = ref(false);
+// With no records the page's readiness card already says to import first.
+const noRecords = computed(
+  () =>
+    props.records != null &&
+    !(props.records.status === "imported" && props.records.summary.record_count > 0),
+);
 const recordsConfirmed = computed(
   () =>
     props.records?.status === "imported" &&
@@ -95,8 +102,8 @@ onMounted(async () => {
         目前只支援 112 學年度入學的部分規則。{{ gaps.next_action }}
       </p>
       <template v-else>
-        <p class="next-action">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg>
+        <p v-if="!noRecords" class="next-action">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
           <span
             ><strong>下一步：</strong>{{ gaps.next_action }}
             <RouterLink
@@ -125,8 +132,8 @@ onMounted(async () => {
               </p>
               <span v-if="recordsConfirmed" class="gap-state">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path v-if="category.remaining_credits === 0" d="M5 12.5l4.5 4.5L19 7" />
-                  <path v-else d="M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" />
+                  <path v-if="category.remaining_credits === 0" :d="icons.check" />
+                  <path v-else :d="icons.clock" />
                 </svg>
                 {{
                   category.remaining_credits === 0
@@ -258,7 +265,6 @@ onMounted(async () => {
   height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -361,7 +367,6 @@ onMounted(async () => {
   margin-top: 3px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
 }
 .graduation-gaps > a {
   display: inline-block;

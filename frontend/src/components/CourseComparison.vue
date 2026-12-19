@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/vue/collapsible";
@@ -165,7 +166,7 @@ function requirementLabel(requirement?: string) {
     <p class="comparison-intro">選取 2–4 門課，對照課綱、學分、112 規則與歷年開課。</p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
       <p>新帶入的課程</p>
-      <Button class="secondary-button" type="button" :disabled="loading" @click="usePendingCourses"
+      <Button data-variant="secondary" type="button" :disabled="loading" @click="usePendingCourses"
         >{{ pendingCourseIds.length >= 2 ? "比較" : "選取"
         }}{{
           pendingCourseIds
@@ -183,13 +184,13 @@ function requirementLabel(requirement?: string) {
         <CollapsibleTrigger class="comparison-toggle">
           <span>{{ optionsOpen ? "收合課程清單" : "選擇比較課程" }}</span>
           <span class="comparison-count">已選 {{ selected.length }} / 4 門</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronDown" /></svg>
           <span v-if="!optionsOpen && selectedNames.length" class="comparison-selected-names">
             已選：{{ selectedNames.join("、") }}
           </span>
         </CollapsibleTrigger>
         <Button
-          class="primary-button comparison-submit"
+          class="comparison-submit" data-variant="primary"
           type="button"
           :disabled="!canCompare || loading"
           @click="runComparison"
@@ -434,7 +435,6 @@ function requirementLabel(requirement?: string) {
   flex: none;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
   transition: transform var(--dur-fast) var(--ease-out);
 }
 .comparison-toggle[aria-expanded="true"] svg {

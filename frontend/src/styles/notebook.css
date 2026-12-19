@@ -65,6 +65,10 @@
   background: var(--notebook-underline) left bottom / 100% 7px no-repeat;
 }
 
+.study-task-board > header {
+  margin-bottom: 16px;
+}
+
 #course-comparison-heading,
 #course-catalog,
 .sources-panel section > h2 {
@@ -77,9 +81,6 @@
   border-radius: var(--radius-sketch-board);
 }
 
-.app-layout > .shared-agent-anchor.is-primary .shared-agent-shell {
-  border-color: var(--notebook-graphite);
-}
 
 @media (forced-colors: active) {
   .page-identity h1::after {
@@ -197,7 +198,7 @@
   scroll-padding-top: 16px;
 }
 .workspace-page-title {
-  margin-bottom: 20px;
+  margin-bottom: 4px;
 }
 .workspace-page-title h1 {
   font-size: var(--text-2xl);

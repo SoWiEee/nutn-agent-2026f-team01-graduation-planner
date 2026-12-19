@@ -86,7 +86,9 @@ test("an unsaved plan warns on unload, confirmed reload clears the warning, and 
     savedButtons[0].click();
     await settle();
     const openEditor = () =>
-      root.querySelector<HTMLButtonElement>(".saved-summary button")!.click();
+      [...root.querySelectorAll<HTMLButtonElement>(".saved-summary button")]
+        .find((button) => button.textContent?.trim() === "查看與調整計畫")!
+        .click();
     openEditor();
     await settle();
     const title = root.querySelector<HTMLInputElement>("#semester-plan-title")!;

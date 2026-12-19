@@ -117,6 +117,8 @@ test("a resumed task requires explicit priority confirmation before plan handoff
     (button) => button.textContent?.trim() === "刪除任務",
   )!;
   remove.click();
+  // ui-sdk Button ignores clicks while its async handler is still settling.
+  await settle();
   expect(fetch.mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
   remove.click();
   await vi.waitFor(() => expect(root.textContent).toContain("尚未建立任務"));

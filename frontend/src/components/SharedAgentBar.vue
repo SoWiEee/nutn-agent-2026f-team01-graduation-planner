@@ -79,6 +79,19 @@ onUnmounted(() => {
   pendingRequest?.abort();
 });
 
+// Each starter is a sentence the local router already sends to one page.
+const starters = [
+  { label: "我還不確定方向", text: "我還不確定要往哪個方向" },
+  { label: "還差哪些畢業要求？", text: "我還差哪些畢業要求？" },
+  { label: "比較兩門課", text: "比較計算機圖學和資料結構" },
+  { label: "排下學期的課", text: "幫我排下學期的修課計畫" },
+] as const;
+
+function ask(text: string) {
+  question.value = text;
+  void submit();
+}
+
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || planBusy.value) return;
@@ -297,9 +310,20 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
         </div>
-        <p v-if="!turns.length && !result" class="shared-agent-empty">
-          輸入需求，或接續詢問已選課程。
-        </p>
+        <div v-if="!turns.length && !result" class="shared-agent-starters">
+          <p id="shared-agent-starters-label">可以這樣開始：</p>
+          <ul aria-labelledby="shared-agent-starters-label">
+            <li v-for="starter in starters" :key="starter.text">
+              <Button
+                data-variant="secondary"
+                type="button"
+                :disabled="loading || planBusy"
+                @click="ask(starter.text)"
+                >{{ starter.label }}</Button
+              >
+            </li>
+          </ul>
+        </div>
         <ol
           v-if="turns.length"
           class="shared-agent-turns"
@@ -469,7 +493,7 @@ function toggleComparison(courseId: string, checked: boolean) {
               required
               :disabled="loading || planBusy"
             />
-            <Button type="submit" :disabled="loading || planBusy">
+            <Button data-variant="primary" type="submit" :disabled="loading || planBusy">
               {{ loading || planBusy ? "正在判斷…" : "送出需求" }}
             </Button>
           </div>
@@ -656,6 +680,19 @@ function toggleComparison(courseId: string, checked: boolean) {
 .is-primary .shared-agent-conversation {
   border-top: 0;
 }
+.shared-agent-starters p {
+  margin: 4px 0 10px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.shared-agent-starters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .shared-agent-context {
   padding: 12px 0;
   color: var(--muted);
@@ -664,9 +701,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-context p {
   margin: 4px 0;
-}
-.shared-agent-empty {
-  color: var(--muted);
 }
 .shared-agent-waiting {
   display: flex;

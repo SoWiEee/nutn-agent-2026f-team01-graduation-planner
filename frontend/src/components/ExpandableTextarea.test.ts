@@ -83,7 +83,7 @@ test("dialog opens with focus in the shared draft and returns focus to its trigg
     const expanded = document.querySelector<HTMLTextAreaElement>("#question-dialog-input")!;
     expect(expanded.value).toBe("原本的草稿");
     expect(document.activeElement).toBe(expanded);
-    document.querySelector<HTMLButtonElement>(".input-dialog .secondary-button")!.click();
+    document.querySelector<HTMLButtonElement>(".input-dialog [data-variant='secondary']")!.click();
     await nextTick();
     expect(document.querySelector(".input-dialog[data-open]")).toBeNull();
     expect(document.activeElement).toBe(trigger);

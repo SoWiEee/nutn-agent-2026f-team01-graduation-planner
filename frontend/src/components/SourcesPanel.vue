@@ -89,7 +89,7 @@ onMounted(load);
     <p v-if="loading" role="status">正在載入資料來源…</p>
     <div v-else-if="error" role="alert" class="sources-error">
       <p>{{ error }}</p>
-      <Button class="secondary-button" type="button" @click="load">重新載入</Button>
+      <Button data-variant="secondary" type="button" @click="load">重新載入</Button>
     </div>
     <template v-else-if="sources">
       <nav class="sources-index" aria-label="來源分類">
@@ -390,7 +390,7 @@ onMounted(load);
 .sources-panel thead {
   color: var(--muted);
 }
-.sources-error .secondary-button {
+.sources-error [data-variant="secondary"] {
   margin-top: 12px;
 }
 @media (max-width: 680px) {

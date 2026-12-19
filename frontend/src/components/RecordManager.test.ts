@@ -146,6 +146,53 @@ test("file selection previews without writing and requires a second explicit rep
   );
 });
 
+test("first import with nothing stored saves in one click", async () => {
+  const source = JSON.stringify({ records: [{ term: "115-1", title: "計算機圖學", credits: 3 }] });
+  api.getRecordEditor.mockResolvedValue({
+    ...structuredClone(records),
+    status: "not_imported",
+    records: [],
+  });
+  api.previewRecordImport.mockResolvedValue({
+    preview_digest: "digest-1",
+    source: "iSTU_user_export",
+    record_count: 1,
+    records: [records.records[0]],
+  });
+  api.replaceRecordImport.mockResolvedValue(structuredClone(records));
+  const { root } = mountManager();
+  await vi.waitFor(() => expect(root.querySelector('input[type="file"]')).not.toBeNull());
+  expect(root.textContent).not.toContain("已保存 0 筆");
+  const file = new File([source], "records.json", { type: "application/json" });
+  Object.defineProperty(file, "arrayBuffer", {
+    value: async () => new TextEncoder().encode(source).buffer,
+  });
+  const input = root.querySelector<HTMLInputElement>('input[type="file"]')!;
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  const previewButton = await vi.waitFor(() => {
+    const button = [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("預覽匯入內容"),
+    );
+    expect(button?.disabled).toBe(false);
+    return button!;
+  });
+  previewButton.click();
+  const save = await vi.waitFor(() => {
+    const button = [...root.querySelectorAll<HTMLButtonElement>("button")].find((b) =>
+      b.textContent?.includes("保存這 1 筆修課紀錄"),
+    );
+    expect(button).toBeDefined();
+    return button!;
+  });
+  expect(root.textContent).not.toContain("準備取代現有紀錄");
+  save.click();
+  await vi.waitFor(() =>
+    expect(api.replaceRecordImport).toHaveBeenCalledWith(source, "digest-1", 1),
+  );
+  await vi.waitFor(() => expect(root.textContent).toContain("修課紀錄已保存"));
+});
+
 test("rejected file clears previous preview and selecting the same valid file can retry", async () => {
   const source = "{}";
   api.previewRecordImport.mockResolvedValue({

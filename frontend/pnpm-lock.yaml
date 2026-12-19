@@ -185,6 +185,9 @@ importers:
       '@ui-sdk/vue':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24(@ui-sdk/core@0.1.0-beta.24)(vue@3.5.46(typescript@7.0.2))
+      '@uispace/theme':
+        specifier: 0.3.0
+        version: 0.3.0(@ui-sdk/core@0.1.0-beta.24)
       pinia:
         specifier: ^4.0.3
         version: 4.0.3(@vue/devtools-api@8.2.1)(typescript@7.0.2)(vue@3.5.46(typescript@7.0.2))
@@ -771,6 +774,11 @@ packages:
         optional: true
       nuxt:
         optional: true
+
+  '@uispace/theme@0.3.0':
+    resolution: {integrity: sha512-nlPeFsodT/oSfe+Ibijnu2Jobr1qyRg2mTNavGgZ1KfzRMbNV2FcNRsIVyDpofDTzjdb/pkZgwOrLMPFHTzE5g==}
+    peerDependencies:
+      '@ui-sdk/core': '>=0.1.0-beta.24'
 
   '@vitejs/plugin-vue@6.0.9':
     resolution: {integrity: sha512-rD/MORlhaZMlXWW0rEn4FB4wMinWC0z/D7Ye160S5+Rs1mC8ZDAdcDp4SjKfUhG5t8q1ktcPVw4xuTkPRlzrSA==}
@@ -1953,6 +1961,10 @@ snapshots:
     dependencies:
       '@ui-sdk/core': 0.1.0-beta.24
       vue: 3.5.46(typescript@7.0.2)
+
+  '@uispace/theme@0.3.0(@ui-sdk/core@0.1.0-beta.24)':
+    dependencies:
+      '@ui-sdk/core': 0.1.0-beta.24
 
   '@vitejs/plugin-vue@6.0.9(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.1)(@vue/language-core@3.3.14)(typescript@7.0.2)(vue-tsc@3.3.14(typescript@7.0.2)))(vue@3.5.46(typescript@7.0.2))':
     dependencies:
