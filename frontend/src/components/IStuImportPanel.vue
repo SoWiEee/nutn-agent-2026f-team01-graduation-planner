@@ -204,7 +204,7 @@ onBeforeUnmount(() => {
               : "連接 iSTU 並取得清單"
         }}
       </Button>
-      <Button v-if="active" type="button" @click="cancel">取消連接</Button>
+      <Button data-variant="secondary" v-if="active" type="button" @click="cancel">取消連接</Button>
     </div>
     <p v-if="state" class="istu-status" role="status" aria-live="polite">{{ state.message }}</p>
     <form v-if="challengeVisible" class="istu-challenge" @submit.prevent="submitVerification">
@@ -240,6 +240,7 @@ onBeforeUnmount(() => {
           {{ verifying ? "正在送出驗證碼…" : "送出驗證碼" }}
         </Button>
         <Button
+          data-variant="secondary"
           type="button"
           :disabled="disabled || verifying || refreshing || state?.submitting"
           @click="refreshCaptcha"

@@ -267,6 +267,7 @@ function openPlan() {
           建立任務
         </Button>
         <Button
+          data-variant="secondary"
           type="button"
           @click="
             creating = false;
@@ -282,6 +283,7 @@ function openPlan() {
         <ul v-else>
           <li v-for="task in tasks" :key="task.id">
             <Button
+              data-variant="secondary"
               type="button"
               :aria-current="active?.id === task.id ? 'true' : undefined"
               :disabled="loading"

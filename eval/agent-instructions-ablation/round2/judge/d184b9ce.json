@@ -1,0 +1,1 @@
+{"score": 1, "reason": "Shared formatting, saved-assignment handling, Chinese labels, HTML escaping, existing button variants and tests are all in place, but the print page uses an inline <style> block and document.write, which a strict Content-Security-Policy would likely block, so the print page may not work under the app's CSP."}

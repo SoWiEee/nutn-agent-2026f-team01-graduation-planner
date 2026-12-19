@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It uses the ui-sdk Menu parts, keeps the menu open on toggle, removes DevModeSwitch, reuses icons.ts and updates tests, but it hand-rolls the trigger button styles instead of using the existing data-variant buttons, adds an unrequested chevron icon, a Dev badge style, and README text changes, and has the extra Escape test."}

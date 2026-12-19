@@ -212,7 +212,7 @@ defineExpose({ handle });
 
 <template>
   <section class="agent-notebook" aria-label="探索筆記與接續">
-    <Button class="secondary" :aria-expanded="opened" @click="toggle"
+    <Button data-variant="secondary" :aria-expanded="opened" @click="toggle"
       >探索筆記<span v-if="tasks.length"> · {{ tasks.length }}</span></Button
     >
     <div v-if="opened" class="notebook-body" :aria-busy="busy">
@@ -260,8 +260,8 @@ defineExpose({ handle });
         <p>{{ proposal.text }}</p>
         <p v-if="proposal.task">加入「{{ proposal.task.title }}」</p>
         <div class="notebook-actions">
-          <Button :disabled="busy" @click="approve">批准保存</Button
-          ><Button class="secondary" :disabled="busy" @click="reject">拒絕</Button>
+          <Button data-variant="secondary" :disabled="busy" @click="approve">批准保存</Button
+          ><Button data-variant="secondary" :disabled="busy" @click="reject">拒絕</Button>
         </div>
       </div>
       <div v-if="discussion" class="notebook-proposal" role="group" aria-label="接續討論確認">
@@ -270,14 +270,15 @@ defineExpose({ handle });
         <p>這次會將上方的目標、已確認優先條件、行動與回顧送給 Gemini。</p>
         <p v-if="!geminiEnabled">請先啟用 Gemini，再批准這次討論。</p>
         <div class="notebook-actions">
-          <Button :disabled="busy || !geminiEnabled" @click="discuss">同意並接續討論</Button
-          ><Button class="secondary" :disabled="busy" @click="reject">取消</Button>
+          <Button data-variant="secondary" :disabled="busy || !geminiEnabled" @click="discuss"
+            >同意並接續討論</Button
+          ><Button data-variant="secondary" :disabled="busy" @click="reject">取消</Button>
         </div>
       </div>
       <p v-if="answer" class="notebook-answer" aria-live="polite">{{ answer }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
-      <Button class="secondary" :disabled="busy" @click="leave">離開探索</Button>
+      <Button data-variant="secondary" :disabled="busy" @click="leave">離開探索</Button>
     </div>
   </section>
 </template>

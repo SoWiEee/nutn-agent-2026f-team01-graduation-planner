@@ -768,12 +768,23 @@ function jumpToSave() {
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
           {{ course.title }} · {{ course.credits }} 學分
-          <Button type="button" :disabled="loading" @click="removePlanCourse(course.course_id)">
+          <Button
+            data-variant="secondary"
+            type="button"
+            :disabled="loading"
+            @click="removePlanCourse(course.course_id)"
+          >
             移除
           </Button>
         </li>
       </ul>
-      <Button v-if="stage !== 'setup'" type="button" :disabled="loading" @click="focusPlanSettings">
+      <Button
+        data-variant="secondary"
+        v-if="stage !== 'setup'"
+        type="button"
+        :disabled="loading"
+        @click="focusPlanSettings"
+      >
         設定並加入候選
       </Button>
     </section>
@@ -783,6 +794,7 @@ function jumpToSave() {
       }}。 仍依學分上限與歷年開課核對；不能排入的課程會顯示原因。
     </p>
     <Button
+      data-variant="secondary"
       v-if="activeTaskTitle && stage !== 'setup'"
       type="button"
       :disabled="loading"
@@ -839,6 +851,7 @@ function jumpToSave() {
         重建會建立新候選；已保存的原計畫會保留。
       </p>
       <Button
+        data-variant="secondary"
         v-if="editingSetup && plan"
         type="button"
         :disabled="loading"
@@ -933,7 +946,12 @@ function jumpToSave() {
         <p v-if="selectedNeedsSettings">
           可調整學分上限或規劃學期後重建候選；仍須核對歷年開課與未來課表。
         </p>
-        <Button v-if="selectedNeedsSettings" type="button" @click="focusPlanSettings">
+        <Button
+          data-variant="secondary"
+          v-if="selectedNeedsSettings"
+          type="button"
+          @click="focusPlanSettings"
+        >
           調整規劃設定
         </Button>
       </section>
@@ -951,11 +969,19 @@ function jumpToSave() {
       </section>
       <div class="planner-shortcuts">
         <Button data-variant="primary" type="button" @click="jumpToSave">前往保存計畫</Button>
-        <Button type="button" :disabled="!candidates.length" @click="jumpToAssignments">
+        <Button
+          data-variant="secondary"
+          type="button"
+          :disabled="!candidates.length"
+          @click="jumpToAssignments"
+        >
           調整課程安排
         </Button>
-        <Button type="button" @click="focusPlanSettings">調整規劃設定</Button>
+        <Button data-variant="secondary" type="button" @click="focusPlanSettings"
+          >調整規劃設定</Button
+        >
         <Button
+          data-variant="secondary"
           v-if="saved && !dirty"
           type="button"
           @click="
@@ -968,7 +994,13 @@ function jumpToSave() {
       <p v-if="saved?.stale" class="planner-warnings" role="status">
         資料或規則已更新，這份計畫需要重新核對。原安排仍保留，可匯出；請建立新候選後另存，不會自動覆寫。
       </p>
-      <Button v-if="saved" type="button" :disabled="loading" @click="compareCurrentPlan">
+      <Button
+        data-variant="secondary"
+        v-if="saved"
+        type="button"
+        :disabled="loading"
+        @click="compareCurrentPlan"
+      >
         比較目前資料與原計畫
       </Button>
       <section v-if="comparison" class="saved-plans plan-diff" aria-label="計畫差異">
@@ -997,7 +1029,7 @@ function jumpToSave() {
           </li>
         </ul>
         <p>比較不會改寫原計畫。仍符合學期與學分限制的手動安排會沿用。</p>
-        <Button type="button" :disabled="loading" @click="useComparedCopy">
+        <Button data-variant="secondary" type="button" :disabled="loading" @click="useComparedCopy">
           沿用有效安排，建立新版本候選
         </Button>
       </section>
@@ -1168,10 +1200,18 @@ function jumpToSave() {
               <MenuItem value="delete">刪除計畫</MenuItem>
             </MenuContent>
           </Menu>
-          <Button v-if="deletePending" type="button" :disabled="loading" @click="removePlan">
+          <Button
+            data-variant="secondary"
+            data-tone="danger"
+            v-if="deletePending"
+            type="button"
+            :disabled="loading"
+            @click="removePlan"
+          >
             確認刪除這份計畫
           </Button>
           <Button
+            data-variant="secondary"
             v-if="deletePending"
             type="button"
             :disabled="loading"
@@ -1232,6 +1272,7 @@ function jumpToSave() {
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
           <Button
+            data-variant="secondary"
             type="button"
             :disabled="loading"
             :aria-current="saved?.id === item.id ? 'true' : undefined"

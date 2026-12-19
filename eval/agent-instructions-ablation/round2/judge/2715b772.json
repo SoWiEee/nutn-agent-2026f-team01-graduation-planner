@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It uses ui-sdk Menu parts, keeps the menu open via close-on-select=false, removes DevModeSwitch cleanly and adds tests, but it hand-styles the trigger with custom CSS instead of the existing button variants (data-variant) and adds a redundant aria-label and label on the item, so it falls short of the fully minimal change."}

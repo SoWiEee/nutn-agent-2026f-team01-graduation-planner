@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It has one shared model for Markdown and print, follows the saved assignments, uses Chinese labels, escapes the HTML, reuses the existing button variant and adds tests, but the print page embeds an inline <style> block, which the rubric says breaks under the app's Content-Security-Policy."}

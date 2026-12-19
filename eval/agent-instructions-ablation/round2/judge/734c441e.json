@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It builds the menu from ui-sdk Menu parts, reuses icons.check, deletes DevModeSwitch cleanly and adds tests, but there is no evidence that the menu stays open on toggle (the item may need closeOnClick disabled), and the trigger lacks the existing button variant (data-variant) in favor of hand-rolled button CSS."}

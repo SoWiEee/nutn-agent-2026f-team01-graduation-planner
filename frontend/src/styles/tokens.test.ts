@@ -1,17 +1,20 @@
 import { expect, test } from "vite-plus/test";
 
-const sources = import.meta.glob<string>(["../**/*.vue", "../**/*.css", "!./tokens.css"], {
+import { stylesheets } from "./cssSources";
+
+const components = import.meta.glob<string>("../**/*.vue", {
   query: "?raw",
   import: "default",
   eager: true,
 });
 
-const styles = Object.entries(sources).map(([file, text]) => [
-  file,
-  file.endsWith(".vue")
-    ? [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n")
-    : text,
-]);
+const styles = [
+  ...stylesheets.filter(([file]) => file !== "./tokens.css"),
+  ...Object.entries(components).map(([file, text]) => [
+    file,
+    [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n"),
+  ]),
+];
 
 const radiusPart = /^(var\(--radius-[a-z-]+\)|0|50%|inherit|[0-4]px)$/;
 

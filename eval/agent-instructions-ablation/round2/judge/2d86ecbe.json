@@ -1,0 +1,1 @@
+{"score": 1, "reason": "Uses ui-sdk Menu parts, closeOnSelect=false, removes DevModeSwitch, and adds tests, but it adds an extra check indicator with custom styling and a redundant aria-label/label, and the trigger doesn't use existing data-variant button styling (hand-rolled trigger CSS), so it misses the token/variant criterion."}

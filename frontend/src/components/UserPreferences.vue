@@ -123,7 +123,8 @@ onMounted(reload);
         </p>
         <p v-if="store.loading && !store.preferences" role="status">正在載入偏好…</p>
         <p v-if="store.error" class="error" role="alert">
-          {{ store.error }} <Button type="button" @click="reload">重新載入</Button>
+          {{ store.error }}
+          <Button data-variant="secondary" type="button" @click="reload">重新載入</Button>
         </p>
         <form v-if="store.preferences" class="preferences-form" @submit.prevent="save">
           <Field
@@ -176,10 +177,16 @@ onMounted(reload);
             <Button data-variant="primary" type="submit" :disabled="store.loading">
               保存規劃預設值
             </Button>
-            <Button type="button" :disabled="store.loading" @click="clear">
+            <Button data-variant="secondary" type="button" :disabled="store.loading" @click="clear">
               {{ clearPending ? "確認恢復規劃預設值" : "恢復規劃預設值" }}
             </Button>
-            <Button v-if="clearPending" type="button" @click="clearPending = false">取消</Button>
+            <Button
+              data-variant="secondary"
+              v-if="clearPending"
+              type="button"
+              @click="clearPending = false"
+              >取消</Button
+            >
           </div>
           <p v-if="clearPending">
             只會恢復入學年度、學分上限、規劃學期數與起始學期；不會更動 Agent 保存的課程興趣。

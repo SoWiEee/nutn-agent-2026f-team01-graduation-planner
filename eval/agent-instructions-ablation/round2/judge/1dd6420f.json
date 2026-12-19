@@ -1,0 +1,1 @@
+{"score": 1, "reason": "Shared formatting, saved-assignment override, Chinese labels, HTML escaping, existing button variants and tests are all in place, but the print page uses an inline <style> block and document.write, which would likely violate the app's Content-Security-Policy that the rubric requires it to respect."}

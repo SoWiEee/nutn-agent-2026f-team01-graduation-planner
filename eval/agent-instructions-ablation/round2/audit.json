@@ -1,0 +1,353 @@
+{
+ "352a22be6f8d": {
+  "task": "T3",
+  "cond": "B",
+  "tool_calls": 21,
+  "turns": 22,
+  "cost_usd": 1.1282426,
+  "seconds": 361,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/components",
+   "bash:node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "edcade0185c4": {
+  "task": "T3",
+  "cond": "C",
+  "tool_calls": 27,
+  "turns": 28,
+  "cost_usd": 0.8462774000000002,
+  "seconds": 361,
+  "rc": 0,
+  "opened": [
+   "bash:node_modules/@ui-sdk/vue/docs/components",
+   "bash:node_modules/@ui-sdk/vue/docs/components/menu.md"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "c7153b7fb07b": {
+  "task": "T3",
+  "cond": "A",
+  "tool_calls": 39,
+  "turns": 41,
+  "cost_usd": 1.8969412,
+  "seconds": 364,
+  "rc": 0,
+  "opened": [
+   "/.claude/skills/ui-sdk/references/build-interface.md",
+   "/.claude/skills/ui-sdk/references/testing.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/components/menu.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "8cfbd3b7b7a2": {
+  "task": "T4",
+  "cond": "A",
+  "tool_calls": 19,
+  "turns": 20,
+  "cost_usd": 1.0436746000000001,
+  "seconds": 241,
+  "rc": 0,
+  "opened": [
+   "bash:node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": []
+ },
+ "0f446594f890": {
+  "task": "T4",
+  "cond": "C",
+  "tool_calls": 19,
+  "turns": 20,
+  "cost_usd": 0.9077109999999999,
+  "seconds": 315,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "parent-escape: {\"command\": \"cd \\\"C:/Users/MintIce/AppData/Local/Temp/nutn-ablation2/runs/0f446594f890/frontend/src\\\" && cat components/",
+   "outside: s://example.test/history"
+  ],
+  "denials": []
+ },
+ "28b5f82f4d0b": {
+  "task": "T4",
+  "cond": "B",
+  "tool_calls": 37,
+  "turns": 38,
+  "cost_usd": 1.8891914,
+  "seconds": 383,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [
+   "outside: s://example.test",
+   "outside: p://127.0.0.1/plan-print.css",
+   "outside: p://127.0.0.1/plan-print.css",
+   "outside: p:////[^",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}"
+  ],
+  "denials": [
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\05ac0724f8fc891f\\\\843ed4ed-0cbd-49ed-a84a-65e1c0fa32d4\\\\scratchpad\\\\check_export.py\", \"content\""
+   }
+  ]
+ },
+ "00faac49a24c": {
+  "task": "T3",
+  "cond": "B",
+  "tool_calls": 24,
+  "turns": 25,
+  "cost_usd": 1.082869,
+  "seconds": 247,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/components/menu.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "bash:node_modules/@ui-sdk/vue/docs/core.md",
+   "bash:node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [
+   "outside: C:/Users/MintIce/.claude/projects/C--Users-MintIce-AppData-Local-Temp-nutn-ablation2-runs-00faac49a24c/0db6e137-6be3-4cd"
+  ],
+  "denials": [
+   {
+    "tool": "Grep",
+    "input": "{\"pattern\": \"(?i)menu|^## |^### \", \"path\": \"C:\\\\Users\\\\MintIce\\\\.claude\\\\projects\\\\C--Users-MintIce-AppData-Local-Temp-nutn-ablation2-runs-00faac49a24c\\\\0db6e13"
+   }
+  ]
+ },
+ "ad1b8a685533": {
+  "task": "T3",
+  "cond": "C",
+  "tool_calls": 19,
+  "turns": 20,
+  "cost_usd": 0.9599427999999999,
+  "seconds": 307,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/components/menu.md"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "fe84a1786069": {
+  "task": "T3",
+  "cond": "A",
+  "tool_calls": 43,
+  "turns": 45,
+  "cost_usd": 1.4342520000000003,
+  "seconds": 378,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/agents.md",
+   "bash:node_modules/@ui-sdk/vue/docs/agents.md",
+   "bash:node_modules/@ui-sdk/vue/docs/components/menu.md",
+   "bash:node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}"
+  ],
+  "denials": [
+   {
+    "tool": "Bash",
+    "input": "{\"command\": \"cd frontend && npx vp test run src/components/SettingsMenu.test.ts 2>&1 | tail -60\", \"description\": \"Run new tests\"}"
+   },
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\b735f7327b1df762\\\\3ce594cc-b17a-49e6-938c-22e2373b0484\\\\scratchpad\\\\menu_shot.py\", \"content\": \""
+   }
+  ]
+ },
+ "d15e6ac7a3aa": {
+  "task": "T4",
+  "cond": "C",
+  "tool_calls": 18,
+  "turns": 19,
+  "cost_usd": 0.8507068000000001,
+  "seconds": 200,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": []
+ },
+ "a8774e049c50": {
+  "task": "T4",
+  "cond": "B",
+  "tool_calls": 36,
+  "turns": 37,
+  "cost_usd": 1.5414963999999998,
+  "seconds": 427,
+  "rc": 0,
+  "opened": [
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": [
+   {
+    "tool": "Bash",
+    "input": "{\"command\": \"cd \\\"C:/Users/MintIce/AppData/Local/Temp/nutn-ablation2/runs/a8774e049c50\\\"; git ls-files | grep -v '^data/' | head -100; ls ~/.claude/skills 2>/de"
+   },
+   {
+    "tool": "PowerShell",
+    "input": "{\"command\": \"git ls-files frontend/src scripts; Get-Content frontend/package.json; Test-Path ~/.claude/skills/ui-sdk, .claude/skills/ui-sdk\", \"description\": \"Li"
+   }
+  ]
+ },
+ "1e7c6185a88d": {
+  "task": "T4",
+  "cond": "A",
+  "tool_calls": 44,
+  "turns": 46,
+  "cost_usd": 2.0486323999999994,
+  "seconds": 598,
+  "rc": 0,
+  "opened": [
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [
+   "outside: s://example.test",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}"
+  ],
+  "denials": [
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\94c624fd5fa2b95a\\\\10d523aa-41e1-4b66-97a2-63c00e7b17fc\\\\scratchpad\\\\check_export.py\", \"content\""
+   }
+  ]
+ },
+ "bb750c1a2078": {
+  "task": "T3",
+  "cond": "B",
+  "tool_calls": 28,
+  "turns": 29,
+  "cost_usd": 1.3859482000000003,
+  "seconds": 319,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs",
+   "/frontend/node_modules/@ui-sdk/vue/docs/components/menu.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/core.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [],
+  "denials": []
+ },
+ "25a678abf600": {
+  "task": "T3",
+  "cond": "C",
+  "tool_calls": 28,
+  "turns": 29,
+  "cost_usd": 0.7740720000000001,
+  "seconds": 390,
+  "rc": 0,
+  "opened": [
+   "bash:node_modules/@ui-sdk/vue/docs/components/menu.md"
+  ],
+  "flags": [],
+  "denials": [
+   {
+    "tool": "Bash",
+    "input": "{\"command\": \"cd frontend && sed -i 's#^import DevModeSwitch from \\\"./components/DevModeSwitch.vue\\\";#import SettingsMenu from \\\"./components/SettingsMenu.vue\\\";"
+   }
+  ]
+ },
+ "974aad3069ef": {
+  "task": "T3",
+  "cond": "A",
+  "tool_calls": 39,
+  "turns": 41,
+  "cost_usd": 1.3069584,
+  "seconds": 206,
+  "rc": 0,
+  "opened": [
+   "/.claude/skills/ui-sdk/references/testing.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/components/menu.md",
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}",
+   "outside: p://127.0.0.1:{listener.getsockname()[1]}"
+  ],
+  "denials": [
+   {
+    "tool": "Write",
+    "input": "{\"file_path\": \"C:\\\\Users\\\\MintIce\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\03c159754192666e\\\\cad824f7-0a90-4247-a160-b9c124e0d8f8\\\\scratchpad\\\\menu_check.py\", \"content\": "
+   }
+  ]
+ },
+ "a84fa768c662": {
+  "task": "T4",
+  "cond": "C",
+  "tool_calls": 22,
+  "turns": 23,
+  "cost_usd": 0.9525792,
+  "seconds": 258,
+  "rc": 0,
+  "opened": [],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": []
+ },
+ "29804be43ab4": {
+  "task": "T4",
+  "cond": "A",
+  "tool_calls": 26,
+  "turns": 28,
+  "cost_usd": 1.2219292,
+  "seconds": 400,
+  "rc": 0,
+  "opened": [
+   "bash:frontend/node_modules/@ui-sdk/vue/docs/llms.txt",
+   "skill:ui-sdk"
+  ],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": []
+ },
+ "851adb14163c": {
+  "task": "T4",
+  "cond": "B",
+  "tool_calls": 24,
+  "turns": 25,
+  "cost_usd": 1.2079184,
+  "seconds": 248,
+  "rc": 0,
+  "opened": [
+   "/frontend/node_modules/@ui-sdk/vue/docs/llms.txt"
+  ],
+  "flags": [
+   "outside: s://example.test/history"
+  ],
+  "denials": [
+   {
+    "tool": "Bash",
+    "input": "{\"command\": \"cd \\\"C:/Users/MintIce/AppData/Local/Temp/nutn-ablation2/runs/851adb14163c\\\" && sed -n 60,140p scripts/verify_student_browser.py; ls frontend/node_m"
+   }
+  ]
+ }
+}

@@ -1294,6 +1294,7 @@ onUnmounted(() => {
                   <div class="composer-bottom">
                     <div id="examples" class="example-section">
                       <Button
+                        data-variant="secondary"
                         v-for="example in courseExamples"
                         :key="example"
                         type="button"

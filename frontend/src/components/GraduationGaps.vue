@@ -95,7 +95,7 @@ onMounted(async () => {
     <p>僅支援 112 學年度入學的部分規則。通過學分依你的回報計算，請核對正式紀錄及適用公告。</p>
     <p v-if="loading" role="status">正在整理待確認項目…</p>
     <p v-else-if="error" class="error" role="alert">
-      {{ error }} <Button type="button" @click="load">重試</Button>
+      {{ error }} <Button data-variant="secondary" type="button" @click="load">重試</Button>
     </p>
     <template v-else-if="gaps">
       <p v-if="gaps.status === 'unsupported_cohort'" role="status">
@@ -167,6 +167,7 @@ onMounted(async () => {
                   </div>
                   <template v-if="item.status !== 'reported_passed'">
                     <Button
+                      data-variant="secondary"
                       v-if="matchingCourse(item.title, item.credits)"
                       type="button"
                       @click="

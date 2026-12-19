@@ -213,6 +213,7 @@ async function focusNextQuestion() {
       />
       <div class="examples" aria-label="問題範例">
         <Button
+          data-variant="secondary"
           v-for="example in examples"
           :key="example"
           type="button"

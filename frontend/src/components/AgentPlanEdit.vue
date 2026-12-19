@@ -22,8 +22,12 @@ import {
       <ul>
         <li v-for="line in planProposal.credits" :key="line">{{ line }}</li>
       </ul>
-      <Button :disabled="planBusy" @click="approvePlanEdit">批准並保存調整</Button>
-      <Button :disabled="planBusy" @click="rejectPlanEdit">拒絕調整</Button>
+      <Button data-variant="primary" :disabled="planBusy" @click="approvePlanEdit"
+        >批准並保存調整</Button
+      >
+      <Button data-variant="secondary" :disabled="planBusy" @click="rejectPlanEdit"
+        >拒絕調整</Button
+      >
     </template>
   </section>
 </template>

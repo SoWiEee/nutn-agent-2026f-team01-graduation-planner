@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It uses the ui-sdk Menu parts with close-on-select false, removes DevModeSwitch and updates tests, but it adds unrequested extras (a Dev badge pill with custom styling, an agent-oriented test, extra aria-label/aria-describedby wiring) and hand-written styling rather than the existing data-variant button variants."}

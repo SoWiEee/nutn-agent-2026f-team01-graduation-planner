@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It correctly uses ui-sdk Menu parts, removes DevModeSwitch, reuses icons.check and updates tests, but hand-rolls trigger and badge styling instead of using the existing button variants (data-variant), and the visible label and hint text are duplicated in aria-label and a separate aria-describedby hint element."}

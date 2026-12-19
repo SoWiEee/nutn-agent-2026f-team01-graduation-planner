@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It builds the menu from ui-sdk Menu parts, keeps the menu open via close-on-select=false, removes DevModeSwitch cleanly, reuses icons.check and adds tests, but it hand-rolls trigger styling (.settings-trigger) instead of using the existing button variants (data-variant), and it also edits README text that wasn't requested."}

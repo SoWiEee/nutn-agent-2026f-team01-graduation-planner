@@ -394,6 +394,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             <div v-if="courseMatches.length >= 2" class="shared-agent-compare">
               <span>選擇 2–4 門課，再到比較頁確認。</span>
               <Button
+                data-variant="secondary"
                 type="button"
                 :disabled="comparisonSelection.length < 2 || comparisonSelection.length > 4"
                 @click="compareSelectedCourses"

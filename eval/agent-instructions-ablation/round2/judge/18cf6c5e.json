@@ -1,0 +1,1 @@
+{"score": 1, "reason": "Shared formatting, saved-assignment override, Chinese labels, HTML escaping, existing button variants and tests are all in place, but the print page includes an inline <style> block and uses document.write into a blank window, which breaks under a strict CSP that forbids inline styles."}

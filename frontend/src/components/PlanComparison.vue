@@ -122,7 +122,9 @@ function location(present: boolean, term: string | null) {
         <h3 id="plan-comparison-heading">比較兩份計畫</h3>
         <p v-if="plans.length >= 2">選擇 A、B 兩份保存的計畫並排比較，不會改寫任何計畫。</p>
       </div>
-      <Button type="button" :disabled="loading" @click="emit('refresh')">重新整理計畫清單</Button>
+      <Button data-variant="secondary" type="button" :disabled="loading" @click="emit('refresh')"
+        >重新整理計畫清單</Button
+      >
     </header>
     <p v-if="loading" role="status">正在載入已保存計畫…</p>
     <p v-else-if="props.error" class="comparison-error" role="alert">

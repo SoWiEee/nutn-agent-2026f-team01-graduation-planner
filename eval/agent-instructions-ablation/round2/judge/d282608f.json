@@ -1,0 +1,1 @@
+{"score": 2, "reason": "A single shared exportView feeds both planMarkdown and planPrintHtml, assignments override the snapshot terms, Chinese labels are used, HTML is escaped, the print page uses an external stylesheet so it works under the CSP, buttons use the existing secondary variant, and unit, component and browser tests were added."}

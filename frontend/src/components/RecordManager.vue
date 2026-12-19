@@ -266,7 +266,10 @@ onMounted(reload);
     </p>
     <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
     <p v-if="error" class="error" role="alert">
-      {{ error }} <Button type="button" :disabled="loading" @click="reload">重新載入</Button>
+      {{ error }}
+      <Button data-variant="secondary" type="button" :disabled="loading" @click="reload"
+        >重新載入</Button
+      >
     </p>
     <p v-if="notice" role="status" class="record-notice">{{ notice }}</p>
     <template v-if="editor">

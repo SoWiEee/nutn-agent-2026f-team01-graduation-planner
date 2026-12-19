@@ -1,0 +1,1 @@
+{"score": 1, "reason": "It builds the menu from the ui-sdk Menu parts, keeps the item open with close-on-select false, reuses icons.check, removes DevModeSwitch cleanly and adds tests, but the trigger is hand-styled with custom CSS instead of the existing button variant (data-variant), and the new CSS rules add needless code."}
