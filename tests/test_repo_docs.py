@@ -2,6 +2,7 @@
 
 import json
 import re
+from urllib.parse import unquote
 import unittest
 from pathlib import Path
 
@@ -19,7 +20,7 @@ class RepoDocsTest(unittest.TestCase):
         broken = []
         for doc in DOCS:
             for target in re.findall(r"\]\(([^)\s]+)\)", doc.read_text(encoding="utf-8")):
-                path = target.split("#")[0]
+                path = unquote(target.split("#")[0])
                 if path and not re.match(r"[a-z]+:", path) and not (doc.parent / path).exists():
                     broken.append(f"{doc.relative_to(ROOT)} -> {target}")
         self.assertEqual(broken, [])

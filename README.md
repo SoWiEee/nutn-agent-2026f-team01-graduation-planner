@@ -2,6 +2,8 @@
 
 > 讓大二後的資工系學生在同一個服務中整理修課進度、探索或釐清方向、比較有來源的課程資訊，再決定下一步學習與是否安排修課計畫。
 
+🎬 **[觀看 Demo 影片（約 3 分鐘）](Agentic%20AI%20Final%20Demo.mp4)**：一位第一次使用的學生開啟 Gemini，從 Agent 起手問題一路走過方向探索、畢業進度、課綱問答與比較、修課計畫，最後下載與列印自己的計畫。影片中的 Gemini 為即時呼叫，等待時間已快轉；修課紀錄為虛構示範資料。
+
 ## 專案資訊
 
 | 項目 | 內容 |
@@ -21,7 +23,7 @@
 | 各週實作統整（Week04–Week14） | [各週實作：問題、設計、證據與限制](docs/course-alignment.md) | 每週以引導問題說明設計理由，附流程圖、A/B 比較、測試與 artifact，並記錄失敗案例與目前限制。 |
 | 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動系統總覽](docs/diagrams/system-architecture/system-architecture.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md)、[本機修課紀錄](docs/student-record-import.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
-| 實際操作與桌面畫面 | [Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；截圖不是完整 benchmark。 |
+| 實際操作與桌面畫面 | [Demo 影片](Agentic%20AI%20Final%20Demo.mp4)、[Demo 截圖](assets/README.md) | 使用者／Dev 介面與操作證據；截圖不是完整 benchmark。 |
 | 資料缺口與後續課程安排 | [資料準備狀態](docs/data-readiness.md)、[後續待辦](docs/next-weeks-backlog.md) | 區分已完成的計畫管理與仍需校方資料的條件，不把候選規劃當成完整畢業審核。 |
 | 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
 
