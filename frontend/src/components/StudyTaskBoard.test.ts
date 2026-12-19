@@ -36,7 +36,7 @@ async function mount(handoff?: string) {
 
 test("an exploration handoff opens an unsaved draft without scheduling fields", async () => {
   const fetch = vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input);
+    const url = input as string;
     if (url === "/api/meta") return Response.json({ courses: [], examples: [] });
     if (url === "/api/study-tasks") return Response.json({ tasks: [] });
     throw new Error(`Unexpected request ${url}`);
@@ -48,7 +48,7 @@ test("an exploration handoff opens an unsaved draft without scheduling fields", 
   expect(root.textContent).not.toContain("排課優先順序（建立後確認）");
   expect(root.textContent).not.toContain("挑選公開課程（可留空");
   expect(router.currentRoute.value.fullPath).toBe("/overview");
-  expect(fetch.mock.calls.every(([url]) => !String(url).includes("私人探索方向"))).toBe(true);
+  expect(fetch.mock.calls.every(([url]) => !(url as string).includes("私人探索方向"))).toBe(true);
 });
 
 test("a resumed task requires explicit priority confirmation before plan handoff", async () => {
@@ -68,7 +68,7 @@ test("a resumed task requires explicit priority confirmation before plan handoff
     updated_at: "2026-11-27T00:00:00Z",
   };
   const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = String(input);
+    const url = input as string;
     if (url === "/api/meta")
       return Response.json({
         courses: [{ course_id: "computer-graphics", title: "計算機圖學", credits: 3 }],
@@ -76,14 +76,14 @@ test("a resumed task requires explicit priority confirmation before plan handoff
       });
     if (url === "/api/study-tasks" && !init?.method) return Response.json({ tasks: [task] });
     if (url.endsWith("/transition") && init?.method === "POST") {
-      const body = JSON.parse(String(init.body));
+      const body = JSON.parse(init.body as string);
       expect(body).toEqual({ expected_revision: 1, operation: "confirm" });
       task.confirmed_priority = "selected_first";
       task.revision = 2;
       return Response.json(task);
     }
     if (url === `/api/study-tasks/${task.id}` && init?.method === "DELETE") {
-      expect(JSON.parse(String(init.body))).toEqual({ expected_revision: 2 });
+      expect(JSON.parse(init.body as string)).toEqual({ expected_revision: 2 });
       return new Response(null, { status: 204 });
     }
     throw new Error(`Unexpected request ${url}`);

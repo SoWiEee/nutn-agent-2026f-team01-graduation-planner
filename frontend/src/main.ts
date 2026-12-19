@@ -46,4 +46,4 @@ router.beforeResolve((to, from) => {
 
 const app = createApp({ render: () => h(RouterView) });
 app.use(createPinia()).use(router);
-router.isReady().then(() => app.mount("#app"));
+void router.isReady().then(() => app.mount("#app"));

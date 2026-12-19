@@ -66,7 +66,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
       if (path === "/api/agent/memory")
         return Promise.resolve(Response.json({ interest: null, version: 0 }));
       if (path === "/api/advisor/chat") {
-        const body = JSON.parse(String(init?.body));
+        const body = JSON.parse(init?.body as string);
         chatCalls.push(body);
         return Promise.resolve(
           Response.json({

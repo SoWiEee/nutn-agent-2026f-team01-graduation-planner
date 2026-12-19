@@ -15,7 +15,7 @@ test("numeric preferences save as numbers through the SDK controls", async () =>
   };
   const fetch = vi.fn(async (_path: string, init?: RequestInit) => {
     if (init?.method === "PUT") {
-      const values = JSON.parse(String(init.body)).values;
+      const values = JSON.parse(init.body as string).values;
       return Response.json({ ...saved, ...values, version: 2 });
     }
     return Response.json(saved);
@@ -47,7 +47,7 @@ test("numeric preferences save as numbers through the SDK controls", async () =>
       .dispatchEvent(new Event("submit", { cancelable: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
-      JSON.parse(String(fetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body))
+      JSON.parse(fetch.mock.calls.find(([, init]) => init?.method === "PUT")?.[1]?.body as string)
         .values,
     ).toEqual({
       entry_year: 113,

@@ -122,7 +122,7 @@ test("an exploratory task without courses saves its goal and consumes the task l
   const save = fetch.mock.calls.find(
     ([path, init]) => path === "/api/semester-plans" && init?.method === "POST",
   );
-  expect(JSON.parse(String(save?.[1]?.body)).learning_goal).toBe(learningGoal);
+  expect(JSON.parse(save?.[1]?.body as string).learning_goal).toBe(learningGoal);
   await vi.waitFor(() => {
     expect(root.querySelector(".saved-plans")?.textContent).toContain(saved.title);
     expect(root.textContent).not.toContain("尚未保存計畫");
@@ -321,7 +321,7 @@ test.each(["success", "failure"])(
         }
         if (path === "/api/semester-plans/a") {
           if (init?.method === "PUT") {
-            const payload = JSON.parse(String(init.body));
+            const payload = JSON.parse(init.body as string);
             current = {
               ...original,
               revision: 2,
