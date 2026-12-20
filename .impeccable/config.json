@@ -1,0 +1,15 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-30T09:33:05.830Z",
+        "reason": "PRODUCT.md pins the typeface: 全站使用 Source Han Sans TW＋Inter"
+      }
+    ]
+  },
+  "buildPath": "code"
+}

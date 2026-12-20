@@ -28,8 +28,8 @@ colors:
   dark-error: "#eea19b"
 typography:
   body:
-    fontFamily: "NUTN UI TC, sans-serif"
-    fontSize: "16px"
+    fontFamily: "NUTN UI TC, Microsoft JhengHei, PingFang TC, sans-serif"
+    fontSize: "1rem"
     lineHeight: 1.7
   editorial:
     fontFamily: "NUTN Editorial TC, Songti TC, PMingLiU, Georgia, serif"
@@ -37,72 +37,107 @@ typography:
 rounded:
   sm: "12px"
   md: "16px"
+  lg: "24px"
+  pill: "999px"
+spacing:
+  control: "8px"
+  section: "28px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "#fffbf4"
     rounded: "{rounded.sm}"
     padding: "7px 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
   button-secondary:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "transparent"
     textColor: "{colors.text}"
     rounded: "{rounded.sm}"
     padding: "7px 20px"
+  button-quiet:
+    textColor: "{colors.primary}"
+    padding: "7px 8px"
+  input:
+    backgroundColor: "{colors.surface-subtle}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.sm}"
+  navigation-current:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.primary}"
+    padding: "9px 14px"
+    rounded: "{rounded.sm}"
 ---
 
 # Design System: NUTN 修課規劃
 
-<!-- impeccable:design-map -->
-Name: NUTN 資工系課程理解與畢業規劃 Agent
-Colors: primary: primary #3b5694; neutral: background #f7f1e7; primary: dark-primary #a9badf; neutral: surface #fffbf4; neutral: dark-background #1c1d1b
-Fonts: NUTN UI TC (body); NUTN Editorial TC (editorial)
-Radius: sm 12px, md 16px
-Map: frontend/src/styles/tokens.css
-Map: frontend/public/fonts/README.md
-Full: .impeccable/design-full.md (read a section when you need its detail)
+## Overview
 
-Rules a machine can check live in `frontend/src/styles/designSystem.test.ts` and `tokens.test.ts`: icon source, stroke width, button variants, the highlighter's one place, dialog/menu motion, uispace imports, the dependency allowlist and WCAG AA contrast. This file keeps only the judgment calls.
+**Creative North Star: "可操作的修課筆記"**
 
-## Notebook marks (kept on purpose, used sparingly)
+學生一邊和顧問討論，一邊對照課程、學分和排課結果。米色紙面承接大量文字，藍墨水指出下一步。鉛筆線和螢光筆只標記閱讀位置，讓課名、學期和待確認的變更先被看見。
 
-- Pencil underline: only under section headings and on link hover. Never pair it with a straight rule.
-- Shapes stay plain: cards, buttons and the Agent panel use `--radius-sm` / `--radius-md`, no hand-drawn frames or uneven radii.
-- Buttons: filled `--action` for the one main action in a step; everything else is a quiet hairline or text button.
-- Surfaces: one `--surface` tint for cards on the `--paper` page; no second tint for side-by-side cards.
+**Key Characteristics:**
 
-## Color roles
+- 左側對話與右側工作區共用一條欄界。
+- 每一步只突出一個主要動作。
+- 手寫感留在標題與連結，資料保持清晰。
 
-Every color answers one question; nothing is decorative.
+### Notebook marks
 
-| Role | Tokens | Used for |
-| --- | --- | --- |
-| Paper and graphite | `--paper`, `--surface`, `--surface-subtle`, `--ink`, `--muted`, `--rule`, `--pencil*` | Page, cards, text, hairlines. Roughly 90% of the screen. |
-| Blue ink | `--action`, `--accent`, `--accent-soft` | The one main action per step, links, focus rings, the current nav item. No other blue. |
-| Highlighter | `--notebook-marker` | The page title. Amber in both themes; dark is dimmed, not inverted. |
-| Status | `--success`, `--warning`, `--query-error` (+ `-soft`) | Only for a state the student must read: met, needs checking, failed. Never as decoration. |
+鉛筆底線只用在區段標題與連結滑過時。卡片、按鈕和對話欄維持規則圓角。並排卡片共用同一紙色。
 
-Dark mode is its own palette, not an inversion: text and links get lighter, but the filled action stays a dim blue (`#52679f`) so it does not glow.
+## Colors
 
-## Icons
+紙面、卡片、文字與細線構成底色。藍墨水用於主要操作、連結、焦點和當前分頁。深色主題的連結比實心按鈕亮。琥珀色螢光筆只畫在頁面標題。綠、褐、紅分別表示已達成、待核對、失敗。
 
-Keyline Icons, rounded stroke set (MIT), stored as path strings in `frontend/src/icons.ts`. Render with `<svg viewBox="0 0 24 24"><path :d="icons.x" /></svg>`; the global `svg` rule supplies `currentColor`, 20px and a 1.75 stroke.
+## Typography
+
+正文採 NUTN UI TC（Inter 與思源黑體），課名和數字沿用無襯線字。裝飾標題可用 NUTN Editorial TC。正文使用 1rem、1.7 行高，按鈕用 0.875rem、1.4 行高。字型來源見 `frontend/public/fonts/README.md`。
+
+## Layout
+
+桌面從 961px 起，品牌對齊左側對話欄，分頁對齊右側內容。拖動欄界時，頂列跟著 `--agent-width` 移動。960px 以下改用窄版配置。相鄰控制項留 8px，段落群組留 28px。
+
+## Elevation & Depth
+
+同層內容以紙色和細線分隔。卡片用 `--shadow-card`，浮層用 `--shadow-float`，抽屜用 `--shadow-drawer`。深色模式加深陰影。精確值見 `frontend/src/styles/tokens.css`。
+
+## Shapes
+
+按鈕與輸入框共用小圓角，對話窗用中圓角。鉛筆線不取代鍵盤焦點外框。
+
+### Icons
+
+圓線 Keyline Icons（MIT）取自 `frontend/src/icons.ts`。24×24 viewBox，顯示 20px，筆畫 1.75，沿用 currentColor。
 
 ## Components
 
-ui-sdk (`@ui-sdk/vue`) is the only component layer: it supplies behavior, focus and ARIA, and this app supplies every style. Looks live in `frontend/src/styles/app.css`; components add only layout (margin, width, alignment).
+ui-sdk 提供行為、焦點和 ARIA。`app.css` 以 `data-slot` 與 `data-variant` 統一外觀，元件只負責排列。保留 `:not(#v)` 的優先序。
 
-| Need | Use | Rule |
-| --- | --- | --- |
-| Main action of a step | `<Button data-variant="primary">` | One per step. Form submits are labelled too; nothing turns primary by position. |
-| Any other action | `<Button data-variant="secondary">` | Hairline border, accent tint on hover. |
-| Low-emphasis action in dense content | `<Button data-variant="quiet">` | Accent text, underline on hover. |
-| Action with meaning | add `data-tone="warning"` or `data-tone="danger"` | Colors border and text only; never fills. |
-| Link that acts as a button | `<RouterLink data-variant="primary">` | Same box as a button; no pencil underline. |
-| Show more / hide | native `<details><summary>` | Shared chevron, spacing, hover and focus. A panel that draws its own marker must be added to the exclusion list in `app.css`. |
-| Dialog, file input, accordion, field | the matching ui-sdk part | Style through `data-slot`, never by re-implementing behavior. |
+- Button 和 RouterLink 明訂 primary、secondary 或 quiet。主要連結不加鉛筆線，quiet 滑過才加底線。
+- warning 和 danger 只改文字與邊框。
+- 展開說明用原生 details 和 summary。自訂箭頭時排除共用標記。
+- 對話窗、檔案輸入、手風琴和表單欄位用 ui-sdk。
 
-Variant rules carry `:not(#v)` so they win over component rules such as `.panel button`; restyle a variant here, not in a component.
+### Controls
 
-## uispace finish
+一般按鈕與欄位至少高 40px。次要按鈕透明底配鉛筆色邊線，滑過時轉淡藍。停用按鈕透明度為 0.55。輸入框使用淡紙底，左右各留 14px，聚焦時邊線變藍。鍵盤焦點使用 2px 外框，向外留 4px。
 
-`@uispace/theme` (MIT) gives ui-sdk parts a lit top edge, warm shadows and spring motion. `frontend/src/styles/uispace.css` imports it inside uispace's cascade layers and maps its `--ui-*` / `--us-*` tokens onto the palette above; unlayered app CSS always wins. Spring durations are set 15% shorter in `uispace.css` (snappy 360ms, gentle 473ms), with their own reduced-motion reset to 0ms. Developer-only switches live in the 設定 menu (`SettingsMenu.vue`), not the top bar.
+分頁至少高 46px。滑過時浮出淡紙色，當前頁用 `aria-current="page"`、實色紙底與粗體藍字標示。
+
+### uispace finish
+
+`uispace.css` 將 @uispace/theme 的亮邊、陰影與彈簧動畫映射到本站配色。未分層的樣式優先。snappy 360ms，gentle 473ms，減少動態時歸零。開發選項放在設定選單。
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** keep a single filled action per step.
+- **Do** preserve a visible keyboard focus ring.
+
+### Don't:
+
+- **Don't** use status colors as decoration.
+- **Don't** pair a pencil underline with a straight rule.

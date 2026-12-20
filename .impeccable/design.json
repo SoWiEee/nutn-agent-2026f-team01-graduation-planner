@@ -1,134 +1,474 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-16",
+  "generatedAt": "2026-12-20T12:15:58.115570+00:00",
   "title": "Design System: NUTN 修課規劃",
   "extensions": {
     "colorMeta": {
       "primary": {
         "role": "primary",
-        "displayName": "鼠尾草綠"
+        "displayName": "Blue Ink",
+        "canonical": "#3b5694",
+        "tonalRamp": [
+          "#1d232f",
+          "#2f3b58",
+          "#3d5384",
+          "#4868b4",
+          "#708ac6",
+          "#9eaed2",
+          "#c8d0e2",
+          "#eff1f5"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Blue Ink Hover",
+        "canonical": "#2e4579",
+        "tonalRamp": [
+          "#1d2330",
+          "#2e3b59",
+          "#3c5285",
+          "#4568b6",
+          "#6e89c8",
+          "#9dadd3",
+          "#c8d0e2",
+          "#eff1f5"
+        ]
+      },
+      "primary-soft": {
+        "role": "primary",
+        "displayName": "Blue Ink Soft",
+        "canonical": "#e7ebf4",
+        "tonalRamp": [
+          "#1e232e",
+          "#323d55",
+          "#42557f",
+          "#4f6cac",
+          "#768dc0",
+          "#a2afce",
+          "#cad1e0",
+          "#f0f1f5"
+        ]
       },
       "background": {
         "role": "neutral",
-        "displayName": "奶油米"
+        "displayName": "Background",
+        "canonical": "#f7f1e7",
+        "tonalRamp": [
+          "#31291c",
+          "#5b492c",
+          "#8a6b38",
+          "#bd8d3f",
+          "#cda769",
+          "#d6c09a",
+          "#e4d9c6",
+          "#f6f3ef"
+        ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "象牙白"
+        "displayName": "Surface",
+        "canonical": "#fffbf4",
+        "tonalRamp": [
+          "#3b2c11",
+          "#735014",
+          "#b3770e",
+          "#fba000",
+          "#ffb637",
+          "#f4c87c",
+          "#f2ddb8",
+          "#f9f4eb"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Surface Subtle",
+        "canonical": "#fbf6ec",
+        "tonalRamp": [
+          "#342b19",
+          "#624e25",
+          "#96722b",
+          "#d0992c",
+          "#dcb159",
+          "#dfc591",
+          "#e8dbc2",
+          "#f7f4ee"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Text",
+        "canonical": "#2f2c27",
+        "tonalRamp": [
+          "#282724",
+          "#48443f",
+          "#686259",
+          "#898172",
+          "#a49d92",
+          "#beb9b2",
+          "#d8d6d2",
+          "#f3f2f2"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Text Secondary",
+        "canonical": "#5f5b54",
+        "tonalRamp": [
+          "#282725",
+          "#464440",
+          "#66625b",
+          "#858076",
+          "#a19d95",
+          "#bcb9b4",
+          "#d7d6d3",
+          "#f3f2f2"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "#e4dbcc",
+        "tonalRamp": [
+          "#2d2820",
+          "#524735",
+          "#7a6747",
+          "#a48757",
+          "#baa37c",
+          "#cbbda5",
+          "#ded7cc",
+          "#f4f3f0"
+        ]
+      },
+      "marker": {
+        "role": "tertiary",
+        "displayName": "Amber Marker",
+        "canonical": "#ecd28c",
+        "tonalRamp": [
+          "#352d17",
+          "#655322",
+          "#9b7b26",
+          "#d8a724",
+          "#e3bc53",
+          "#e3cc8d",
+          "#eadfc0",
+          "#f7f5ed"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "#47613f",
+        "tonalRamp": [
+          "#242b22",
+          "#3e4d39",
+          "#57724f",
+          "#709863",
+          "#90b086",
+          "#b1c5ab",
+          "#d2dbcf",
+          "#f1f4f1"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Warning",
+        "canonical": "#7a4c28",
+        "tonalRamp": [
+          "#31251c",
+          "#5b402c",
+          "#8a5b37",
+          "#bd763e",
+          "#ce9568",
+          "#d7b499",
+          "#e4d3c6",
+          "#f6f2ef"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error",
+        "canonical": "#9a2f2a",
+        "tonalRamp": [
+          "#321b1a",
+          "#5e2b28",
+          "#8f3632",
+          "#c53c36",
+          "#d46762",
+          "#da9995",
+          "#e6c6c4",
+          "#f6efee"
+        ]
       },
       "dark-background": {
         "role": "neutral",
-        "displayName": "暖黑綠"
+        "displayName": "Dark Background",
+        "canonical": "#1c1d1b",
+        "tonalRamp": [
+          "#262725",
+          "#434542",
+          "#61635e",
+          "#7e8279",
+          "#9b9e97",
+          "#b8bab6",
+          "#d5d6d4",
+          "#f2f3f2"
+        ]
+      },
+      "dark-surface": {
+        "role": "neutral",
+        "displayName": "Dark Surface",
+        "canonical": "#262823",
+        "tonalRamp": [
+          "#272825",
+          "#444740",
+          "#62665b",
+          "#7f8675",
+          "#9ca294",
+          "#b9bcb4",
+          "#d5d7d3",
+          "#f2f3f2"
+        ]
+      },
+      "dark-text": {
+        "role": "neutral",
+        "displayName": "Dark Text",
+        "canonical": "#f0ede3",
+        "tonalRamp": [
+          "#2d2a20",
+          "#524b35",
+          "#796e48",
+          "#a49258",
+          "#b9ab7d",
+          "#cac2a6",
+          "#dedacc",
+          "#f4f3f0"
+        ]
+      },
+      "dark-secondary": {
+        "role": "neutral",
+        "displayName": "Dark Secondary",
+        "canonical": "#bfb9ab",
+        "tonalRamp": [
+          "#292723",
+          "#4a463d",
+          "#6c6555",
+          "#8f846d",
+          "#a8a08d",
+          "#c0bbb0",
+          "#d9d7d1",
+          "#f3f3f1"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Dark Border",
+        "canonical": "#4a463d",
+        "tonalRamp": [
+          "#282724",
+          "#48453f",
+          "#686459",
+          "#8a8272",
+          "#a49f91",
+          "#bebab2",
+          "#d8d6d2",
+          "#f3f3f2"
+        ]
+      },
+      "dark-marker": {
+        "role": "tertiary",
+        "displayName": "Dark Amber Marker",
+        "canonical": "#5a4a27",
+        "tonalRamp": [
+          "#2f291e",
+          "#564a31",
+          "#816d40",
+          "#af904c",
+          "#c2aa73",
+          "#d0c1a0",
+          "#e1d9ca",
+          "#f5f3ef"
+        ]
       },
       "dark-primary": {
         "role": "primary",
-        "displayName": "明亮鼠尾草綠"
+        "displayName": "Dark Blue Ink",
+        "canonical": "#a9badf",
+        "tonalRamp": [
+          "#1d2330",
+          "#2e3b59",
+          "#3b5386",
+          "#4468b7",
+          "#6d8ac9",
+          "#9caed4",
+          "#c8d0e3",
+          "#eff1f5"
+        ]
+      },
+      "dark-action": {
+        "role": "primary",
+        "displayName": "Dark Action",
+        "canonical": "#52679f",
+        "tonalRamp": [
+          "#20232d",
+          "#343d52",
+          "#46557b",
+          "#566ba6",
+          "#7b8cbb",
+          "#a5afcb",
+          "#ccd1de",
+          "#f0f1f4"
+        ]
+      },
+      "dark-success": {
+        "role": "tertiary",
+        "displayName": "Dark Success",
+        "canonical": "#b3cba3",
+        "tonalRamp": [
+          "#252c20",
+          "#415036",
+          "#5c774a",
+          "#77a15b",
+          "#95b77f",
+          "#b5c9a7",
+          "#d3ddcd",
+          "#f2f4f0"
+        ]
+      },
+      "dark-warning": {
+        "role": "tertiary",
+        "displayName": "Dark Warning",
+        "canonical": "#e6c08f",
+        "tonalRamp": [
+          "#342819",
+          "#614725",
+          "#95672c",
+          "#cd882e",
+          "#daa35b",
+          "#debd92",
+          "#e8d7c2",
+          "#f7f3ee"
+        ]
+      },
+      "dark-error": {
+        "role": "tertiary",
+        "displayName": "Dark Error",
+        "canonical": "#eea19b",
+        "tonalRamp": [
+          "#351917",
+          "#652722",
+          "#9b2f26",
+          "#d73125",
+          "#e25e54",
+          "#e3938d",
+          "#eac3c0",
+          "#f7eeed"
+        ]
       }
     },
     "typographyMeta": {
       "body": {
-        "displayName": "Inter＋NUTN UI TC",
-        "purpose": "正文、表單、課程和數據；自行託管 WOFF2"
+        "displayName": "NUTN UI TC",
+        "purpose": "正文與操作"
       },
       "editorial": {
         "displayName": "NUTN Editorial TC",
-        "purpose": "總覽與方向探索兩處介紹性標題，Noto Serif TC 600 子集"
+        "purpose": "裝飾標題"
       }
     },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 10px 28px -22px rgb(49 43 32 / 32%)",
+        "purpose": "卡片"
+      },
+      {
+        "name": "shadow-float",
+        "value": "0 18px 48px -24px rgb(49 43 32 / 35%)",
+        "purpose": "浮層"
+      },
+      {
+        "name": "shadow-drawer",
+        "value": "0 0 24px rgb(0 0 0 / 20%)",
+        "purpose": "抽屜"
+      }
+    ],
     "motion": [
       {
-        "name": "state-feedback",
-        "value": "180ms cubic-bezier(0.16,1,0.3,1)",
-        "purpose": "展開和操作狀態；prefers-reduced-motion 時停用"
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "控制項轉場"
+      },
+      {
+        "name": "dur-fast",
+        "value": "180ms",
+        "purpose": "滑過與焦點"
       }
     ],
     "breakpoints": [
       {
-        "name": "narrow-desktop",
-        "value": "1190px"
-      },
-      {
-        "name": "compact-navigation",
-        "value": "960px"
-      },
-      {
-        "name": "single-column",
-        "value": "680px"
+        "name": "desktop",
+        "value": "961px"
       }
-    ],
-    "themes": {
-      "selector": "html[data-theme]",
-      "values": [
-        "light",
-        "dark"
-      ],
-      "preferenceKey": "nutn-color-theme",
-      "default": "system"
-    },
-    "notebook": {
-      "frame": "--notebook-frame: nine-slice open-corner pencil frame on Agent, overview guide and secondary controls",
-      "underline": "--notebook-underline: text links hover/focus and active navigation",
-      "tape": "--tape: decorative marker above exploration heading",
-      "icon": "Theme moon uses contour and short hatching; retains switch semantics",
-      "assets": "frontend/public/notebook-*.svg; original geometric linework, not copied reference assets"
-    }
+    ]
   },
   "components": [
     {
-      "name": "主要操作",
+      "name": "button-primary",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "明確提交或確認，保留人為保存邊界",
-      "html": "<button class='ds-primary'>建立候選</button>",
-      "css": ".ds-primary{min-height:40px;padding:7px 20px;border:1px solid var(--action);border-radius:var(--radius-sm);background:var(--action);color:var(--action-ink);font:700 14px/1.45 var(--font-body)}.ds-primary:hover{background:var(--accent-hover)}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+      "description": "確認保存",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">確認保存</button>",
+      "css": ".ds-button-primary{box-sizing:border-box;font:0.875rem/1.4 \"NUTN UI TC\",sans-serif;min-height:40px;padding:7px 20px;border:1px solid transparent;border-radius:12px;color:var(--ink,#2f2c27);background:var(--action,#3b5694);color:var(--action-ink,#fffbf4);font-weight:700} .ds-button-primary:hover{background:var(--action-hover,#2e4579)} .ds-button-primary:focus-visible{outline:2px solid var(--accent,#3b5694);outline-offset:4px} .ds-button-primary:active{cursor:pointer}"
     },
     {
-      "name": "次要操作",
+      "name": "button-secondary",
       "kind": "button",
-      "description": "不與主要任務搶層級",
-      "html": "<button class='ds-secondary'>查看來源</button>",
-      "css": ".ds-secondary{min-height:40px;padding:7px 20px;border:1px solid var(--rule);border-radius:var(--radius-sm);background:var(--surface);color:var(--ink);font:500 14px/1.45 var(--font-body)}.ds-secondary:hover{border-color:var(--accent);background:var(--accent-soft)}"
+      "refersTo": "button-secondary",
+      "description": "取消",
+      "html": "<button type=\"button\" class=\"ds-button-secondary\">取消</button>",
+      "css": ".ds-button-secondary{box-sizing:border-box;font:0.875rem/1.4 \"NUTN UI TC\",sans-serif;min-height:40px;padding:7px 20px;border:1px solid transparent;border-radius:12px;color:var(--ink,#2f2c27);background:transparent;border-color:var(--pencil-soft,#bdb19d)} .ds-button-secondary:hover{background:var(--accent-soft,#e7ebf4);border-color:var(--accent,#3b5694)} .ds-button-secondary:focus-visible{outline:2px solid var(--accent,#3b5694);outline-offset:4px} .ds-button-secondary:active{cursor:pointer}"
     },
     {
-      "name": "問題輸入",
+      "name": "button-quiet",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "查看詳情",
+      "html": "<button type=\"button\" class=\"ds-button-quiet\">查看詳情</button>",
+      "css": ".ds-button-quiet{box-sizing:border-box;font:0.875rem/1.4 \"NUTN UI TC\",sans-serif;min-height:40px;padding:7px 20px;border:1px solid transparent;border-radius:12px;color:var(--ink,#2f2c27);background:transparent;color:var(--accent,#3b5694);padding-inline:8px} .ds-button-quiet:hover{text-decoration:underline;text-underline-offset:4px} .ds-button-quiet:focus-visible{outline:2px solid var(--accent,#3b5694);outline-offset:4px} .ds-button-quiet:active{cursor:pointer}"
+    },
+    {
+      "name": "input",
       "kind": "input",
-      "description": "柔和表面、清晰焦點與足夠閱讀空間",
-      "html": "<textarea class='ds-input' aria-label='你的問題'></textarea>",
-      "css": ".ds-input{min-height:40px;padding:10px 14px;border:1px solid var(--rule);border-radius:var(--radius-sm);background:var(--surface-subtle);color:var(--ink);font:16px/1.65 var(--font-body);caret-color:var(--accent)}.ds-input:focus-visible{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:3px}"
+      "refersTo": "input",
+      "description": "搜尋課程",
+      "html": "<input class=\"ds-input\" aria-label=\"搜尋課程\" placeholder=\"搜尋課程\">",
+      "css": ".ds-input{box-sizing:border-box;font:0.875rem/1.4 \"NUTN UI TC\",sans-serif;min-height:40px;padding:7px 20px;border:1px solid transparent;border-radius:12px;color:var(--ink,#2f2c27);background:var(--surface-subtle,#fbf6ec);border-color:var(--rule,#e4dbcc);padding-inline:14px;font-size:1rem} .ds-input:hover{cursor:text} .ds-input:focus-visible{outline:2px solid var(--accent,#3b5694);outline-offset:4px} .ds-input:active{cursor:text}"
     },
     {
-      "name": "閱讀面板",
-      "kind": "card",
-      "description": "用細線和留白承載可核對資料",
-      "html": "<section class='ds-panel'><h2>課程比較</h2></section>",
-      "css": ".ds-panel{padding:24px;border:1px solid var(--rule);border-radius:var(--radius-md);background:var(--surface);color:var(--ink)}"
+      "name": "navigation-current",
+      "kind": "nav",
+      "refersTo": "navigation-current",
+      "description": "修課計畫",
+      "html": "<a class=\"ds-navigation-current\" href=\"#plan\" aria-current=\"page\">修課計畫</a>",
+      "css": ".ds-navigation-current{box-sizing:border-box;font:0.875rem/1.4 \"NUTN UI TC\",sans-serif;min-height:40px;padding:7px 20px;border:1px solid transparent;border-radius:12px;color:var(--ink,#2f2c27);display:inline-flex;align-items:center;min-height:46px;padding:9px 14px;background:var(--surface,#fffbf4);color:var(--accent,#3b5694);font-size:1rem;font-weight:700;text-decoration:none} .ds-navigation-current:hover{cursor:pointer} .ds-navigation-current:focus-visible{outline:2px solid var(--accent,#3b5694);outline-offset:4px} .ds-navigation-current:active{cursor:pointer}"
     }
   ],
   "narrative": {
     "northStar": "可操作的修課筆記",
-    "overview": "奶油米和暖黑綠雙主題的學生規劃工作區。鼠尾草綠標示操作，來源與限制跟隨結果；兩處介紹性標題以小子集襯線建立編輯感，資料保持無襯線。",
+    "overview": "學生一邊和顧問討論，一邊對照課程、學分和排課結果。米色紙面承接大量文字，藍墨水指出下一步。鉛筆線和螢光筆只標記閱讀位置，讓課名、學期和待確認的變更先被看見。",
     "keyCharacteristics": [
-      "清楚的主次操作",
-      "寬而貼字的圓角控制",
-      "溫暖留白與細線面板",
-      "官方來源可追溯",
-      "人為確認保存"
+      "左側對話與右側工作區共用一條欄界。",
+      "每一步只突出一個主要動作。",
+      "手寫感留在標題與連結，資料保持清晰。"
     ],
-    "rules": [
-      {
-        "name": "Semantic tokens",
-        "body": "色彩、字型、尺寸與動態由 frontend/src/styles/tokens.css 提供，淺暗主題共用語意。",
-        "section": "colors"
-      }
-    ],
+    "rules": [],
     "dos": [
-      "保留公開來源與適用限制。",
-      "狀態以文字及顏色同時表達。",
-      "操作前顯示資料使用範圍，持久寫入需本人確認。"
+      "Do keep a single filled action per step.",
+      "Do preserve a visible keyboard focus ring."
     ],
     "donts": [
-      "不顯示虛構學生資料或正式畢業認定。",
-      "不把 Dev 模式當權限邊界。"
+      "Don't use status colors as decoration.",
+      "Don't pair a pencil underline with a straight rule."
     ]
   }
 }
