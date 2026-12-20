@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadNotes } from "../download";
 import { computed, ref } from "vue";
 import { useFavoritesStore } from "../stores/favorites";
 import { explorationGoal } from "../stores/planSelection";
@@ -54,6 +55,18 @@ function select(id: string, checked: boolean) {
       </li>
     </ul>
     <div class="favorites-actions">
+      <button
+        type="button"
+        data-variant="secondary"
+        @click="
+          downloadNotes(
+            '收藏課程',
+            savedCourses.map((course) => course.title),
+          )
+        "
+      >
+        下載收藏清單
+      </button>
       <button
         type="button"
         data-variant="secondary"

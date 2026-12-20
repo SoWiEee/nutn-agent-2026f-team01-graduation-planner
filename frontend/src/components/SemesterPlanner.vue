@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { download } from "../download";
 import { icons } from "../icons";
 import {
   AlertDialog,
@@ -552,15 +553,6 @@ async function removePlan() {
   }
 }
 
-function download(content: string, type: string, name: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 // Every export reads the saved version, so unsaved edits never leave the page by accident.
 function downloadPlan() {
   if (!saved.value) return;
@@ -810,11 +802,29 @@ function focusPlanSettings() {
 function jumpToSave() {
   planEditorHeading.value?.focus();
 }
+defineExpose({
+  stage,
+  loading,
+  queuedCourses,
+  jumpToSave,
+  downloadPlan,
+  canPreview: computed(() => preferencesStore.preferences?.entry_year === 112 && !loading.value),
+  preview: () => plannerOptions.value?.requestSubmit(),
+});
 </script>
 
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
     <h2 class="sr-only" id="semester-planner-heading">學期安排</h2>
+    <ol class="plan-steps" aria-label="排課進度">
+      <li
+        v-for="(label, key) in { setup: '設定學期', review: '檢查安排', saved: '保存與下載' }"
+        :key="key"
+        :aria-current="stage === key ? 'step' : undefined"
+      >
+        {{ label }}
+      </li>
+    </ol>
     <Transition name="planner-stage">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
@@ -832,9 +842,11 @@ function jumpToSave() {
             沒有修課紀錄時，候選會從大一必修排起。
             <RouterLink to="/graduation#record-manager-heading">匯入修課紀錄</RouterLink>
           </p>
-          <p v-else-if="stage === 'setup'">先預覽，再決定是否保存。</p>
-          <p v-else-if="stage === 'review'">查看待確認與未排入原因，必要時調整學期，再保存計畫。</p>
-          <p v-else>修課資料有變動時，先比較差異再另存新計畫。</p>
+          <p v-else-if="stage === 'setup'">先用預設值試排，或調整學分與學期數。預覽不會保存。</p>
+          <p v-else-if="stage === 'review'">
+            先看哪些課沒排進去。可拖曳或用選單換學期，確認後再保存。
+          </p>
+          <p v-else>下載計畫帶去和導師討論。修課資料有變動時，先比較差異再另存新計畫。</p>
         </div>
       </div>
     </Transition>
@@ -2242,5 +2254,24 @@ function jumpToSave() {
     margin-left: 32px;
     white-space: normal;
   }
+}
+.plan-steps {
+  display: flex;
+  list-style: decimal inside;
+  padding: 0;
+  margin: 0 0 16px;
+  gap: 4px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.plan-steps li {
+  flex: 1;
+  padding: 8px 0;
+  border-bottom: 2px solid var(--rule);
+}
+.plan-steps [aria-current] {
+  color: var(--accent);
+  font-weight: 700;
+  border-color: currentColor;
 }
 </style>

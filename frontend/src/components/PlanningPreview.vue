@@ -458,7 +458,7 @@ async function decideMemoryProposal(approved: boolean) {
 <template>
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
-      <OverviewDashboard v-if="overviewActive !== false" />
+      <OverviewDashboard v-if="overviewActive !== false" @focus-agent="emit('focusAgent')" />
       <StudyTaskBoard
         :courses="courses"
         v-if="overviewActive !== false"

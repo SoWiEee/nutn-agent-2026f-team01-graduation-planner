@@ -20,10 +20,13 @@ import UiTooltip from "./UiTooltip.vue";
 
 const displayMode = useDisplayModeStore();
 const catalog = useCatalogStore();
-const props = withDefaults(defineProps<{ primary?: boolean; page?: string }>(), {
-  primary: false,
-  page: "",
-});
+const props = withDefaults(
+  defineProps<{ primary?: boolean; page?: string; hasNextStep?: boolean }>(),
+  {
+    primary: false,
+    page: "",
+  },
+);
 
 const emit = defineEmits<{
   collapse: [];
@@ -323,8 +326,16 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
         </div>
-        <div v-if="!hasStarted && !turns.length && !result" class="shared-agent-starters">
-          <p id="shared-agent-starters-label" class="sr-only">今天想做什麼？</p>
+        <div
+          v-if="!hasNextStep && !hasStarted && !turns.length && !result"
+          class="shared-agent-starters"
+        >
+          <p id="shared-agent-starters-label" :class="{ 'sr-only': page !== 'overview' }">
+            今天想做什麼？
+          </p>
+          <p v-if="page === 'overview'" class="chat-example">
+            可以直接說「我想學做遊戲，下學期適合修什麼？」
+          </p>
           <ul aria-labelledby="shared-agent-starters-label">
             <li v-for="starter in starters" :key="starter.text">
               <Button
@@ -494,6 +505,7 @@ function toggleComparison(courseId: string, checked: boolean) {
         <AgentPlanEdit />
         <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
       </div>
+      <slot v-if="!loading && !planBusy" />
       <div class="shared-agent-composer">
         <form class="shared-agent-form" @submit.prevent="submit">
           <label class="sr-only" for="shared-agent-question">想請 Agent 協助什麼？</label>
@@ -509,12 +521,19 @@ function toggleComparison(courseId: string, checked: boolean) {
               submit-shortcut="enter"
               @submit="submit"
               maxlength="500"
-              placeholder="問課程、排課，或聊聊想法…"
+              :placeholder="
+                page === 'plan'
+                  ? '例如：把計算機圖學移到 116-1'
+                  : page === 'courses'
+                    ? '想比較哪兩門課？'
+                    : '說說你想學什麼，或選上面的問題…'
+              "
               required
               :disabled="loading || planBusy"
             />
             <div class="shared-agent-compose-actions">
               <div class="shared-agent-options">
+                <span class="chat-mode">{{ geminiEnabled ? "Gemini" : "本機導覽" }}</span>
                 <UiTooltip
                   v-slot="{ trigger }"
                   side="top"
@@ -1131,5 +1150,20 @@ function toggleComparison(courseId: string, checked: boolean) {
 .workspace-chat .shared-agent-compose-actions svg {
   width: 18px;
   height: 18px;
+}
+.workspace-chat .shared-agent-starters #shared-agent-starters-label:not(.sr-only) {
+  font-size: 1.3rem;
+  color: var(--ink);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.workspace-chat .shared-agent-starters .chat-example {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  margin: 0 0 14px;
+}
+.chat-mode {
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 </style>

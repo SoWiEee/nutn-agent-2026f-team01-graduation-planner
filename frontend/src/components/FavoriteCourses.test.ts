@@ -29,8 +29,11 @@ test("favorites selection hands course IDs to comparison and planning", async ()
     checks[1]!.click();
     await nextTick();
     const actions = host.querySelectorAll<HTMLButtonElement>(".favorites-actions button");
-    actions[0]!.click();
-    actions[1]!.click();
+    for (const label of ["比較選取課程", "帶到修課計畫"]) {
+      const button = Array.from(actions).find((item) => item.textContent?.trim() === label);
+      expect(button).toBeDefined();
+      button!.click();
+    }
     expect(compared).toEqual([["a", "b"]]);
     expect(planned).toEqual([["a", "b"]]);
   } finally {

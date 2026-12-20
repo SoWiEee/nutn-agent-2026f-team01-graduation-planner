@@ -105,6 +105,29 @@ def verify(page, base_url: str):
     expect(active.get_by_text("回顧：我想繼續嘗試光照")).to_be_visible()
 
 
+def verify_chat_plan(page, base_url: str):
+    page.goto(f"{base_url}/overview")
+    page.get_by_role("button", name="比較兩門課", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/courses#course-comparison-heading"))
+    for title in ("計算機圖學", "資料探勘"):
+        page.get_by_placeholder("輸入課程名稱").fill(title)
+        page.get_by_label("加入比較" + title, exact=True).first.check()
+    page.get_by_role("button", name="比較選取的課程").click()
+    with page.expect_download() as comparison:
+        page.get_by_role("button", name="下載課綱比較").click()
+    assert "資料探勘" in comparison.value.path().read_text(encoding="utf-8")
+    page.get_by_role("button", name="試排計算機圖學").click()
+    page.get_by_role("button", name="用目前設定試排").click()
+    page.get_by_role("button", name="去確認並命名").click()
+    page.locator("#semester-plan-title").fill("對話圖學計畫")
+    page.get_by_role("button", name="保存計畫", exact=True).click()
+    with page.expect_download() as plan:
+        page.get_by_role("button", name="下載已保存的計畫").click()
+    content = plan.value.path().read_text(encoding="utf-8")
+    assert "對話圖學計畫" in content and "計算機圖學" in content
+    print("PASS chat: compare, preview, explicit save and download")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--channel", help="Optional Playwright browser channel, e.g. msedge")
@@ -132,6 +155,7 @@ def main() -> None:
                     with serve(listener):
                         if first_run:
                             verify(page, url)
+                            verify_chat_plan(page, url)
                         else:
                             page.goto(f"{url}/overview")
                             page.get_by_role("button", name="探索學習方向", exact=False).click()

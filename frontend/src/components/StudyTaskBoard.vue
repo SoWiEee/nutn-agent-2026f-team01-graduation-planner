@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadNotes } from "../download";
 import { taskUpdate } from "../stores/taskUpdates";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
@@ -438,6 +439,20 @@ function openPlan() {
       <blockquote v-if="active.review" class="journal-reflection">
         回顧：{{ active.review }}
       </blockquote>
+      <Button
+        v-if="active.actions.length || active.review"
+        type="button"
+        data-variant="quiet"
+        @click="
+          downloadNotes('探索筆記', [
+            active.title,
+            active.goal,
+            ...active.actions.map((a) => '行動：' + a),
+            active.review ? '回顧：' + active.review : '',
+          ])
+        "
+        >下載探索筆記</Button
+      >
       <Button
         v-if="active.review && !creating"
         type="button"

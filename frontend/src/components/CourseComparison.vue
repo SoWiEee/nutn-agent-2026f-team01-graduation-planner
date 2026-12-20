@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadNotes } from "../download";
 import { icons } from "../icons";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
@@ -151,6 +152,26 @@ const aspectRows = computed(() => {
   return [...rows.values()];
 });
 
+function exportComparison() {
+  if (!result.value) return;
+  downloadNotes(
+    "課綱比較",
+    result.value.courses.flatMap((course) => [
+      course.title + " · " + course.credits + " 學分",
+      course.source.url,
+      ...aspectRows.value.map(({ aspect, labels }) => {
+        const entry = evidenceFor(course, aspect);
+        return (
+          labels.join("、") +
+          "：" +
+          (entry ? entry.text + "（" + entry.locator + "）" : "目前收錄資料未涵蓋此面向")
+        );
+      }),
+      "",
+    ]),
+  );
+}
+
 function requirementLabel(requirement?: string) {
   return requirement === "professional_required"
     ? "專業必修"
@@ -158,6 +179,7 @@ function requirementLabel(requirement?: string) {
       ? "專業選修"
       : requirement;
 }
+defineExpose({ result, goalDraft, loading });
 </script>
 
 <template>
@@ -238,6 +260,9 @@ function requirementLabel(requirement?: string) {
       >正在讀取本機官方課程資料。
     </p>
     <div v-if="result" class="comparison-next">
+      <Button data-variant="quiet" type="button" :disabled="loading" @click="exportComparison"
+        >下載課綱比較</Button
+      >
       <p>目前比較：{{ result.courses.map((course) => course.title).join("、") }}</p>
       <Button
         class="comparison-add"
@@ -285,7 +310,7 @@ function requirementLabel(requirement?: string) {
                     : emit('addCourse', course.course_id)
                 "
               >
-                只帶這門
+                只排這門
               </Button>
             </th>
           </tr>
@@ -573,6 +598,14 @@ function requirementLabel(requirement?: string) {
 .course-comparison th {
   background: var(--surface-subtle);
   font-weight: 700;
+}
+.course-comparison thead th {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: var(--text-md);
+}
+.course-comparison tbody tr:is(:hover, :focus-within) td {
+  background: var(--surface-subtle);
 }
 .course-comparison th:first-child {
   width: 170px;

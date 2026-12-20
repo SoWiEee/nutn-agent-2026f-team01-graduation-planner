@@ -1,6 +1,7 @@
 slides/
 .claude/
 .agents/
+.codegraph/
 
 # Local environment secrets
 .env
@@ -23,7 +24,6 @@ __pycache__/
 
 .uv-cache-*/
 .impeccable/
-.hallmark/
 .taste-skill/
 /output/playwright/
 /tmp/

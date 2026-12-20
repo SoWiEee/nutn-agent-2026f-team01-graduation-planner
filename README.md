@@ -13,8 +13,20 @@
 | 組別 | 第一組 |
 | 組員 | 鄭珽升 S11259043、葉芢杰 S11259041 |
 | 專案分工 | 鄭珽升：目前版本的開發、功能整合、單元測試。葉芢杰：整合測試、失敗案例分析、計畫 A/B 比較。 |
+| 期末報告 | [期末簡報初版（PDF）](assets/Agentic%20AI%20Final.pdf) |
 | 最新測試結果 | [學生流程與 LIVE 狀態](docs/student-workflow-validation.md) |
 | 功能導覽 | [文件導覽](docs/README.md) |
+
+### 從選課問題到帶走一份計畫
+
+| 系統畫面（點圖放大） | 學生可以怎麼做 |
+| --- | --- |
+| [![第一次開啟總覽](assets/demo-overview.png)](assets/demo-overview.png) | **1. 從一個問題開始**<br>想知道圖學和資料探勘哪門更適合自己？點左側「比較兩門課」，直接進入課程比較區。 |
+| [![計算機圖學與資料探勘的課綱比較](assets/demo-course-comparison.png)](assets/demo-course-comparison.png) | **2. 對照兩門課**<br>並排閱讀課綱、評量方式和來源。可下載比較結果，或在顧問欄按「試排計算機圖學」。 |
+| [![候選學期與待確認事項](assets/demo-plan-detail.png)](assets/demo-plan-detail.png) | **3. 檢查候選計畫**<br>設定學期數和學分上限，按「用目前設定試排」，檢查安排後按「去確認並命名」。預覽不會自動保存，也不代表學校一定開課。 |
+| [![已保存計畫與下載按鈕](assets/demo-plan-management.jpg)](assets/demo-plan-management.jpg) | **4. 保存並帶走**<br>為計畫命名並按「保存計畫」。之後能從總覽重新開啟，或按「下載計畫」取得 Markdown 檔，帶去和導師討論。 |
+
+畫面使用空白帳戶與合成修課資料，示範本機操作。
 
 ### 📚 GitHub 閱讀入口
 
@@ -141,7 +153,7 @@ vp dev --host 127.0.0.1
 
 > Gemini API 由後端透過 Google Cloud/ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。
 
-## Resources
+## 📦 Resources
 
 - [UI SDK](https://ui-sdk.dev/)
 - [UISets](https://uiset.dev/)
@@ -149,4 +161,5 @@ vp dev --host 127.0.0.1
 - [impeccable](https://github.com/pbakaus/impeccable)
 - [unslop](https://github.com/heydamir/unslop)
 - [taste-skill](https://github.com/leonxlnx/taste-skill)
+- [emilkowalski/skills](https://github.com/emilkowalski/skills)
 - [Keyline Icons](https://keylineicons.com/)

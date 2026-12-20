@@ -95,7 +95,7 @@ const pages = {
   },
   plan: {
     title: "修課計畫",
-    description: "依本機修課狀態與歷年開課資料建立條件式多學期候選規劃。",
+    description: "依修課紀錄試排未來學期，實際開課以校方公告為準。",
   },
   graduation: {
     title: "畢業進度",
@@ -141,6 +141,8 @@ function addCoursesToPlan(ids: string[], goal: string) {
 const agentPlanningQuestion = ref("");
 const agentExplorationQuestion = ref("");
 const agentExplorationTeam = ref<CentralAgentResponse>();
+const plannerPanel = ref<InstanceType<typeof SemesterPlanner> | null>(null);
+const comparisonPanel = ref<InstanceType<typeof CourseComparison> | null>(null);
 const agentBar = ref<InstanceType<typeof SharedAgentBar> | null>(null);
 const clearAdvisorHandoff = clearAgentHandoff;
 const planningHelpOpen = ref(false);
@@ -1018,9 +1020,67 @@ onUnmounted(() => {
             ref="agentBar"
             :primary="true"
             :page="currentPage"
+            :has-next-step="
+              currentPage === 'plan' || (currentPage === 'courses' && !!comparisonPanel?.result)
+            "
             @collapse="collapseAgent"
             @route-agent="followAgentRoute"
-          />
+          >
+            <section
+              v-if="
+                currentPage === 'courses' && comparisonPanel?.result && !comparisonPanel.loading
+              "
+              class="chat-step"
+              aria-label="從比較接續排課"
+            >
+              <strong>想先排哪門課？</strong>
+              <Button
+                v-for="course in comparisonPanel.result.courses"
+                :key="course.course_id"
+                type="button"
+                data-variant="secondary"
+                @click="addCoursesToPlan([course.course_id], comparisonPanel.goalDraft.trim())"
+                >試排{{ course.title }}</Button
+              >
+            </section>
+            <section
+              v-else-if="currentPage === 'plan' && plannerPanel"
+              class="chat-step"
+              aria-label="排課下一步"
+            >
+              <template v-if="plannerPanel.stage === 'setup'">
+                <strong>{{
+                  plannerPanel.queuedCourses.length
+                    ? "準備試排：" +
+                      plannerPanel.queuedCourses.map((course) => course.title).join("、")
+                    : "先看看每學期可以排哪些課"
+                }}</strong>
+                <Button
+                  data-variant="secondary"
+                  type="button"
+                  :disabled="!plannerPanel.canPreview"
+                  @click="plannerPanel.preview()"
+                  >用目前設定試排</Button
+                >
+              </template>
+              <template v-else-if="plannerPanel.stage === 'review'">
+                <strong>想換學期？告訴我課名和要移到的學期。</strong>
+                <Button
+                  type="button"
+                  data-variant="secondary"
+                  :disabled="plannerPanel.loading"
+                  @click="plannerPanel.jumpToSave()"
+                  >去確認並命名</Button
+                >
+              </template>
+              <template v-else
+                ><strong>計畫已保存，可以帶走了。</strong
+                ><Button data-variant="secondary" type="button" @click="plannerPanel.downloadPlan()"
+                  >下載已保存的計畫</Button
+                ></template
+              >
+            </section>
+          </SharedAgentBar>
         </div>
       </aside>
       <div
@@ -1833,6 +1893,7 @@ onUnmounted(() => {
             </section>
           </div>
           <CourseComparison
+            ref="comparisonPanel"
             :courses="courses"
             :initial-course-ids="agentComparisonCourseIds"
             :auto-run="!developerMode"
@@ -1848,6 +1909,7 @@ onUnmounted(() => {
           aria-labelledby="semester-planner-heading"
         >
           <SemesterPlanner
+            ref="plannerPanel"
             :courses="courses"
             :record-count="
               studentRecords?.status === 'imported'
@@ -2157,9 +2219,14 @@ onUnmounted(() => {
 .course-favorite[aria-pressed="true"] svg {
   fill: currentColor;
 }
+.course-card:has(.directory-compare:checked) {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
 .directory-compare {
-  width: 16px;
-  height: 16px;
+  cursor: pointer;
+  width: 19px;
+  height: 19px;
   accent-color: var(--accent);
 }
 .directory-selection {
@@ -2185,5 +2252,19 @@ onUnmounted(() => {
   .course-meta {
     text-align: left;
   }
+}
+.chat-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 8px;
+  max-height: 24dvh;
+  overflow: auto;
+  border-top: 1px solid var(--rule);
+}
+.chat-step strong {
+  width: 100%;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 </style>

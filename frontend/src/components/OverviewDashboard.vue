@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { downloadNotes } from "../download";
 import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
@@ -137,6 +138,7 @@ const nextStep = computed(() => {
 
 onMounted(() => void refresh());
 onUnmounted(() => requestId++);
+const emit = defineEmits<{ focusAgent: [] }>();
 </script>
 
 <template>
@@ -156,27 +158,29 @@ onUnmounted(() => requestId++);
 
     <section v-if="firstRun" class="dashboard-start" aria-labelledby="overview-start-heading">
       <h3 id="overview-start-heading">從這裡開始</h3>
+
       <ol>
         <li data-current>
           <div>
-            <strong>匯入修課紀錄</strong>
-            <p>從 iSTU 取得或選取 JSON 檔，預覽確認後才保存；只存在這台電腦。</p>
+            <strong>問課程顧問</strong>
+            <p>說說想學的方向，或比較兩門課。查課不用先匯入紀錄。</p>
           </div>
-          <RouterLink data-variant="primary" to="/graduation#record-manager-heading"
+          <Button type="button" data-variant="primary" @click="emit('focusAgent')">開始對話</Button>
+        </li>
+        <li>
+          <div>
+            <strong>匯入修課紀錄</strong>
+            <p>想知道還差哪些學分？從 iSTU 或檔案匯入，確認後只存在本機。</p>
+          </div>
+          <RouterLink data-variant="secondary" to="/graduation#record-manager-heading"
             >匯入修課紀錄</RouterLink
           >
         </li>
-        <li>
-          <div>
-            <strong>和 Agent 釐清方向</strong>
-            <p>告訴課程顧問你想學什麼，找出值得嘗試的課。</p>
-          </div>
-          <RouterLink data-variant="secondary" to="/advisor">先探索方向</RouterLink>
-        </li>
+
         <li>
           <div>
             <strong>建立並帶走計畫</strong>
-            <p>排好候選學期後保存，可下載成好讀的計畫帶去和老師或同學討論。</p>
+            <p>試排學期，確認後下載計畫和導師討論。</p>
           </div>
           <RouterLink data-variant="secondary" to="/plan">建立候選計畫</RouterLink>
         </li>
@@ -257,7 +261,27 @@ onUnmounted(() => requestId++);
               <dd>{{ records.summary.pending_status_count }} <small>筆</small></dd>
             </div>
           </dl>
-        </template>
+          <Button
+            v-if="confirmedProgress.length"
+            data-variant="quiet"
+            type="button"
+            @click="
+              downloadNotes('畢業進度', [
+                '依自行回報的通過狀態估算，非正式畢業資格認定。',
+                ...confirmedProgress.map(
+                  ([key, v]) =>
+                    (progressNames[key] ?? key) +
+                    '：' +
+                    v.completed_credits +
+                    ' / ' +
+                    v.required_credits +
+                    ' 學分',
+                ),
+              ])
+            "
+            >下載畢業核對清單</Button
+          ></template
+        >
       </div>
 
       <div class="dashboard-plans">
