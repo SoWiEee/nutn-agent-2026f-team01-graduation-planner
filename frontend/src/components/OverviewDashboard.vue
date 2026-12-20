@@ -2,6 +2,7 @@
 import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
+import { icons } from "../icons";
 import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
 
 const records = ref<StudentRecordsResponse | null>(null);
@@ -140,14 +141,17 @@ onUnmounted(() => requestId++);
   <section class="overview-dashboard" aria-labelledby="overview-dashboard-heading">
     <header class="dashboard-header">
       <div>
-        <h2 id="overview-dashboard-heading">我的規劃概況</h2>
-        <p>通過狀態依你回報的內容整理，並非正式畢業資格認定。</p>
+        <h2 id="overview-dashboard-heading" class="sr-only">我的規劃概況</h2>
+        <p>依你回報的通過狀態估算，並非正式畢業資格認定。</p>
       </div>
-      <Button data-variant="secondary" type="button" @click="refresh">重新整理概況</Button>
+      <Button data-variant="icon" type="button" title="重新整理概況" @click="refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.refresh" /></svg>
+        <span class="sr-only">重新整理概況</span>
+      </Button>
     </header>
 
     <section v-if="firstRun" class="dashboard-start" aria-labelledby="overview-start-heading">
-      <h3 id="overview-start-heading">三步完成你的修課規劃</h3>
+      <h3 id="overview-start-heading">從這裡開始</h3>
       <ol>
         <li data-current>
           <div>
@@ -161,7 +165,7 @@ onUnmounted(() => requestId++);
         <li>
           <div>
             <strong>和 Agent 釐清方向</strong>
-            <p>在左側 Agent 點一個起手問題，或直接說想學什麼；它會帶你到對應頁面。</p>
+            <p>告訴課程顧問你想學什麼，找出值得嘗試的課。</p>
           </div>
           <RouterLink data-variant="secondary" to="/advisor">先探索方向</RouterLink>
         </li>
@@ -255,7 +259,7 @@ onUnmounted(() => requestId++);
             </div>
           </dl>
           <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
-          <p class="dashboard-take-away">打開計畫即可下載成好讀的檔案，或列印、存成 PDF。</p>
+          <p class="dashboard-take-away">開啟計畫後可下載、列印或存成 PDF。</p>
           <ul class="dashboard-recent">
             <li v-for="plan in recentPlans" :key="plan.id">
               <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
@@ -275,19 +279,19 @@ onUnmounted(() => requestId++);
 
 <style scoped>
 .overview-dashboard {
-  padding-block: clamp(12px, 2vw, 22px);
+  container-type: inline-size;
 }
 .dashboard-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .dashboard-header h2 {
   margin-bottom: 6px;
   font-size: clamp(1.375rem, 2.2vw, 1.875rem);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .dashboard-header button {
   flex-shrink: 0;
@@ -310,19 +314,12 @@ onUnmounted(() => requestId++);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-/* An empty plan card centres its one call to action instead of leaving a blank panel. */
-.dashboard-plans:has(> .dashboard-empty) {
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  text-align: start;
-}
 .dashboard-plans > .dashboard-empty {
   font-size: var(--text-md);
 }
 .overview-dashboard h3 {
   margin: 0 0 12px;
-  font: 600 var(--text-md)/1.5 var(--font-title);
+  font: 700 var(--text-md)/1.5 var(--font-title);
 }
 .dashboard-metrics {
   margin: 0;
@@ -346,8 +343,8 @@ onUnmounted(() => requestId++);
 }
 .dashboard-metrics dd {
   margin: 0;
-  font: 600 var(--text-lg)/var(--leading-tight) var(--font-data);
-  letter-spacing: -0.03em;
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-data);
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -398,7 +395,57 @@ onUnmounted(() => requestId++);
   overflow-wrap: anywhere;
 }
 .dashboard-next {
-  margin: 8px 0 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  margin: 0 0 24px;
+  padding: 16px 0;
+  border-block: 1px solid var(--rule);
+}
+.dashboard-next :is(h3, p) {
+  grid-column: 1;
+  margin: 0;
+}
+.dashboard-next a {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: start;
+}
+.dashboard-header p {
+  margin: 0;
+}
+.dashboard-records {
+  container-type: inline-size;
+}
+@container (min-width:360px) {
+  .dashboard-records .dashboard-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    border-top: 1px solid var(--rule);
+    margin-top: 16px;
+    padding-top: 12px;
+  }
+  .dashboard-records .dashboard-metrics > div {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+  }
+  .dashboard-records .dashboard-metrics dt {
+    font-size: var(--text-sm);
+  }
+}
+@media (max-width: 760px) {
+  .dashboard-next {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 8px;
+  }
 }
 .dashboard-next ul {
   display: flex;
@@ -506,5 +553,56 @@ onUnmounted(() => requestId++);
 .dashboard-progress p {
   color: var(--muted);
   font-size: var(--text-sm);
+}
+.dashboard-data:has(.dashboard-plans > .dashboard-empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-data .dashboard-plans:has(> .dashboard-empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: baseline;
+  padding: 8px 0;
+  background: transparent;
+}
+.dashboard-plans:has(> .dashboard-empty) :is(h3, p) {
+  margin: 0;
+}
+@container (min-width:640px) {
+  .dashboard-data:has(.dashboard-plans > .dashboard-empty)
+    .dashboard-records:has(.dashboard-progress) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 36px;
+  }
+  .dashboard-records h3 {
+    grid-column: 1/-1;
+  }
+  .dashboard-records .dashboard-progress {
+    margin: 0;
+  }
+  .dashboard-records .dashboard-progress > div:first-child {
+    margin-top: 0;
+  }
+  .dashboard-records .dashboard-progress p {
+    margin-bottom: 0;
+  }
+  .dashboard-data:has(.dashboard-plans > .dashboard-empty) .dashboard-records .dashboard-metrics {
+    display: block;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .dashboard-data:has(.dashboard-plans > .dashboard-empty)
+    .dashboard-records
+    .dashboard-metrics
+    > div {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--rule);
+  }
 }
 </style>

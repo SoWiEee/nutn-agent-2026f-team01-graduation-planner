@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { icons } from "../icons";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
 import AgentPlanEdit from "./AgentPlanEdit.vue";
@@ -299,12 +300,17 @@ function toggleComparison(courseId: string, checked: boolean) {
       <div class="shared-agent-heading">
         <div>
           <h2>課程顧問</h2>
-          <span>一起找到適合你的下一步</span>
         </div>
         <div class="shared-agent-actions">
-          <Button class="shared-agent-hide" type="button" @click="emit('collapse')"
-            >收合對話</Button
-          >
+          <Button
+            class="shared-agent-hide"
+            data-variant="icon"
+            aria-label="收合對話"
+            title="收合對話"
+            type="button"
+            @click="emit('collapse')"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsLeft" /></svg
+          ></Button>
         </div>
       </div>
       <div id="shared-agent-conversation" ref="conversation" class="shared-agent-conversation">
@@ -314,7 +320,7 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
         </div>
         <div v-if="!hasStarted && !turns.length && !result" class="shared-agent-starters">
-          <p id="shared-agent-starters-label">今天想從哪裡開始？</p>
+          <p id="shared-agent-starters-label" class="sr-only">今天想做什麼？</p>
           <ul aria-labelledby="shared-agent-starters-label">
             <li v-for="starter in starters" :key="starter.text">
               <Button
@@ -483,7 +489,7 @@ function toggleComparison(courseId: string, checked: boolean) {
       </div>
       <div class="shared-agent-composer">
         <form class="shared-agent-form" @submit.prevent="submit">
-          <label for="shared-agent-question">想請 Agent 協助什麼？</label>
+          <label class="sr-only" for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div class="shared-agent-input-surface">
             <Textarea
               id="shared-agent-question"
@@ -491,12 +497,12 @@ function toggleComparison(courseId: string, checked: boolean) {
               v-model:value="question"
               name="agent-request"
               autocomplete="off"
-              :rows="2"
+              :rows="3"
               auto-resize
               submit-shortcut="enter"
               @submit="submit"
               maxlength="500"
-              placeholder="想學什麼？或是還在猶豫？"
+              placeholder="問課程、排課，或聊聊想法…"
               required
               :disabled="loading || planBusy"
             />
@@ -506,46 +512,52 @@ function toggleComparison(courseId: string, checked: boolean) {
                   id="shared-agent-gemini"
                   v-model:checked="geminiEnabled"
                   class="gemini-switch"
+                  aria-label="使用 Gemini"
+                  :title="
+                    geminiEnabled
+                      ? '關閉 Gemini'
+                      : '開啟 Gemini：需求與公開課綱會送至 Google Cloud，修課紀錄不送出'
+                  "
                   aria-describedby="shared-agent-send-scope"
                   :disabled="loading || planBusy"
                 >
-                  <span>{{ geminiEnabled ? "Gemini 已開啟" : "使用 Gemini" }}</span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.sparkle" /></svg>
                 </Switch>
               </div>
-              <Button data-variant="primary" type="submit" :disabled="loading || planBusy">
-                {{ loading || planBusy ? "正在判斷…" : "送出需求" }}
+              <Button
+                data-variant="primary"
+                type="submit"
+                class="compose-send"
+                aria-label="送出需求"
+                title="送出需求（Enter）"
+                :disabled="loading || planBusy"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowUp" /></svg>
               </Button>
             </div>
           </div>
-          <p class="shared-agent-keyboard-hint">Enter 送出 · Shift + Enter 換行</p>
-        </form>
-        <div v-if="loading" class="shared-agent-waiting">
-          <p role="status">
-            處理中 · <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒</span>
-          </p>
-          <Button class="shared-agent-cancel" type="button" @click="cancelRequest">取消</Button>
-        </div>
-        <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
-        <details class="shared-agent-privacy">
-          <p class="shared-agent-send-scope">
+          <p class="sr-only">Enter 送出 · Shift + Enter 換行</p>
+          <p id="shared-agent-send-scope" class="sr-only">
             {{
               geminiEnabled
                 ? "本次與上一則需求、公開課綱與已批准興趣可能送至 Gemini；修課紀錄與計畫不送出。"
                 : "目前由本機規則判斷去處，不傳送至 Gemini。"
             }}
           </p>
-          <summary id="shared-agent-send-scope">資料使用與傳送範圍</summary>
-          <p v-if="displayMode.developerMode">
-            Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
+        </form>
+        <div v-if="loading" class="shared-agent-waiting">
+          <p role="status">
+            處理中 · <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒</span>
           </p>
-          <p>
-            開啟 Gemini 後，本機規則判斷不了去處時，本次與前一則需求會送至 Google Cloud
-            判斷；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
-            分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
-            Google Cloud
-            專案額度。修課紀錄、成績與已保存計畫不送模型。調整計畫時會送出本次需求；接續探索時，另經逐次同意才送出所選任務的目標、優先條件、行動與回顧。記憶變更、保存計畫與課程比較仍需你按下確認。
-          </p>
-        </details>
+          <Button
+            class="shared-agent-cancel"
+            data-variant="secondary"
+            type="button"
+            @click="cancelRequest"
+            >取消</Button
+          >
+        </div>
+        <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
       </div>
     </div>
   </section>
@@ -616,7 +628,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-heading h2 {
   font-size: var(--text-lg);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 .shared-agent-heading span,
 .shared-agent-scope {
@@ -626,39 +638,10 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-actions {
   flex-shrink: 0;
 }
-.shared-agent-actions button,
-.shared-agent-reopen,
-.shared-agent-choice,
-.shared-agent-form button[type="submit"] {
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  padding: var(--control-padding-block) var(--control-padding-inline);
-}
-.shared-agent-actions .shared-agent-toggle,
-.shared-agent-form button[type="submit"] {
-  background: var(--action);
-  border-color: var(--action);
-  color: var(--action-ink);
-}
-.shared-agent-actions .shared-agent-hide,
 .shared-agent-choice {
-  border-color: var(--pencil-soft);
+  padding: var(--control-padding-block) var(--control-padding-inline);
+  border: 1px solid var(--pencil-soft);
   border-radius: var(--radius-sketch);
-}
-.shared-agent-reopen {
-  position: fixed;
-  /* Bottom corner keeps the pill off page headers and wide comparison tables. */
-  bottom: 24px;
-  right: 28px;
-  /* The hidden anchor is static, so the button needs its own layer above page cards (below the nav drawer). */
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-shadow: var(--shadow-float);
-  pointer-events: auto;
 }
 .shared-agent-conversation {
   padding: 0 20px 18px;
@@ -719,14 +702,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-waiting p {
   margin: 0;
 }
-.shared-agent-cancel {
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 4px 12px;
-  font-size: var(--text-xs);
-}
 .shared-agent-shell {
   overflow-wrap: anywhere;
 }
@@ -750,26 +725,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-options .gemini-switch {
   flex: none;
-}
-.shared-agent-send-scope {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  max-width: 72ch;
-}
-.shared-agent-privacy {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.shared-agent-privacy summary {
-  width: fit-content;
-  cursor: pointer;
-  font-weight: 700;
-}
-.shared-agent-privacy p {
-  max-width: 72ch;
-  margin: 8px 0 12px;
 }
 .shared-agent-match-select [role="checkbox"] {
   width: 18px;
@@ -894,20 +849,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   margin: 12px 0 6px;
   font-weight: 700;
 }
-.shared-agent-form input {
-  flex: 1;
-  min-width: 0;
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) 14px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  color: var(--ink);
-}
-.shared-agent-form button[type="submit"]:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
 @media (prefers-reduced-motion: reduce) {
   .shared-agent-shell {
     transition: none;
@@ -942,15 +883,11 @@ function toggleComparison(courseId: string, checked: boolean) {
   .shared-agent-actions {
     gap: 4px;
   }
-  .shared-agent-reopen {
-    right: 12px;
-  }
+
   .shared-agent-form > div {
     flex-wrap: wrap;
   }
-  .shared-agent-form input {
-    flex-basis: 100%;
-  }
+
   .shared-agent-composer,
   .is-primary .shared-agent-composer {
     padding-inline: 12px;
@@ -974,14 +911,14 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-anchor #shared-agent-question {
   display: block;
   width: 100%;
-  min-height: 80px;
-  max-height: 200px;
+  min-height: clamp(96px, 14vh, 144px);
+  max-height: 28vh;
   resize: none;
   border: 0;
   box-shadow: none;
   outline: none;
   padding: 8px;
-  font-size: var(--text-base);
+  font-size: 1.0625rem;
   line-height: 1.6;
   background: transparent;
 }
@@ -998,11 +935,37 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 8px;
   font-size: var(--text-xs);
 }
-.shared-agent-keyboard-hint {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  margin: 8px 0 0;
+.shared-agent-compose-actions .gemini-switch,
+.shared-agent-compose-actions .compose-send[type="submit"] {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  padding: 0;
+  border-radius: var(--radius-md);
 }
+.shared-agent-compose-actions .gemini-switch:hover {
+  background: var(--accent-soft);
+}
+.shared-agent-compose-actions .gemini-switch[aria-checked="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.gemini-switch[aria-checked="true"] path {
+  fill: currentColor;
+}
+.shared-agent-compose-actions svg,
+.shared-agent-hide svg {
+  width: 22px;
+  height: 22px;
+}
+.shared-agent-form .shared-agent-input-surface {
+  border-radius: var(--radius-lg);
+  padding: 12px;
+}
+
 .shared-agent-starters ul {
   display: grid;
   gap: 4px;
@@ -1028,11 +991,116 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-starters [data-variant="quiet"]:hover {
   background: var(--surface-subtle);
 }
+/* Starters are a list of prompts, not links: ink text, so the accent stays on the send action. */
+.shared-agent-starters [data-variant="quiet"]:not(#v) {
+  color: var(--ink);
+  font-weight: 400;
+}
+.shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
+  text-decoration: none;
+}
 .shared-agent-heading > div:first-child {
   display: grid;
   gap: 4px;
 }
 .shared-agent-heading h2 {
   margin: 0;
+}
+
+/* Flat side panel, after Heptabase: the chat sits on the column itself, a quiet title row with
+   icon actions, prompt chips just above the input, and only the composer framed. */
+.workspace-chat .shared-agent-shell {
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.workspace-chat .shared-agent-heading {
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+}
+.workspace-chat .shared-agent-heading h2 {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
+}
+.workspace-chat .shared-agent-conversation {
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px 8px;
+  border-top: 0;
+}
+.workspace-chat .shared-agent-starters {
+  margin-top: auto;
+}
+.workspace-chat .shared-agent-starters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workspace-chat .shared-agent-starters li {
+  width: auto;
+}
+.workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v) {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
+  border-color: var(--pencil-soft);
+  background: var(--surface);
+}
+.workspace-chat .shared-agent-starters [data-variant="quiet"]::after {
+  content: none;
+}
+.workspace-chat .shared-agent-composer,
+.workspace-chat .is-primary .shared-agent-composer {
+  padding: 4px 0 0;
+  border-top: 0;
+  background: transparent;
+}
+.workspace-chat .shared-agent-form .shared-agent-input-surface {
+  padding: 8px 8px 8px 12px;
+  border-radius: var(--radius-md);
+  corner-shape: superellipse(1.5);
+}
+/* The two composer actions are round, so they read as tools inside the input, not as buttons. */
+.workspace-chat .compose-send[data-variant="primary"]:not(#v) {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+.workspace-chat .shared-agent-anchor #shared-agent-question {
+  min-height: 64px;
+}
+/* Composer actions are flat icons; Gemini shows its state with a soft fill only when on. */
+.workspace-chat .shared-agent-compose-actions .gemini-switch {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+}
+.workspace-chat .shared-agent-compose-actions .gemini-switch {
+  border-radius: 50%;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.workspace-chat .shared-agent-compose-actions .gemini-switch[aria-checked="true"] {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.workspace-chat .shared-agent-compose-actions svg {
+  width: 18px;
+  height: 18px;
 }
 </style>

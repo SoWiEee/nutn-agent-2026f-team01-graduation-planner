@@ -109,14 +109,14 @@ test("distinguishes first load, missing import and known zero counts without gue
   click(root, "重新整理概況");
   await settle();
   // A first visit (nothing imported or saved) shows the three-step path, not zero counts.
-  expect(text(root)).toContain("三步完成你的修課規劃");
+  expect(text(root)).toContain("從這裡開始");
   expect(find(root, "dd")).toHaveLength(0);
   expect(find(root, "a").map((n) => n.getAttribute("href"))).toContain(
     "/graduation#record-manager-heading",
   );
   pending.resolve(Response.json({}));
   await settle();
-  expect(text(root)).toContain("三步完成你的修課規劃");
+  expect(text(root)).toContain("從這裡開始");
 });
 
 test("uses API summary counts, sorts the newest three plans, and only reads private data", async () => {

@@ -140,3 +140,13 @@ vp dev --host 127.0.0.1
 ```
 
 > Gemini API 由後端透過 Google Cloud/ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。
+
+## Resources
+
+- [UI SDK](https://ui-sdk.dev/)
+- [UISets](https://uiset.dev/)
+- [uispace](https://uispace.dev/)
+- [impeccable](https://github.com/pbakaus/impeccable)
+- [unslop](https://github.com/heydamir/unslop)
+- [taste-skill](https://github.com/leonxlnx/taste-skill)
+- [Keyline Icons](https://keylineicons.com/)

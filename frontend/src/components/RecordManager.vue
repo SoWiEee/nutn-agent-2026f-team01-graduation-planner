@@ -1,13 +1,6 @@
 <script setup lang="ts">
 import { icons } from "../icons";
 import { createFileInputController } from "@ui-sdk/core/file-input";
-import {
-  Accordion,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from "@ui-sdk/vue/accordion";
 import { Button } from "@ui-sdk/vue/button";
 import { FileInput, FileInputTrigger } from "@ui-sdk/vue/file-input";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
@@ -21,6 +14,7 @@ import {
 } from "../api";
 import type { EditableStudentRecord, RecordEditor, RecordImportPreview } from "../types";
 import IStuImportPanel from "./IStuImportPanel.vue";
+import UiSelect from "./UiSelect.vue";
 
 const emit = defineEmits<{ recordsChanged: [] }>();
 const editor = ref<RecordEditor | null>(null);
@@ -34,7 +28,8 @@ const notice = ref("");
 const replacePending = ref(false);
 const clearPending = ref(false);
 const pendingOnly = ref(false);
-const openTerms = ref<string[]>([]);
+// "all" lists every term in one table; otherwise one semester at a time, newest first.
+const selectedTerm = ref("");
 let fileReadVersion = 0;
 const groups = computed(() => {
   const byTerm = new Map<string, EditableStudentRecord[]>();
@@ -46,30 +41,34 @@ const groups = computed(() => {
 const pendingCount = computed(
   () => editor.value?.records.filter((record) => record.status === "unknown").length ?? 0,
 );
-const visibleGroups = computed(() =>
-  pendingOnly.value
-    ? groups.value
-        .map(
-          ([term, records]) =>
-            [term, records.filter((record) => record.status === "unknown")] as const,
-        )
-        .filter(([, records]) => records.length > 0)
-    : groups.value,
+const showAllTerms = computed(() => selectedTerm.value === "all");
+const visibleRecords = computed(() =>
+  groups.value
+    .filter(([term]) => showAllTerms.value || term === selectedTerm.value)
+    .flatMap(([, records]) => records)
+    .filter((record) => !pendingOnly.value || record.status === "unknown"),
 );
-watch(visibleGroups, (next) => {
-  const terms = next.map(([term]) => term);
-  openTerms.value = pendingOnly.value
-    ? terms
-    : openTerms.value.filter((term) => terms.includes(term));
-  if (terms.length === 1 && openTerms.value.length === 0) openTerms.value = terms;
-});
+watch(
+  groups,
+  (next) => {
+    const terms = next.map(([term]) => term);
+    if (selectedTerm.value !== "all" && !terms.includes(selectedTerm.value)) {
+      selectedTerm.value = terms[0] ?? "";
+    }
+  },
+  { immediate: true },
+);
+function termLabel(term: string, records: EditableStudentRecord[]) {
+  const pending = records.filter((record) => record.status === "unknown").length;
+  return `${term} 學期 · ${records.length} 門${pending ? `，${pending} 門待確認` : ""}`;
+}
 watch(pendingCount, (count) => {
   if (count === 0) pendingOnly.value = false;
 });
 async function showPendingRecords() {
   if (!editor.value) await reload();
   pendingOnly.value = true;
-  openTerms.value = visibleGroups.value.map(([term]) => term);
+  selectedTerm.value = "all";
   await nextTick();
   document.getElementById("record-pending-filter")?.focus({ preventScroll: true });
   document.getElementById("record-pending-filter")?.scrollIntoView({ block: "center" });
@@ -211,9 +210,18 @@ async function replaceImport() {
   }
 }
 
-async function changeStatus(record: EditableStudentRecord, event: Event) {
-  const control = event.target as HTMLSelectElement;
-  const status = control.value as EditableStudentRecord["status"];
+const statusItems = [
+  { value: "unknown", label: "待確認" },
+  { value: "passed", label: "通過" },
+  { value: "failed", label: "未通過" },
+  { value: "in_progress", label: "修課中" },
+] as const;
+const termItems = computed(() => [
+  ...groups.value.map(([term, records]) => ({ value: term, label: termLabel(term, records) })),
+  { value: "all", label: `全部學期 · ${editor.value?.records.length ?? 0} 門` },
+]);
+async function changeStatus(record: EditableStudentRecord, value: string) {
+  const status = value as EditableStudentRecord["status"];
   if (!editor.value || status === record.status || loading.value) return;
   loading.value = true;
   error.value = "";
@@ -223,7 +231,6 @@ async function changeStatus(record: EditableStudentRecord, event: Event) {
     notice.value = `已將「${record.title}」標示為${status === "passed" ? "通過" : status === "failed" ? "未通過" : status === "in_progress" ? "修課中" : "待確認"}；此為使用者回報。`;
     emit("recordsChanged");
   } catch (cause) {
-    control.value = record.status;
     error.value = failure(cause, "修課狀態未更新。");
   } finally {
     loading.value = false;
@@ -261,9 +268,7 @@ onMounted(reload);
 <template>
   <section class="record-manager" aria-labelledby="record-manager-heading">
     <h3 id="record-manager-heading">個人修課紀錄</h3>
-    <p class="supporting">
-      修課明細僅保存在本機，不送給 Gemini。可連接 iSTU 取得清單，或匯入檔案。預覽後再確認是否取代。
-    </p>
+    <p class="supporting">修課明細僅保存在本機，不送給 Gemini；匯入前會先預覽後再確認是否取代。</p>
     <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
     <p v-if="error" class="error" role="alert">
       {{ error }}
@@ -280,8 +285,7 @@ onMounted(reload);
         已保存 {{ editor.records.length }} 筆 · {{ sourceName(editor.source) }} · 保存時間
         <time :datetime="editor.captured_at ?? undefined">{{
           displayTime(editor.captured_at)
-        }}</time
-        >。修課狀態以使用者回報為準。
+        }}</time>
       </p>
       <p v-if="editor.partial_failure" class="error" role="alert">
         已停止使用修課紀錄，但部分舊檔未能清除。請檢查本機檔案權限；不會讀回舊資料。
@@ -383,84 +387,71 @@ onMounted(reload);
         </div>
       </details>
       <template v-if="editor.status === 'imported'">
-        <Button
-          v-if="pendingCount"
-          id="record-pending-filter"
-          class="pending-filter"
-          type="button"
-          :aria-pressed="pendingOnly"
-          @click="pendingOnly = !pendingOnly"
-        >
-          {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認課程 · ${pendingCount} 筆` }}
-        </Button>
-        <Accordion v-model:value="openTerms" multiple class="record-groups">
-          <AccordionItem v-for="[term, records] in visibleGroups" :key="term" :value="term">
-            <div class="record-group">
-              <AccordionHeader>
-                <template #render="{ props }">
-                  <h4 v-bind="props" class="record-group-heading">
-                    <AccordionTrigger>
-                      <strong>{{ term }} 學期</strong>
-                      <span>{{ records.length }} 門</span>
-                      <span
-                        v-if="records.some((record) => record.status === 'unknown')"
-                        class="record-group-pending"
-                        >{{ records.filter((record) => record.status === "unknown").length }}
-                        門待確認</span
-                      >
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path :d="icons.chevronRight" />
-                      </svg>
-                    </AccordionTrigger>
-                  </h4>
-                </template>
-              </AccordionHeader>
-              <AccordionPanel>
-                <div class="table-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">課程</th>
-                        <th scope="col">學分</th>
-                        <th scope="col">來源</th>
-                        <th scope="col">使用者回報狀態</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="record in records" :key="record.id">
-                        <td>
-                          {{ record.course_code ? `${record.course_code} ` : "" }}{{ record.title }}
-                        </td>
-                        <td>{{ record.credits }}</td>
-                        <td>
-                          {{
-                            record.provenance === "user_reported"
-                              ? "使用者修正"
-                              : sourceName(record.provenance)
-                          }}
-                        </td>
-                        <td>
-                          <select
-                            :aria-label="`${record.title} 修課狀態`"
-                            :value="record.status"
-                            :data-status="record.status"
-                            :disabled="loading"
-                            @change="changeStatus(record, $event)"
-                          >
-                            <option value="unknown">待確認</option>
-                            <option value="passed">通過</option>
-                            <option value="failed">未通過</option>
-                            <option value="in_progress">修課中</option>
-                          </select>
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </AccordionPanel>
-            </div>
-          </AccordionItem>
-        </Accordion>
+        <div class="record-toolbar">
+          <UiSelect
+            id="record-term"
+            class="record-term"
+            label="學期"
+            :value="selectedTerm"
+            :items="termItems"
+            @change="selectedTerm = $event"
+          />
+          <Button
+            v-if="pendingCount"
+            id="record-pending-filter"
+            class="pending-filter"
+            type="button"
+            data-variant="secondary"
+            data-tone="warning"
+            :aria-pressed="pendingOnly"
+            @click="pendingOnly = !pendingOnly"
+          >
+            {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認 · ${pendingCount} 筆` }}
+          </Button>
+        </div>
+        <div class="table-scroll record-table">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">課程</th>
+                <th v-if="showAllTerms" scope="col">學期</th>
+                <th scope="col">學分</th>
+                <th scope="col">來源</th>
+                <th scope="col">回報狀態</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="record in visibleRecords" :key="record.id">
+                <td>{{ record.course_code ? `${record.course_code} ` : "" }}{{ record.title }}</td>
+                <td v-if="showAllTerms" class="record-term-cell">{{ record.term }}</td>
+                <td class="record-credits">{{ record.credits }}</td>
+                <td class="record-provenance">
+                  {{
+                    record.provenance === "user_reported"
+                      ? "使用者修正"
+                      : sourceName(record.provenance)
+                  }}
+                </td>
+                <td>
+                  <UiSelect
+                    class="record-status"
+                    :label="`${record.title} 修課狀態`"
+                    :value="record.status"
+                    :items="statusItems"
+                    :data-status="record.status"
+                    :disabled="loading"
+                    @change="changeStatus(record, $event)"
+                  />
+                </td>
+              </tr>
+              <tr v-if="!visibleRecords.length">
+                <td :colspan="showAllTerms ? 5 : 4" class="record-empty">
+                  這個學期沒有待確認的課程。
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </template>
       <div v-if="editor.status === 'imported'" class="clear-actions">
         <Button
@@ -547,8 +538,7 @@ onMounted(reload);
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.record-preview,
-.record-group {
+.record-preview {
   border-top: 1px solid var(--rule);
   padding-top: 14px;
   margin-top: 20px;
@@ -571,9 +561,6 @@ onMounted(reload);
 }
 .table-scroll th {
   font-weight: 700;
-}
-.table-scroll td:nth-child(3) {
-  white-space: nowrap;
 }
 .actions,
 .clear-actions {
@@ -614,8 +601,7 @@ onMounted(reload);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
 }
-.record-import-disclosure > summary,
-.record-group :deep([data-slot="accordion-trigger"]) {
+.record-import-disclosure > summary {
   display: flex;
   align-items: center;
   min-height: 56px;
@@ -632,15 +618,13 @@ onMounted(reload);
   font-size: var(--text-sm);
   font-weight: 700;
 }
-.record-import-disclosure summary svg,
-.record-group :deep([data-slot="accordion-trigger"]) svg {
+.record-import-disclosure summary svg {
   margin-left: auto;
   width: 16px;
   height: 16px;
   transition: transform 180ms var(--ease-out);
 }
-.record-import-disclosure[open] > summary svg,
-.record-group :deep([data-slot="accordion-trigger"][data-open]) svg {
+.record-import-disclosure[open] > summary svg {
   transform: rotate(90deg);
 }
 .record-import {
@@ -656,38 +640,38 @@ onMounted(reload);
   font: inherit;
   cursor: pointer;
 }
-.record-group {
-  margin-top: 0;
-  padding-top: 0;
+.record-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 8px 0 12px;
 }
-.record-group-heading {
-  margin: 0;
+.record-toolbar :deep(.record-term) {
+  min-width: min(100%, 240px);
 }
 .record-manager .pending-filter {
-  margin: 8px 0 16px;
-  border-color: var(--warning);
-  color: var(--warning);
-  font-weight: 700;
+  margin-left: auto;
 }
 .record-manager .pending-filter[aria-pressed="true"] {
   background: var(--warning-soft);
 }
-.record-group :deep([data-slot="accordion-trigger"]) {
-  min-height: 64px;
+.record-table {
+  max-height: 480px;
 }
-.record-group :deep([data-slot="accordion-trigger"]) strong {
-  font-size: var(--text-md);
+.record-table .record-credits {
+  font-variant-numeric: tabular-nums;
 }
-.record-group :deep([data-slot="accordion-trigger"]) span {
-  font-size: var(--text-xs);
+.record-table :is(.record-provenance, .record-term-cell) {
   color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
-.record-group :deep([data-slot="accordion-trigger"]) .record-group-pending {
-  padding: 1px 8px;
-  color: var(--warning);
-  background: var(--warning-soft);
-  border-radius: var(--radius-pill);
-  font-weight: 700;
+.record-table .record-term-cell {
+  font-variant-numeric: tabular-nums;
+}
+.record-empty {
+  color: var(--muted);
 }
 .table-scroll {
   scrollbar-color: var(--rule) var(--surface);
@@ -706,29 +690,19 @@ onMounted(reload);
   color: var(--muted);
 }
 .table-scroll td:first-child {
-  font-weight: 600;
+  font-weight: 700;
 }
-.table-scroll td:nth-child(2) {
-  font-variant-numeric: tabular-nums;
+/* Only states that still need the student's attention carry color; passed reads as plain text. */
+/* The trigger is UiSelect's root, so reach it with :deep from this scoped sheet. */
+.record-table :deep(.record-status) {
+  width: 112px;
 }
-.table-scroll td:nth-child(3) {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.record-manager select[data-status="passed"] {
-  color: var(--success);
-  background: var(--success-soft);
-  border-color: var(--success);
-}
-.record-manager select[data-status="unknown"],
-.record-manager select[data-status="in_progress"] {
+.record-table :deep(.record-status[data-status="unknown"]),
+.record-table :deep(.record-status[data-status="in_progress"]) {
   color: var(--warning);
-  background: var(--warning-soft);
-  border-color: var(--warning);
 }
-.record-manager select[data-status="failed"] {
+.record-table :deep(.record-status[data-status="failed"]) {
   color: var(--query-error);
-  border-color: var(--query-error);
 }
 .record-manager button {
   transition:
@@ -754,7 +728,6 @@ onMounted(reload);
   }
 }
 @supports (interpolate-size: allow-keywords) {
-  .record-group,
   .record-import-disclosure {
     interpolate-size: allow-keywords;
   }
@@ -773,59 +746,52 @@ onMounted(reload);
   .record-import-disclosure {
     padding: 0 14px;
   }
-  .record-group :deep([data-slot="accordion-trigger"]) {
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    padding: 12px 0;
+  .record-manager .pending-filter {
+    margin-left: 0;
   }
-  .record-group :deep([data-slot="accordion-trigger"]) span {
-    font-size: var(--text-xs);
-  }
-  .record-group .table-scroll {
+  .record-table {
     max-height: none;
   }
-  .record-group table,
-  .record-group tbody {
+  .record-table table,
+  .record-table tbody {
     display: block;
   }
-  .record-group thead {
+  .record-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .record-group tbody tr {
+  .record-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 2px 12px;
     padding: 14px 0;
     border-top: 1px solid var(--rule);
   }
-  .record-group tbody td {
+  .record-table tbody td {
     display: block;
+    grid-column: 1;
     padding: 0;
     border: 0;
   }
-  .record-group tbody td:first-child {
-    grid-column: 1;
+  .record-table tbody td:first-child {
     overflow-wrap: anywhere;
   }
-  .record-group tbody td:nth-child(2) {
-    grid-column: 1;
+  .record-table .record-credits {
     font-size: var(--text-xs);
     color: var(--muted);
   }
-  .record-group tbody td:nth-child(2)::after {
+  .record-table .record-credits::after {
     content: " 學分";
   }
-  .record-group tbody td:nth-child(3) {
-    grid-column: 1;
+  .record-table .record-provenance {
     white-space: normal;
   }
-  .record-group tbody td:last-child {
+  .record-table tbody td:last-child {
     grid-column: 2;
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 4;
     align-self: center;
   }
 }

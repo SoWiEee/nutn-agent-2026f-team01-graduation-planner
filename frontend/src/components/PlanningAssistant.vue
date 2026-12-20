@@ -176,7 +176,7 @@ async function focusNextQuestion() {
         <p>
           {{
             autoRun
-              ? "在頂端 Agent 描述需求；需要條件時會在這裡逐步詢問，再整理有來源的候選結果。"
+              ? "在左邊的課程顧問描述需求；需要條件時會在這裡逐步詢問，再整理有來源的候選結果。"
               : "描述需求後，依提示補充條件，即可查看附來源的候選結果。"
           }}
         </p>
@@ -649,7 +649,7 @@ button {
   margin-top: 20px;
 }
 .status-message {
-  font-weight: 600;
+  font-weight: 700;
 }
 .followup {
   padding-top: 10px;

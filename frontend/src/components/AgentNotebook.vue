@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { taskUpdate } from "../stores/taskUpdates";
+import { computed, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
 import {
   createStudyTask,
@@ -32,18 +33,30 @@ const priority = computed(() =>
       : "尚未確認",
 );
 
+watch(taskUpdate, (change) => {
+  if (!change || change.source !== "board") return;
+  tasks.value = tasks.value.filter((t) => t.id !== change.id);
+  if (change.task) tasks.value.unshift(change.task);
+  if (selected.value?.id === change.id) {
+    selected.value = change.task;
+    proposal.value = null;
+    discussion.value = "";
+    answer.value = "";
+    notice.value = change.task ? "已同步最新筆記。" : "這則筆記已刪除。";
+  }
+});
 async function reload() {
   tasks.value = (await listStudyTasks()).tasks;
 }
-async function toggle() {
-  opened.value = !opened.value;
-  if (!opened.value) return;
+// Fill the "接續探索" picker whenever a chat command opens the panel.
+watch(opened, async (isOpen) => {
+  if (!isOpen) return;
   try {
     await reload();
   } catch {
-    error.value = "探索清單暫時無法讀取，請稍後重新開啟。";
+    error.value = "探索清單暫時無法讀取，請稍後再試。";
   }
-}
+});
 
 async function select(id: string) {
   if (busy.value) return;
@@ -162,6 +175,7 @@ async function approve() {
             text: draft.text,
           });
     proposal.value = null;
+    taskUpdate.value = { source: "chat", task: selected.value, id: selected.value.id };
     notice.value = "已保存到這台電腦，下次可從探索清單接續。";
     await reload();
   } catch (cause) {
@@ -211,11 +225,9 @@ defineExpose({ handle });
 </script>
 
 <template>
-  <section class="agent-notebook" aria-label="探索筆記與接續">
-    <Button data-variant="secondary" :aria-expanded="opened" @click="toggle"
-      >接續探索與筆記<span v-if="tasks.length"> · {{ tasks.length }}</span></Button
-    >
-    <div v-if="opened" class="notebook-body" :aria-busy="busy">
+  <!-- Opens only when a chat command (記下、加入行動、接續……) needs it; saved notes live on the 探索筆記 page. -->
+  <section v-if="opened" class="agent-notebook" aria-label="探索筆記與接續">
+    <div class="notebook-body" :aria-busy="busy">
       <label
         >接續探索
         <select
@@ -244,9 +256,7 @@ defineExpose({ handle });
           <dt>回顧</dt>
           <dd>{{ selected.review || "尚無回顧" }}</dd>
         </dl>
-        <p>可在對話輸入「下一步可以怎麼做？」或「加入行動……」。</p>
       </div>
-      <p v-else>在對話輸入「記下……」，確認後保存為探索筆記。</p>
       <div v-if="proposal" class="notebook-proposal" role="group" aria-label="待批准的探索筆記">
         <h3>
           {{
@@ -278,15 +288,14 @@ defineExpose({ handle });
       <p v-if="answer" class="notebook-answer" aria-live="polite">{{ answer }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
       <p v-if="error" role="alert">{{ error }}</p>
-      <Button data-variant="secondary" :disabled="busy" @click="leave">離開探索</Button>
+      <Button data-variant="secondary" :disabled="busy" @click="leave">關閉</Button>
     </div>
   </section>
 </template>
 
 <style scoped>
 .agent-notebook {
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--rule);
+  padding: 4px 0;
 }
 .notebook-body {
   display: grid;

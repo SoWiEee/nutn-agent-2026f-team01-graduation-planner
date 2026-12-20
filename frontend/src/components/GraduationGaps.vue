@@ -113,6 +113,7 @@ onMounted(async () => {
             >
           </span>
         </p>
+        <p v-if="!recordsConfirmed" class="gaps-pending-note">修課狀態確認完整後才估算剩餘學分。</p>
         <div class="gap-categories">
           <section
             v-for="category in gaps.categories"
@@ -124,12 +125,12 @@ onMounted(async () => {
             <div class="gap-category-heading">
               <h4>{{ categoryNames[category.category] ?? category.category }}</h4>
               <p v-if="recordsConfirmed">
-                已標示通過 <strong>{{ category.reported_passed_credits }}</strong> 學分 · 門檻
-                {{ category.required_credits }} 學分
+                <span class="credit-pair"
+                  >已標示通過 <strong>{{ category.reported_passed_credits }}</strong> 學分</span
+                >
+                · <span class="credit-pair">門檻 {{ category.required_credits }} 學分</span>
               </p>
-              <p v-else>
-                門檻 {{ category.required_credits }} 學分；修課狀態確認完整後才估算剩餘學分。
-              </p>
+              <p v-else>門檻 {{ category.required_credits }} 學分</p>
               <span v-if="recordsConfirmed" class="gap-state">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path v-if="category.remaining_credits === 0" :d="icons.check" />
@@ -321,7 +322,7 @@ onMounted(async () => {
   gap: 2px;
 }
 .gap-course-copy strong {
-  font-weight: 600;
+  font-weight: 700;
 }
 .gap-course-copy span,
 .missing-course {
@@ -348,16 +349,21 @@ onMounted(async () => {
 }
 .unresolved strong {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
+}
+/* A figure never wraps away from its unit. */
+.credit-pair {
+  white-space: nowrap;
 }
 .next-action {
   display: flex;
   align-items: flex-start;
   gap: 10px;
   margin-top: 24px;
-  padding: 13px 24px;
-  color: var(--warning);
-  background: var(--warning-soft);
+  padding: 12px 24px;
+  color: var(--ink);
+  background: var(--surface-subtle);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   font-size: var(--text-md);
 }
@@ -367,7 +373,7 @@ onMounted(async () => {
   height: 20px;
   margin-top: 3px;
   fill: none;
-  stroke: currentColor;
+  stroke: var(--accent);
 }
 .graduation-gaps > a {
   display: inline-block;
@@ -387,7 +393,7 @@ onMounted(async () => {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition:
     border-color var(--dur-fast) var(--ease-out),

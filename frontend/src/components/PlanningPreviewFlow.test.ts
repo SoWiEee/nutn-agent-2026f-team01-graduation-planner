@@ -135,6 +135,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
   expect(root.textContent).toContain("第二輪可優先看圖學課綱。");
   expect(proposals).toBe(1);
 
+  await vi.waitFor(() => expect(root.querySelector("#advisor-sort")).not.toBeNull());
   root.querySelector<HTMLButtonElement>("#advisor-sort")!.click();
   await nextTick();
   [...document.body.querySelectorAll<HTMLElement>('[data-slot="select-item"]')]

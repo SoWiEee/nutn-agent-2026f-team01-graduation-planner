@@ -89,7 +89,7 @@ onMounted(load);
 
 <template>
   <div class="sources-panel">
-    <p class="sources-intro">查看資料出處、適用範圍與尚待核對的項目。</p>
+    <p class="sr-only">查看資料出處、適用範圍與尚待核對的項目。</p>
     <p v-if="loading" role="status">正在載入資料來源…</p>
     <div v-else-if="error" role="alert" class="sources-error">
       <p>{{ error }}</p>
@@ -121,7 +121,7 @@ onMounted(load);
         </p>
         <p v-else>各來源的學期列於下方；課綱僅說明所列學期，不能推論其他學期開課或正式學分採認。</p>
         <p v-if="!sources.public_sources.length">目前沒有已收錄的公開課綱來源。</p>
-        <ul v-else class="sources-list">
+        <ul v-else class="sources-list syllabus-columns">
           <li v-for="item in sources.public_sources" :key="item.source_id">
             <div class="sources-row-title">
               <a
@@ -274,6 +274,16 @@ onMounted(load);
           iSTU（使用這台電腦設定的憑證，並由本人輸入驗證碼），或匯入 JSON，先預覽再確認取代。
         </p>
       </section>
+
+      <section aria-labelledby="sources-gemini-heading">
+        <h2 id="sources-gemini-heading">開啟 Gemini 時送出的資料</h2>
+        <p>
+          本機規則判斷不了去處時，本次與前一則需求會送至 Google Cloud
+          判斷。課程問答送出問題與該課公開課綱；方向探索送出短期對話（閒置 15
+          分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。調整計畫時送出本次需求；接續探索時，另經逐次同意才送出所選筆記的目標、優先條件、行動與回顧。
+        </p>
+        <p>修課紀錄、成績與已保存計畫不送模型。記憶變更、保存計畫與課程比較都要你按下確認。</p>
+      </section>
     </template>
   </div>
 </template>
@@ -295,14 +305,27 @@ onMounted(load);
   max-width: 72ch;
   margin-bottom: 30px;
 }
+/* Jump links, drawn like the courses page's quiet segment row: no underline, ink on hover. */
 .sources-index {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-bottom: 14px;
+  gap: 4px;
+  margin-bottom: 16px;
 }
 .sources-index a {
-  padding-block: 6px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.sources-index a:hover {
+  color: var(--ink);
+  background: var(--surface-subtle);
 }
 .sources-panel section {
   padding: 26px 0;
@@ -403,9 +426,6 @@ onMounted(load);
   }
 }
 
-.sources-index a {
-  text-underline-offset: 3px;
-}
 .sources-index a:focus-visible,
 .sources-panel a:focus-visible {
   outline: 2px solid var(--accent);
@@ -420,5 +440,20 @@ onMounted(load);
 }
 .sources-table-scroll {
   border-top: 1px solid var(--rule);
+}
+.sources-list.syllabus-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  column-gap: 32px;
+  row-gap: 0;
+}
+@media (min-width: 1100px) {
+  .sources-list.syllabus-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.syllabus-columns > li {
+  min-width: 0;
+  break-inside: avoid;
 }
 </style>

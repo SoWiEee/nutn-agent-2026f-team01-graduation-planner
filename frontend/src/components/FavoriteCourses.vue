@@ -27,54 +27,50 @@ function select(id: string, checked: boolean) {
 </script>
 
 <template>
-  <section class="favorites-panel" aria-labelledby="favorites-heading">
-    <h3 id="favorites-heading">
-      收藏課程 <span v-if="savedCourses.length">{{ savedCourses.length }}</span>
-    </h3>
-    <p v-if="!savedCourses.length">按星號留下有興趣的課程。</p>
-    <template v-else>
-      <p>收藏儲存在此瀏覽器。選取 2–4 門可比較，選取 1–4 門可帶到修課計畫。</p>
-      <ul>
-        <li v-for="course in savedCourses" :key="course.course_id">
-          <label>
-            <input
-              type="checkbox"
-              :checked="availableSelection.includes(course.course_id)"
-              :disabled="
-                availableSelection.length >= 4 && !availableSelection.includes(course.course_id)
-              "
-              @change="select(course.course_id, ($event.target as HTMLInputElement).checked)"
-            />
-            {{ course.title }} · {{ course.credits }} 學分
-          </label>
-          <button
-            type="button"
-            :aria-label="`取消收藏${course.title}`"
-            @click="favorites.toggle(course.course_id)"
-          >
-            取消收藏
-          </button>
-        </li>
-      </ul>
-      <div class="favorites-actions">
+  <section v-if="savedCourses.length" class="favorites-panel" aria-labelledby="favorites-heading">
+    <h3 id="favorites-heading">收藏課程 <span>{{ savedCourses.length }}</span></h3>
+
+    <p>收藏儲存在此瀏覽器。選取 2–4 門可比較，選取 1–4 門可帶到修課計畫。</p>
+    <ul>
+      <li v-for="course in savedCourses" :key="course.course_id">
+        <label>
+          <input
+            type="checkbox"
+            :checked="availableSelection.includes(course.course_id)"
+            :disabled="
+              availableSelection.length >= 4 && !availableSelection.includes(course.course_id)
+            "
+            @change="select(course.course_id, ($event.target as HTMLInputElement).checked)"
+          />
+          {{ course.title }} · {{ course.credits }} 學分
+        </label>
         <button
           type="button"
-          data-variant="secondary"
-          :disabled="availableSelection.length < 2"
-          @click="emit('compare', availableSelection, explorationGoal ?? '')"
+          :aria-label="`取消收藏${course.title}`"
+          @click="favorites.toggle(course.course_id)"
         >
-          比較選取課程
+          取消收藏
         </button>
-        <button
-          type="button"
-          data-variant="secondary"
-          :disabled="!availableSelection.length"
-          @click="emit('plan', availableSelection, explorationGoal ?? '')"
-        >
-          帶到修課計畫
-        </button>
-      </div>
-    </template>
+      </li>
+    </ul>
+    <div class="favorites-actions">
+      <button
+        type="button"
+        data-variant="secondary"
+        :disabled="availableSelection.length < 2"
+        @click="emit('compare', availableSelection, explorationGoal ?? '')"
+      >
+        比較選取課程
+      </button>
+      <button
+        type="button"
+        data-variant="secondary"
+        :disabled="!availableSelection.length"
+        @click="emit('plan', availableSelection, explorationGoal ?? '')"
+      >
+        帶到修課計畫
+      </button>
+    </div>
   </section>
 </template>
 
@@ -85,12 +81,6 @@ function select(id: string, checked: boolean) {
   border-bottom: 1px solid var(--rule);
   border-radius: 0;
   background: transparent;
-}
-.favorites-panel:has(> p) {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 8px 16px;
 }
 .favorites-panel h3,
 .favorites-panel p {

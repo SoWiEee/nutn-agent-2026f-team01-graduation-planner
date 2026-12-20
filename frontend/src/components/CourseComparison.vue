@@ -377,7 +377,7 @@ function requirementLabel(requirement?: string) {
 .course-comparison h3 {
   margin: 0 0 6px;
   font: 700 var(--text-xl)/var(--leading-tight) var(--font-title);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .comparison-intro {
   max-width: 72ch;

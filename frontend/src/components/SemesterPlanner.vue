@@ -43,6 +43,7 @@ import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
 import { categoryLabel, planFileName, planMarkdown, planPrintHtml } from "./planExport";
 import {
+  planBusy,
   planProposal,
   registerPlanEditor,
   type PlanIntent,
@@ -56,7 +57,9 @@ import type {
   SemesterPlanDiff,
 } from "../types";
 
-const props = defineProps<{ courses: Course[] }>();
+// recordCount: imported record count, 0 when nothing is imported, null while unknown.
+const props = defineProps<{ courses: Course[]; recordCount?: number | null }>();
+const needsRecords = computed(() => props.recordCount === 0);
 const route = inject(routeLocationKey, null);
 const router = inject(routerKey, null);
 const requestedPlanId = computed(() =>
@@ -178,6 +181,55 @@ const arrangedTerms = computed(
       };
     }) ?? [],
 );
+const draggedKey = ref("");
+const hoverTerm = ref("");
+const canDrag = computed(
+  () => !loading.value && !saved.value?.stale && !planBusy.value && !planProposal.value,
+);
+const dragHint = ref("");
+const dragged = computed(() => candidates.value.find((c) => c.course_key === draggedKey.value));
+function blockedReason(term: string) {
+  const course = dragged.value;
+  if (!course || !plan.value || !canDrag.value) return "目前無法移動";
+  if (assignments.value[course.course_key] === term) return "原學期";
+  if (!course.eligible_semesters.includes(term.split("-")[1]!)) return "缺少開課依據";
+  const target = arrangedTerms.value.find((item) => item.term === term);
+  if (!target || target.total_credits + course.credits > plan.value.max_credits)
+    return "超出學分上限";
+  return "";
+}
+function beginMove(event: DragEvent, key: string) {
+  if (!event.dataTransfer || !canDrag.value) {
+    event.preventDefault();
+    return;
+  }
+  event.dataTransfer.effectAllowed = "move";
+  event.dataTransfer.setData("text/plain", key);
+  draggedKey.value = key;
+  dragHint.value = "";
+}
+function finishMove() {
+  draggedKey.value = "";
+  hoverTerm.value = "";
+}
+watch([plan, canDrag], () => {
+  finishMove();
+  dragHint.value = "";
+});
+function dropCourse(term: string) {
+  const course = dragged.value;
+  if (!course) return;
+  const reason = blockedReason(term);
+  if (reason) {
+    dragHint.value = term + " · " + reason;
+    finishMove();
+    return;
+  }
+  assignments.value[course.course_key] = term;
+  dirty.value = true;
+  dragHint.value = course.title + " 已移至 " + term + "，尚未保存。";
+  finishMove();
+}
 const board = ref<HTMLElement | null>(null);
 function creditDelta(term: string) {
   const edit = planProposal.value;
@@ -761,25 +813,27 @@ function jumpToSave() {
 
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
-    <h2 id="semester-planner-heading">學期安排</h2>
+    <h2 class="sr-only" id="semester-planner-heading">學期安排</h2>
     <Transition name="planner-stage">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
         <div>
           <strong>{{
             stage === "setup"
-              ? "想安排幾個學期？"
+              ? needsRecords
+                ? "先匯入修課紀錄"
+                : "想安排幾個學期？"
               : stage === "review"
                 ? "確認各學期的課程"
                 : "計畫已保存在本機"
           }}</strong>
-          <p v-if="stage === 'setup'">先看課程與學分分布，確認後再保存。</p>
-          <p v-else-if="stage === 'review'">
-            查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
+          <p v-if="stage === 'setup' && needsRecords">
+            沒有修課紀錄時，候選會從大一必修排起。
+            <RouterLink to="/graduation#record-manager-heading">匯入修課紀錄</RouterLink>
           </p>
-          <p v-else>
-            下載或列印這份計畫，帶去和老師、同學討論；若修課資料更新，先比較差異再另存新候選。
-          </p>
+          <p v-else-if="stage === 'setup'">先預覽，再決定是否保存。</p>
+          <p v-else-if="stage === 'review'">查看待確認與未排入原因，必要時調整學期，再保存計畫。</p>
+          <p v-else>修課資料有變動時，先比較差異再另存新計畫。</p>
         </div>
       </div>
     </Transition>
@@ -891,7 +945,6 @@ function jumpToSave() {
         <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
       </p>
     </form>
-    <p class="planner-privacy">候選在本機建立，不送至 Gemini。</p>
     <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
     <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
     <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
@@ -929,13 +982,42 @@ function jumpToSave() {
         <RouterLink to="/courses">繼續探索課程</RouterLink>
       </div>
     </section>
+    <div v-if="plan && stage !== 'setup' && !planProposal" class="move-toolbar">
+      <span role="status">{{
+        dragHint || (saved?.stale ? "請先更新計畫" : "拖曳課程到其他學期，或用選單調整")
+      }}</span>
+      <Button
+        v-if="canDrag"
+        data-variant="quiet"
+        type="button"
+        @click="
+          reviewingSaved = true;
+          nextTick(jumpToAssignments);
+        "
+        >調整學期</Button
+      >
+      <Button v-if="dirty" data-variant="secondary" type="button" @click="jumpToSave"
+        >前往保存</Button
+      >
+    </div>
     <div
       v-if="plan && stage !== 'setup'"
       ref="board"
       class="planned-terms"
       aria-label="各學期課程安排"
     >
-      <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
+      <article
+        v-for="semester in arrangedTerms"
+        :key="semester.term"
+        class="planned-term"
+        :data-term="semester.term"
+        :class="{
+          'can-drop': dragged && !blockedReason(semester.term),
+          'over-term': hoverTerm === semester.term,
+        }"
+        @dragover.prevent="hoverTerm = semester.term"
+        @drop.prevent="dropCourse(semester.term)"
+      >
         <h4>
           {{ semester.term }}
           <span
@@ -951,6 +1033,9 @@ function jumpToSave() {
           :value="semester.total_credits + creditDelta(semester.term)"
           :max="plan.max_credits"
         />
+        <span v-if="dragged" class="drop-hint">{{
+          blockedReason(semester.term) || "放到這學期"
+        }}</span>
         <div v-if="planProposal?.to === semester.term" class="term-incoming">
           <strong>{{ planProposal.title }}</strong>待批准移入 ·
           {{ planProposal.courseCredits }} 學分
@@ -960,6 +1045,9 @@ function jumpToSave() {
           <li
             v-for="course in semester.courses"
             :key="course.course_key"
+            :draggable="canDrag"
+            @dragstart="beginMove($event, course.course_key)"
+            @dragend="finishMove"
             :class="{ 'term-outgoing': planProposal?.courseKey === course.course_key }"
           >
             <strong>{{ course.title }}</strong
@@ -1320,7 +1408,10 @@ function jumpToSave() {
     </div>
     <section class="saved-plans" aria-labelledby="saved-plans-heading">
       <h3 id="saved-plans-heading">已保存的計畫</h3>
-      <p v-if="!savedPlans.length">尚未保存計畫。</p>
+      <p v-if="!savedPlans.length" data-slot="empty">
+        <span data-slot="empty-title">尚未保存計畫</span>
+        <span data-slot="empty-description">建立候選並核對後，按「保存計畫」就會出現在這裡。</span>
+      </p>
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
           <Button
@@ -1387,7 +1478,7 @@ function jumpToSave() {
 .semester-planner h2 {
   margin: 0 0 6px;
   font: 700 var(--text-2xl)/var(--leading-tight) var(--font-title);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .planner-intro {
   max-width: 72ch;
@@ -1661,6 +1752,40 @@ function jumpToSave() {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
+.move-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px;
+  color: var(--muted);
+}
+.move-toolbar span {
+  margin-inline-end: auto;
+}
+.planned-term li[draggable="true"] > strong {
+  cursor: grab;
+}
+.planned-term li[draggable="true"] > strong::before {
+  content: "⠿";
+  color: var(--muted);
+  margin-inline-end: 8px;
+}
+.planned-term.can-drop {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+}
+.planned-term.can-drop.over-term {
+  background: var(--accent-soft);
+}
+.drop-hint {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.can-drop .drop-hint {
+  color: var(--accent);
+}
 .planned-terms {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 256px), 1fr));
@@ -1801,6 +1926,40 @@ function jumpToSave() {
   }
 }
 @media (max-width: 700px) {
+  .move-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block: 16px;
+    color: var(--muted);
+  }
+  .move-toolbar span {
+    margin-inline-end: auto;
+  }
+  .planned-term li[draggable="true"] > strong {
+    cursor: grab;
+  }
+  .planned-term li[draggable="true"] > strong::before {
+    content: "⠿";
+    color: var(--muted);
+    margin-inline-end: 8px;
+  }
+  .planned-term.can-drop {
+    outline: 2px dashed var(--accent);
+    outline-offset: 6px;
+  }
+  .planned-term.can-drop.over-term {
+    background: var(--accent-soft);
+  }
+  .drop-hint {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .can-drop .drop-hint {
+    color: var(--accent);
+  }
   .planned-terms {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1820,30 +1979,24 @@ function jumpToSave() {
 }
 
 .semester-planner {
-  max-width: 960px;
-  margin-inline: auto;
+  max-width: 100%;
   /* The Agent sidebar narrows this column, so the form follows its own width. */
   container: planner / inline-size;
 }
 .semester-planner h2 {
   font-size: clamp(1.625rem, 2.4vw, 2rem);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
+/* One quiet hairline row, like the graduation status line; the icon carries the state colour. */
 .planner-stage {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin-top: 14px;
-  padding: 12px 24px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
-  background: var(--accent-soft);
   color: var(--ink);
-}
-.planner-stage[data-stage="review"] {
-  background: var(--warning-soft);
-}
-.planner-stage[data-stage="saved"] {
-  background: var(--success-soft);
 }
 .planner-stage svg {
   flex: none;
@@ -1851,7 +2004,7 @@ function jumpToSave() {
   height: 20px;
   margin-top: 3px;
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--muted);
 }
 .planner-stage[data-stage="review"] svg {
   stroke: var(--warning);
@@ -2049,7 +2202,7 @@ function jumpToSave() {
 }
 .planner-result > h3,
 .semester-planner > .saved-plans > h3 {
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
 }
 .planner-stage > div {
   min-width: 0;

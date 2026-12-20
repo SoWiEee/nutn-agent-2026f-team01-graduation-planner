@@ -17,11 +17,7 @@ test("course filter names its radio group and exposes the selected option", asyn
     "true",
     "false",
   ]);
-  expect(radios.map((radio) => radio.parentElement?.textContent?.trim())).toEqual([
-    "全部課程",
-    "必修課",
-    "選修課",
-  ]);
+  expect(radios.map((radio) => radio.textContent?.trim())).toEqual(["全部", "必修", "選修"]);
 });
 
 test("course filter disables each option during a query", async () => {
@@ -32,7 +28,7 @@ test("course filter disables each option during a query", async () => {
   host.innerHTML = html;
   const radios = [...host.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
   expect(radios).toHaveLength(3);
-  expect(radios.every((radio) => radio.disabled)).toBe(true);
+  expect(radios.every((radio) => radio.hasAttribute("data-disabled"))).toBe(true);
 });
 
 test("choosing a radio updates the controlled filter", async () => {

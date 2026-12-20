@@ -166,7 +166,7 @@ onUnmounted(() => controller.abort());
 }
 caption {
   text-align: start;
-  font-weight: 600;
+  font-weight: 700;
 }
 th,
 td {

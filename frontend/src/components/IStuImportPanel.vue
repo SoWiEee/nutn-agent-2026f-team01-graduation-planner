@@ -188,7 +188,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="istu-import-panel">
     <h4>從 iSTU 取得修課紀錄</h4>
-    <p class="supporting">由本機服務以這台電腦設定的憑證登入；驗證圖片會顯示在這裡，請親自輸入。</p>
+    <p class="supporting">
+      用這台電腦設定的憑證登入，驗證碼由你輸入；只取回課名、學期與學分，不會自動保存或取代資料。
+    </p>
     <div class="istu-actions">
       <Button
         type="button"
@@ -253,9 +255,6 @@ onBeforeUnmount(() => {
       {{ state.submitting ? "正在核對驗證碼…" : "正在取得驗證圖片…" }}
     </p>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p class="supporting">
-      只匯入課名、學期與學分；缺少的通過狀態仍須確認。連接不會自動保存或取代資料。
-    </p>
   </div>
 </template>
 
@@ -283,7 +282,7 @@ onBeforeUnmount(() => {
   gap: 12px;
 }
 .istu-status {
-  font-weight: 600;
+  font-weight: 700;
 }
 .istu-challenge {
   display: grid;

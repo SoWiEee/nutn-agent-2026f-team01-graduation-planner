@@ -59,12 +59,12 @@ test("dialogs and menus keep only uispace's entrance", () => {
   expect(animated).toEqual([]);
 });
 
-test("uispace is pinned and only the five used files are imported", () => {
+test("uispace is pinned and only the used files are imported", () => {
   expect(pkg.dependencies["@uispace/theme"]).toMatch(/^\d+\.\d+\.\d+$/);
   const imports = [...uispace.matchAll(/@import\s+"@uispace\/theme\/([a-z]+)\.css"/g)].map(
     (m) => m[1],
   );
-  expect(imports).toEqual(["tokens", "controls", "surfaces", "motion", "focus"]);
+  expect(imports).toEqual(["tokens", "controls", "surfaces", "extras", "ui", "motion", "focus"]);
 });
 
 test("ui-sdk is the only component library", () => {
@@ -143,7 +143,7 @@ const BUTTON_RESTYLE_BASELINE: Record<string, number> = {
   "../components/PlanningAssistant.vue": 2,
   "../components/RecordManager.vue": 4,
   "../components/SemesterPlanner.vue": 4,
-  "../components/SharedAgentBar.vue": 8,
+  "../components/SharedAgentBar.vue": 7,
   "../components/StudyTaskBoard.vue": 1,
   "../components/UserPreferences.vue": 1,
 };

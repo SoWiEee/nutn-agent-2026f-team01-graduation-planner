@@ -15,9 +15,15 @@ const emit = defineEmits<{ toggleDeveloperMode: [] }>();
 
 <template>
   <Menu>
-    <MenuTrigger class="settings-trigger" type="button" data-variant="secondary">
-      設定<span v-if="developerMode" class="settings-dev-on"> · Dev</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronDown" /></svg>
+    <MenuTrigger
+      class="settings-trigger"
+      type="button"
+      data-variant="icon"
+      :title="developerMode ? '設定（Dev 已開啟）' : '設定'"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.settings" /></svg>
+      <span class="sr-only">設定<template v-if="developerMode">，Dev 已開啟</template></span>
+      <span v-if="developerMode" class="settings-dev-on" aria-hidden="true"></span>
     </MenuTrigger>
     <MenuContent class="settings-menu" align="end" :side-offset="6">
       <MenuCheckboxItem
@@ -39,14 +45,19 @@ const emit = defineEmits<{ toggleDeveloperMode: [] }>();
 </template>
 
 <style>
-.settings-trigger svg {
-  width: 16px;
-  height: 16px;
+.settings-trigger {
+  position: relative;
 }
 
+/* Dev mode shows as a small status dot on the gear. */
 .settings-dev-on {
-  color: var(--success);
-  font-weight: 700;
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
 }
 
 /* Shape, shadow and motion come from uispace's menu styles; only size and spacing here. */

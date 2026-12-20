@@ -72,9 +72,8 @@ test("integrated overview puts personal progress before learning tasks", async (
 
 test("graduation presents the scoped rule, local record, and preference sections", async () => {
   const html = await renderPage("graduation", true);
-  expect(html).toContain('href="#gaps-heading"');
-  expect(html).toContain('href="#record-manager-heading"');
-  expect(html).toContain('href="#preferences-heading"');
+  const tabs = [...html.matchAll(/role="tab"[^>]*>([^<]+)</g)].map((match) => match[1]);
+  expect(tabs).toEqual(["修課紀錄", "要求對照", "規劃偏好"]);
   expect(html).toContain("僅支援 112 學年度入學的部分規則");
   expect(html).toContain("通過學分依你的回報計算");
   expect(html).toContain("修課明細僅保存在本機，不送給 Gemini");
@@ -103,12 +102,9 @@ test("graduation waits for local data before showing personal credit totals", as
   const html = await renderPage("graduation");
   expect(html).toContain("載入偏好後顯示適用年度的待確認項目");
   expect(html).not.toContain("3 / 70 學分");
-  expect(html).toContain("尚無可用的修課紀錄");
-  expect(html).toContain("先匯入修課紀錄");
-  expect(html).toContain("前往匯入修課紀錄");
-  expect(html.indexOf('id="record-readiness-heading"')).toBeLessThan(
-    html.indexOf('id="gaps-heading"'),
-  );
+  // Nothing imported yet: no status banner; the page opens on the records tab to import.
+  expect(html).not.toContain("record-readiness");
+  expect(html).toMatch(/aria-selected="true"[^>]*>修課紀錄/);
 });
 
 test("graduation separates all unknown records from mapped unknown requirements", async () => {
@@ -141,11 +137,8 @@ test("graduation moves to requirement comparison only after every imported statu
     ],
   } as StudentRecordsResponse;
   const html = await renderPage("graduation", true, studentRecords);
-  const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
-  expect(readiness).toContain('data-state="ready"');
-  expect(html).toContain("接著核對畢業要求");
-  expect(readiness).toContain('href="#gaps-heading"');
-  expect(readiness).toContain("查看要求對照</a>");
+  expect(html).not.toContain("record-readiness");
+  expect(html).toMatch(/aria-selected="true"[^>]*>要求對照/);
   expect(html).not.toContain("查看待確認課程");
   expect(html).not.toContain("已通過 2 筆");
 });

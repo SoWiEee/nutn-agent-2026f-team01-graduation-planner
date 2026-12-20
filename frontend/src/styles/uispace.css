@@ -1,11 +1,13 @@
 /* uispace (@uispace/theme 0.3.0, MIT): the soft, tactile finish for ui-sdk parts — a lit top edge,
-   warm shadows and spring presses. Only the files for parts this app uses; blocks, charts and maps
+   warm shadows and spring presses. Only the files for parts this app uses (extras + ui add badge and empty); blocks, charts and maps
    are left out (the full theme is 843 KB). Everything sits in layers, so app.css still wins. */
 @layer uispace-helpers, ui-sdk, uispace;
 @import "@ui-sdk/core/web.css";
 @import "@uispace/theme/tokens.css";
 @import "@uispace/theme/controls.css";
 @import "@uispace/theme/surfaces.css";
+@import "@uispace/theme/extras.css";
+@import "@uispace/theme/ui.css";
 @import "@uispace/theme/motion.css";
 @import "@uispace/theme/focus.css";
 
@@ -39,6 +41,13 @@
   --us-spring-snappy-duration: 360ms;
   --us-spring-bouncy-duration: 612ms;
   --us-spring-gentle-duration: 473ms;
+}
+
+/* On dark paper, depth comes from surface steps and hairlines: no lit edge or drop shade on
+   controls. Menus and dialogs keep the large soft shadow they float on. */
+[data-theme="dark"] {
+  --us-highlight: transparent;
+  --us-shade: transparent;
 }
 
 /* Overriding the durations above also overrides uispace's own reduced-motion reset, so repeat it. */

@@ -166,7 +166,7 @@ test("user mode hides coordination internals from the conversation", async () =>
     host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
     await nextTick();
     submit(host, "想做互動作品");
-    await vi.waitFor(() => expect(host.textContent).toContain("方向探索"));
+    await vi.waitFor(() => expect(host.textContent).toContain("已整理公開課綱候選"));
     expect(host.textContent).not.toContain("協調結果");
     expect(host.textContent).not.toContain("中央協調器");
     expect(host.textContent).not.toContain("負責分支");
@@ -307,22 +307,19 @@ test("a single local route follows on its own and a slow request can be cancelle
   }
 });
 
-test("Gemini opt-in shows a send-time disclosure and expandable data scope", async () => {
+test("Gemini switch describes what would be sent without a visible footer", async () => {
   const { host, dispose } = mountBar();
   try {
-    const notice = host.querySelector(".shared-agent-send-scope")!;
-    const details = host.querySelector<HTMLDetailsElement>(".shared-agent-privacy")!;
-    expect(notice.textContent).toContain("本機規則判斷去處");
-    expect(details.open).toBe(false);
-    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    const gemini = host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!;
+    const scope = host.querySelector(`#${gemini.getAttribute("aria-describedby")}`)!;
+    expect(scope.classList.contains("sr-only")).toBe(true);
+    expect(scope.textContent).toContain("本機規則判斷去處");
+    expect(gemini.title).toContain("修課紀錄不送出");
+    gemini.click();
     await nextTick();
-    expect(notice.textContent).toContain("本次與上一則需求");
-    expect(notice.textContent).toContain("公開課綱與已批准興趣");
-    expect(notice.textContent).toContain("修課紀錄與計畫不送出");
-    details.querySelector("summary")!.click();
-    expect(details.open).toBe(true);
-    expect(details.textContent).toContain("閒置 15 分鐘到期");
-    expect(details.textContent).toContain("記憶變更、保存計畫與課程比較仍需你按下確認");
+    expect(scope.textContent).toContain("本次與上一則需求");
+    expect(scope.textContent).toContain("修課紀錄與計畫不送出");
+    expect(host.querySelector("details")).toBeNull();
   } finally {
     dispose();
   }

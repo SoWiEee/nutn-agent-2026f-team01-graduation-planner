@@ -70,6 +70,7 @@ select {
    primary   – the single main action of a step
    secondary – any other action: hairline border, quiet fill on hover
    quiet     – low-emphasis text action inside dense content
+   icon      – a lone icon with no fill or border; always carries aria-label and title
    :not(#v) lifts specificity above component rules like `.x button`, so a labelled
    button always looks the same wherever it sits. */
 [data-variant]:not(#v) {
@@ -94,13 +95,7 @@ select {
   border-color: var(--action-hover);
   background: var(--action-hover);
 }
-:is(
-  [data-variant="secondary"],
-  .comparison-toggle,
-  .comparison-add,
-  .shared-agent-hide,
-  .shared-agent-choice
-):not(#v) {
+:is([data-variant="secondary"], .comparison-toggle, .comparison-add, .shared-agent-choice):not(#v) {
   border-color: var(--pencil-soft);
   background: transparent;
   color: var(--ink);
@@ -114,11 +109,30 @@ select {
   padding-inline: 8px;
   background: transparent;
   color: var(--accent);
-  font-weight: 600;
+  font-weight: 500;
 }
 [data-variant="quiet"]:not(#v):not(:disabled):hover {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+[data-variant="icon"]:not(#v) {
+  width: 36px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+[data-variant="icon"]:not(#v):not(:disabled):hover,
+[data-variant="icon"][aria-expanded="true"]:not(#v) {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+}
+[data-variant="icon"]:not(#v) svg {
+  width: 18px;
+  height: 18px;
 }
 [data-tone="warning"]:not(#v) {
   border-color: var(--warning);
@@ -157,7 +171,7 @@ summary {
   min-height: 36px;
   padding-block: 6px;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 :where(details) > summary::-webkit-details-marker {
   display: none;
@@ -436,7 +450,7 @@ h3 {
   justify-self: end;
 }
 .topbar-brand {
-  font: 600 var(--text-lg)/var(--leading-tight) var(--font-title);
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
   white-space: nowrap;
   color: var(--ink);
 }
@@ -453,7 +467,7 @@ h3 {
 }
 .page-identity h1 {
   font: 700 var(--text-xl)/var(--leading-tight) var(--font-page-title);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 .answer-dev-details {
@@ -480,41 +494,30 @@ h3 {
 .answer-diagnostics dd {
   margin: 0;
 }
+/* A flat icon toggle: the icon shows the mode you would switch to. */
 .theme-switch {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 84px;
-  height: 44px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  padding: 0 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
   color: var(--muted);
-  background: var(--surface-subtle);
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
 }
-.theme-switch::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 5px auto 5px 5px;
-  width: 32px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.theme-switch[aria-checked="true"]::before {
-  transform: translateX(40px);
-}
-.theme-switch[aria-checked="false"] .theme-sun,
-.theme-switch[aria-checked="true"] .theme-moon {
-  color: var(--ink);
+.theme-switch svg {
+  width: 18px;
+  height: 18px;
 }
 .theme-switch:hover {
-  border-color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 .course-picker {
   padding: 0;
@@ -522,23 +525,26 @@ h3 {
   border: 0;
   min-width: 0;
 }
+/* uispace tabs-list look (controls.css) on the two in-page links. */
 .course-task-jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 24px;
-  margin-bottom: 16px;
-  font-size: var(--text-md);
-  font-weight: 700;
+  width: fit-content;
+  margin-bottom: 24px;
 }
 .course-task-jump a {
-  color: var(--accent);
-  text-underline-offset: 4px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 14px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.course-task-jump a[data-selected] {
+  color: var(--ink);
 }
 .course-catalog-disclosure {
-  padding: 10px 24px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  padding: 0;
 }
 .course-catalog-disclosure > summary {
   min-height: 44px;
@@ -550,17 +556,19 @@ h3 {
   font-weight: 700;
   cursor: pointer;
 }
+/* Chevron drawn from icons.ts chevronRight as a mask, so it is the same glyph as every other disclosure. */
 .course-catalog-disclosure > summary::before {
   content: "";
-  width: 8px;
-  height: 8px;
+  width: 16px;
+  height: 16px;
   flex: none;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6L15 12L9 18'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  transition: transform var(--dur-fast) var(--ease-out);
 }
 .course-catalog-disclosure[open] > summary::before {
-  transform: rotate(45deg);
+  transform: rotate(90deg);
 }
 .course-catalog-disclosure > summary span {
   min-width: 0;
@@ -703,30 +711,13 @@ h3 {
   font-size: var(--text-sm);
   color: var(--muted);
 }
-.course-kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.course-kind::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-.course-title-line > .course-kind[data-kind="required"] {
-  color: var(--accent);
-  font-weight: 600;
-}
-.course-kind[data-kind="required"]::before {
-  background: currentColor;
+/* Course kind is a quiet uispace badge; only a kind that still needs checking carries color. */
+.course-title-line > .course-kind {
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 .course-title-line > .course-kind[data-kind="pending"] {
   color: var(--warning);
-}
-.course-kind[data-kind="pending"]::before {
-  border-style: dashed;
 }
 .course-selection {
   position: absolute;
@@ -877,6 +868,16 @@ main {
 .courses-page .qa-header h2 {
   font-size: var(--text-2xl);
 }
+/* Nothing chosen yet: the uispace empty state (dashed hairline, no fill) instead of a card. */
+.courses-page .qa-header[data-slot="empty"] {
+  background: transparent;
+  border-style: dashed;
+  justify-items: start;
+  text-align: left;
+}
+.courses-page .qa-header[data-slot="empty"] h2 {
+  font-size: var(--text-lg);
+}
 .courses-page #ask-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 160px;
@@ -904,7 +905,7 @@ main {
   font-size: var(--text-2xl);
   line-height: var(--leading-tight);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .qa-header p {
   color: var(--muted);
@@ -1228,7 +1229,7 @@ textarea:disabled {
 }
 .plan-summary h3 {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 700;
 }
 .plan-summary dl {
   display: grid;
@@ -1360,7 +1361,7 @@ textarea:disabled {
 }
 .tool-evidence-header h3 {
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 700;
 }
 .tool-evidence-header > div > p {
   max-width: 58ch;
@@ -1398,7 +1399,7 @@ textarea:disabled {
 .tool-evidence-kind {
   color: var(--accent);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
 }
 .tool-evidence-status {
   margin-top: 10px;
@@ -1551,7 +1552,7 @@ textarea:disabled {
   font-size: var(--text-sm);
 }
 .citations strong {
-  font-weight: 600;
+  font-weight: 700;
 }
 .citations a {
   display: block;
@@ -1654,7 +1655,7 @@ textarea:disabled {
 .metrics strong {
   display: block;
   font-size: var(--text-md);
-  font-weight: 600;
+  font-weight: 700;
   margin-block: 4px;
   overflow-wrap: anywhere;
 }
@@ -1698,7 +1699,7 @@ td {
 }
 th {
   color: var(--muted);
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
 }
 td:first-child {

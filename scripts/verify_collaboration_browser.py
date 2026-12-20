@@ -83,6 +83,26 @@ def run(page, base: str, live: bool):
     assert read("/api/semester-plans/" + plan["id"]) == updated
     print("PASS plan: unschedule preview, follow-up adjustment, reject unchanged, approve persisted, ambiguity unchanged")
 
+    # Manual moves use the same draft, and only an explicit save may persist them.
+    origin = page.locator(f'.planned-term[data-term="{target}"]')
+    destination = page.locator(f'.planned-term[data-term="{source}"]')
+    draggable = origin.locator('li[draggable="true"] strong').filter(has_text="計算機圖學")
+    blocked = next((term["term"] for term in terms
+                    if term["term"].split("-")[1] not in course["eligible_semesters"]), None)
+    if blocked:
+        draggable.drag_to(page.locator(f'.planned-term[data-term="{blocked}"] h4'))
+        expect(page.locator(".move-toolbar")).to_contain_text("缺少開課依據")
+        expect(origin).to_contain_text("計算機圖學")
+    draggable.drag_to(destination.locator("h4"))
+    expect(destination).to_contain_text("計算機圖學")
+    assert read("/api/semester-plans/" + plan["id"]) == updated
+    page.get_by_role("button", name="保存修改", exact=True).click()
+    expect(page.get_by_role("region", name="已保存計畫摘要")).to_be_visible()
+    moved = read("/api/semester-plans/" + plan["id"])
+    assert moved["revision"] == updated["revision"] + 1
+    assert moved["assignments"][course["course_key"]] == source
+    print("PASS drag: draft only until saved; version and destination checked")
+    page.goto(base + "/advisor")
     notebook = page.get_by_role("region", name="探索筆記與接續")
     before = read("/api/study-tasks")
     send("記下圖學探索筆記")
@@ -94,6 +114,10 @@ def run(page, base: str, live: bool):
     send("加入行動試做一個旋轉立方體")
     notebook.get_by_role("button", name="批准保存", exact=True).click()
     expect(notebook.get_by_role("listitem").filter(has_text="試做一個旋轉立方體")).to_be_visible()
+    board = page.get_by_role("region", name="持續學習任務")
+    expect(board.get_by_role("region", name="目前任務")).to_contain_text("試做一個旋轉立方體")
+    board.get_by_role("searchbox").fill("旋轉立方體")
+    expect(board.locator(".journal-history li")).to_have_count(1)
     page.reload()
     send("繼續圖學探索筆記")
     expect(notebook.get_by_role("listitem").filter(has_text="試做一個旋轉立方體")).to_be_visible()
@@ -111,6 +135,12 @@ def run(page, base: str, live: bool):
     assert "立方體" in answer, "Answer omitted the saved action"
     expect(notebook.locator(".notebook-answer")).to_contain_text("立方體")
     assert read("/api/study-tasks/" + task["id"]) == task
+    board.get_by_role("searchbox").fill("光照")
+    board.locator(".journal-history button").first.click()
+    board.get_by_role("button", name="從回顧開始下一次探索").click()
+    expect(board.get_by_label("目前想釐清或完成什麼")).to_have_value("我想繼續嘗試光照")
+    expect(board.get_by_label("任務名稱")).to_be_focused()
+    assert len(read("/api/study-tasks")["tasks"]) == len(before["tasks"]) + 1
     print("PASS exploration: reject unchanged, note/action persisted, reload, opt-in grounded continuation")
     print("LIVE_PASS" if live else "LIVE_NOT_RUN simulated Gemini responses")
 

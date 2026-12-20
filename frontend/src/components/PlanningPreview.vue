@@ -4,15 +4,9 @@ import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/vue/select";
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/tabs";
+
+import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { decideAgentMemoryProposal, getAgentMemory } from "../api";
 import type {
@@ -26,15 +20,17 @@ import type {
 import { runAdvisorTurn } from "../advisorWorkflow";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
-import RecordManager from "./RecordManager.vue";
-import UserPreferences from "./UserPreferences.vue";
-import GraduationGaps from "./GraduationGaps.vue";
+const AdvisorSort = defineAsyncComponent(() => import("./AdvisorSort.vue"));
+const RecordManager = defineAsyncComponent(() => import("./RecordManager.vue"));
+const UserPreferences = defineAsyncComponent(() => import("./UserPreferences.vue"));
+const GraduationGaps = defineAsyncComponent(() => import("./GraduationGaps.vue"));
 import OverviewDashboard from "./OverviewDashboard.vue";
 import StudyTaskBoard from "./StudyTaskBoard.vue";
-import StudentBenchmark from "./StudentBenchmark.vue";
-import SafetyEval from "./SafetyEval.vue";
+const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.vue"));
+const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
 import { setExplorationGoal } from "../stores/planSelection";
+const evaluationOpened = ref(false);
 const displayMode = useDisplayModeStore();
 const route = useRoute();
 const router = useRouter();
@@ -76,7 +72,46 @@ const mappedPendingCount = computed(
       (record) => record.record_status === "unknown" && record.curriculum_match !== null,
     ).length ?? 0,
 );
-function showPendingRecords() {
+// The graduation page is three tabs; the old in-page anchors (#record-manager-heading …) still
+// work, they pick the tab that holds that heading.
+type GraduationTab = "records" | "gaps" | "preferences";
+const tabForHash: Record<string, GraduationTab> = {
+  "#record-manager-heading": "records",
+  "#gaps-heading": "gaps",
+  "#preferences-heading": "preferences",
+};
+const recordsReady = computed(
+  () =>
+    props.studentRecords?.status === "imported" &&
+    !!props.studentRecords.summary.record_count &&
+    !props.studentRecords.summary.pending_status_count,
+);
+// Open on the records tab until every imported status is marked, then on the comparison.
+const graduationTab = ref<GraduationTab>(
+  tabForHash[route.hash] ?? (recordsReady.value ? "gaps" : "records"),
+);
+const graduationTabChosen = ref(route.hash in tabForHash);
+watch(recordsReady, (ready) => {
+  if (!graduationTabChosen.value) graduationTab.value = ready ? "gaps" : "records";
+});
+watch(
+  () => route.hash,
+  async (hash) => {
+    const tab = tabForHash[hash];
+    if (!tab) return;
+    graduationTab.value = tab;
+    graduationTabChosen.value = true;
+    await nextTick();
+    document.querySelector(hash)?.scrollIntoView({ block: "start" });
+  },
+);
+function chooseGraduationTab(value: unknown) {
+  graduationTab.value = value as GraduationTab;
+  graduationTabChosen.value = true;
+}
+async function showPendingRecords() {
+  chooseGraduationTab("records");
+  await nextTick();
   recordManager.value?.showPendingRecords();
 }
 const memoryActionError = ref("");
@@ -424,15 +459,20 @@ async function decideMemoryProposal(approved: boolean) {
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
       <StudyTaskBoard
+        :courses="courses"
         v-if="overviewActive !== false"
         :handoff="taskHandoff"
         @handoff-consumed="taskHandoff = null"
       />
-      <details v-if="overviewActive !== false && displayMode.developerMode" class="dev-evaluation">
+      <details
+        v-if="overviewActive !== false && displayMode.developerMode"
+        class="dev-evaluation"
+        @toggle="evaluationOpened = ($event.target as HTMLDetailsElement).open"
+      >
         <summary>開發驗收與評估</summary>
         <p>學生流程、模型表現與安全測試的執行證據。</p>
-        <StudentBenchmark />
-        <SafetyEval />
+        <StudentBenchmark v-if="evaluationOpened" />
+        <SafetyEval v-if="evaluationOpened" />
       </details>
       <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
       <div v-else-if="error" class="overview-status" role="alert">
@@ -443,130 +483,71 @@ async function decideMemoryProposal(approved: boolean) {
 
     <template v-else-if="page === 'graduation'">
       <section aria-labelledby="graduation-heading">
-        <h2 id="graduation-heading">核對修課進度</h2>
-        <p class="intro">確認修課紀錄後，查看畢業要求對照。這不是官方畢業資格認定。</p>
+        <h2 class="sr-only" id="graduation-heading">核對修課進度</h2>
+        <p class="intro">依個人修課紀錄估算，正式畢業資格由學校認定。</p>
       </section>
-      <nav class="graduation-sections" aria-label="畢業進度頁內導覽">
-        <a href="#record-manager-heading">確認修課紀錄</a>
-        <a href="#gaps-heading">查看要求對照</a>
-        <a href="#preferences-heading">規劃偏好</a>
-      </nav>
+      <p v-if="studentRecordsLoading" class="record-readiness" role="status">
+        正在讀取本機修課紀錄…
+      </p>
+      <p v-else-if="studentRecordsError" class="record-readiness" data-state="error" role="alert">
+        {{ studentRecordsError }} 請在「修課紀錄」重新載入。
+      </p>
       <section
-        class="record-readiness"
-        :data-state="
-          studentRecordsLoading
-            ? 'loading'
-            : studentRecordsError
-              ? 'error'
-              : studentRecords?.status !== 'imported' || !studentRecords.summary.record_count
-                ? 'not-imported'
-                : studentRecords.summary.pending_status_count
-                  ? 'pending'
-                  : 'ready'
+        v-else-if="
+          studentRecords?.status === 'imported' &&
+          studentRecords.summary.record_count &&
+          studentRecords.summary.pending_status_count
         "
+        class="record-readiness"
+        data-state="pending"
         aria-labelledby="record-readiness-heading"
       >
-        <div class="record-readiness-progress">
-          <p v-if="studentRecordsLoading" role="status">正在讀取本機修課紀錄…</p>
-          <p v-else-if="studentRecordsError" role="alert">
-            {{ studentRecordsError }} 請在下方重新載入修課紀錄。
-          </p>
-          <p
-            v-else-if="
-              studentRecords?.status === 'imported' &&
-              studentRecords.summary.record_count &&
-              studentRecords.summary.pending_status_count
-            "
-          >
-            全部 {{ studentRecords.summary.record_count }} 筆修課紀錄中，
-            <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>；其中
-            {{ mappedPendingCount }} 筆屬於已對照的畢業要求。iSTU
-            清單沒有通過狀態；待確認課程不計入已通過學分。
-          </p>
-          <p
-            v-else-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count"
-          >
-            {{ studentRecords.summary.record_count }} 筆修課紀錄皆已標記狀態，可以核對畢業要求。
-          </p>
-          <p v-else>尚無可用的修課紀錄。匯入後才能對照畢業要求。</p>
-        </div>
-        <div class="record-readiness-next">
-          <h3 id="record-readiness-heading">
-            {{
-              studentRecordsLoading
-                ? "正在確認修課資料"
-                : studentRecordsError
-                  ? "修課資料暫時無法讀取"
-                  : studentRecords?.status !== "imported" || !studentRecords.summary.record_count
-                    ? "先匯入修課紀錄"
-                    : studentRecords.summary.pending_status_count
-                      ? "需要你確認的紀錄"
-                      : "接著核對畢業要求"
-            }}
-          </h3>
-          <Button
-            v-if="
-              !studentRecordsLoading &&
-              !studentRecordsError &&
-              studentRecords?.status === 'imported' &&
-              studentRecords.summary.pending_status_count
-            "
-            data-variant="secondary"
-            data-tone="warning"
-            type="button"
-            @click="showPendingRecords"
-          >
-            查看待確認課程
-          </Button>
-          <a
-            v-else-if="!studentRecordsLoading"
-            :href="
-              studentRecords?.status === 'imported' &&
-              studentRecords.summary.record_count &&
-              !studentRecords.summary.pending_status_count &&
-              !studentRecordsError
-                ? '#gaps-heading'
-                : '#record-manager-heading'
-            "
-          >
-            {{
-              studentRecords?.status === "imported" &&
-              studentRecords.summary.record_count &&
-              !studentRecords.summary.pending_status_count &&
-              !studentRecordsError
-                ? "查看要求對照"
-                : studentRecordsError
-                  ? "前往重新載入紀錄"
-                  : "前往匯入修課紀錄"
-            }}
-          </a>
-        </div>
+        <h3 id="record-readiness-heading" class="sr-only">需要你確認的紀錄</h3>
+        <p>
+          <strong>{{ studentRecords.summary.pending_status_count }} 筆狀態待確認</strong>，其中
+          {{ mappedPendingCount }} 筆屬於已對照的畢業要求；確認前不計入已通過學分。
+        </p>
+        <Button
+          data-variant="secondary"
+          data-tone="warning"
+          type="button"
+          @click="showPendingRecords"
+        >
+          查看待確認課程
+        </Button>
       </section>
-      <GraduationGaps
-        v-if="studentRecords?.status === 'imported' && studentRecords.summary.record_count"
-        :refresh-key="recordRevision"
-        :courses="courses"
-        :records="studentRecords"
-        @add-course="emit('addCourse', $event)"
-      />
-      <RecordManager ref="recordManager" @records-changed="recordsChanged" />
-      <GraduationGaps
-        v-if="studentRecords?.status !== 'imported' || !studentRecords.summary.record_count"
-        :refresh-key="recordRevision"
-        :courses="courses"
-        :records="studentRecords"
-        @add-course="emit('addCourse', $event)"
-      />
-      <UserPreferences
-        :reveal="route.hash === '#preferences-heading'"
-        @changed="recordRevision += 1"
-      />
+      <Tabs :value="graduationTab" class="graduation-tabs" @value-change="chooseGraduationTab">
+        <TabsList aria-label="畢業進度">
+          <TabsTab value="records">修課紀錄</TabsTab>
+          <TabsTab value="gaps">要求對照</TabsTab>
+          <TabsTab value="preferences">規劃偏好</TabsTab>
+          <TabsIndicator />
+        </TabsList>
+        <TabsPanel value="records" keep-mounted>
+          <RecordManager ref="recordManager" @records-changed="recordsChanged" />
+        </TabsPanel>
+        <TabsPanel value="gaps" keep-mounted>
+          <GraduationGaps
+            :refresh-key="recordRevision"
+            :courses="courses"
+            :records="studentRecords"
+            @add-course="emit('addCourse', $event)"
+          />
+        </TabsPanel>
+        <TabsPanel value="preferences" keep-mounted>
+          <UserPreferences
+            :reveal="route.hash === '#preferences-heading'"
+            @changed="recordRevision += 1"
+          />
+        </TabsPanel>
+      </Tabs>
     </template>
 
     <template v-else>
       <section aria-labelledby="advisor-heading">
         <div class="advisor-conversation-header">
-          <h2 id="advisor-heading">我的探索筆記</h2>
+          <h2 id="advisor-heading" class="sr-only">我的探索筆記</h2>
+          <p class="intro">從想做的作品開始，記下興趣與下一步。</p>
           <Button
             data-variant="secondary"
             type="button"
@@ -581,7 +562,7 @@ async function decideMemoryProposal(approved: boolean) {
             新對話
           </Button>
         </div>
-        <p class="intro">和左側課程顧問聊聊想做的作品，把方向、課程與下一步留在這裡。</p>
+
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
           <Button
@@ -722,7 +703,7 @@ async function decideMemoryProposal(approved: boolean) {
           type="button"
           @click="emit('focusAgent', explorationText ? `關於「${explorationText}」，` : undefined)"
         >
-          {{ advisorTurns.length ? "到 Agent 繼續探索" : "到 Agent 說說想學什麼" }}
+          {{ advisorTurns.length ? "繼續討論" : "和顧問聊聊想學的事" }}
         </Button>
       </section>
       <section
@@ -802,30 +783,7 @@ async function decideMemoryProposal(approved: boolean) {
             }}。
           </p>
           <div v-if="explorationMatches?.matches.length" class="advisor-result-controls">
-            <Select
-              :value="sortMode"
-              :items="[
-                { value: 'relevance', label: '課綱相關性（原始推薦順序）' },
-                { value: 'required', label: '必修優先' },
-                { value: 'credits', label: '低學分優先' },
-              ]"
-              @value-change="
-                (value) => {
-                  if (value === 'relevance' || value === 'required' || value === 'credits')
-                    sortMode = value;
-                }
-              "
-            >
-              <SelectLabel>候選排序</SelectLabel>
-              <SelectTrigger id="advisor-sort"
-                ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
-              >
-              <SelectContent class="advisor-select-content">
-                <SelectItem value="relevance">課綱相關性（原始推薦順序）</SelectItem>
-                <SelectItem value="required">必修優先</SelectItem>
-                <SelectItem value="credits">低學分優先</SelectItem>
-              </SelectContent>
-            </Select>
+            <AdvisorSort v-model="sortMode" />
             <p>依課綱證據與已知類別、學分排序；未提供工作量與教師評分，不作排序依據。</p>
           </div>
           <div v-if="excludedCourseIds.length" class="advisor-excluded">
@@ -981,8 +939,7 @@ async function decideMemoryProposal(approved: boolean) {
           </Button>
         </div>
         <p class="field-hint">
-          新對話會讀回已確認的興趣，協助課程排序。記憶保存在本機、不會自動到期；想更正或撤回，開啟
-          Gemini 後在這頁的對話告訴 Agent。
+          已確認的興趣只影響課程排序，保存在本機且不會自動到期。開啟 Gemini 即可提出更正或撤回。
         </p>
         <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
         <p v-if="memoryInterpretLoading" role="status">
@@ -995,8 +952,8 @@ async function decideMemoryProposal(approved: boolean) {
           {{ memoryActionError }}
         </p>
         <dl v-if="agentMemory" class="advisor-memory-record">
-          <div>
-            <dt>目前偏好</dt>
+          <div class="current-interest">
+            <dt class="sr-only">目前偏好</dt>
             <dd>
               <ul v-if="agentMemory.interests?.length" class="memory-interest-list">
                 <li v-for="item in agentMemory.interests" :key="item.id">{{ item.value }}</li>
@@ -1103,7 +1060,11 @@ async function decideMemoryProposal(approved: boolean) {
           </div>
         </Transition>
       </section>
-      <StudyTaskBoard :handoff="taskHandoff" @handoff-consumed="taskHandoff = null" />
+      <StudyTaskBoard
+        :courses="courses"
+        :handoff="taskHandoff"
+        @handoff-consumed="taskHandoff = null"
+      />
     </template>
   </div>
 </template>
@@ -1116,40 +1077,26 @@ async function decideMemoryProposal(approved: boolean) {
   max-width: none;
 }
 
-.preview-graduation {
-  max-width: 960px;
-  margin-inline: auto;
-}
-.preview-graduation > section:first-child h2 {
-  font-size: clamp(1.625rem, 2.4vw, 2rem);
-  line-height: var(--leading-tight);
-  letter-spacing: -0.025em;
-}
 .preview-graduation .intro {
   max-width: 72ch;
 }
-.graduation-sections {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 24px 0 32px;
-  border-bottom: 1px solid var(--rule);
+.graduation-tabs {
+  margin-top: 24px;
 }
-.graduation-sections a {
-  min-height: 44px;
-  padding: 8px 0 12px;
-  color: var(--muted);
+.graduation-tabs [data-slot="tabs-list"] {
+  width: fit-content;
+  margin-bottom: 8px;
+}
+.graduation-tabs [data-slot="tabs-tab"] {
+  min-height: 32px;
+  padding: 4px 14px;
   font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
-  transition: color var(--dur-fast) var(--ease-out);
 }
-.graduation-sections a:first-child {
-  color: var(--ink);
-  border-bottom: 2px solid var(--ink);
+.graduation-tabs [data-slot="tabs-tab"]:not([data-selected]) {
+  color: var(--muted);
 }
-.graduation-sections a:hover {
-  color: var(--ink);
+.graduation-tabs [data-slot="tabs-panel"]:focus-visible {
+  outline: none;
 }
 .preview-graduation :deep([id]) {
   scroll-margin-top: 100px;
@@ -1191,7 +1138,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .planning-preview h2 {
   font-size: var(--text-2xl);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 .preview-advisor #advisor-heading {
   word-break: keep-all;
@@ -1278,7 +1225,7 @@ async function decideMemoryProposal(approved: boolean) {
   font-weight: 600;
   font-size: clamp(1.375rem, 2vw, 1.75rem);
   line-height: var(--leading-tight);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 .overview-hero-copy > p {
   max-width: 72ch;
@@ -1454,50 +1401,26 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 16px;
 }
 .record-readiness {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 0.8fr);
-  gap: clamp(16px, 3vw, 36px);
-  padding: 20px 24px;
-  margin-bottom: 28px;
-  background: var(--surface-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-}
-.record-readiness-progress {
-  min-width: 0;
-  padding-right: clamp(16px, 2vw, 28px);
-  border-right: 1px solid var(--rule);
-}
-.record-readiness-next {
-  align-self: center;
-  min-width: 0;
-}
-.record-readiness[data-state="pending"] {
-  background: var(--warning-soft);
-}
-.record-readiness[data-state="ready"] {
-  background: var(--success-soft);
-}
-.record-readiness[data-state="ready"] :is(h3, a) {
-  color: var(--success);
-}
-.record-readiness h3 {
-  margin: 0 0 8px;
-  font-size: var(--text-lg);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .record-readiness p {
-  max-width: 72ch;
-  margin-bottom: 12px;
+  margin: 0;
 }
-.record-readiness a {
-  color: var(--accent);
-  font-weight: 700;
-}
-.record-readiness strong {
+.record-readiness[data-state="pending"] strong {
   color: var(--warning);
 }
-.record-readiness [data-variant="secondary"] {
-  margin-top: 12px;
+.record-readiness[data-state="error"] {
+  color: var(--query-error);
 }
 .topic-clear {
   margin-top: 8px;
@@ -1605,40 +1528,6 @@ async function decideMemoryProposal(approved: boolean) {
   align-items: center;
   gap: 8px 12px;
   margin-top: 18px;
-}
-.advisor-result-controls label {
-  font-weight: 700;
-}
-.advisor-result-controls [data-slot="select-trigger"] {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.advisor-select-content {
-  max-height: 240px;
-  overflow: auto;
-  padding: 4px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
-}
-.advisor-select-content [data-slot="select-item"] {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.advisor-select-content [data-highlighted] {
-  background: var(--accent-soft);
 }
 .advisor-result-controls p {
   flex-basis: 100%;
@@ -1767,8 +1656,8 @@ async function decideMemoryProposal(approved: boolean) {
   margin: 0;
 }
 .advisor-memory {
-  margin-top: 32px;
-  padding: 24px 0;
+  margin-top: 16px;
+  padding: 20px 0 0;
   border-top: 1px solid var(--rule);
 }
 .advisor-memory-header {
@@ -1961,7 +1850,7 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: var(--text-xl);
 }
 .memory-proposal .advisor-memory-record dd {
-  font-weight: 600;
+  font-weight: 700;
 }
 .memory-proposal .advisor-memory-record > div {
   padding-block: 4px;
@@ -1995,7 +1884,7 @@ async function decideMemoryProposal(approved: boolean) {
 @media (min-width: 961px) {
   .preview-graduation .split-section {
     max-width: 960px;
-    margin: 24px auto 0;
+    margin: 24px 0 0;
     padding: 28px;
     background: var(--surface);
     border: 1px solid var(--rule);
@@ -2004,14 +1893,7 @@ async function decideMemoryProposal(approved: boolean) {
   }
   .preview-graduation .readiness {
     max-width: 960px;
-    margin: 28px auto 0;
-  }
-  .preview-advisor {
-    max-width: 960px;
-    margin: 24px auto 0;
-  }
-  .preview-advisor > section:first-child > h2 {
-    margin-bottom: 8px;
+    margin: 28px 0 0;
   }
   .preview-advisor .advisor-form {
     max-width: none;
@@ -2027,15 +1909,6 @@ async function decideMemoryProposal(approved: boolean) {
   .overview-hero {
     align-items: flex-start;
     flex-direction: column;
-  }
-  .record-readiness {
-    grid-template-columns: 1fr;
-  }
-  .record-readiness-progress {
-    padding-right: 0;
-    padding-bottom: 16px;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
   }
 }
 
@@ -2117,9 +1990,18 @@ async function decideMemoryProposal(approved: boolean) {
 .dev-evaluation > summary,
 .advisor-test-tools > summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
 }
 .dev-evaluation:not([open]) {
   background: transparent;
+}
+.advisor-memory-record .current-interest {
+  display: block;
+}
+.advisor-conversation-header .intro {
+  margin: 0;
+}
+.advisor-agent-link {
+  margin: 8px 0;
 }
 </style>

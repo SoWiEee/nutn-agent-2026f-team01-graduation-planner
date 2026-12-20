@@ -825,7 +825,7 @@ watch(selectedCourseId, () => {
   copyFeedback.value = "";
 });
 watch(currentPage, (page) => {
-  if (page === "graduation") void loadStudentRecords();
+  if (page === "graduation" || page === "plan") void loadStudentRecords();
 });
 
 onMounted(async () => {
@@ -847,7 +847,8 @@ onMounted(async () => {
   const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   syncTheme(savedTheme === "dark" || savedTheme === "light" ? savedTheme : systemTheme);
   await catalog.load();
-  if (currentPage.value === "graduation") await loadStudentRecords();
+  if (currentPage.value === "graduation" || currentPage.value === "plan")
+    await loadStudentRecords();
   restoreDraft();
 });
 
@@ -876,6 +877,8 @@ onUnmounted(() => {
     @keydown="handleNavigationKey"
   >
     <RouterLink class="brand" to="/overview" @click="closeNavigation()"
+      ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <path :d="icons.studyMark" /></svg
       ><strong>NUTN</strong><span>課程理解與畢業規劃</span></RouterLink
     >
     <nav class="navigation" aria-label="規劃工作區">
@@ -891,7 +894,12 @@ onUnmounted(() => {
       </RouterLink>
     </nav>
   </aside>
-  <div class="app-layout workspace-layout" :inert="isMobile && menuOpen">
+  <div
+    class="app-layout workspace-layout"
+    :class="{ 'rail-closed': agentCollapsed }"
+    :style="{ '--agent-width': agentWidth + 'px' }"
+    :inert="isMobile && menuOpen"
+  >
     <header class="topbar workspace-topbar" :inert="isMobile && mobileAgentOpen">
       <div class="topbar-left">
         <Button
@@ -906,7 +914,9 @@ onUnmounted(() => {
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.menu" /></svg>
         </Button>
-        <RouterLink class="workspace-brand" to="/overview"
+        <RouterLink class="workspace-brand" to="/overview" aria-label="NUTN 畢業規劃總覽"
+          ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <path :d="icons.studyMark" /></svg
           ><strong>NUTN</strong><span>畢業規劃</span></RouterLink
         >
       </div>
@@ -949,12 +959,7 @@ onUnmounted(() => {
         </Switch>
       </div>
     </header>
-    <div
-      ref="workspace"
-      class="workspace-body"
-      :class="{ 'agent-collapsed': agentCollapsed }"
-      :style="{ '--agent-width': agentWidth + 'px' }"
-    >
+    <div ref="workspace" class="workspace-body" :class="{ 'agent-collapsed': agentCollapsed }">
       <button
         v-if="isMobile && mobileAgentOpen"
         class="mobile-agent-backdrop"
@@ -985,10 +990,13 @@ onUnmounted(() => {
         <button
           v-if="!isMobile && agentCollapsed"
           class="agent-reopen"
+          data-variant="icon"
+          aria-label="開啟 Agent"
+          title="展開對話"
           type="button"
           @click="setAgentCollapsed(false)"
         >
-          開啟 Agent
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsRight" /></svg>
         </button>
         <div v-show="isMobile || !agentCollapsed" class="workspace-chat-content">
           <SharedAgentBar
@@ -1068,9 +1076,11 @@ onUnmounted(() => {
           :class="{ 'has-selection': selectedCourse }"
           aria-label="課程探索"
         >
-          <nav class="course-task-jump" aria-label="課程探索操作">
+          <nav class="course-task-jump" data-slot="tabs-list" aria-label="課程探索操作">
             <a
               href="#course-catalog"
+              data-slot="tabs-tab"
+              :data-selected="route.hash !== '#course-comparison-heading' ? '' : undefined"
               :aria-current="route.hash !== '#course-comparison-heading' ? 'location' : undefined"
               @click.prevent="openCourseCatalog"
               >選一門課提問</a
@@ -1082,6 +1092,8 @@ onUnmounted(() => {
             >
               <a
                 :href="href"
+                data-slot="tabs-tab"
+                :data-selected="route.hash === '#course-comparison-heading' ? '' : undefined"
                 :aria-current="route.hash === '#course-comparison-heading' ? 'location' : undefined"
                 @click="navigate"
                 >比較 2–4 門課</a
@@ -1100,8 +1112,8 @@ onUnmounted(() => {
             :open="!selectedCourse"
           >
             <summary>
-              選擇單門課提問
-              <span>{{ selectedCourse ? `目前：${selectedCourse.title}` : "尚未選課" }}</span>
+              <span class="sr-only">選擇單門課提問</span>課程目錄
+              <span v-if="selectedCourse">{{ selectedCourse.title }}</span>
             </summary>
             <fieldset class="course-picker">
               <legend class="sr-only">選擇要提問的課程</legend>
@@ -1115,7 +1127,7 @@ onUnmounted(() => {
                   >已收藏</Button
                 >
                 <label class="course-search" for="course-search-input">
-                  課名搜尋
+                  <span class="sr-only">課名搜尋</span>
                   <Input
                     id="course-search-input"
                     v-model="courseSearch"
@@ -1171,6 +1183,8 @@ onUnmounted(() => {
                       ><strong>{{ course.title }}</strong
                       ><span
                         class="course-kind"
+                        data-slot="badge"
+                        :data-variant="course.category.includes('待確認') ? 'warning' : 'outline'"
                         :data-kind="
                           course.category === '必修'
                             ? 'required'
@@ -1197,7 +1211,7 @@ onUnmounted(() => {
                     :aria-pressed="favorites.has(course.course_id)"
                     @click="favorites.toggle(course.course_id)"
                   >
-                    {{ favorites.has(course.course_id) ? "★" : "☆" }}
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.star" /></svg>
                   </button>
                   <a
                     class="course-source"
@@ -1283,7 +1297,10 @@ onUnmounted(() => {
 
           <div id="course-workspace" class="course-workspace">
             <section class="qa-panel" aria-labelledby="qa-heading">
-              <div class="qa-header">
+              <div
+                class="qa-header"
+                :data-slot="!selectedCourse && !developerMode ? 'empty' : undefined"
+              >
                 <div>
                   <h2 id="qa-heading" tabindex="-1">
                     {{ selectedCourse ? `詢問${selectedCourse.title}` : "想了解哪門課？" }}
@@ -1291,7 +1308,7 @@ onUnmounted(() => {
                   <p v-if="developerMode || !selectedCourse">
                     {{
                       !developerMode
-                        ? "先在上方選一門課，或在頂端 Agent 說明想了解什麼。"
+                        ? "在上方選一門課，或直接問左邊的課程顧問。"
                         : selectedCourse
                           ? "選個問題，或直接寫下你想了解的內容。"
                           : "先選擇上方課程，再輸入問題。"
@@ -1806,7 +1823,16 @@ onUnmounted(() => {
           class="plan-page"
           aria-labelledby="semester-planner-heading"
         >
-          <SemesterPlanner :courses="courses" />
+          <SemesterPlanner
+            :courses="courses"
+            :record-count="
+              studentRecords?.status === 'imported'
+                ? studentRecords.summary.record_count
+                : studentRecords
+                  ? 0
+                  : null
+            "
+          />
           <details ref="planningHelpDetails" class="plan-secondary">
             <summary>查詢規則與規劃問題</summary>
             <PlanningAssistant
@@ -1817,7 +1843,7 @@ onUnmounted(() => {
             />
           </details>
           <details class="plan-secondary">
-            <summary>單門課規劃筆記（獨立保存）</summary>
+            <summary>單門課筆記</summary>
             <section class="semester-overview" aria-label="單門課筆記預覽">
               <div>
                 <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 單門課筆記</h2>
@@ -2081,7 +2107,7 @@ onUnmounted(() => {
 }
 .course-title-line strong {
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: 700;
 }
 .course-selection {
   display: none;
@@ -2096,6 +2122,14 @@ onUnmounted(() => {
   height: 36px;
   display: grid;
   place-items: center;
+}
+.course-favorite svg {
+  width: 18px;
+  height: 18px;
+  stroke-linejoin: round;
+}
+.course-favorite[aria-pressed="true"] svg {
+  fill: currentColor;
 }
 .directory-compare {
   width: 16px;

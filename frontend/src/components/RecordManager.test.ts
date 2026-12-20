@@ -68,37 +68,33 @@ function mountManager() {
   return { root, manager };
 }
 
-test("semester accordion keeps two groups open and pending handoff opens both", async () => {
+test("semester picker shows one term at a time and pending handoff lists every pending record", async () => {
   const { root, manager } = mountManager();
-  await vi.waitFor(() =>
-    expect(root.querySelectorAll('[data-slot="accordion-trigger"]').length).toBe(2),
-  );
-  const triggers = [...root.querySelectorAll<HTMLButtonElement>('[data-slot="accordion-trigger"]')];
-  expect(triggers.map((trigger) => trigger.getAttribute("aria-expanded"))).toEqual([
-    "false",
-    "false",
-  ]);
-  triggers[0]!.click();
-  await nextTick();
-  triggers[1]!.click();
-  await nextTick();
-  expect(triggers.map((trigger) => trigger.getAttribute("aria-expanded"))).toEqual([
-    "true",
-    "true",
-  ]);
-  expect(root.querySelectorAll("select").length).toBe(3);
-  triggers[0]!.click();
-  await nextTick();
-  expect(triggers[0]!.getAttribute("aria-expanded")).toBe("false");
+  const term = () => root.querySelector<HTMLElement>("#record-term")!;
+  const statusTriggers = () => root.querySelectorAll(".record-status");
+  const choose = async (label: string) => {
+    term().click();
+    await nextTick();
+    [...document.querySelectorAll<HTMLElement>('[data-slot="select-item"]')]
+      .find((item) => item.textContent?.startsWith(label))!
+      .click();
+    await nextTick();
+  };
+  await vi.waitFor(() => expect(term()).not.toBeNull());
+  expect(term().textContent).toContain("115-1 學期");
+  expect(statusTriggers().length).toBe(1);
+  await choose("114-2");
+  expect(statusTriggers().length).toBe(2);
+  await choose("全部學期");
+  expect(statusTriggers().length).toBe(3);
+  expect(root.querySelector("thead")?.textContent).toContain("學期");
+  await choose("115-1");
   Element.prototype.scrollIntoView = vi.fn();
   await manager.showPendingRecords();
   await nextTick();
   expect(document.activeElement?.id).toBe("record-pending-filter");
-  expect(triggers.map((trigger) => trigger.getAttribute("aria-expanded"))).toEqual([
-    "true",
-    "true",
-  ]);
-  expect(root.querySelectorAll("select").length).toBe(2);
+  expect(term().textContent).toContain("全部學期");
+  expect(statusTriggers().length).toBe(2);
   expect(api.setRecordStatus).not.toHaveBeenCalled();
 });
 

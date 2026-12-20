@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { taskUpdate } from "../stores/taskUpdates";
 import { Button } from "@ui-sdk/vue/button";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
   createStudyTask,
@@ -11,17 +12,19 @@ import {
 } from "../api";
 import type { Course, StudyTask } from "../types";
 
-const props = defineProps<{ handoff?: string | null }>();
+const props = defineProps<{ handoff?: string | null; courses?: Course[] }>();
 const emit = defineEmits<{ handoffConsumed: [] }>();
 
 const router = useRouter();
 const route = useRoute();
 const tasks = ref<StudyTask[]>([]);
 const active = ref<StudyTask | null>(null);
-const courses = ref<Course[]>([]);
+const standaloneCourses = ref<Course[]>([]);
+const courses = computed(() => props.courses ?? standaloneCourses.value);
 const loading = ref(false);
 const error = ref("");
 const title = ref("");
+const titleInput = ref<HTMLInputElement | null>(null);
 const goal = ref("");
 const kind = ref<StudyTask["kind"]>("directed");
 const priority = ref<StudyTask["proposed_priority"]>("required_first");
@@ -76,13 +79,41 @@ async function reload() {
 }
 onMounted(async () => {
   try {
-    const [meta] = await Promise.all([getMeta(), reload()]);
-    courses.value = meta.courses;
+    await Promise.all([
+      reload(),
+      props.courses
+        ? undefined
+        : getMeta().then((meta) => {
+            standaloneCourses.value = meta.courses;
+          }),
+    ]);
     active.value =
       tasks.value.find((task) => task.id === route.query.task_id) ?? tasks.value[0] ?? null;
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "學習任務暫時無法讀取。";
   }
+});
+const searchNotes = ref("");
+const visibleTasks = computed(() =>
+  tasks.value.filter((t) =>
+    [t.title, t.goal, ...t.actions, t.review ?? ""]
+      .join(" ")
+      .toLowerCase()
+      .includes(searchNotes.value.trim().toLowerCase()),
+  ),
+);
+function selectTask(task: StudyTask) {
+  active.value = task;
+  notice.value = "";
+  actionText.value = "";
+  reviewText.value = "";
+}
+watch(taskUpdate, (change) => {
+  if (!change?.task || change.source !== "chat") return;
+  const updated = change.task;
+  tasks.value = [updated, ...tasks.value.filter((t) => t.id !== updated.id)];
+  if (active.value?.id === updated.id) active.value = updated;
+  else if (!creating.value && !actionText.value && !reviewText.value) selectTask(updated);
 });
 function toggleCourse(id: string) {
   selected.value = selected.value.includes(id)
@@ -111,6 +142,8 @@ async function create() {
     priority.value = "required_first";
     creating.value = false;
     notice.value = "任務已建立，可以直接保存下一步行動。";
+    taskUpdate.value = { source: "board", id: active.value.id, task: active.value };
+    searchNotes.value = "";
     await reload();
     if (route.query.task_id) {
       await router.replace({
@@ -145,6 +178,8 @@ async function transition(operation: "confirm" | "add_action" | "review") {
         : operation === "review"
           ? "回顧已保存。"
           : "排課優先順序已確認。";
+    taskUpdate.value = { source: "board", id: active.value.id, task: active.value };
+    searchNotes.value = "";
     await reload();
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "更新未完成；請重新載入任務。";
@@ -161,6 +196,7 @@ async function removeTask() {
   try {
     await deleteStudyTask(task.id, task.revision);
     tasks.value = tasks.value.filter((item) => item.id !== task.id);
+    taskUpdate.value = { source: "board", id: task.id, task: null };
     active.value = null;
     actionText.value = "";
     reviewText.value = "";
@@ -182,21 +218,21 @@ function openPlan() {
   <section class="study-task-board" aria-labelledby="study-task-heading">
     <header>
       <h2 id="study-task-heading">持續學習任務</h2>
-      <p>記下目標與下一步。需要建立候選計畫時，再確認排課優先順序。</p>
+      <Button
+        v-if="!creating"
+        type="button"
+        data-variant="secondary"
+        @click="
+          creating = true;
+          nextTick(() => titleInput?.focus());
+          notice = '';
+        "
+      >
+        建立新任務
+      </Button>
     </header>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <Button
-      v-if="!creating"
-      type="button"
-      data-variant="secondary"
-      @click="
-        creating = true;
-        notice = '';
-      "
-    >
-      建立新任務
-    </Button>
     <div class="study-task-layout">
       <form v-if="creating" class="study-task-editor" @submit.prevent="create">
         <h3>建立任務</h3>
@@ -209,6 +245,7 @@ function openPlan() {
         </label>
         <label
           >任務名稱<input
+            ref="titleInput"
             v-model="title"
             maxlength="100"
             required
@@ -277,35 +314,40 @@ function openPlan() {
           取消
         </Button>
       </form>
-      <div class="study-task-resume">
-        <h3>接續任務</h3>
-        <p v-if="!tasks.length">尚未建立任務。</p>
-        <ul v-else>
-          <li v-for="task in tasks" :key="task.id">
+      <div v-if="tasks.length || !creating" class="study-task-resume">
+        <h3 v-if="tasks.length">接續任務</h3>
+        <p v-if="!tasks.length" data-slot="empty">
+          <span data-slot="empty-title">尚未建立任務</span>
+          <span data-slot="empty-description">記下一個想試試看的目標，之後可以回來接續。</span>
+        </p>
+        <label v-if="tasks.length > 1" class="journal-search"
+          >搜尋筆記<input type="search" v-model="searchNotes" placeholder="目標、行動或回顧"
+        /></label>
+        <p v-if="tasks.length && !visibleTasks.length" role="status">沒有符合的筆記</p>
+        <ul v-if="visibleTasks.length" class="journal-history">
+          <li v-for="task in visibleTasks" :key="task.id">
             <Button
               data-variant="secondary"
               type="button"
               :aria-current="active?.id === task.id ? 'true' : undefined"
               :disabled="loading"
-              @click="
-                active = task;
-                notice = '';
-                actionText = '';
-                reviewText = '';
-              "
+              @click="selectTask(task)"
             >
-              <strong>{{ task.title }}</strong>
-              <span>{{
-                task.review
-                  ? "已回顧"
-                  : task.actions.length
-                    ? "已保存行動"
-                    : task.confirmed_priority
-                      ? "優先順序已確認"
-                      : task.kind === "exploratory"
-                        ? "探索中"
-                        : "待確認優先順序"
-              }}</span>
+              <span class="entry-summary"
+                ><strong>{{ task.title }}</strong>
+                <time :datetime="task.updated_at">{{ task.updated_at.slice(0, 10) }}</time>
+                <span>{{
+                  task.review
+                    ? "已回顧"
+                    : task.actions.length
+                      ? "已保存行動"
+                      : task.confirmed_priority
+                        ? "優先順序已確認"
+                        : task.kind === "exploratory"
+                          ? "探索中"
+                          : "待確認優先順序"
+                }}</span></span
+              >
             </Button>
           </li>
         </ul>
@@ -316,12 +358,21 @@ function openPlan() {
       <Button type="button" data-variant="secondary" :disabled="loading" @click="removeTask">
         刪除任務
       </Button>
-      <p>{{ active.goal }}</p>
+      <p v-if="active.goal !== active.title">{{ active.goal }}</p>
+      <ol class="journal-steps" aria-label="學習歷程">
+        <li>目標已記錄</li>
+        <li :class="{ pending: !active.actions.length }">
+          {{ active.actions.length ? active.actions.length + " 項行動" : "安排下一步" }}
+        </li>
+        <li :class="{ pending: !active.review }">{{ active.review ? "已回顧" : "待回顧" }}</li>
+      </ol>
       <p>
         任務方式：{{ active.kind === "directed" ? "已有方向" : "仍在探索" }} · 保存版本
         {{ active.revision }}
       </p>
-      <p>挑選的公開課程：{{ courseNames.length ? courseNames.join("、") : "尚未挑選" }}</p>
+      <p v-if="active.kind === 'directed' || courseNames.length">
+        挑選的公開課程：{{ courseNames.length ? courseNames.join("、") : "尚未挑選" }}
+      </p>
       <form
         v-if="!active.review && active.actions.length < 5"
         @submit.prevent="transition('add_action')"
@@ -354,7 +405,26 @@ function openPlan() {
           >保存回顧</Button
         >
       </form>
-      <p v-if="active.review">回顧：{{ active.review }}</p>
+      <blockquote v-if="active.review" class="journal-reflection">
+        回顧：{{ active.review }}
+      </blockquote>
+      <Button
+        v-if="active.review && !creating"
+        type="button"
+        data-variant="secondary"
+        @click="
+          title = '';
+          goal = active.review;
+          priority = 'required_first';
+          kind = 'exploratory';
+          selected = [];
+          suggestedAction = '';
+          creating = true;
+          nextTick(() => titleInput?.focus());
+          notice = '已將回顧帶入新草稿，確認建立後才保存。';
+        "
+        >從回顧開始下一次探索</Button
+      >
       <details v-if="active.kind === 'exploratory' && !active.confirmed_priority">
         <summary>準備開始排課</summary>
         <p>
@@ -400,11 +470,43 @@ function openPlan() {
 
 <style scoped>
 .study-task-board {
-  margin-top: 1.5rem;
-  padding: 1.25rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--paper);
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  container-type: inline-size;
+}
+.study-task-board > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.study-task-board > header h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.study-task-board > header button {
+  flex-shrink: 0;
+}
+.study-task-layout > :only-child {
+  grid-column: 1/-1;
+}
+.study-task-resume > p {
+  margin: 0;
+  color: var(--muted);
+}
+.journal-history {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 228px), 1fr));
+  gap: 8px;
+}
+.study-task-resume .journal-history li {
+  margin: 0;
+}
+@container (max-width:600px) {
+  .study-task-board .study-task-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .study-task-board header p,
 .study-task-active p {
@@ -463,17 +565,31 @@ function openPlan() {
 .study-task-resume li + li {
   margin-top: 0.4rem;
 }
-.study-task-resume button {
+.study-task-board .journal-history button {
   width: 100%;
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  height: auto;
+  white-space: normal;
+  text-align: start;
   min-width: 0;
-  text-align: left;
 }
-.study-task-resume button strong {
-  min-width: 0;
+.entry-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  width: 100%;
+  gap: 6px 12px;
+}
+.entry-summary strong {
+  grid-column: 1/-1;
   overflow-wrap: anywhere;
+}
+.entry-summary span {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.journal-history li:has([aria-current="true"]) {
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
 }
 .study-task-active {
   border-top: 1px solid var(--rule);
@@ -501,5 +617,56 @@ function openPlan() {
   .study-task-layout {
     grid-template-columns: 1fr;
   }
+}
+.journal-search {
+  display: grid;
+  gap: 6px;
+  margin-block: 12px;
+}
+.journal-search input {
+  min-width: 0;
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+}
+.journal-history time {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+.journal-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--text-sm);
+}
+.journal-steps li::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  border: 1px solid currentColor;
+  background: currentColor;
+}
+.journal-steps .pending {
+  color: var(--muted);
+}
+.journal-steps .pending::before {
+  background: transparent;
+}
+.journal-reflection {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface-subtle);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 </style>
