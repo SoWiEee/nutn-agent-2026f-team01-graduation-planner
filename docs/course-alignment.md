@@ -110,7 +110,7 @@ flowchart LR
 
 - 測試：`tests/test_week4_rag.py`（17 個）、`tests/test_grounding.py`（14 個）。
 - Artifact：`artifacts/week03-generator-comparison.json`。腳本 `scripts/run_studio_generator_lab.py` 在任何檢查不通過時以 `SystemExit` 中止，因此 artifact 裡的驗收欄位只有全部通過才會寫入。
-- 基準設定見 [Baseline Declaration](baseline-declaration.md)；整體位置見[架構圖](architecture-overview.html)。
+- 基準設定見 [Baseline Declaration（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/baseline-declaration.md)；整體位置見[架構圖](architecture-overview.html)。
 
 ### 失敗案例與限制
 
@@ -297,7 +297,7 @@ flowchart LR
 
 - 測試：`tests/test_agent_routing.py`、`tests/test_planning_workflow.py`、`tests/test_planning_workflow_http.py`。
 - Artifact：`artifacts/week06-pattern-trajectories.json`（3 案例 × 3 模式，`LIVE_NOT_RUN`）、`artifacts/week07-agent-routing-cases.json`、`artifacts/week07-agent-routing-live.json`。
-- 更多規劃細節：[多學期計畫流程](planning-workflow.md)。
+- 更多規劃細節：[多學期計畫流程（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/planning-workflow.md)。
 
 ### 失敗案例與限制
 
@@ -359,7 +359,7 @@ stateDiagram-v2
 
 呼叫上限：記憶判讀 1 次；課程探索最多 3 次（改寫、排序、支持檢查）；兩者並行時合計最多 4 次。
 
-![新會話讀回兩項合成興趣](../assets/week08-validation/04-multiple-interests.png)
+[新會話讀回兩項合成興趣（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/assets/week08-validation/04-multiple-interests.png)
 
 ### 證據
 

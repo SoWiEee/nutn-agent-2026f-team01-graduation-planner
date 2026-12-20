@@ -103,7 +103,7 @@ flowchart TB
 - 整份多學期計畫：Git 忽略的 `.local/private/semester_plans.json`；保存學生手動安排、規劃選項與依據版本，來源改變後標示需重新核對。
 - 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與整份多學期計畫分開。
 - 工作階段：記憶體內短期有效；LangGraph checkpoint 不代表耐久儲存或 Week 7 Memory CRUD 已完成。
-- 偏好／進度記憶政策、自助修課資料管理與完整學生效益評估仍待後續工作；登入／多人隔離也未接上。詳見 [資料準備](data-readiness.md) 與 [保留待辦](next-weeks-backlog.md)。
+- 偏好／進度記憶政策、自助修課資料管理與完整學生效益評估仍待後續工作；登入／多人隔離也未接上。詳見 [資料準備（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/data-readiness.md) 與 [保留待辦（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/next-weeks-backlog.md)。
 
 ## 2. Week 3／4：從可重現 baseline 到 RAG
 
@@ -148,7 +148,7 @@ flowchart LR
 
 ### Week 3／4 證據入口
 
-- [Week 3 Baseline Declaration](baseline-declaration.md)：固定 deterministic baseline 的輸入、輸出、schema、grounding 與 known failure。
+- [Week 3 Baseline Declaration（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/baseline-declaration.md)：固定 deterministic baseline 的輸入、輸出、schema、grounding 與 known failure。
 - [Week 4 generator comparison artifact](../artifacts/week03-generator-comparison.json)：固定問題、candidate chunks、selected evidence、offline／Gemini fixture 比較、引用一致性與 evidence gate 結果。
 - [Week 4 RAG 測試](../tests/test_week4_rag.py)：檢查檢索排序、來源過濾、拒答條件與生成路徑是否使用同一批 evidence。
 
@@ -251,9 +251,9 @@ flowchart LR
 
 ### 可中斷的規劃流程
 
-`POST /api/planning-workflow` 是修課計畫的補資料入口，與原有 `/api/ask` 課程 RAG 問答分開。需求分流為課綱、入學年度規則與候選規劃；缺欄位時回覆 `needs_input`，前端顯示補充表單，使用者送出後才繼續。流程採 Plan → Execute → Verify；Manual 與 LangGraph 共用來源、候選邏輯及結果檢查。LangGraph 使用條件路徑、記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)`。不執行保存或選課，也不傳個人資料給 Gemini。流程只在本機記憶體中短暫保留，不是多使用者授權或重啟後續接；詳見 [規劃流程與驗證](planning-workflow.md)。
+`POST /api/planning-workflow` 是修課計畫的補資料入口，與原有 `/api/ask` 課程 RAG 問答分開。需求分流為課綱、入學年度規則與候選規劃；缺欄位時回覆 `needs_input`，前端顯示補充表單，使用者送出後才繼續。流程採 Plan → Execute → Verify；Manual 與 LangGraph 共用來源、候選邏輯及結果檢查。LangGraph 使用條件路徑、記憶體 checkpoint、`interrupt()` 與 `Command(resume=...)`。不執行保存或選課，也不傳個人資料給 Gemini。流程只在本機記憶體中短暫保留，不是多使用者授權或重啟後續接；詳見 [規劃流程與驗證（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/planning-workflow.md)。
 
-Dev 中 `collect_inputs` 的 `paused`／`passed` 分別代表等待補充與恢復，不是重複寫入；`verify` 未通過時會阻止結果回傳。累積耗時包含節點之外的框架成本；單次執行不能判定框架優劣。人工截圖、同條件測試與計時限制分別說明於 [紀錄判讀與人工操作證據](planning-workflow.md#如何判讀暫停與恢復)。
+Dev 中 `collect_inputs` 的 `paused`／`passed` 分別代表等待補充與恢復，不是重複寫入；`verify` 未通過時會阻止結果回傳。累積耗時包含節點之外的框架成本；單次執行不能判定框架優劣。人工截圖、同條件測試與計時限制分別說明於 [紀錄判讀與人工操作證據（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/planning-workflow.md#如何判讀暫停與恢復)。
 
 ## 5. 啟動與驗證
 

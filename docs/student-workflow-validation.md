@@ -54,4 +54,4 @@ iSTU 的[執行證據](../artifacts/istu-import-live-2026-11-10.json)保留早�
 - 原學校 Edge 視窗因工具無法可靠辨識網址而停止操作。後續在已知 localhost 的應用內瀏覽器，以本機文字搜尋實際完成課程選擇、比較、目標交接及候選建立；未呼叫 Gemini，也未按保存。這是應用介面的操作證據，不代替 iSTU 登入驗證。
 - 本機服務仍是單一使用者。短期對話十五分鐘到期，不保證重啟續接；耐久會話、多人身份與資料隔離是後續工作。
 
-![學生確認的目標已帶入候選計畫，尚未按保存](../assets/student-workflow-2026-11-10.jpg)
+[學生確認的目標已帶入候選計畫，尚未按保存（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/assets/student-workflow-2026-11-10.jpg)
