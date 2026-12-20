@@ -41,9 +41,13 @@ onUnmounted(() => controller.abort());
 <template>
   <section class="safety-eval" aria-labelledby="safety-eval-heading">
     <h2 id="safety-eval-heading">Week 14 安全防護評估</h2>
-    <p v-if="loading" role="status">正在讀取評估紀錄…</p>
+    <p v-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在讀取評估紀錄…
+    </p>
     <div v-else-if="error">
-      <p role="alert">{{ error }}</p>
+      <p role="alert" data-slot="alert" data-variant="destructive">{{ error }}</p>
       <Button data-variant="secondary" type="button" @click="load">重試讀取</Button>
     </div>
     <template v-else-if="report">

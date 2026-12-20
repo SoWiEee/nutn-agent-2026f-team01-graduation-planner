@@ -287,7 +287,7 @@ defineExpose({ handle });
       </div>
       <p v-if="answer" class="notebook-answer" aria-live="polite">{{ answer }}</p>
       <p v-if="notice" role="status">{{ notice }}</p>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="error" role="alert" data-slot="alert" data-variant="destructive">{{ error }}</p>
       <Button data-variant="secondary" :disabled="busy" @click="leave">關閉</Button>
     </div>
   </section>

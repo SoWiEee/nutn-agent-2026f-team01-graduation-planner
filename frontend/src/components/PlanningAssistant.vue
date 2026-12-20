@@ -15,6 +15,7 @@ import { computed, nextTick, ref, watch } from "vue";
 import { planningWorkflow } from "../api";
 import type { AskExecutor, Course, PlanningSupplement, PlanningWorkflowResponse } from "../types";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
+import UiDisclosure from "./UiDisclosure.vue";
 
 const props = defineProps<{
   developerMode: boolean;
@@ -198,7 +199,11 @@ async function focusNextQuestion() {
       </Button>
     </div>
 
-    <p v-if="autoRun && busy && !response" role="status">正在查詢…</p>
+    <p v-if="autoRun && busy && !response" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在查詢…
+    </p>
     <form v-if="!response && !autoRun" class="assistant-form" @submit.prevent="submitStart">
       <label for="planning-question">你的問題</label>
       <ExpandableTextarea
@@ -395,15 +400,15 @@ async function focusNextQuestion() {
             <li v-for="warning in response.result.warnings" :key="warning">{{ warning }}</li>
           </ul>
         </div>
-        <details v-if="response.result.sources.length" class="sources workflow-trace">
-          <summary>公開來源 · {{ response.result.sources.length }} 筆</summary>
+        <UiDisclosure v-if="response.result.sources.length" class="sources workflow-trace">
+          <template #summary>公開來源 · {{ response.result.sources.length }} 筆</template>
           <ul>
             <li v-for="source in response.result.sources" :key="`${source.url}-${source.locator}`">
               <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
               <span> · {{ source.version }}{{ source.locator ? ` · ${source.locator}` : "" }}</span>
             </li>
           </ul>
-        </details>
+        </UiDisclosure>
       </template>
       <p class="scope-note">
         規則依 112 入學年度資料部分核對；候選課程限目前收錄的 115-1
@@ -411,7 +416,7 @@ async function focusNextQuestion() {
       </p>
     </div>
 
-    <p v-if="error" class="error-message" role="alert">
+    <p v-if="error" class="error-message" role="alert" data-slot="alert" data-variant="destructive">
       {{ error }}。輸入已保留，可重試或重新開始。
     </p>
     <p class="memory-note">
@@ -419,8 +424,7 @@ async function focusNextQuestion() {
       分鐘；重整會清除頁面狀態，服務重啟會清除流程。
     </p>
 
-    <details v-if="developerMode && response" class="workflow-trace">
-      <summary>執行紀錄（Dev）</summary>
+    <UiDisclosure v-if="developerMode && response" class="workflow-trace" summary="執行紀錄（Dev）">
       <dl>
         <div>
           <dt>執行方式</dt>
@@ -474,7 +478,7 @@ async function focusNextQuestion() {
           </tbody>
         </table>
       </div>
-    </details>
+    </UiDisclosure>
   </section>
 </template>
 
@@ -714,7 +718,7 @@ td small {
   border-top: 1px solid var(--rule);
   font-size: var(--text-sm);
 }
-.workflow-trace summary {
+.workflow-trace :deep(.ui-disclosure-trigger) {
   min-height: 44px;
   padding: 10px 0;
   cursor: pointer;
@@ -738,7 +742,7 @@ a {
   color: var(--accent);
   text-underline-offset: 3px;
 }
-:is(button, a, input, select, summary):focus-visible,
+:is(button, a, input, select):focus-visible,
 :deep(textarea:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

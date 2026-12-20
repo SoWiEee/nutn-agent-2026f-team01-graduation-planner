@@ -30,6 +30,7 @@ const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.v
 const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
 import { setExplorationGoal } from "../stores/planSelection";
+import UiDisclosure from "./UiDisclosure.vue";
 const evaluationOpened = ref(false);
 const displayMode = useDisplayModeStore();
 const route = useRoute();
@@ -464,18 +465,28 @@ async function decideMemoryProposal(approved: boolean) {
         :handoff="taskHandoff"
         @handoff-consumed="taskHandoff = null"
       />
-      <details
+      <UiDisclosure
         v-if="overviewActive !== false && displayMode.developerMode"
         class="dev-evaluation"
-        @toggle="evaluationOpened = ($event.target as HTMLDetailsElement).open"
+        @update:open="evaluationOpened = $event"
+        summary="開發驗收與評估"
       >
-        <summary>開發驗收與評估</summary>
         <p>學生流程、模型表現與安全測試的執行證據。</p>
         <StudentBenchmark v-if="evaluationOpened" />
         <SafetyEval v-if="evaluationOpened" />
-      </details>
-      <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
-      <div v-else-if="error" class="overview-status" role="alert">
+      </UiDisclosure>
+      <p v-if="loading" class="overview-status" role="status">
+        <span data-slot="spinner" data-size="sm" aria-hidden="true"
+          ><span data-slot="spinner-ring"></span></span
+        >正在載入課程資料…
+      </p>
+      <div
+        v-else-if="error"
+        class="overview-status"
+        role="alert"
+        data-slot="alert"
+        data-variant="destructive"
+      >
         <p>課程資料載入失敗：{{ error }}</p>
         <Button data-variant="secondary" type="button" @click="emit('retry')">重新載入課程</Button>
       </div>
@@ -574,8 +585,11 @@ async function decideMemoryProposal(approved: boolean) {
             改用新需求
           </Button>
         </div>
-        <details v-if="!autoRun" class="advisor-test-tools">
-          <summary>開發測試 · 直接呼叫方向探索</summary>
+        <UiDisclosure
+          v-if="!autoRun"
+          class="advisor-test-tools"
+          summary="開發測試 · 直接呼叫方向探索"
+        >
           <form class="preview-form advisor-form" @submit.prevent="summarizeExploration()">
             <label for="exploration-text">你的想法</label>
             <ExpandableTextarea
@@ -618,9 +632,15 @@ async function decideMemoryProposal(approved: boolean) {
                   <span>{{ item.label }}</span>
                 </label>
               </RadioGroup>
-              <button v-if="topic" type="button" class="topic-clear" @click="topic = ''">
+              <Button
+                v-if="topic"
+                class="topic-clear"
+                data-variant="quiet"
+                type="button"
+                @click="topic = ''"
+              >
                 不使用主題捷徑
-              </button>
+              </Button>
             </fieldset>
             <div class="advisor-submit-row">
               <div class="exploration-mode">
@@ -656,16 +676,15 @@ async function decideMemoryProposal(approved: boolean) {
             <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
               記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
             </p>
-            <details class="advisor-privacy">
-              <summary>資料如何使用？</summary>
+            <UiDisclosure class="advisor-privacy" summary="資料如何使用？">
               <p>
                 開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
                 Gemini；興趣記憶判讀也會使用已保存興趣與最多六則近期對話。短期對話只留在本機服務記憶體，15
                 分鐘後到期；修課紀錄與成績不會附帶。記憶變更須另行批准。
               </p>
-            </details>
+            </UiDisclosure>
           </form>
-        </details>
+        </UiDisclosure>
       </section>
 
       <section
@@ -759,10 +778,10 @@ async function decideMemoryProposal(approved: boolean) {
           >
             將探索目標帶到學習任務
           </button>
-          <details class="exploration-input-summary">
-            <summary>本次探索條件 · {{ explorationSummary.topic }}</summary>
+          <UiDisclosure class="exploration-input-summary">
+            <template #summary>本次探索條件 · {{ explorationSummary.topic }}</template>
             <p class="verbatim">{{ explorationSummary.text }}</p>
-          </details>
+          </UiDisclosure>
           <p v-if="explorationSummary.memory" class="memory-ranking-note">
             已確認興趣：{{ explorationSummary.memory }}。
           </p>
@@ -799,11 +818,11 @@ async function decideMemoryProposal(approved: boolean) {
               {{ explorationMatches?.matches.find((match) => match.course_id === id)?.title || id }}
             </Button>
           </div>
-          <details
+          <UiDisclosure
             v-if="displayMode.developerMode && explorationMatches"
             class="advisor-dev-details"
+            summary="Dev · 本次課程搜尋與模型紀錄"
           >
-            <summary>Dev · 本次課程搜尋與模型紀錄</summary>
             <dl>
               <div>
                 <dt>方法</dt>
@@ -833,7 +852,7 @@ async function decideMemoryProposal(approved: boolean) {
                 </dd>
               </div>
             </dl>
-          </details>
+          </UiDisclosure>
           <p
             v-if="
               explorationMatches &&
@@ -869,14 +888,14 @@ async function decideMemoryProposal(approved: boolean) {
             <Button data-variant="secondary" type="button" @click="excludeCourse(match.course_id)">
               本輪排除這門課
             </Button>
-            <details class="interest-evidence">
-              <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
+            <UiDisclosure class="interest-evidence">
+              <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
               <ul>
                 <li v-for="(item, index) in match.evidence" :key="`${match.course_id}-${index}`">
                   {{ item.text }} <small>（{{ item.locator }}）</small>
                 </li>
               </ul>
-            </details>
+            </UiDisclosure>
           </article>
           <div
             v-if="explorationMatches && explorationMatches.matches.length"
@@ -941,14 +960,28 @@ async function decideMemoryProposal(approved: boolean) {
         <p class="field-hint">
           已確認的興趣只影響課程排序，保存在本機且不會自動到期。開啟 Gemini 即可提出更正或撤回。
         </p>
-        <p v-if="agentMemoryError" role="alert" class="memory-error">{{ agentMemoryError }}</p>
+        <p
+          v-if="agentMemoryError"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+          class="memory-error"
+        >
+          {{ agentMemoryError }}
+        </p>
         <p v-if="memoryInterpretLoading" role="status">
           Agent 正在判讀記憶意圖；課程探索會獨立完成。
         </p>
         <p v-if="memoryActionNotice" role="status" class="memory-notice">
           {{ memoryActionNotice }}
         </p>
-        <p v-if="memoryActionError" role="alert" class="memory-error">
+        <p
+          v-if="memoryActionError"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+          class="memory-error"
+        >
           {{ memoryActionError }}
         </p>
         <dl v-if="agentMemory" class="advisor-memory-record">
@@ -964,8 +997,7 @@ async function decideMemoryProposal(approved: boolean) {
           <div v-if="displayMode.developerMode && agentMemory.memory">
             <dt>記憶資料</dt>
             <dd>
-              <details class="memory-metadata">
-                <summary>查看來源與版本</summary>
+              <UiDisclosure class="memory-metadata" summary="查看來源與版本">
                 <p>
                   {{ agentMemory.memory.type }} ·
                   {{
@@ -974,11 +1006,15 @@ async function decideMemoryProposal(approved: boolean) {
                   · {{ agentMemory.memory.owner }} · v{{ agentMemory.memory.version }} ·
                   {{ agentMemory.memory.expires_at ?? "無自動期限" }}
                 </p>
-              </details>
+              </UiDisclosure>
             </dd>
           </div>
         </dl>
-        <p v-else-if="agentMemoryLoading" role="status">Agent 正在讀取已確認的興趣…</p>
+        <p v-else-if="agentMemoryLoading" role="status">
+          <span data-slot="spinner" data-size="sm" aria-hidden="true"
+            ><span data-slot="spinner-ring"></span></span
+          >Agent 正在讀取已確認的興趣…
+        </p>
 
         <Transition name="memory-decision">
           <div
@@ -1186,7 +1222,8 @@ async function decideMemoryProposal(approved: boolean) {
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .planning-preview button:disabled {
   cursor: not-allowed;
@@ -1424,13 +1461,6 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .topic-clear {
   margin-top: 8px;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  cursor: pointer;
 }
 .comparison-choice {
   display: flex;
@@ -1639,7 +1669,7 @@ async function decideMemoryProposal(approved: boolean) {
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
-.advisor-dev-details summary {
+.advisor-dev-details :deep(.ui-disclosure-trigger) {
   cursor: pointer;
   font-weight: 700;
 }
@@ -1739,15 +1769,15 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.exploration-input-summary summary,
-.interest-evidence summary {
+.exploration-input-summary :deep(.ui-disclosure-trigger),
+.interest-evidence :deep(.ui-disclosure-trigger) {
   width: fit-content;
   min-height: 44px;
   padding: 11px 0;
   cursor: pointer;
 }
-.exploration-input-summary summary:focus-visible,
-.interest-evidence summary:focus-visible {
+.exploration-input-summary :deep(.ui-disclosure-trigger):focus-visible,
+.interest-evidence :deep(.ui-disclosure-trigger):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1823,8 +1853,8 @@ async function decideMemoryProposal(approved: boolean) {
   border-top: 1px solid var(--rule);
   padding-top: 12px;
 }
-.advisor-privacy summary,
-.memory-metadata summary {
+.advisor-privacy :deep(.ui-disclosure-trigger),
+.memory-metadata :deep(.ui-disclosure-trigger) {
   cursor: pointer;
   width: fit-content;
   text-underline-offset: 4px;
@@ -1987,12 +2017,12 @@ async function decideMemoryProposal(approved: boolean) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
 }
-.dev-evaluation > summary,
-.advisor-test-tools > summary {
+.dev-evaluation > :deep(.ui-disclosure-trigger),
+.advisor-test-tools > :deep(.ui-disclosure-trigger) {
   cursor: pointer;
   font-weight: 700;
 }
-.dev-evaluation:not([open]) {
+.dev-evaluation:not([data-open]) {
   background: transparent;
 }
 .advisor-memory-record .current-interest {

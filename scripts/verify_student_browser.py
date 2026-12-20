@@ -45,7 +45,8 @@ def serve(listener: socket.socket):
 def create_task(page, title: str, kind: str):
     board = page.get_by_role("region", name="持續學習任務")
     board.get_by_role("button", name="建立新任務").click()
-    board.get_by_label("任務方式").select_option(kind)
+    kind_label = {"directed": "已有方向", "exploratory": "仍在探索"}[kind]
+    board.get_by_role("radiogroup", name="任務方式").get_by_role("radio", name=kind_label).click()
     board.get_by_label("任務名稱").fill(title)
     board.get_by_label("目前想釐清或完成什麼").fill("用合成資料確認下一步")
     if kind == "directed":

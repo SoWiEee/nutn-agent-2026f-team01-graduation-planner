@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/vue/button";
 import { onMounted, onUnmounted, ref } from "vue";
 import { getGeminiBenchmark, getStudentBenchmark } from "../api";
 import type { GeminiBenchmarkReport, StudentBenchmarkReport } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
 
 const report = ref<StudentBenchmarkReport>();
 const loading = ref(true);
@@ -48,9 +49,13 @@ onUnmounted(() => controller.abort());
 <template>
   <section class="student-benchmark" aria-labelledby="student-benchmark-heading">
     <h2 id="student-benchmark-heading">Week 13 學生流程評估</h2>
-    <p v-if="loading" role="status">正在讀取評估紀錄…</p>
+    <p v-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在讀取評估紀錄…
+    </p>
     <div v-else-if="error">
-      <p role="alert">{{ error }}</p>
+      <p role="alert" data-slot="alert" data-variant="destructive">{{ error }}</p>
       <Button data-variant="secondary" type="button" @click="load">重試讀取</Button>
     </div>
     <template v-else-if="report">
@@ -65,11 +70,11 @@ onUnmounted(() => controller.abort());
       </p>
       <ul>
         <li v-for="item in report.cases" :key="item.id">
-          <details>
-            <summary>
+          <UiDisclosure>
+            <template #summary>
               <strong>{{ item.title }}</strong>
               <span :data-result="item.status">{{ item.status }} · {{ item.elapsed_ms }} ms</span>
-            </summary>
+            </template>
             <div class="benchmark-table">
               <table>
                 <thead>
@@ -97,13 +102,17 @@ onUnmounted(() => controller.abort());
             <pre
               v-if="item.evidence"
             ><code>{{ JSON.stringify(item.evidence, null, 2) }}</code></pre>
-          </details>
+          </UiDisclosure>
         </li>
       </ul>
     </template>
     <section class="live-benchmark" aria-labelledby="gemini-benchmark-heading">
       <h3 id="gemini-benchmark-heading">Gemini 真實評估</h3>
-      <p v-if="liveLoading" role="status">正在讀取 Gemini 紀錄…</p>
+      <p v-if="liveLoading" role="status">
+        <span data-slot="spinner" data-size="sm" aria-hidden="true"
+          ><span data-slot="spinner-ring"></span></span
+        >正在讀取 Gemini 紀錄…
+      </p>
       <p v-else-if="!live">無法讀取已保存的 Gemini 實測紀錄。</p>
       <template v-else>
         <p>
@@ -116,15 +125,15 @@ onUnmounted(() => controller.abort());
         </p>
         <ul>
           <li v-for="item in live.cases" :key="item.id">
-            <details>
-              <summary>{{ item.question }}</summary>
+            <UiDisclosure>
+              <template #summary>{{ item.question }}</template>
               <ol>
                 <li v-for="(attempt, index) in item.attempts" :key="index">
                   <strong>{{ attempt.status }}</strong> · {{ attempt.elapsed_ms }} ms
                   <pre><code>{{ JSON.stringify(attempt.actual, null, 2) }}</code></pre>
                 </li>
               </ol>
-            </details>
+            </UiDisclosure>
           </li>
         </ul>
       </template>
@@ -156,15 +165,15 @@ ul {
 li {
   border-top: 1px solid var(--rule);
 }
-summary {
+:deep(.ui-disclosure-trigger) {
   padding-block: 10px;
   cursor: pointer;
 }
-summary span {
+:deep(.ui-disclosure-trigger) span {
   margin-inline-start: 10px;
   color: var(--query-success);
 }
-summary span[data-result="FAIL"] {
+:deep(.ui-disclosure-trigger) span[data-result="FAIL"] {
   color: var(--query-error);
 }
 .benchmark-table {

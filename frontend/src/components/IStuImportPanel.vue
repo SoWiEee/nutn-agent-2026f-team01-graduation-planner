@@ -216,7 +216,9 @@ onBeforeUnmount(() => {
         @error="imageError = '驗證圖片無法顯示，請按重新取得驗證圖片。'"
         @load="imageError = ''"
       />
-      <p v-if="imageError" class="error" role="alert">{{ imageError }}</p>
+      <p v-if="imageError" class="error" role="alert" data-slot="alert" data-variant="destructive">
+        {{ imageError }}
+      </p>
       <label for="istu-captcha-code">輸入圖片上的 4 位英數驗證碼</label>
       <div class="istu-challenge-actions">
         <input
@@ -254,7 +256,9 @@ onBeforeUnmount(() => {
     <p v-else-if="state?.status === 'waiting_verification'" role="status">
       {{ state.submitting ? "正在核對驗證碼…" : "正在取得驗證圖片…" }}
     </p>
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <p v-if="error" class="error" role="alert" data-slot="alert" data-variant="destructive">
+      {{ error }}
+    </p>
   </div>
 </template>
 

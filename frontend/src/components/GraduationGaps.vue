@@ -5,6 +5,8 @@ import { computed, onMounted, ref, watch } from "vue";
 import { getGraduationGaps } from "../api";
 import { usePreferencesStore } from "../stores/preferences";
 import type { Course, GraduationGapsResponse, StudentRecordsResponse } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
+import UiMeter from "./UiMeter.vue";
 
 const props = defineProps<{
   refreshKey: number;
@@ -93,8 +95,12 @@ onMounted(async () => {
   <section class="graduation-gaps" aria-labelledby="gaps-heading">
     <h3 id="gaps-heading">畢業要求待確認項目</h3>
     <p>僅支援 112 學年度入學的部分規則。通過學分依你的回報計算，請核對正式紀錄及適用公告。</p>
-    <p v-if="loading" role="status">正在整理待確認項目…</p>
-    <p v-else-if="error" class="error" role="alert">
+    <p v-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在整理待確認項目…
+    </p>
+    <p v-else-if="error" class="error" role="alert" data-slot="alert" data-variant="destructive">
       {{ error }} <Button data-variant="secondary" type="button" @click="load">重試</Button>
     </p>
     <template v-else-if="gaps">
@@ -131,7 +137,12 @@ onMounted(async () => {
                 · <span class="credit-pair">門檻 {{ category.required_credits }} 學分</span>
               </p>
               <p v-else>門檻 {{ category.required_credits }} 學分</p>
-              <span v-if="recordsConfirmed" class="gap-state">
+              <span
+                v-if="recordsConfirmed"
+                class="gap-state"
+                data-slot="badge"
+                :data-variant="category.remaining_credits === 0 ? 'success' : 'warning'"
+              >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path v-if="category.remaining_credits === 0" :d="icons.check" />
                   <path v-else :d="icons.clock" />
@@ -142,21 +153,17 @@ onMounted(async () => {
                     : `尚差 ${category.remaining_credits} 學分`
                 }}
               </span>
-              <span
+              <UiMeter
                 v-if="recordsConfirmed && category.required_credits > 0"
                 class="gap-meter"
-                aria-hidden="true"
-                ><span
-                  :style="{
-                    '--fill': Math.min(
-                      1,
-                      category.reported_passed_credits / category.required_credits,
-                    ),
-                  }"
-              /></span>
+                :value="category.reported_passed_credits"
+                :max="category.required_credits"
+                :label="`${categoryNames[category.category] ?? category.category}已標示通過學分`"
+                :value-text="`${category.reported_passed_credits} / ${category.required_credits} 學分`"
+              />
             </div>
-            <details v-if="category.items.length">
-              <summary>查看課程狀態 · {{ category.items.length }} 項</summary>
+            <UiDisclosure v-if="category.items.length">
+              <template #summary>查看課程狀態 · {{ category.items.length }} 項</template>
               <ul>
                 <li
                   v-for="item in category.items"
@@ -181,7 +188,7 @@ onMounted(async () => {
                   </template>
                 </li>
               </ul>
-            </details>
+            </UiDisclosure>
           </section>
         </div>
         <section v-if="gaps.unresolved.length" class="unresolved">
@@ -249,22 +256,19 @@ onMounted(async () => {
   color: var(--ink);
   font-weight: 700;
 }
+/* uispace badge; only the state colour is ours. */
 .gap-state {
   justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 8px;
-  color: var(--state);
+  align-self: start;
+  height: 24px;
+  border-color: color-mix(in oklab, var(--state) 30%, transparent);
   background: var(--state-soft);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  white-space: nowrap;
+  box-shadow: none;
+  color: var(--state);
 }
 .gap-state svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;
@@ -272,26 +276,10 @@ onMounted(async () => {
 }
 .gap-meter {
   grid-column: 2 / -1;
-  height: 6px;
-  overflow: hidden;
-  background: var(--state-soft);
-  border-radius: var(--radius-pill);
+  --meter-fill: var(--state);
+  --meter-track: var(--state-soft);
 }
-.gap-meter > span {
-  display: block;
-  height: 100%;
-  background: var(--state);
-  border-radius: inherit;
-  transform: scaleX(var(--fill));
-  transform-origin: left;
-  transition: transform 300ms var(--ease-out);
-}
-@starting-style {
-  .gap-meter > span {
-    transform: scaleX(0);
-  }
-}
-.gap-categories summary {
+.gap-categories :deep(.ui-disclosure-trigger) {
   width: fit-content;
   min-height: 44px;
   padding: 12px 0;
@@ -299,7 +287,7 @@ onMounted(async () => {
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.gap-categories summary:hover {
+.gap-categories :deep(.ui-disclosure-trigger):hover {
   color: var(--ink);
 }
 .gap-categories ul {
@@ -397,30 +385,16 @@ onMounted(async () => {
   cursor: pointer;
   transition:
     border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
+    background var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .graduation-gaps button:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.graduation-gaps :is(a, button, summary):focus-visible {
+.graduation-gaps :is(a, button):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-@supports (interpolate-size: allow-keywords) {
-  .gap-categories details {
-    interpolate-size: allow-keywords;
-  }
-  .gap-categories details::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition:
-      block-size 220ms var(--ease-out),
-      content-visibility 220ms allow-discrete;
-  }
-  .gap-categories details[open]::details-content {
-    block-size: auto;
-  }
 }
 @media (max-width: 900px) {
   .gap-category-heading {
@@ -445,11 +419,7 @@ onMounted(async () => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gap-categories details::details-content {
-    transition: none;
-  }
-  .graduation-gaps button,
-  .gap-meter > span {
+  .graduation-gaps button {
     transition: none;
   }
 }

@@ -58,6 +58,9 @@ import type {
   StudentRecordsResponse,
   ToolTrace,
 } from "./types";
+import UiDisclosure from "./components/UiDisclosure.vue";
+import UiTooltip from "./components/UiTooltip.vue";
+import { Toggle } from "@ui-sdk/vue/toggle";
 
 const favorites = useFavoritesStore();
 const catalog = useCatalogStore();
@@ -140,8 +143,13 @@ const agentExplorationQuestion = ref("");
 const agentExplorationTeam = ref<CentralAgentResponse>();
 const agentBar = ref<InstanceType<typeof SharedAgentBar> | null>(null);
 const clearAdvisorHandoff = clearAgentHandoff;
-const planningHelpDetails = ref<HTMLDetailsElement | null>(null);
-const courseCatalogDetails = ref<HTMLDetailsElement | null>(null);
+const planningHelpOpen = ref(false);
+const courseCatalogDetails = ref<InstanceType<typeof UiDisclosure> | null>(null);
+// The catalog starts open until a course is chosen, and folds away whenever one is.
+const courseCatalogOpen = ref(!selectedCourse.value);
+watch(selectedCourse, (course) => {
+  courseCatalogOpen.value = !course;
+});
 function canAutoCompare(ids: string[]) {
   const uniqueIds = [...new Set(ids)];
   return (
@@ -153,9 +161,7 @@ function canAutoCompare(ids: string[]) {
 }
 function openCourseCatalog() {
   if (!courseCatalogDetails.value) return;
-  courseCatalogDetails.value.open = true;
-  courseCatalogDetails.value.querySelector("summary")?.focus({ preventScroll: true });
-  courseCatalogDetails.value.scrollIntoView({ block: "start" });
+  void courseCatalogDetails.value.reveal({ scroll: true });
   void router.push({ hash: "#course-catalog" });
 }
 async function compareCoursesFromAdvisor(ids: string[], goal: string) {
@@ -253,8 +259,7 @@ async function followAgentRoute(handoff: {
     hash: choice.intent === "course_compare" ? "#course-comparison-heading" : "",
   });
   await nextTick();
-  if (choice.intent === "semester_plan" && planningHelpDetails.value)
-    planningHelpDetails.value.open = true;
+  if (choice.intent === "semester_plan") planningHelpOpen.value = true;
   await nextTick();
   // Without a named course the question waits for the student to pick one.
   if (autoRun && choice.intent === "course_question" && handoff.course)
@@ -624,7 +629,7 @@ function selectCourse(courseId: string) {
   draftNotice.value = "";
   catalog.select(courseId);
   courseNotice.value = `已選擇${selectedCourse.value?.title || "課程"}。${clearedQuestion ? "原問題已清空，請為這門課重新提問。" : "可以開始詢問課程內容。"}`;
-  if (courseCatalogDetails.value) courseCatalogDetails.value.open = false;
+  courseCatalogOpen.value = false;
   void nextTick(startAsking);
 }
 
@@ -685,9 +690,8 @@ async function copyAnswer() {
   }
 }
 
-function syncPlanTrace(event: Event) {
-  const target = event.currentTarget;
-  if (target instanceof HTMLDetailsElement) draft.setTraceOpen(target.open);
+function syncPlanTrace(open: boolean) {
+  draft.setTraceOpen(open);
 }
 
 async function focusAgent(text?: string) {
@@ -942,21 +946,26 @@ onUnmounted(() => {
           開啟 Agent
         </button>
         <SettingsMenu :developer-mode="developerMode" @toggle-developer-mode="displayMode.toggle" />
-        <Switch
-          class="theme-switch"
-          type="button"
-          :checked="theme === 'dark'"
-          aria-label="深色模式"
-          :title="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
-          @checked-change="toggleTheme"
+        <UiTooltip
+          v-slot="{ trigger }"
+          :text="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
         >
-          <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
-            <path :d="icons.sun" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" aria-hidden="true">
-            <path :d="icons.moon" />
-          </svg>
-        </Switch>
+          <Switch
+            v-bind="trigger"
+            class="theme-switch"
+            type="button"
+            :checked="theme === 'dark'"
+            aria-label="深色模式"
+            @checked-change="toggleTheme"
+          >
+            <svg v-if="theme === 'dark'" viewBox="0 0 24 24" aria-hidden="true">
+              <path :d="icons.sun" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
+              <path :d="icons.moon" />
+            </svg>
+          </Switch>
+        </UiTooltip>
       </div>
     </header>
     <div ref="workspace" class="workspace-body" :class="{ 'agent-collapsed': agentCollapsed }">
@@ -987,17 +996,23 @@ onUnmounted(() => {
         >
           關閉 Agent
         </button>
-        <button
+        <UiTooltip
           v-if="!isMobile && agentCollapsed"
-          class="agent-reopen"
-          data-variant="icon"
-          aria-label="開啟 Agent"
-          title="展開對話"
-          type="button"
-          @click="setAgentCollapsed(false)"
+          v-slot="{ trigger }"
+          text="展開對話"
+          side="right"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsRight" /></svg>
-        </button>
+          <button
+            v-bind="trigger"
+            class="agent-reopen"
+            data-variant="icon"
+            aria-label="開啟 Agent"
+            type="button"
+            @click="setAgentCollapsed(false)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsRight" /></svg>
+          </button>
+        </UiTooltip>
         <div v-show="isMobile || !agentCollapsed" class="workspace-chat-content">
           <SharedAgentBar
             ref="agentBar"
@@ -1105,26 +1120,25 @@ onUnmounted(() => {
             @compare="compareCoursesFromAdvisor"
             @plan="addCoursesToPlan"
           />
-          <details
+          <UiDisclosure
             id="course-catalog"
             ref="courseCatalogDetails"
+            v-model:open="courseCatalogOpen"
             class="course-catalog-disclosure"
-            :open="!selectedCourse"
           >
-            <summary>
+            <template #summary>
               <span class="sr-only">選擇單門課提問</span>課程目錄
               <span v-if="selectedCourse">{{ selectedCourse.title }}</span>
-            </summary>
+            </template>
             <fieldset class="course-picker">
               <legend class="sr-only">選擇要提問的課程</legend>
               <div class="course-toolbar">
                 <CourseFilter v-model="courseFilter" :disabled="asking" />
-                <Button
-                  type="button"
+                <Toggle
+                  v-model:pressed="favoritesOnly"
+                  class="favorites-only"
                   data-variant="secondary"
-                  :aria-pressed="favoritesOnly"
-                  @click="favoritesOnly = !favoritesOnly"
-                  >已收藏</Button
+                  >已收藏</Toggle
                 >
                 <label class="course-search" for="course-search-input">
                   <span class="sr-only">課名搜尋</span>
@@ -1204,15 +1218,14 @@ onUnmounted(() => {
                       <path :d="icons.check" />
                     </svg>
                   </label>
-                  <button
-                    type="button"
+                  <Toggle
                     class="course-favorite"
                     :aria-label="`收藏${course.title}`"
-                    :aria-pressed="favorites.has(course.course_id)"
-                    @click="favorites.toggle(course.course_id)"
+                    :pressed="favorites.has(course.course_id)"
+                    @pressed-change="favorites.toggle(course.course_id)"
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.star" /></svg>
-                  </button>
+                  </Toggle>
                   <a
                     class="course-source"
                     :href="course.url"
@@ -1245,7 +1258,11 @@ onUnmounted(() => {
                   >清除選取</Button
                 >
               </div>
-              <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
+              <div
+                v-if="!loading && !error && !filteredCourses.length"
+                class="course-empty"
+                data-slot="empty"
+              >
                 <p v-if="courseSearch.trim()">
                   沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
                 </p>
@@ -1280,8 +1297,12 @@ onUnmounted(() => {
                 </Button>
               </div>
             </fieldset>
-          </details>
-          <p v-if="loading" class="selection-hint" role="status">正在載入課程資料…</p>
+          </UiDisclosure>
+          <p v-if="loading" class="selection-hint" role="status">
+            <span data-slot="spinner" data-size="sm" aria-hidden="true"
+              ><span data-slot="spinner-ring"></span></span
+            >正在載入課程資料…
+          </p>
           <p v-else-if="error" class="selection-hint query-error" role="alert">
             {{ error }} 請確認本機服務正在執行。
           </p>
@@ -1401,7 +1422,6 @@ onUnmounted(() => {
                       type="submit"
                       :disabled="!canAsk"
                       :aria-label="asking ? '正在查找' : '送出查詢'"
-                      :title="asking ? '正在查找' : '送出查詢'"
                     >
                       <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path :d="icons.arrowRight" />
@@ -1438,15 +1458,14 @@ onUnmounted(() => {
                 :disabled="asking || !selectedCourse"
                 :orchestration="null"
               />
-              <details v-if="developerMode" class="query-help">
-                <summary>提問與暫存說明</summary>
+              <UiDisclosure v-if="developerMode" class="query-help" summary="提問與暫存說明">
                 <p id="question-help" class="composer-note">
                   Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
                 </p>
                 <p class="composer-note">
                   問題與選課僅在這個分頁暫存，重新整理可恢復；答案不會暫存。關閉分頁後，問題與選課也會清除。
                 </p>
-              </details>
+              </UiDisclosure>
               <div class="conversation" aria-live="polite">
                 <div v-if="asking" class="loading-state" aria-busy="true">
                   <p>正在查找課綱證據，整理有依據的回答…</p>
@@ -1617,8 +1636,11 @@ onUnmounted(() => {
                           : "課程資料讀取未完成，請重試。"
                     }}
                   </p>
-                  <details v-if="developerMode" class="answer-dev-details">
-                    <summary>Dev · 本次問答執行與模型診斷</summary>
+                  <UiDisclosure
+                    v-if="developerMode"
+                    class="answer-dev-details"
+                    summary="Dev · 本次問答執行與模型診斷"
+                  >
                     <OrchestrationPanel
                       v-model="executor"
                       :disabled="true"
@@ -1697,15 +1719,15 @@ onUnmounted(() => {
                         </dd>
                       </div>
                     </dl>
-                  </details>
-                  <details v-if="developerMode && answerData.retrieval" class="inspector">
-                    <summary>
+                  </UiDisclosure>
+                  <UiDisclosure v-if="developerMode && answerData.retrieval" class="inspector">
+                    <template #summary>
                       <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
                       <span class="inspector-summary"
                         >證據覆蓋 {{ answerData.retrieval.covered }} /
                         {{ answerData.retrieval.total }}</span
                       >
-                    </summary>
+                    </template>
                     <div class="inspector-body">
                       <div class="metrics">
                         <p>
@@ -1764,10 +1786,9 @@ onUnmounted(() => {
                               <td>
                                 <strong>{{ index + 1 }}. {{ candidate.chunk_id }}</strong>
                                 <small>{{ candidate.locator }}</small>
-                                <details>
-                                  <summary>查看證據摘要</summary>
+                                <UiDisclosure summary="查看證據摘要">
                                   <p>{{ candidate.text }}</p>
-                                </details>
+                                </UiDisclosure>
                               </td>
                               <td class="number">{{ candidate.bm25_score.toFixed(4) }}</td>
                               <td class="number">{{ candidate.tfidf_cosine_score.toFixed(4) }}</td>
@@ -1785,7 +1806,7 @@ onUnmounted(() => {
                         片段；未出現在片段中的事實仍需查看官方來源確認。
                       </p>
                     </div>
-                  </details>
+                  </UiDisclosure>
                   <section
                     v-if="developerMode && answerData.tool_use"
                     class="tool-evidence rag-tool-evidence"
@@ -1799,10 +1820,13 @@ onUnmounted(() => {
                         </p>
                       </div>
                     </div>
-                    <details v-if="toolTrace" class="tool-trace">
-                      <summary>查看讀取工具的執行細節</summary>
+                    <UiDisclosure
+                      v-if="toolTrace"
+                      class="tool-trace"
+                      summary="查看讀取工具的執行細節"
+                    >
                       <pre class="tool-trace-code">{{ safeToolTrace(toolTrace) }}</pre>
-                    </details>
+                    </UiDisclosure>
                   </section>
                 </div>
               </div>
@@ -1833,17 +1857,19 @@ onUnmounted(() => {
                   : null
             "
           />
-          <details ref="planningHelpDetails" class="plan-secondary">
-            <summary>查詢規則與規劃問題</summary>
+          <UiDisclosure
+            v-model:open="planningHelpOpen"
+            class="plan-secondary"
+            summary="查詢規則與規劃問題"
+          >
             <PlanningAssistant
               :developer-mode="developerMode"
               :courses="courses"
               :initial-question="agentPlanningQuestion"
               :auto-run="!developerMode"
             />
-          </details>
-          <details class="plan-secondary">
-            <summary>單門課筆記</summary>
+          </UiDisclosure>
+          <UiDisclosure class="plan-secondary" summary="單門課筆記">
             <section class="semester-overview" aria-label="單門課筆記預覽">
               <div>
                 <h2>{{ savedDraft?.semester || semester || "尚未填寫學期" }} 單門課筆記</h2>
@@ -1999,20 +2025,20 @@ onUnmounted(() => {
                     <p class="tool-evidence-status" :data-state="draftEvidenceState">
                       {{ draftEvidenceStatus }}
                     </p>
-                    <details
+                    <UiDisclosure
                       v-if="draftToolTrace"
                       class="tool-trace"
                       :open="draftTraceOpen"
-                      @toggle="syncPlanTrace"
+                      @update:open="syncPlanTrace"
+                      summary="查看保存工具的執行細節"
                     >
-                      <summary>查看保存工具的執行細節</summary>
                       <pre class="tool-trace-code">{{ safeToolTrace(draftToolTrace) }}</pre>
-                    </details>
+                    </UiDisclosure>
                   </article>
                 </div>
               </section>
             </section>
-          </details>
+          </UiDisclosure>
         </section>
 
         <SourcesPanel v-if="currentPage === 'sources'" />
@@ -2033,31 +2059,31 @@ onUnmounted(() => {
   background: var(--surface);
 }
 
-.plan-secondary > summary {
+.plan-secondary > :deep(.ui-disclosure-trigger) {
   cursor: pointer;
   font-size: var(--text-lg);
   font-weight: 700;
 }
 
-.plan-secondary[open] > summary {
+.plan-secondary[data-open] > :deep(.ui-disclosure-trigger) {
   margin-bottom: 20px;
 }
 
-.plan-secondary > .qa-panel {
+.plan-secondary .qa-panel {
   max-width: none;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 32px;
 }
 
-.plan-secondary > .qa-panel > .qa-header,
-.plan-secondary > .qa-panel > .tool-evidence,
-.plan-secondary > .qa-panel > .tool-call-status {
+.plan-secondary .qa-panel > .qa-header,
+.plan-secondary .qa-panel > .tool-evidence,
+.plan-secondary .qa-panel > .tool-call-status {
   grid-column: 1 / -1;
 }
 
 @media (max-width: 900px) {
-  .plan-secondary > .qa-panel {
+  .plan-secondary .qa-panel {
     display: block;
   }
 }

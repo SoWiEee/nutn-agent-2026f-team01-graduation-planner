@@ -1,28 +1,35 @@
 <script setup lang="ts">
 import { Switch } from "@ui-sdk/vue/switch";
+import UiTooltip from "./UiTooltip.vue";
 
 defineProps<{ enabled: boolean; disabled: boolean }>();
 const emit = defineEmits<{ toggle: [] }>();
 </script>
 
 <template>
-  <Switch
-    class="gemini-switch"
-    :checked="enabled"
-    aria-label="Gemini 回答模式"
-    :aria-describedby="'mode-help'"
-    :title="enabled ? '關閉 Gemini，改用證據摘要' : '開啟 Gemini，依課綱證據生成說明'"
-    :disabled="disabled"
-    @checked-change="emit('toggle')"
+  <UiTooltip
+    v-slot="{ trigger }"
+    side="top"
+    :text="enabled ? '關閉 Gemini，改用證據摘要' : '開啟 Gemini，依課綱證據生成說明'"
   >
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
-      />
-      <path d="M19 2v3m-1.5-1.5h3M4.5 18v2m-1-1h2" />
-    </svg>
-    <span>Gemini {{ enabled ? "開啟" : "關閉" }}</span>
-  </Switch>
+    <Switch
+      v-bind="trigger"
+      class="gemini-switch"
+      :checked="enabled"
+      aria-label="Gemini 回答模式"
+      :aria-describedby="'mode-help'"
+      :disabled="disabled"
+      @checked-change="emit('toggle')"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
+        />
+        <path d="M19 2v3m-1.5-1.5h3M4.5 18v2m-1-1h2" />
+      </svg>
+      <span>Gemini {{ enabled ? "開啟" : "關閉" }}</span>
+    </Switch>
+  </UiTooltip>
 </template>
 
 <style>
@@ -45,7 +52,8 @@ const emit = defineEmits<{ toggle: [] }>();
   white-space: nowrap;
   transition:
     background var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .gemini-switch svg {
   width: 19px;

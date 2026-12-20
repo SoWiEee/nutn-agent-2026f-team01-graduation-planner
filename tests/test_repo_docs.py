@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "assets/README.md", ROOT / "frontend/README.md",
+DOCS = [ROOT / "README.md", ROOT / "frontend/README.md",
         ROOT / "frontend/public/fonts/README.md", *sorted((ROOT / "docs").glob("*.md"))]
 
 

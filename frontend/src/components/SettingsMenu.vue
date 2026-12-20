@@ -7,6 +7,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/vue/menu";
 import { icons } from "../icons";
+import UiTooltip from "./UiTooltip.vue";
 
 defineProps<{ developerMode: boolean }>();
 
@@ -15,16 +16,17 @@ const emit = defineEmits<{ toggleDeveloperMode: [] }>();
 
 <template>
   <Menu>
-    <MenuTrigger
-      class="settings-trigger"
-      type="button"
-      data-variant="icon"
-      :title="developerMode ? '設定（Dev 已開啟）' : '設定'"
+    <UiTooltip
+      v-slot="{ trigger }"
+      type="label"
+      :text="developerMode ? '設定（Dev 已開啟）' : '設定'"
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.settings" /></svg>
-      <span class="sr-only">設定<template v-if="developerMode">，Dev 已開啟</template></span>
-      <span v-if="developerMode" class="settings-dev-on" aria-hidden="true"></span>
-    </MenuTrigger>
+      <MenuTrigger v-bind="trigger" class="settings-trigger" type="button" data-variant="icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.settings" /></svg>
+        <span class="sr-only">設定<template v-if="developerMode">，Dev 已開啟</template></span>
+        <span v-if="developerMode" class="settings-dev-on" aria-hidden="true"></span>
+      </MenuTrigger>
+    </UiTooltip>
     <MenuContent class="settings-menu" align="end" :side-offset="6">
       <MenuCheckboxItem
         value="developer-mode"

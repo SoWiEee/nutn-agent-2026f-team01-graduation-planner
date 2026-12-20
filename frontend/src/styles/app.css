@@ -35,7 +35,8 @@ select {
   line-height: var(--leading-tight);
   transition:
     background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 :where([data-slot="button"]:not(.icon-button, .expand-input, .send-button, .theme-switch)):not(
     :disabled
@@ -70,10 +71,11 @@ select {
    primary   – the single main action of a step
    secondary – any other action: hairline border, quiet fill on hover
    quiet     – low-emphasis text action inside dense content
-   icon      – a lone icon with no fill or border; always carries aria-label and title
+   icon      – a lone icon with no fill or border; named by aria-label or its tooltip
    :not(#v) lifts specificity above component rules like `.x button`, so a labelled
-   button always looks the same wherever it sits. */
-[data-variant]:not(#v) {
+   button always looks the same wherever it sits. Badges and alerts also carry
+   data-variant, so the shared box applies to buttons and links only. */
+:where(button, a)[data-variant]:not(#v) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -152,63 +154,99 @@ select {
 [data-slot="dialog-content"] {
   border-radius: var(--radius-md);
 }
-button,
-summary {
+button {
   cursor: pointer;
 }
-/* Disclosure: one look for every <details>. Zero-specificity :where() keeps component
-   typography; the four panels listed draw their own marker. */
-:where(
-    details:not(
-      .record-import-disclosure,
-      .preferences-panel,
-      .course-catalog-disclosure,
-      .inspector
-    )
-  )
-  > summary {
-  list-style: none;
-  min-height: 36px;
-  padding-block: 6px;
+/* Section errors: the uispace destructive alert, one look everywhere. :not(#_) outranks the
+   component rules that used to colour each error their own way. */
+[data-slot="alert"][data-variant="destructive"]:not(#_) {
+  display: block;
+  margin-block: 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in oklab, var(--query-error) 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--query-error) 7%, var(--surface));
+  box-shadow: none;
   color: var(--ink);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
 }
-:where(details) > summary::-webkit-details-marker {
-  display: none;
+/* Loading lines: a small uispace spinner before the muted text. */
+:where([role="status"]):has(> [data-slot="spinner"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
 }
-:where(
-    details:not(
-      .record-import-disclosure,
-      .preferences-panel,
-      .course-catalog-disclosure,
-      .inspector
-    )
-  )
-  > summary::before {
-  content: "";
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-inline: 2px 12px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
-  vertical-align: 0.2em;
-  rotate: -45deg;
-  transition: rotate var(--dur-fast) var(--ease-out);
-}
-:where(details[open]) > summary::before {
-  rotate: 45deg;
-}
-:where(details) > summary:hover {
+[role="status"] > [data-slot="spinner"] {
+  flex: none;
   color: var(--accent);
 }
-:where(details) > summary:focus-visible {
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="spinner-ring"] {
+    animation-duration: 2.4s;
+  }
+}
+/* Empty states: the uispace dashed empty box, one size everywhere. :not(#_) outranks the
+   per-component paddings and borders the old empty lines carried. */
+[data-slot="empty"]:not(.qa-header):not(#_) {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin-block: 8px;
+  padding: 24px 20px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+[data-slot="empty"] > p {
+  margin: 0;
+}
+[data-slot="empty-title"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Disclosure: one look for every UiDisclosure (ui-sdk Collapsible). Zero-specificity
+   :where() lets a component restyle its own trigger without fighting this rule. */
+:where(.ui-disclosure-trigger) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+}
+:where(.ui-disclosure-trigger) > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--muted);
+  transition: rotate var(--dur-fast) var(--ease-out);
+}
+:where(.ui-disclosure-trigger[data-open]) > svg {
+  rotate: 90deg;
+}
+:where(.ui-disclosure-trigger):hover {
+  color: var(--accent);
+}
+:where(.ui-disclosure-trigger):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: var(--radius-sm);
 }
 @media (prefers-reduced-motion: reduce) {
-  :where(details) > summary::before {
+  .ui-disclosure-trigger > svg,
+  .ui-disclosure-panel {
     transition: none;
   }
 }
@@ -477,7 +515,7 @@ h3 {
   border-radius: var(--radius-md);
   background: var(--surface);
 }
-.answer-dev-details > summary {
+.answer-dev-details > .ui-disclosure-trigger {
   cursor: pointer;
   font-weight: 700;
 }
@@ -509,7 +547,8 @@ h3 {
   box-shadow: none;
   transition:
     background var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .theme-switch svg {
   width: 18px;
@@ -546,7 +585,7 @@ h3 {
 .course-catalog-disclosure {
   padding: 0;
 }
-.course-catalog-disclosure > summary {
+.course-catalog-disclosure > .ui-disclosure-trigger {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -557,32 +596,19 @@ h3 {
   cursor: pointer;
 }
 /* Chevron drawn from icons.ts chevronRight as a mask, so it is the same glyph as every other disclosure. */
-.course-catalog-disclosure > summary::before {
-  content: "";
-  width: 16px;
-  height: 16px;
-  flex: none;
-  background: var(--muted);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6L15 12L9 18'/%3E%3C/svg%3E")
-    center / contain no-repeat;
-  transition: transform var(--dur-fast) var(--ease-out);
-}
-.course-catalog-disclosure[open] > summary::before {
-  transform: rotate(90deg);
-}
-.course-catalog-disclosure > summary span {
+.course-catalog-disclosure > .ui-disclosure-trigger span {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 400;
 }
-.course-catalog-disclosure > .course-picker {
+.course-catalog-disclosure .course-picker {
   padding-top: 16px;
   border-top: 1px solid var(--rule);
 }
 .course-task-jump a:focus-visible,
-.course-catalog-disclosure > summary:focus-visible {
+.course-catalog-disclosure > .ui-disclosure-trigger:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1172,7 +1198,8 @@ a[data-variant]:active {
     transition-duration: 160ms;
     transition-timing-function: var(--ease-out);
   }
-  :where(button:not(:disabled), a[data-variant]):active {
+  /* Full-width rows (disclosure triggers) would pull in ~8px a side, so they press by colour only. */
+  :where(button:not(:disabled, [data-slot="collapsible-trigger"]), a[data-variant]):active {
     scale: 0.97;
   }
 }
@@ -1192,11 +1219,11 @@ textarea:disabled {
   font-size: var(--text-sm);
   max-width: 72ch;
 }
-.query-help summary {
+.query-help .ui-disclosure-trigger {
   min-height: 44px;
   padding-block: 10px;
 }
-.query-help[open] summary {
+.query-help[data-open] .ui-disclosure-trigger {
   color: var(--ink);
 }
 .plan-page {
@@ -1418,7 +1445,7 @@ textarea:disabled {
   margin-top: 14px;
   border-top: 1px solid var(--rule);
 }
-.tool-trace > summary {
+.tool-trace > .ui-disclosure-trigger {
   padding: 12px 0;
   color: var(--accent);
   font-size: var(--text-xs);
@@ -1474,7 +1501,8 @@ textarea:disabled {
   text-align: left;
   transition:
     background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 #examples button:not(:disabled):hover {
   background: var(--accent-soft);
@@ -1607,30 +1635,18 @@ textarea:disabled {
   border-top: 1px solid var(--rule);
   margin-top: 32px;
 }
-.inspector > summary {
+.inspector > .ui-disclosure-trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 18px 0;
   gap: 12px;
   font-size: var(--text-xs);
-  list-style: none;
 }
-.inspector > summary::-webkit-details-marker {
-  display: none;
-}
-.inspector > summary small {
+.inspector > .ui-disclosure-trigger small {
   color: var(--muted);
   font: var(--text-xs) var(--font-data);
   margin-left: 8px;
-}
-.inspector > summary::after {
-  content: "+";
-  color: var(--accent);
-  font-size: var(--text-xl);
-}
-.inspector[open] > summary::after {
-  content: "−";
 }
 .inspector-summary {
   color: var(--muted);
@@ -1713,14 +1729,14 @@ td small {
   margin-top: 3px;
   color: var(--muted);
 }
-td details {
+td .ui-disclosure {
   margin-top: 8px;
 }
-td summary {
+td .ui-disclosure-trigger {
   color: var(--accent);
   padding-block: 4px;
 }
-td details p {
+td .ui-disclosure p {
   margin-top: 8px;
   max-width: 52ch;
   line-height: var(--leading-body);

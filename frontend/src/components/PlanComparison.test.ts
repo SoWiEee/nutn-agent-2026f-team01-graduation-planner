@@ -171,12 +171,9 @@ test("shows statistics, known zero versus missing terms, warnings and the no-dif
   expect(root.textContent).toContain("規劃範圍不同");
   expect(root.textContent).toContain(data.warnings[0]!.message);
   expect(root.textContent).toContain("沒有課程差異");
-  expect(root.querySelectorAll("meter")).toHaveLength(3);
-  expect([...root.querySelectorAll("meter")].map((m) => m.getAttribute("value"))).toEqual([
-    "6",
-    "0",
-    "0",
-  ]);
+  const meters = [...root.querySelectorAll('[role="meter"]')];
+  expect(meters).toHaveLength(3);
+  expect(meters.map((m) => m.getAttribute("aria-valuenow"))).toEqual(["6", "0", "0"]);
   expect(root.textContent).toContain("不在規劃範圍");
   expect(root.querySelectorAll("article dd")).toHaveLength(12);
   expect(root.textContent).toContain("母體標準差");

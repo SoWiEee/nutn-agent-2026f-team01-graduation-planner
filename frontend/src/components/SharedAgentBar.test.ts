@@ -314,7 +314,12 @@ test("Gemini switch describes what would be sent without a visible footer", asyn
     const scope = host.querySelector(`#${gemini.getAttribute("aria-describedby")}`)!;
     expect(scope.classList.contains("sr-only")).toBe(true);
     expect(scope.textContent).toContain("本機規則判斷去處");
-    expect(gemini.title).toContain("修課紀錄不送出");
+    // The hint renders hidden from the start and is tied to the switch it describes.
+    expect(
+      [...document.querySelectorAll('[role="tooltip"]')].some((tip) =>
+        tip.textContent?.includes("修課紀錄不送出"),
+      ),
+    ).toBe(true);
     gemini.click();
     await nextTick();
     expect(scope.textContent).toContain("本次與上一則需求");

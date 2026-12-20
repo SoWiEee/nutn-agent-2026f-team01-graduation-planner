@@ -58,3 +58,44 @@
     --us-spring-gentle-duration: 0ms;
   }
 }
+
+/* Motion tuned for a crisp planner (unlayered, so these beat @layer uispace):
+   - segmented pill glides in 200ms with no overshoot: it is switched tens of times a day;
+   - tooltips grow from 0.96 and skip their animation when ui-sdk opens one instantly in a group;
+   - collapsible panels ease their height in 240ms, like the course comparison picker, instead of
+     a spring whose overshoot jiggles the content below;
+   - alerts are system responses, so they land in 180ms. */
+[data-slot="segmented-control-indicator"] {
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+}
+[data-slot="tooltip-content"] {
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+[data-slot="tooltip-content"]:is([data-starting-style], [data-ending-style]) {
+  scale: 0.96;
+}
+[data-slot="tooltip-content"][data-instant] {
+  transition: none;
+}
+[data-slot="collapsible-panel"] {
+  transition:
+    height 240ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+[data-slot="alert"] {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="segmented-control-indicator"],
+  [data-slot="tooltip-content"],
+  [data-slot="collapsible-panel"] {
+    transition: none;
+  }
+  [data-slot="alert"] {
+    animation: none;
+  }
+}

@@ -56,6 +56,9 @@ import type {
   SemesterPlanResponse,
   SemesterPlanDiff,
 } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
+import UiMeter from "./UiMeter.vue";
+import UiTooltip from "./UiTooltip.vue";
 
 // recordCount: imported record count, 0 when nothing is imported, null while unknown.
 const props = defineProps<{ courses: Course[]; recordCount?: number | null }>();
@@ -137,7 +140,7 @@ watch(dirty, (unsaved) => {
   else window.removeEventListener("beforeunload", warnUnsaved);
 });
 onUnmounted(() => window.removeEventListener("beforeunload", warnUnsaved));
-const assignmentDetails = ref<HTMLDetailsElement | null>(null);
+const assignmentDetails = ref<InstanceType<typeof UiDisclosure> | null>(null);
 const plannerOptions = ref<HTMLFormElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
 
@@ -796,9 +799,7 @@ function recordStatusLabel(status: string) {
 }
 
 function jumpToAssignments() {
-  if (!assignmentDetails.value) return;
-  assignmentDetails.value.open = true;
-  assignmentDetails.value.querySelector("summary")?.focus();
+  void assignmentDetails.value?.reveal();
 }
 
 function focusPlanSettings() {
@@ -945,8 +946,14 @@ function jumpToSave() {
         <template v-else>留空時依最新歷年開課推算；未來實際開課待確認。</template>
       </p>
     </form>
-    <p v-if="error" class="planner-error" role="alert">{{ error }} 請確認本機服務後重試。</p>
-    <p v-else-if="loading" role="status">正在本機整理修課狀態與公開資料…</p>
+    <p v-if="error" class="planner-error" role="alert" data-slot="alert" data-variant="destructive">
+      {{ error }} 請確認本機服務後重試。
+    </p>
+    <p v-else-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在本機整理修課狀態與公開資料…
+    </p>
     <p v-if="notice" :key="notice" role="status" class="planner-privacy planner-feedback">
       {{ notice }}
     </p>
@@ -1028,10 +1035,11 @@ function jumpToSave() {
             / {{ plan.max_credits }} 學分</span
           >
         </h4>
-        <progress
-          :aria-label="semester.term + ' 學期預計學分'"
+        <UiMeter
+          :label="semester.term + ' 學期預計學分'"
           :value="semester.total_credits + creditDelta(semester.term)"
           :max="plan.max_credits"
+          :value-text="`${semester.total_credits + creditDelta(semester.term)} / ${plan.max_credits} 學分`"
         />
         <span v-if="dragged" class="drop-hint">{{
           blockedReason(semester.term) || "放到這學期"
@@ -1062,8 +1070,8 @@ function jumpToSave() {
               >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
               {{ recordStatusLabel(course.record_status) }}</span
             >
-            <details class="offering-disclosure">
-              <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
+            <UiDisclosure class="offering-disclosure">
+              <template #summary>歷年開課來源 · {{ course.offerings.length }} 筆</template>
               <ul class="offering-evidence">
                 <li
                   v-for="offering in course.offerings"
@@ -1076,7 +1084,7 @@ function jumpToSave() {
                   >
                 </li>
               </ul>
-            </details>
+            </UiDisclosure>
           </li>
         </ul>
       </article>
@@ -1215,14 +1223,13 @@ function jumpToSave() {
           >未對應規則的探索課程不計入畢業要求。</template
         >
       </p>
-      <details class="planner-gaps">
-        <summary>資料限制 · {{ plan.warnings.length }} 項</summary>
+      <UiDisclosure class="planner-gaps">
+        <template #summary>資料限制 · {{ plan.warnings.length }} 項</template>
         <ul>
           <li v-for="warning in plan.warnings" :key="warning">{{ warning }}</li>
         </ul>
-      </details>
-      <details v-if="plan.verification" class="planner-gaps">
-        <summary>需要確認的規劃條件</summary>
+      </UiDisclosure>
+      <UiDisclosure v-if="plan.verification" class="planner-gaps" summary="需要確認的規劃條件">
         <p v-if="dirty" class="planner-privacy">
           安排已修改，以下為上次伺服器核對結果；保存時會重新核對目前安排。
         </p>
@@ -1234,9 +1241,12 @@ function jumpToSave() {
             {{ check.status === "unknown" ? "待確認" : "未通過" }}：{{ check.message }}
           </li>
         </ul>
-      </details>
-      <details v-if="displayMode.developerMode && plan.verification" class="planner-gaps">
-        <summary>Dev · 完整核對紀錄</summary>
+      </UiDisclosure>
+      <UiDisclosure
+        v-if="displayMode.developerMode && plan.verification"
+        class="planner-gaps"
+        summary="Dev · 完整核對紀錄"
+      >
         <p>
           資料版本：{{ plan.basis_version
           }}<template v-if="saved"> · 保存版本：{{ saved.revision }}</template>
@@ -1246,9 +1256,9 @@ function jumpToSave() {
             {{ check.name }} · {{ check.status }} · {{ check.message }}
           </li>
         </ul>
-      </details>
-      <details v-if="plan.pending_confirmation.length" class="planner-gaps">
-        <summary>先確認修課狀態 · {{ plan.pending_confirmation.length }} 門</summary>
+      </UiDisclosure>
+      <UiDisclosure v-if="plan.pending_confirmation.length" class="planner-gaps">
+        <template #summary>先確認修課狀態 · {{ plan.pending_confirmation.length }} 門</template>
         <ul>
           <li
             v-for="course in plan.pending_confirmation"
@@ -1258,9 +1268,9 @@ function jumpToSave() {
             {{ categoryLabel(course.category) }}
           </li>
         </ul>
-      </details>
-      <details v-if="unarrangedCourses.length" class="planner-gaps">
-        <summary>未排入學期的候選課程 · {{ unarrangedCourses.length }} 門</summary>
+      </UiDisclosure>
+      <UiDisclosure v-if="unarrangedCourses.length" class="planner-gaps">
+        <template #summary>未排入學期的候選課程 · {{ unarrangedCourses.length }} 門</template>
         <ul>
           <li
             v-for="course in unarrangedCourses"
@@ -1269,9 +1279,11 @@ function jumpToSave() {
             {{ course.title }} · {{ course.credits }} 學分：{{ course.reason }}
           </li>
         </ul>
-      </details>
-      <details v-if="plan.unresolved_requirements.length" class="planner-gaps">
-        <summary>尚未納入逐門排課的畢業要求 · {{ plan.unresolved_requirements.length }} 項</summary>
+      </UiDisclosure>
+      <UiDisclosure v-if="plan.unresolved_requirements.length" class="planner-gaps">
+        <template #summary
+          >尚未納入逐門排課的畢業要求 · {{ plan.unresolved_requirements.length }} 項</template
+        >
         <ul>
           <li v-for="item in plan.unresolved_requirements" :key="item.category">
             {{ categoryLabel(item.category)
@@ -1280,7 +1292,7 @@ function jumpToSave() {
             >：{{ item.reason }}
           </li>
         </ul>
-      </details>
+      </UiDisclosure>
       <p class="planner-source">
         歷史開課資料：<a
           :href="plan.history_source.url"
@@ -1321,17 +1333,23 @@ function jumpToSave() {
           >
             {{ saved ? "保存修改" : "保存計畫" }}
           </Button>
-          <Button
+          <UiTooltip
             v-if="saved"
-            type="button"
-            data-variant="secondary"
-            :disabled="loading"
-            :title="dirty ? '下載的是上次保存的版本' : undefined"
-            @click="downloadPlan"
+            v-slot="{ trigger }"
+            text="下載的是上次保存的版本"
+            :disabled="!dirty"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.download" /></svg>
-            下載計畫
-          </Button>
+            <Button
+              v-bind="trigger"
+              type="button"
+              data-variant="secondary"
+              :disabled="loading"
+              @click="downloadPlan"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.download" /></svg>
+              下載計畫
+            </Button>
+          </UiTooltip>
           <Menu v-if="saved" @action="handlePlanAction">
             <MenuTrigger type="button" :disabled="loading">更多計畫操作</MenuTrigger>
             <MenuContent class="planner-menu" align="end" :side-offset="6">
@@ -1362,9 +1380,17 @@ function jumpToSave() {
         </div>
         <p v-if="deletePending">只刪除「{{ saved?.title }}」，不會刪除修課紀錄。</p>
         <p v-if="dirty" class="planner-privacy">有尚未保存的修改。</p>
-        <p v-if="editError" class="planner-error" role="alert">{{ editError }}</p>
-        <details v-if="candidates.length" ref="assignmentDetails">
-          <summary>調整課程安排 · {{ candidates.length }} 門候選</summary>
+        <p
+          v-if="editError"
+          class="planner-error"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+        >
+          {{ editError }}
+        </p>
+        <UiDisclosure v-if="candidates.length" ref="assignmentDetails">
+          <template #summary>調整課程安排 · {{ candidates.length }} 門候選</template>
           <p class="planner-privacy">僅能安排已核對的候選課程。</p>
           <label v-for="course in candidates" :key="course.course_key" class="assignment-row">
             <span>{{ course.title }} · {{ course.credits }} 學分</span>
@@ -1403,7 +1429,7 @@ function jumpToSave() {
               </SelectContent>
             </Select>
           </label>
-        </details>
+        </UiDisclosure>
       </div>
     </div>
     <section class="saved-plans" aria-labelledby="saved-plans-heading">
@@ -1517,7 +1543,7 @@ function jumpToSave() {
   padding: 8px 20px;
 }
 .planner-options :is(input, button):focus-visible,
-.planner-gaps summary:focus-visible {
+.planner-gaps :deep(.ui-disclosure-trigger):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1668,10 +1694,10 @@ function jumpToSave() {
   font-weight: 700;
   border-color: var(--ink);
 }
-.plan-editor details {
+.plan-editor .ui-disclosure {
   margin-top: 22px;
 }
-.plan-editor summary {
+.plan-editor :deep(.ui-disclosure-trigger) {
   min-height: 44px;
   padding: 10px 0;
   cursor: pointer;
@@ -1687,7 +1713,7 @@ function jumpToSave() {
   padding: 10px 0;
   font-size: var(--text-md);
 }
-.semester-planner :is(button, input, select, summary):focus-visible {
+.semester-planner :is(button, input, select):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -1809,11 +1835,7 @@ function jumpToSave() {
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
-.planned-term progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  accent-color: var(--accent);
+.planned-term .ui-meter {
   margin-bottom: 16px;
 }
 .planned-term h4 b,
@@ -1899,7 +1921,7 @@ function jumpToSave() {
   margin-top: 20px;
   padding-top: 16px;
 }
-.planner-gaps summary {
+.planner-gaps :deep(.ui-disclosure-trigger) {
   width: fit-content;
   min-height: 44px;
   padding: 10px 0;
@@ -2108,7 +2130,8 @@ function jumpToSave() {
   cursor: pointer;
   transition:
     background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+    border-color var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .semester-planner button:not(:disabled):not([data-variant="primary"]):hover {
   background: var(--accent-soft);
@@ -2156,7 +2179,7 @@ function jumpToSave() {
   background: var(--success-soft);
   border-radius: var(--radius-sm);
 }
-.offering-disclosure > summary {
+.offering-disclosure > :deep(.ui-disclosure-trigger) {
   min-height: 36px;
   width: fit-content;
   padding: 4px 0;
@@ -2164,7 +2187,7 @@ function jumpToSave() {
   color: var(--muted);
   cursor: pointer;
 }
-.offering-disclosure[open] > summary {
+.offering-disclosure[data-open] > :deep(.ui-disclosure-trigger) {
   color: var(--ink);
 }
 .offering-disclosure .offering-evidence {

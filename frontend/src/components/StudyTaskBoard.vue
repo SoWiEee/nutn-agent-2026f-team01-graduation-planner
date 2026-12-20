@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import { taskUpdate } from "../stores/taskUpdates";
 import { Button } from "@ui-sdk/vue/button";
+import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
+import { Input } from "@ui-sdk/vue/input";
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/vue/segmented-control";
+import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -11,6 +20,7 @@ import {
   transitionStudyTask,
 } from "../api";
 import type { Course, StudyTask } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
 
 const props = defineProps<{ handoff?: string | null; courses?: Course[] }>();
 const emit = defineEmits<{ handoffConsumed: [] }>();
@@ -24,7 +34,20 @@ const courses = computed(() => props.courses ?? standaloneCourses.value);
 const loading = ref(false);
 const error = ref("");
 const title = ref("");
-const titleInput = ref<HTMLInputElement | null>(null);
+// The title field is a ui-sdk Input; focus it through its id when a draft opens.
+const titleInput = {
+  focus: () => document.getElementById("study-task-title")?.focus(),
+};
+const kindOptions = [
+  { value: "directed", label: "已有方向" },
+  { value: "exploratory", label: "仍在探索" },
+] as const;
+function chooseKind(value: unknown) {
+  if (value === "directed" || value === "exploratory") kind.value = value;
+}
+function choosePriority(value: unknown) {
+  if (value === "required_first" || value === "selected_first") priority.value = value;
+}
 const goal = ref("");
 const kind = ref<StudyTask["kind"]>("directed");
 const priority = ref<StudyTask["proposed_priority"]>("required_first");
@@ -115,11 +138,6 @@ watch(taskUpdate, (change) => {
   if (active.value?.id === updated.id) active.value = updated;
   else if (!creating.value && !actionText.value && !reviewText.value) selectTask(updated);
 });
-function toggleCourse(id: string) {
-  selected.value = selected.value.includes(id)
-    ? selected.value.filter((value) => value !== id)
-    : [...selected.value, id];
-}
 async function create() {
   if (loading.value || !title.value.trim() || !goal.value.trim()) return;
   loading.value = true;
@@ -231,21 +249,30 @@ function openPlan() {
         建立新任務
       </Button>
     </header>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="error" role="alert" data-slot="alert" data-variant="destructive">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <div class="study-task-layout">
       <form v-if="creating" class="study-task-editor" @submit.prevent="create">
         <h3>建立任務</h3>
+        <div class="study-task-kind">
+          <span id="study-task-kind-label">任務方式</span>
+          <SegmentedControl
+            aria-labelledby="study-task-kind-label"
+            :value="kind"
+            @value-change="chooseKind"
+          >
+            <SegmentedControlIndicator />
+            <SegmentedControlItem
+              v-for="option in kindOptions"
+              :key="option.value"
+              :value="option.value"
+              >{{ option.label }}</SegmentedControlItem
+            >
+          </SegmentedControl>
+        </div>
         <label
-          >任務方式
-          <select v-model="kind">
-            <option value="directed">已有方向</option>
-            <option value="exploratory">仍在探索</option>
-          </select>
-        </label>
-        <label
-          >任務名稱<input
-            ref="titleInput"
+          >任務名稱<Input
+            id="study-task-title"
             v-model="title"
             maxlength="100"
             required
@@ -253,66 +280,67 @@ function openPlan() {
         /></label>
         <label
           >目前想釐清或完成什麼
-          <textarea
+          <Textarea
             v-model="goal"
             maxlength="500"
             required
             rows="2"
             placeholder="用自己的話記下方向、困惑或目標"
-          ></textarea>
+          />
         </label>
-        <details v-if="kind === 'directed'">
-          <summary>選課與排課設定（選填）</summary>
-          <fieldset>
-            <legend>排課優先順序（建立後確認）</legend>
+        <UiDisclosure v-if="kind === 'directed'" summary="選課與排課設定（選填）">
+          <RadioGroup
+            class="study-task-priority"
+            aria-label="排課優先順序（建立後確認）"
+            :value="priority"
+            name="study-task-priority"
+            @value-change="choosePriority"
+          >
+            <span aria-hidden="true">排課優先順序（建立後確認）</span>
             <label
-              ><input
-                v-model="priority"
-                type="radio"
-                value="required_first"
-              />先排畢業要求候選</label
+              ><Radio value="required_first"><RadioIndicator /></Radio>先排畢業要求候選</label
             >
             <label
-              ><input
-                v-model="priority"
-                type="radio"
-                value="selected_first"
-              />先排我挑選的公開課程</label
+              ><Radio value="selected_first"><RadioIndicator /></Radio>先排我挑選的公開課程</label
             >
-          </fieldset>
-          <details>
-            <summary>挑選公開課程（可留空，{{ selected.length }} 門）</summary>
-            <label>搜尋課程<input v-model="courseQuery" type="search" placeholder="課名" /></label>
-            <div class="study-task-courses">
+          </RadioGroup>
+          <UiDisclosure>
+            <template #summary>挑選公開課程（可留空，{{ selected.length }} 門）</template>
+            <label>搜尋課程<Input v-model="courseQuery" type="search" placeholder="課名" /></label>
+            <CheckboxGroup
+              v-model:value="selected"
+              class="study-task-courses"
+              aria-label="挑選公開課程"
+            >
               <label v-for="course in filteredCourses" :key="course.course_id">
-                <input
-                  type="checkbox"
-                  :checked="selected.includes(course.course_id)"
-                  @change="toggleCourse(course.course_id)"
-                />
+                <Checkbox :value="course.course_id"
+                  ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
+                >
                 {{ course.title }} · {{ course.credits }} 學分
               </label>
               <p v-if="!filteredCourses.length">沒有符合的課程；清除搜尋即可看完整清單。</p>
-            </div>
-          </details>
-        </details>
-        <Button
-          type="submit"
-          data-variant="primary"
-          :disabled="loading || !title.trim() || !goal.trim()"
-        >
-          建立任務
-        </Button>
-        <Button
-          data-variant="secondary"
-          type="button"
-          @click="
-            creating = false;
-            suggestedAction = '';
-          "
-        >
-          取消
-        </Button>
+            </CheckboxGroup>
+          </UiDisclosure>
+        </UiDisclosure>
+        <div class="study-task-editor-actions">
+          <Button
+            type="submit"
+            data-variant="primary"
+            :disabled="loading || !title.trim() || !goal.trim()"
+          >
+            建立任務
+          </Button>
+          <Button
+            data-variant="secondary"
+            type="button"
+            @click="
+              creating = false;
+              suggestedAction = '';
+            "
+          >
+            取消
+          </Button>
+        </div>
       </form>
       <div v-if="tasks.length || !creating" class="study-task-resume">
         <h3 v-if="tasks.length">接續任務</h3>
@@ -321,9 +349,11 @@ function openPlan() {
           <span data-slot="empty-description">記下一個想試試看的目標，之後可以回來接續。</span>
         </p>
         <label v-if="tasks.length > 1" class="journal-search"
-          >搜尋筆記<input type="search" v-model="searchNotes" placeholder="目標、行動或回顧"
+          >搜尋筆記<Input v-model="searchNotes" type="search" placeholder="目標、行動或回顧"
         /></label>
-        <p v-if="tasks.length && !visibleTasks.length" role="status">沒有符合的筆記</p>
+        <p v-if="tasks.length && !visibleTasks.length" role="status" data-slot="empty">
+          沒有符合的筆記
+        </p>
         <ul v-if="visibleTasks.length" class="journal-history">
           <li v-for="task in visibleTasks" :key="task.id">
             <Button
@@ -378,7 +408,7 @@ function openPlan() {
         @submit.prevent="transition('add_action')"
       >
         <label
-          >保存下一步學習行動<input
+          >保存下一步學習行動<Input
             v-model="actionText"
             maxlength="300"
             required
@@ -393,13 +423,13 @@ function openPlan() {
       </ol>
       <form v-if="active.actions.length && !active.review" @submit.prevent="transition('review')">
         <label
-          >回顧結果<textarea
+          >回顧結果<Textarea
             v-model="reviewText"
             maxlength="500"
             required
             rows="2"
             placeholder="這次行動後，你確認了什麼？下一步要調整嗎？"
-          ></textarea>
+          />
         </label>
         <Button data-variant="primary" type="submit" :disabled="loading || !reviewText.trim()"
           >保存回顧</Button
@@ -425,8 +455,10 @@ function openPlan() {
         "
         >從回顧開始下一次探索</Button
       >
-      <details v-if="active.kind === 'exploratory' && !active.confirmed_priority">
-        <summary>準備開始排課</summary>
+      <UiDisclosure
+        v-if="active.kind === 'exploratory' && !active.confirmed_priority"
+        summary="準備開始排課"
+      >
         <p>
           排課優先：{{
             active.proposed_priority === "selected_first" ? "先排挑選課程" : "先排畢業要求"
@@ -440,7 +472,7 @@ function openPlan() {
         >
           確認這個優先順序
         </Button>
-      </details>
+      </UiDisclosure>
       <div v-if="active.kind === 'directed' && !active.confirmed_priority">
         <h4>建立候選計畫前確認排課優先順序</h4>
         <p>
@@ -529,31 +561,39 @@ function openPlan() {
   display: grid;
   gap: 0.3rem;
 }
-.study-task-editor input:not([type="checkbox"]):not([type="radio"]),
-.study-task-editor textarea,
-.study-task-editor select,
-.study-task-active input,
-.study-task-active textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.55rem 0.8rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
+.study-task-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
 }
-.study-task-editor fieldset {
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+.study-task-editor-actions > * {
+  margin: 0;
+  justify-self: auto;
 }
-.study-task-editor fieldset label,
+.study-task-kind {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+.study-task-priority {
+  display: grid;
+  gap: 0.5rem;
+  padding-block: 4px;
+}
+.study-task-priority > span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.study-task-priority label,
 .study-task-courses label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
 .study-task-courses {
+  display: grid;
+  gap: 0.5rem;
   max-height: 12rem;
   overflow: auto;
 }
@@ -600,16 +640,14 @@ function openPlan() {
   display: grid;
   gap: 0.5rem;
 }
-.study-task-board button {
+/* Only the action buttons; switches, radios and disclosure triggers size themselves. */
+.study-task-board button[data-slot="button"] {
   width: fit-content;
   padding: 0.55rem 1.1rem;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.study-task-board button:focus-visible,
-.study-task-board input:focus-visible,
-.study-task-board textarea:focus-visible,
-.study-task-board select:focus-visible {
+.study-task-board button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -623,15 +661,7 @@ function openPlan() {
   gap: 6px;
   margin-block: 12px;
 }
-.journal-search input {
-  min-width: 0;
-  width: 100%;
-  background: var(--surface);
-  color: var(--ink);
-  padding: 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-}
+
 .journal-history time {
   color: var(--muted);
   font-size: var(--text-xs);

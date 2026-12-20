@@ -223,8 +223,20 @@ function requirementLabel(requirement?: string) {
         </div>
       </CollapsiblePanel>
     </Collapsible>
-    <p v-if="error" class="comparison-error" role="alert">{{ error }} 請稍後再試。</p>
-    <p v-else-if="loading" role="status">正在讀取本機官方課程資料。</p>
+    <p
+      v-if="error"
+      class="comparison-error"
+      role="alert"
+      data-slot="alert"
+      data-variant="destructive"
+    >
+      {{ error }} 請稍後再試。
+    </p>
+    <p v-else-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在讀取本機官方課程資料。
+    </p>
     <div v-if="result" class="comparison-next">
       <p>目前比較：{{ result.courses.map((course) => course.title).join("、") }}</p>
       <Button
@@ -632,7 +644,8 @@ function requirementLabel(requirement?: string) {
   cursor: pointer;
   transition:
     border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
+    background var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .comparison-next {
   padding-top: 20px;

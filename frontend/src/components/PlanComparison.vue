@@ -15,6 +15,8 @@ import type {
   PlanComparisonResponse,
   SavedSemesterPlanSummary,
 } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
+import UiMeter from "./UiMeter.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -126,11 +128,21 @@ function location(present: boolean, term: string | null) {
         >重新整理計畫清單</Button
       >
     </header>
-    <p v-if="loading" role="status">正在載入已保存計畫…</p>
-    <p v-else-if="props.error" class="comparison-error" role="alert">
+    <p v-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在載入已保存計畫…
+    </p>
+    <p
+      v-else-if="props.error"
+      class="comparison-error"
+      role="alert"
+      data-slot="alert"
+      data-variant="destructive"
+    >
       計畫清單載入失敗：{{ props.error }}。請重新整理。
     </p>
-    <p v-else-if="plans.length < 2" class="comparison-empty">
+    <p v-else-if="plans.length < 2" class="comparison-empty" data-slot="empty">
       目前有
       {{ plans.length }}
       份已保存計畫，至少需要兩份才能比較。
@@ -181,8 +193,18 @@ function location(present: boolean, term: string | null) {
         {{ comparing ? "正在比較…" : "開始比較" }}
       </Button>
     </form>
-    <p v-if="comparing" role="status">正在讀取兩份已保存的計畫並分析學分安排…</p>
-    <p v-if="comparisonError" class="comparison-error" role="alert">
+    <p v-if="comparing" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在讀取兩份已保存的計畫並分析學分安排…
+    </p>
+    <p
+      v-if="comparisonError"
+      class="comparison-error"
+      role="alert"
+      data-slot="alert"
+      data-variant="destructive"
+    >
       比較失敗：{{ comparisonError }}。可再次按「開始比較」重試；若計畫已刪除，請重新整理清單。
     </p>
     <div v-if="result" class="comparison-result" aria-live="polite">
@@ -208,10 +230,9 @@ function location(present: boolean, term: string | null) {
             {{ plan.start_term }} 起 · {{ plan.term_count }} 學期 · 上限
             {{ plan.max_credits }} 學分／學期
           </p>
-          <details>
-            <summary>保存的依據版本</summary>
+          <UiDisclosure summary="保存的依據版本">
             <code>{{ plan.basis_version }}</code>
-          </details>
+          </UiDisclosure>
           <dl>
             <div>
               <dt>規劃總學分（已安排）</dt>
@@ -240,13 +261,12 @@ function location(present: boolean, term: string | null) {
           </dl>
         </article>
       </div>
-      <details class="comparison-formula">
-        <summary>指標怎麼計算？</summary>
+      <UiDisclosure class="comparison-formula" summary="指標怎麼計算？">
         <p>
           每份計畫以原規劃的 N 個學期（含 0 學分學期）計算，μ＝Σxᵢ／N；母體標準差
           σ＝√(Σ(xᵢ−μ)²／N)。不計入未安排候選，學分分布不代表課程難度。
         </p>
-      </details>
+      </UiDisclosure>
       <section class="comparison-chart" aria-labelledby="comparison-load-heading">
         <h4 id="comparison-load-heading">各學期學分負擔</h4>
         <p>按實際學期對齊，A、B 使用相同圖表刻度；「不在規劃範圍」不同於 0 學分。</p>
@@ -260,11 +280,11 @@ function location(present: boolean, term: string | null) {
           >
             <span>計畫 {{ side.toUpperCase() }}</span>
             <template v-if="row[`credits_${side}`] !== null">
-              <meter
+              <UiMeter
                 :value="row[`credits_${side}`]!"
-                min="0"
                 :max="chartMaximum"
-                :aria-label="`${row.term} 計畫 ${side.toUpperCase()} 學分`"
+                :label="`${row.term} 計畫 ${side.toUpperCase()} 學分`"
+                :value-text="`${row[`credits_${side}`]} 學分`"
               />
               <span>{{ number(row[`credits_${side}`]!) }} 學分</span>
             </template>
@@ -277,7 +297,7 @@ function location(present: boolean, term: string | null) {
           課程新增、移除與安排差異 · {{ result.difference_count }} 門
         </h4>
         <p>差異方向以 A → B 解讀；僅存在一邊代表候選清單不同，不代表已替你新增或移除課程。</p>
-        <p v-if="!changedCourses.length" class="comparison-empty">
+        <p v-if="!changedCourses.length" class="comparison-empty" data-slot="empty">
           兩份計畫的候選課程與安排相同，沒有課程差異。
         </p>
         <ul v-else class="comparison-course-list">
@@ -297,8 +317,8 @@ function location(present: boolean, term: string | null) {
             </p>
           </li>
         </ul>
-        <details v-if="unchangedCourses.length">
-          <summary>安排相同的課程 · {{ unchangedCourses.length }} 門</summary>
+        <UiDisclosure v-if="unchangedCourses.length">
+          <template #summary>安排相同的課程 · {{ unchangedCourses.length }} 門</template>
           <ul class="comparison-course-list">
             <li v-for="course in unchangedCourses" :key="course.course_key">
               <strong>{{ course.title }} · {{ course.credits }} 學分</strong
@@ -306,12 +326,13 @@ function location(present: boolean, term: string | null) {
               <p>A：{{ location(true, course.term_a) }}；B：{{ location(true, course.term_b) }}</p>
             </li>
           </ul>
-        </details>
+        </UiDisclosure>
       </section>
     </div>
     <p
       v-else-if="!comparing && !comparisonError && !loading && !props.error && plans.length >= 2"
       class="comparison-empty"
+      data-slot="empty"
     >
       尚未比較。結果只在本頁記憶體中顯示，不保存私人計畫至瀏覽器儲存空間。
     </p>
@@ -454,15 +475,11 @@ function location(present: boolean, term: string | null) {
   font-size: var(--text-sm);
   margin-top: 8px;
 }
-.comparison-bar meter {
-  width: 100%;
-  height: 18px;
+.comparison-bar .ui-meter {
+  --meter-height: 12px;
 }
-.bar-a meter::-webkit-meter-optimum-value {
-  background: var(--accent);
-}
-.bar-b meter::-webkit-meter-optimum-value {
-  background: var(--warning);
+.bar-b .ui-meter {
+  --meter-fill: var(--warning);
 }
 .comparison-missing {
   grid-column: 2 / -1;
@@ -475,7 +492,7 @@ function location(present: boolean, term: string | null) {
   padding: 12px 0;
   overflow-wrap: anywhere;
 }
-.plan-comparison summary {
+.plan-comparison :deep(.ui-disclosure-trigger) {
   cursor: pointer;
 }
 @media (max-width: 700px) {

@@ -3,6 +3,7 @@ import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref } from "vue";
 import { getSources } from "../api";
 import type { SourcesResponse } from "../types";
+import UiDisclosure from "./UiDisclosure.vue";
 
 const sources = ref<SourcesResponse | null>(null);
 const loading = ref(true);
@@ -90,8 +91,18 @@ onMounted(load);
 <template>
   <div class="sources-panel">
     <p class="sr-only">查看資料出處、適用範圍與尚待核對的項目。</p>
-    <p v-if="loading" role="status">正在載入資料來源…</p>
-    <div v-else-if="error" role="alert" class="sources-error">
+    <p v-if="loading" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在載入資料來源…
+    </p>
+    <div
+      v-else-if="error"
+      role="alert"
+      data-slot="alert"
+      data-variant="destructive"
+      class="sources-error"
+    >
       <p>{{ error }}</p>
       <Button data-variant="secondary" type="button" @click="load">重新載入</Button>
     </div>
@@ -214,8 +225,10 @@ onMounted(load);
         <h2 id="sources-mapping-heading">課程代碼對照</h2>
         <p>已列出的對照要求課名與學分都符合 112 課程表；未對照項目及正式學分採認仍需系所確認。</p>
         <p v-if="!sources.course_mapping.length">目前沒有課程代碼對照。</p>
-        <details v-else class="sources-disclosure">
-          <summary>查看課程代碼對照明細 · {{ sources.course_mapping.length }} 筆</summary>
+        <UiDisclosure v-else class="sources-disclosure">
+          <template #summary
+            >查看課程代碼對照明細 · {{ sources.course_mapping.length }} 筆</template
+          >
           <div class="sources-table-scroll" tabindex="0" role="region" aria-label="課程代碼對照表">
             <table>
               <thead>
@@ -244,7 +257,7 @@ onMounted(load);
               </tbody>
             </table>
           </div>
-        </details>
+        </UiDisclosure>
       </section>
 
       <section aria-labelledby="sources-private-heading">
@@ -289,12 +302,12 @@ onMounted(load);
 </template>
 
 <style scoped>
-.sources-disclosure summary {
+.sources-disclosure :deep(.ui-disclosure-trigger) {
   min-height: 44px;
   padding-block: 10px;
   cursor: pointer;
 }
-.sources-disclosure summary:focus-visible {
+.sources-disclosure :deep(.ui-disclosure-trigger):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

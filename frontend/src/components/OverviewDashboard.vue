@@ -4,6 +4,8 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
 import { icons } from "../icons";
 import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
+import UiMeter from "./UiMeter.vue";
+import UiTooltip from "./UiTooltip.vue";
 
 const records = ref<StudentRecordsResponse | null>(null);
 const plans = ref<SavedSemesterPlanSummary[] | null>(null);
@@ -144,10 +146,12 @@ onUnmounted(() => requestId++);
         <h2 id="overview-dashboard-heading" class="sr-only">我的規劃概況</h2>
         <p>依你回報的通過狀態估算，並非正式畢業資格認定。</p>
       </div>
-      <Button data-variant="icon" type="button" title="重新整理概況" @click="refresh">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.refresh" /></svg>
-        <span class="sr-only">重新整理概況</span>
-      </Button>
+      <UiTooltip v-slot="{ trigger }" text="重新整理概況" type="label">
+        <Button v-bind="trigger" data-variant="icon" type="button" @click="refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.refresh" /></svg>
+          <span class="sr-only">重新整理概況</span>
+        </Button>
+      </UiTooltip>
     </header>
 
     <section v-if="firstRun" class="dashboard-start" aria-labelledby="overview-start-heading">
@@ -180,7 +184,11 @@ onUnmounted(() => requestId++);
     </section>
     <div v-if="!firstRun" class="dashboard-next" aria-labelledby="overview-next-heading">
       <h3 id="overview-next-heading">下一步建議</h3>
-      <p v-if="loading" role="status">正在確認下一步…</p>
+      <p v-if="loading" role="status">
+        <span data-slot="spinner" data-size="sm" aria-hidden="true"
+          ><span data-slot="spinner-ring"></span></span
+        >正在確認下一步…
+      </p>
       <template v-else>
         <p v-if="recordsError || plansError">部分資料無法讀取；重試後才能確認完整待辦。</p>
         <template v-if="nextStep">
@@ -192,16 +200,30 @@ onUnmounted(() => requestId++);
     <div v-if="!firstRun" class="dashboard-data" :aria-busy="loading">
       <div class="dashboard-records">
         <h3>修課紀錄</h3>
-        <p v-if="recordsLoading" role="status">正在載入修課紀錄…</p>
-        <div v-else-if="recordsError" role="alert" class="dashboard-error">
+        <p v-if="recordsLoading" role="status">
+          <span data-slot="spinner" data-size="sm" aria-hidden="true"
+            ><span data-slot="spinner-ring"></span></span
+          >正在載入修課紀錄…
+        </p>
+        <div
+          v-else-if="recordsError"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+          class="dashboard-error"
+        >
           <p>修課紀錄載入失敗：{{ recordsError }}</p>
           <Button data-variant="secondary" type="button" @click="refresh">重試修課紀錄</Button>
         </div>
         <template v-else-if="records">
-          <p v-if="records.status === 'not_imported'" class="dashboard-empty">
+          <p v-if="records.status === 'not_imported'" class="dashboard-empty" data-slot="empty">
             尚未匯入修課紀錄。<RouterLink to="/graduation">前往匯入紀錄</RouterLink>
           </p>
-          <p v-else-if="records.summary.record_count === 0" class="dashboard-empty">
+          <p
+            v-else-if="records.summary.record_count === 0"
+            class="dashboard-empty"
+            data-slot="empty"
+          >
             已匯入的修課紀錄目前為空。
           </p>
           <div
@@ -212,10 +234,11 @@ onUnmounted(() => requestId++);
             <div v-for="[key, value] in confirmedProgress" :key="key">
               <span>{{ progressNames[key] ?? key }}</span>
               <span>{{ value.completed_credits }} / {{ value.required_credits }} 學分</span>
-              <progress
-                :value="Math.min(value.completed_credits, value.required_credits)"
+              <UiMeter
+                :value="value.completed_credits"
                 :max="value.required_credits"
-                :aria-label="`${progressNames[key]}已回報通過學分`"
+                :label="`${progressNames[key] ?? key}已回報通過學分`"
+                :value-text="`${value.completed_credits} / ${value.required_credits} 學分`"
               />
             </div>
             <p>依已回報通過的紀錄計算，待確認課程不計入。</p>
@@ -239,12 +262,22 @@ onUnmounted(() => requestId++);
 
       <div class="dashboard-plans">
         <h3>修課計畫</h3>
-        <p v-if="plansLoading" role="status">正在載入修課計畫…</p>
-        <div v-else-if="plansError" role="alert" class="dashboard-error">
+        <p v-if="plansLoading" role="status">
+          <span data-slot="spinner" data-size="sm" aria-hidden="true"
+            ><span data-slot="spinner-ring"></span></span
+          >正在載入修課計畫…
+        </p>
+        <div
+          v-else-if="plansError"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+          class="dashboard-error"
+        >
           <p>修課計畫載入失敗：{{ plansError }}</p>
           <Button data-variant="secondary" type="button" @click="refresh">重試修課計畫</Button>
         </div>
-        <p v-else-if="plans && plans.length === 0" class="dashboard-empty">
+        <p v-else-if="plans && plans.length === 0" class="dashboard-empty" data-slot="empty">
           尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
         </p>
         <template v-else-if="plans">
@@ -540,11 +573,9 @@ onUnmounted(() => requestId++);
   gap: 8px;
   margin-block: 16px;
 }
-.dashboard-progress progress {
+.dashboard-progress .ui-meter {
   grid-column: 1 / -1;
-  width: 100%;
-  height: 8px;
-  accent-color: var(--accent);
+  --meter-height: 8px;
 }
 .dashboard-progress span:last-of-type {
   color: var(--muted);

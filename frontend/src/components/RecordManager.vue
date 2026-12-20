@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { icons } from "../icons";
 import { createFileInputController } from "@ui-sdk/core/file-input";
 import { Button } from "@ui-sdk/vue/button";
 import { FileInput, FileInputTrigger } from "@ui-sdk/vue/file-input";
@@ -15,6 +14,8 @@ import {
 import type { EditableStudentRecord, RecordEditor, RecordImportPreview } from "../types";
 import IStuImportPanel from "./IStuImportPanel.vue";
 import UiSelect from "./UiSelect.vue";
+import UiDisclosure from "./UiDisclosure.vue";
+import { Toggle } from "@ui-sdk/vue/toggle";
 
 const emit = defineEmits<{ recordsChanged: [] }>();
 const editor = ref<RecordEditor | null>(null);
@@ -269,8 +270,12 @@ onMounted(reload);
   <section class="record-manager" aria-labelledby="record-manager-heading">
     <h3 id="record-manager-heading">個人修課紀錄</h3>
     <p class="supporting">修課明細僅保存在本機，不送給 Gemini；匯入前會先預覽後再確認是否取代。</p>
-    <p v-if="loading && !editor" role="status">正在讀取本機修課紀錄…</p>
-    <p v-if="error" class="error" role="alert">
+    <p v-if="loading && !editor" role="status">
+      <span data-slot="spinner" data-size="sm" aria-hidden="true"
+        ><span data-slot="spinner-ring"></span></span
+      >正在讀取本機修課紀錄…
+    </p>
+    <p v-if="error" class="error" role="alert" data-slot="alert" data-variant="destructive">
       {{ error }}
       <Button data-variant="secondary" type="button" :disabled="loading" @click="reload"
         >重新載入</Button
@@ -278,7 +283,12 @@ onMounted(reload);
     </p>
     <p v-if="notice" role="status" class="record-notice">{{ notice }}</p>
     <template v-if="editor">
-      <p v-if="editor.status === 'invalid'" role="alert">
+      <p
+        v-if="editor.status === 'invalid'"
+        role="alert"
+        data-slot="alert"
+        data-variant="destructive"
+      >
         本機檔案無法驗證，為保護原資料已停止更新。請先處理本機檔案。
       </p>
       <p v-else-if="editor.status !== 'not_imported'" class="record-source">
@@ -287,7 +297,13 @@ onMounted(reload);
           displayTime(editor.captured_at)
         }}</time>
       </p>
-      <p v-if="editor.partial_failure" class="error" role="alert">
+      <p
+        v-if="editor.partial_failure"
+        class="error"
+        role="alert"
+        data-slot="alert"
+        data-variant="destructive"
+      >
         已停止使用修課紀錄，但部分舊檔未能清除。請檢查本機檔案權限；不會讀回舊資料。
       </p>
       <IStuImportPanel
@@ -295,11 +311,13 @@ onMounted(reload);
         :has-records="editor.status === 'imported'"
         @ready="receiveIStuRecords"
       />
-      <details class="record-import-disclosure" :open="editor.status !== 'imported' || !!preview">
-        <summary>
-          <span>{{ editor.status === "imported" ? "匯入或更新清單" : "匯入你的修課清單" }}</span
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
-        </summary>
+      <UiDisclosure
+        class="record-import-disclosure"
+        :open="editor.status !== 'imported' || !!preview"
+      >
+        <template #summary>
+          <span>{{ editor.status === "imported" ? "匯入或更新清單" : "匯入你的修課清單" }}</span>
+        </template>
         <div class="record-import">
           <p class="record-file-label">選取 iSTU 或自行整理的 JSON 檔</p>
           <FileInput
@@ -385,7 +403,7 @@ onMounted(reload);
             </table>
           </div>
         </div>
-      </details>
+      </UiDisclosure>
       <template v-if="editor.status === 'imported'">
         <div class="record-toolbar">
           <UiSelect
@@ -396,18 +414,16 @@ onMounted(reload);
             :items="termItems"
             @change="selectedTerm = $event"
           />
-          <Button
+          <Toggle
             v-if="pendingCount"
             id="record-pending-filter"
+            v-model:pressed="pendingOnly"
             class="pending-filter"
-            type="button"
             data-variant="secondary"
             data-tone="warning"
-            :aria-pressed="pendingOnly"
-            @click="pendingOnly = !pendingOnly"
           >
-            {{ pendingOnly ? "顯示全部修課紀錄" : `只看待確認 · ${pendingCount} 筆` }}
-          </Button>
+            只看待確認 · {{ pendingCount }} 筆
+          </Toggle>
         </div>
         <div class="table-scroll record-table">
           <table>
@@ -601,31 +617,9 @@ onMounted(reload);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
 }
-.record-import-disclosure > summary {
-  display: flex;
-  align-items: center;
+.record-import-disclosure > :deep(.ui-disclosure-trigger) {
   min-height: 56px;
-  gap: 12px;
-  list-style: none;
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-}
-.record-import-disclosure summary::-webkit-details-marker {
-  display: none;
-}
-.record-import-disclosure > summary {
   font-size: var(--text-sm);
-  font-weight: 700;
-}
-.record-import-disclosure summary svg {
-  margin-left: auto;
-  width: 16px;
-  height: 16px;
-  transition: transform 180ms var(--ease-out);
-}
-.record-import-disclosure[open] > summary svg {
-  transform: rotate(90deg);
 }
 .record-import {
   margin-top: 0;
@@ -707,7 +701,8 @@ onMounted(reload);
 .record-manager button {
   transition:
     border-color 160ms var(--ease-out),
-    background 160ms var(--ease-out);
+    background 160ms var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .record-manager button:not(:disabled):hover {
   border-color: var(--accent);
@@ -725,21 +720,6 @@ onMounted(reload);
 @keyframes record-saved {
   from {
     opacity: 0.55;
-  }
-}
-@supports (interpolate-size: allow-keywords) {
-  .record-import-disclosure {
-    interpolate-size: allow-keywords;
-  }
-  .record-import-disclosure::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition:
-      block-size 220ms var(--ease-out),
-      content-visibility 220ms allow-discrete;
-  }
-  .record-import-disclosure[open]::details-content {
-    block-size: auto;
   }
 }
 @media (max-width: 600px) {
@@ -799,8 +779,7 @@ onMounted(reload);
   .record-notice {
     animation: none;
   }
-  .record-import-disclosure::details-content,
-  .record-manager :is(button, summary svg, tbody tr) {
+  .record-manager :is(button, tbody tr) {
     transition: none;
   }
 }

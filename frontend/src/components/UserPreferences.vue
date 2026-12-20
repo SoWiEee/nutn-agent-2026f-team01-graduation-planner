@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { icons } from "../icons";
 import { Button } from "@ui-sdk/vue/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
 import { nextTick, onMounted, reactive, ref, watch } from "vue";
 import { usePreferencesStore } from "../stores/preferences";
+import UiDisclosure from "./UiDisclosure.vue";
 
 const emit = defineEmits<{ changed: [] }>();
 const props = defineProps<{ reveal?: boolean }>();
 const store = usePreferencesStore();
-const panel = ref<HTMLDetailsElement | null>(null);
+const panel = ref<InstanceType<typeof UiDisclosure> | null>(null);
 const form = reactive({
   entry_year: 112 as number | null,
   max_credits: 18 as number | null,
@@ -96,10 +96,7 @@ watch(
   async (reveal) => {
     if (!reveal) return;
     await nextTick();
-    if (panel.value) {
-      panel.value.open = true;
-      panel.value.scrollIntoView?.({ block: "start" });
-    }
+    await panel.value?.reveal({ scroll: true });
   },
   { immediate: true },
 );
@@ -108,21 +105,31 @@ onMounted(reload);
 
 <template>
   <section class="preferences" aria-labelledby="preferences-heading">
-    <details ref="panel" class="preferences-panel">
-      <summary>
+    <UiDisclosure ref="panel" class="preferences-panel">
+      <template #summary>
         <h3 id="preferences-heading">規劃偏好</h3>
         <span v-if="store.preferences"
           >{{ store.preferences.entry_year }} 入學 · 上限 {{ store.preferences.max_credits }} 學分 ·
           {{ store.preferences.term_count }} 學期</span
-        ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
-      </summary>
+        >
+      </template>
       <div class="preferences-content">
         <p>
           這些預設值用於建立計畫，不會傳送到
           Gemini。課程興趣請至「方向探索」提出變更，經你批准後才會更新。
         </p>
-        <p v-if="store.loading && !store.preferences" role="status">正在載入偏好…</p>
-        <p v-if="store.error" class="error" role="alert">
+        <p v-if="store.loading && !store.preferences" role="status">
+          <span data-slot="spinner" data-size="sm" aria-hidden="true"
+            ><span data-slot="spinner-ring"></span></span
+          >正在載入偏好…
+        </p>
+        <p
+          v-if="store.error"
+          class="error"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+        >
           {{ store.error }}
           <Button data-variant="secondary" type="button" @click="reload">重新載入</Button>
         </p>
@@ -194,7 +201,7 @@ onMounted(reload);
         </form>
         <p v-if="notice" role="status" class="preferences-notice">{{ notice }}</p>
       </div>
-    </details>
+    </UiDisclosure>
   </section>
 </template>
 
@@ -273,36 +280,22 @@ onMounted(reload);
 .preferences {
   padding-top: 0;
 }
-.preferences-panel > summary {
+.preferences-panel > :deep(.ui-disclosure-trigger) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 20px;
   min-height: 72px;
   padding: 20px 0;
-  list-style: none;
-  cursor: pointer;
-}
-.preferences-panel > summary::-webkit-details-marker {
-  display: none;
 }
 .preferences-panel h3 {
   margin: 0;
   font-size: var(--text-xl);
 }
-.preferences-panel summary span {
+.preferences-panel :deep(.ui-disclosure-trigger) span {
   color: var(--muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-}
-.preferences-panel summary svg {
-  width: 16px;
-  height: 16px;
-  margin-left: auto;
-  transition: transform 180ms var(--ease-out);
-}
-.preferences-panel[open] summary svg {
-  transform: rotate(90deg);
 }
 .preferences-form {
   grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
@@ -320,7 +313,8 @@ onMounted(reload);
 .preferences-actions button {
   transition:
     border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out);
+    background var(--dur-fast) var(--ease-out),
+    scale 160ms var(--ease-out);
 }
 .preferences-form input:hover,
 .preferences-form textarea:hover,
@@ -339,33 +333,17 @@ onMounted(reload);
 .preferences-content {
   padding-bottom: 24px;
 }
-@supports (interpolate-size: allow-keywords) {
-  .preferences-panel {
-    interpolate-size: allow-keywords;
-  }
-  .preferences-panel::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition:
-      block-size 220ms var(--ease-out),
-      content-visibility 220ms allow-discrete;
-  }
-  .preferences-panel[open]::details-content {
-    block-size: auto;
-  }
-}
 @media (max-width: 600px) {
   .preferences-form {
     grid-template-columns: minmax(0, 1fr);
   }
-  .preferences-panel summary span {
+  .preferences-panel :deep(.ui-disclosure-trigger) span {
     order: 3;
     flex-basis: 100%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .preferences-panel::details-content,
-  .preferences :is(input, textarea, button, summary svg) {
+  .preferences :is(input, textarea, button) {
     transition: none;
   }
 }

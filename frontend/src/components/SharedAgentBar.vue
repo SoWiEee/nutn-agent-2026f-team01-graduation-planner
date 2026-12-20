@@ -15,6 +15,8 @@ import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from 
 import { useDisplayModeStore } from "../stores/displayMode";
 import { useCatalogStore } from "../stores/catalog";
 import { comparisonGoal, comparisonTitles } from "../stores/comparisonContext";
+import UiDisclosure from "./UiDisclosure.vue";
+import UiTooltip from "./UiTooltip.vue";
 
 const displayMode = useDisplayModeStore();
 const catalog = useCatalogStore();
@@ -302,15 +304,17 @@ function toggleComparison(courseId: string, checked: boolean) {
           <h2>課程顧問</h2>
         </div>
         <div class="shared-agent-actions">
-          <Button
-            class="shared-agent-hide"
-            data-variant="icon"
-            aria-label="收合對話"
-            title="收合對話"
-            type="button"
-            @click="emit('collapse')"
-            ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsLeft" /></svg
-          ></Button>
+          <UiTooltip v-slot="{ trigger }" text="收合對話" type="label">
+            <Button
+              v-bind="trigger"
+              class="shared-agent-hide"
+              data-variant="icon"
+              aria-label="收合對話"
+              type="button"
+              @click="emit('collapse')"
+              ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsLeft" /></svg
+            ></Button>
+          </UiTooltip>
         </div>
       </div>
       <div id="shared-agent-conversation" ref="conversation" class="shared-agent-conversation">
@@ -390,14 +394,14 @@ function toggleComparison(courseId: string, checked: boolean) {
                 <span> · {{ match.credits }} 學分 · {{ match.term }}</span>
                 <p v-if="match.explanation">{{ match.explanation.reason }}</p>
                 <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
-                <details v-if="match.evidence.length">
-                  <summary>查看課綱證據 · {{ match.evidence.length }} 段</summary>
+                <UiDisclosure v-if="match.evidence.length">
+                  <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
                   <ul>
                     <li v-for="(item, index) in match.evidence" :key="index">
                       <span>{{ item.locator }}</span> {{ item.text }}
                     </li>
                   </ul>
-                </details>
+                </UiDisclosure>
               </li>
             </ul>
             <div v-if="courseMatches.length >= 2" class="shared-agent-compare">
@@ -445,8 +449,11 @@ function toggleComparison(courseId: string, checked: boolean) {
             >
           </Button>
         </div>
-        <details v-if="displayMode.developerMode && result" class="shared-agent-trace">
-          <summary>Dev · 中央分派紀錄</summary>
+        <UiDisclosure
+          v-if="displayMode.developerMode && result"
+          class="shared-agent-trace"
+          summary="Dev · 中央分派紀錄"
+        >
           <p v-if="result.trace.routing_diagnostic">
             分流診斷：{{ result.trace.routing_diagnostic.category }} ·
             {{
@@ -483,7 +490,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                 .join("；")
             }}
           </p>
-        </details>
+        </UiDisclosure>
         <AgentPlanEdit />
         <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
       </div>
@@ -508,32 +515,46 @@ function toggleComparison(courseId: string, checked: boolean) {
             />
             <div class="shared-agent-compose-actions">
               <div class="shared-agent-options">
-                <Switch
-                  id="shared-agent-gemini"
-                  v-model:checked="geminiEnabled"
-                  class="gemini-switch"
-                  aria-label="使用 Gemini"
-                  :title="
+                <UiTooltip
+                  v-slot="{ trigger }"
+                  side="top"
+                  :text="
                     geminiEnabled
                       ? '關閉 Gemini'
                       : '開啟 Gemini：需求與公開課綱會送至 Google Cloud，修課紀錄不送出'
                   "
-                  aria-describedby="shared-agent-send-scope"
+                >
+                  <Switch
+                    v-bind="trigger"
+                    id="shared-agent-gemini"
+                    v-model:checked="geminiEnabled"
+                    class="gemini-switch"
+                    aria-label="使用 Gemini"
+                    aria-describedby="shared-agent-send-scope"
+                    :disabled="loading || planBusy"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.sparkle" /></svg>
+                  </Switch>
+                </UiTooltip>
+              </div>
+              <UiTooltip
+                v-slot="{ trigger }"
+                text="送出需求"
+                keycap="Enter"
+                side="top"
+                type="label"
+              >
+                <Button
+                  v-bind="trigger"
+                  data-variant="primary"
+                  type="submit"
+                  class="compose-send"
+                  aria-label="送出需求"
                   :disabled="loading || planBusy"
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.sparkle" /></svg>
-                </Switch>
-              </div>
-              <Button
-                data-variant="primary"
-                type="submit"
-                class="compose-send"
-                aria-label="送出需求"
-                title="送出需求（Enter）"
-                :disabled="loading || planBusy"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowUp" /></svg>
-              </Button>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowUp" /></svg>
+                </Button>
+              </UiTooltip>
             </div>
           </div>
           <p class="sr-only">Enter 送出 · Shift + Enter 換行</p>
@@ -557,7 +578,15 @@ function toggleComparison(courseId: string, checked: boolean) {
             >取消</Button
           >
         </div>
-        <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
+        <p
+          v-if="error"
+          class="shared-agent-error"
+          role="alert"
+          data-slot="alert"
+          data-variant="destructive"
+        >
+          {{ error }}
+        </p>
       </div>
     </div>
   </section>
@@ -706,7 +735,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   overflow-wrap: anywhere;
 }
 @media (hover: hover) and (pointer: fine) {
-  .shared-agent-shell :is(button, a, summary):hover {
+  .shared-agent-shell :is(button, a, .ui-disclosure-trigger):hover {
     filter: brightness(0.94);
   }
 }
@@ -792,13 +821,13 @@ function toggleComparison(courseId: string, checked: boolean) {
   display: inline-block;
   margin-top: 4px;
 }
-.shared-agent-matches details {
+.shared-agent-matches .ui-disclosure {
   margin-top: 6px;
 }
-.shared-agent-matches details ul {
+.shared-agent-matches .ui-disclosure ul {
   padding-left: 20px;
 }
-.shared-agent-matches details li {
+.shared-agent-matches .ui-disclosure li {
   margin: 6px 0;
   overflow-wrap: anywhere;
 }
@@ -863,7 +892,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   color: var(--muted);
   font-size: var(--text-xs);
 }
-.shared-agent-trace summary {
+.shared-agent-trace .ui-disclosure-trigger {
   cursor: pointer;
   font-weight: 700;
 }
