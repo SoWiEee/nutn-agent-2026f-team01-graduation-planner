@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "ui-sdk": {
       "commit": "72c07f8592b453e746f39425d3a378b5e2fc3b1c",
@@ -6,7 +7,12 @@
       "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
       "source": "vercel-labs/ui",
       "sourceType": "github"
+    },
+    "unslop": {
+      "source": "heydamir/unslop",
+      "sourceType": "github",
+      "skillPath": "skills/unslop/SKILL.md",
+      "computedHash": "e952d4abfa71deab1f79f0fdd92c90df655db038ccd00af4ae07060a8b6f783d"
     }
-  },
-  "version": 2
+  }
 }

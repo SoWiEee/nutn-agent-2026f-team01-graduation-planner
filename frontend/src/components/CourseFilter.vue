@@ -22,6 +22,7 @@ const options = [
 <style>
 .course-filter {
   display: inline-flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
@@ -34,7 +35,7 @@ const options = [
   display: grid;
   place-items: center;
   min-height: 40px;
-  padding: 6px 18px;
+  padding: 8px 16px;
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-sm);

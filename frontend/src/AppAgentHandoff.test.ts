@@ -140,8 +140,8 @@ async function mountApp(setup?: (mode: ReturnType<typeof useDisplayModeStore>) =
 }
 
 function enterAgentQuestion(host: HTMLElement) {
-  const input = host.querySelector<HTMLInputElement>("#shared-agent-question")!;
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+  const input = host.querySelector<HTMLTextAreaElement>("#shared-agent-question")!;
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
     input,
     "我想做互動作品",
   );
@@ -151,7 +151,7 @@ function enterAgentQuestion(host: HTMLElement) {
 async function askAgentAndFollow(host: HTMLElement) {
   enterAgentQuestion(host);
   await nextTick();
-  host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
+  host.querySelector<HTMLButtonElement>(".shared-agent-form button[type=submit]")!.click();
   // User mode follows a single route on its own; only a clarification waits for a click.
   if (!useDisplayModeStore().developerMode) return;
   await vi.waitFor(() => expect(host.querySelector(".shared-agent-choice")).not.toBeNull());
@@ -303,7 +303,7 @@ test("a newer exploration that arrives while one is loading runs when chosen", a
     await vi.waitFor(() => expect(findInterestMatches).toHaveBeenCalledTimes(1));
     enterAgentQuestion(host);
     await nextTick();
-    host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
+    host.querySelector<HTMLButtonElement>(".shared-agent-form button[type=submit]")!.click();
     await vi.waitFor(() => expect(routeAgentRequest).toHaveBeenCalledTimes(2));
     await vi.waitFor(() => expect(host.textContent).toContain("改用新需求"));
     finishFirst(emptyMatches);
@@ -345,7 +345,7 @@ test("editing a course question in user mode reopens the top Agent with the ques
     });
     edit.click();
     await vi.waitFor(() =>
-      expect(host.querySelector<HTMLInputElement>("#shared-agent-question")!.value).toBe(
+      expect(host.querySelector<HTMLTextAreaElement>("#shared-agent-question")!.value).toBe(
         "我想做互動作品",
       ),
     );

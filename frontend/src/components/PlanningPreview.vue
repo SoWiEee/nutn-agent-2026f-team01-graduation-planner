@@ -423,13 +423,17 @@ async function decideMemoryProposal(approved: boolean) {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" />
-      <StudentBenchmark v-if="overviewActive !== false && displayMode.developerMode" />
-      <SafetyEval v-if="overviewActive !== false && displayMode.developerMode" />
       <StudyTaskBoard
         v-if="overviewActive !== false"
         :handoff="taskHandoff"
         @handoff-consumed="taskHandoff = null"
       />
+      <details v-if="overviewActive !== false && displayMode.developerMode" class="dev-evaluation">
+        <summary>開發驗收與評估</summary>
+        <p>學生流程、模型表現與安全測試的執行證據。</p>
+        <StudentBenchmark />
+        <SafetyEval />
+      </details>
       <p v-if="loading" class="overview-status" role="status">正在載入課程資料…</p>
       <div v-else-if="error" class="overview-status" role="alert">
         <p>課程資料載入失敗：{{ error }}</p>
@@ -496,7 +500,7 @@ async function decideMemoryProposal(approved: boolean) {
                   : studentRecords?.status !== "imported" || !studentRecords.summary.record_count
                     ? "先匯入修課紀錄"
                     : studentRecords.summary.pending_status_count
-                      ? "先確認待確認課程"
+                      ? "需要你確認的紀錄"
                       : "接著核對畢業要求"
             }}
           </h3>
@@ -562,7 +566,7 @@ async function decideMemoryProposal(approved: boolean) {
     <template v-else>
       <section aria-labelledby="advisor-heading">
         <div class="advisor-conversation-header">
-          <h2 id="advisor-heading">和 Agent 探索課程方向</h2>
+          <h2 id="advisor-heading">我的探索筆記</h2>
           <Button
             data-variant="secondary"
             type="button"
@@ -577,12 +581,7 @@ async function decideMemoryProposal(approved: boolean) {
             新對話
           </Button>
         </div>
-        <p class="intro">
-          輸入想學的主題或作品目標，找出有課綱證據的課程。
-          <span class="advisor-example"
-            >例如：「想做互動作品，該先看計算機圖學還是物件導向程式設計？」</span
-          >
-        </p>
+        <p class="intro">和左側課程顧問聊聊想做的作品，把方向、課程與下一步留在這裡。</p>
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
           <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
           <Button
@@ -594,97 +593,98 @@ async function decideMemoryProposal(approved: boolean) {
             改用新需求
           </Button>
         </div>
-        <form
-          v-if="!autoRun"
-          class="preview-form advisor-form"
-          @submit.prevent="summarizeExploration()"
-        >
-          <label for="exploration-text">你的想法</label>
-          <ExpandableTextarea
-            id="exploration-text"
-            v-model="explorationText"
-            label="你的想法"
-            :maxlength="500"
-            :rows="3"
-            required
-            aria-describedby="exploration-hint"
-            :placeholder="
-              topic === 'interest'
-                ? '例如：我喜歡 3D 圖學，想找能做出互動作品的課程'
-                : topic === 'skills'
-                  ? '例如：我想培養做互動作品的能力，該先學什麼？'
-                  : topic === 'coursecomparison'
-                    ? '例如：哪些課程會教 OpenGL 或互動作品？'
-                    : '直接寫你的問題，例如：我想做互動作品，該先看計算機圖學還是物件導向程式設計？'
-            "
-          />
-          <p id="exploration-hint" class="field-hint">
-            {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
-          </p>
-          <fieldset>
-            <legend>想從哪個主題開始？（可略過）</legend>
-            <RadioGroup
-              class="topic-options"
-              :value="topic || null"
-              name="exploration-topic"
-              aria-label="想從哪個主題開始？可略過"
-              @value-change="
-                (value) => {
-                  if (value === 'interest' || value === 'skills' || value === 'coursecomparison')
-                    topic = value;
-                }
+        <details v-if="!autoRun" class="advisor-test-tools">
+          <summary>開發測試 · 直接呼叫方向探索</summary>
+          <form class="preview-form advisor-form" @submit.prevent="summarizeExploration()">
+            <label for="exploration-text">你的想法</label>
+            <ExpandableTextarea
+              id="exploration-text"
+              v-model="explorationText"
+              label="你的想法"
+              :maxlength="500"
+              :rows="3"
+              required
+              aria-describedby="exploration-hint"
+              :placeholder="
+                topic === 'interest'
+                  ? '例如：我喜歡 3D 圖學，想找能做出互動作品的課程'
+                  : topic === 'skills'
+                    ? '例如：我想培養做互動作品的能力，該先學什麼？'
+                    : topic === 'coursecomparison'
+                      ? '例如：哪些課程會教 OpenGL 或互動作品？'
+                      : '直接寫你的問題，例如：我想做互動作品，該先看計算機圖學還是物件導向程式設計？'
               "
-            >
-              <label v-for="item in topics" :key="item.value">
-                <Radio :value="item.value"><RadioIndicator /></Radio>
-                <span>{{ item.label }}</span>
-              </label>
-            </RadioGroup>
-            <button v-if="topic" type="button" class="topic-clear" @click="topic = ''">
-              不使用主題捷徑
-            </button>
-          </fieldset>
-          <div class="advisor-submit-row">
-            <div class="exploration-mode">
-              <GeminiModeSwitch
-                :enabled="geminiInterestEnabled"
-                :disabled="explorationLoading || memoryInterpretLoading || !!pendingMemoryProposal"
-                @toggle="geminiInterestEnabled = !geminiInterestEnabled"
-              />
-              <p id="mode-help" class="field-hint">
-                {{
-                  geminiInterestEnabled
-                    ? "Gemini 協助解讀想法並依公開課綱排序；記憶新增、更正、撤回都需你批准。"
-                    : "本機模式依課綱文字比對找課；開啟 Gemini 才會協助解讀想法。"
-                }}
-              </p>
-            </div>
-            <Button
-              data-variant="primary"
-              type="submit"
-              :disabled="!canSummarize || explorationLoading"
-            >
-              {{
-                explorationLoading
-                  ? "Agent 正在處理…"
-                  : geminiInterestEnabled
-                    ? "用 Gemini 解讀並找課"
-                    : "搜尋本機課綱文字"
-              }}
-            </Button>
-          </div>
-          <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
-            記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
-          </p>
-          <details class="advisor-privacy">
-            <summary>資料如何使用？</summary>
-            <p>
-              開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
-              Gemini；興趣記憶判讀也會使用已保存興趣與最多六則近期對話。短期對話只留在本機服務記憶體，15
-              分鐘後到期；修課紀錄與成績不會附帶。記憶變更須另行批准。
+            />
+            <p id="exploration-hint" class="field-hint">
+              {{ explorationText.length }} / 500 字 · 僅在本頁暫存，重新整理後清除
             </p>
-          </details>
-        </form>
+            <fieldset>
+              <legend>想從哪個主題開始？（可略過）</legend>
+              <RadioGroup
+                class="topic-options"
+                :value="topic || null"
+                name="exploration-topic"
+                aria-label="想從哪個主題開始？可略過"
+                @value-change="
+                  (value) => {
+                    if (value === 'interest' || value === 'skills' || value === 'coursecomparison')
+                      topic = value;
+                  }
+                "
+              >
+                <label v-for="item in topics" :key="item.value">
+                  <Radio :value="item.value"><RadioIndicator /></Radio>
+                  <span>{{ item.label }}</span>
+                </label>
+              </RadioGroup>
+              <button v-if="topic" type="button" class="topic-clear" @click="topic = ''">
+                不使用主題捷徑
+              </button>
+            </fieldset>
+            <div class="advisor-submit-row">
+              <div class="exploration-mode">
+                <GeminiModeSwitch
+                  :enabled="geminiInterestEnabled"
+                  :disabled="
+                    explorationLoading || memoryInterpretLoading || !!pendingMemoryProposal
+                  "
+                  @toggle="geminiInterestEnabled = !geminiInterestEnabled"
+                />
+                <p id="mode-help" class="field-hint">
+                  {{
+                    geminiInterestEnabled
+                      ? "Gemini 協助解讀想法並依公開課綱排序；記憶新增、更正、撤回都需你批准。"
+                      : "本機模式依課綱文字比對找課；開啟 Gemini 才會協助解讀想法。"
+                  }}
+                </p>
+              </div>
+              <Button
+                data-variant="primary"
+                type="submit"
+                :disabled="!canSummarize || explorationLoading"
+              >
+                {{
+                  explorationLoading
+                    ? "Agent 正在處理…"
+                    : geminiInterestEnabled
+                      ? "用 Gemini 解讀並找課"
+                      : "搜尋本機課綱文字"
+                }}
+              </Button>
+            </div>
+            <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
+              記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
+            </p>
+            <details class="advisor-privacy">
+              <summary>資料如何使用？</summary>
+              <p>
+                開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
+                Gemini；興趣記憶判讀也會使用已保存興趣與最多六則近期對話。短期對話只留在本機服務記憶體，15
+                分鐘後到期；修課紀錄與成績不會附帶。記憶變更須另行批准。
+              </p>
+            </details>
+          </form>
+        </details>
       </section>
 
       <section
@@ -726,6 +726,14 @@ async function decideMemoryProposal(approved: boolean) {
         </Button>
       </section>
       <section
+        v-if="
+          explorationLoading ||
+          explorationSummary ||
+          explorationMatches ||
+          explorationError ||
+          advisorTurns.length ||
+          explorationCancelled
+        "
         class="advisor-result"
         aria-labelledby="advisor-result-heading"
         :aria-busy="explorationLoading"
@@ -1095,6 +1103,7 @@ async function decideMemoryProposal(approved: boolean) {
           </div>
         </Transition>
       </section>
+      <StudyTaskBoard :handoff="taskHandoff" @handoff-consumed="taskHandoff = null" />
     </template>
   </div>
 </template>
@@ -2097,5 +2106,20 @@ async function decideMemoryProposal(approved: boolean) {
   .planning-preview button {
     transition: none;
   }
+}
+.dev-evaluation,
+.advisor-test-tools {
+  margin-block: 24px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+.dev-evaluation > summary,
+.advisor-test-tools > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.dev-evaluation:not([open]) {
+  background: transparent;
 }
 </style>

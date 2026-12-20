@@ -102,7 +102,7 @@ onMounted(async () => {
         目前只支援 112 學年度入學的部分規則。{{ gaps.next_action }}
       </p>
       <template v-else>
-        <p v-if="!noRecords" class="next-action">
+        <p v-if="!noRecords && recordsConfirmed" class="next-action">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
           <span
             ><strong>下一步：</strong>{{ gaps.next_action }}

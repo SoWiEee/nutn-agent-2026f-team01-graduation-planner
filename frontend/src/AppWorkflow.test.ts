@@ -7,6 +7,7 @@ import { expect, test, vi } from "vite-plus/test";
 import App from "./App.vue";
 import { routes } from "./router";
 import { useDisplayModeStore } from "./stores/displayMode";
+import { useFavoritesStore } from "./stores/favorites";
 import { useCatalogStore } from "./stores/catalog";
 import type { Course } from "./types";
 
@@ -107,6 +108,33 @@ test("course name search combines with category filter and offers recovery from 
     host.querySelectorAll<HTMLButtonElement>('.course-filter [role="radio"]')[0].click();
     await nextTick();
     expect(cards()).toHaveLength(3);
+    const star = host.querySelector<HTMLButtonElement>('[aria-label="收藏計算機圖學"]')!;
+    star.click();
+    await nextTick();
+    const favoritesFilter = [
+      ...host.querySelectorAll<HTMLButtonElement>(".course-toolbar button"),
+    ].find((button) => button.textContent?.includes("已收藏"))!;
+    favoritesFilter.click();
+    await nextTick();
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0].textContent).toContain("計算機圖學");
+    favoritesFilter.click();
+    await nextTick();
+    const compareChecks = host.querySelectorAll<HTMLInputElement>(".directory-compare");
+    compareChecks[0]!.click();
+    await nextTick();
+    expect(host.querySelector<HTMLButtonElement>(".directory-selection button")!.disabled).toBe(
+      true,
+    );
+    compareChecks[1]!.click();
+    await nextTick();
+    expect(host.querySelector<HTMLButtonElement>(".directory-selection button")!.disabled).toBe(
+      false,
+    );
+    host.querySelectorAll<HTMLButtonElement>(".directory-selection button")[1]!.click();
+    await nextTick();
+    expect(host.querySelector(".directory-selection")).toBeNull();
+    useFavoritesStore().toggle("graphics");
   } finally {
     app.unmount();
     host.remove();

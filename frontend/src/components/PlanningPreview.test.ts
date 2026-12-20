@@ -124,7 +124,7 @@ test("graduation separates all unknown records from mapped unknown requirements"
   expect(html).toContain("2 筆狀態待確認");
   expect(html).toContain("1 筆屬於已對照的畢業要求");
   expect(html).toContain("查看待確認課程");
-  expect(html).toContain("先確認待確認課程");
+  expect(html).toContain("需要你確認的紀錄");
   const readiness = html.match(/<section class="record-readiness"[\s\S]*?<\/section>/)?.[0];
   expect(readiness).toContain('data-state="pending"');
   expect(readiness).not.toContain("查看要求對照</a>");
@@ -152,8 +152,8 @@ test("graduation moves to requirement comparison only after every imported statu
 
 test("advisor keeps a native topic choice and labels its local preview honestly", async () => {
   const html = await renderPage("advisor");
-  expect(html).toContain("找出有課綱證據的課程");
-  expect(html).toContain("想做互動作品，該先看計算機圖學還是物件導向程式設計？");
+  expect(html).toContain("我的探索筆記");
+  expect(html).toContain("開發測試 · 直接呼叫方向探索");
   expect(html).toContain("想從哪個主題開始？");
   expect(html.match(/type="radio"/g)).toHaveLength(3);
   expect(html).toContain('for="exploration-text"');
@@ -161,16 +161,17 @@ test("advisor keeps a native topic choice and labels its local preview honestly"
   expect(html).toContain('aria-label="展開你的想法輸入區"');
   expect(html).toContain("本機模式依課綱文字比對找課");
   expect(html).toContain("搜尋本機課綱文字");
-  expect(html).toContain("本機課綱文字搜尋結果");
+  expect(html).not.toContain('id="advisor-result-heading"');
   expect(html).toContain("Gemini 關閉");
   expect(html).toContain("僅在本頁暫存，重新整理後清除");
-  expect(html).toContain("課綱證據");
+  expect(html).toContain("持續學習任務");
 });
 
 test("advisor memory controls sit below exploration results and outside the overview", async () => {
   const html = await renderPage("advisor");
-  expect(html.indexOf('id="advisor-result-heading"')).toBeLessThan(
-    html.indexOf('id="advisor-memory-heading"'),
+  expect(html).not.toContain('id="advisor-result-heading"');
+  expect(html.indexOf('id="advisor-memory-heading"')).toBeLessThan(
+    html.indexOf('id="study-task-heading"'),
   );
   expect(html).toContain("已確認的課程興趣");
   expect(html).not.toContain("保存為日後課程探索偏好");

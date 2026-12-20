@@ -46,7 +46,7 @@ function submit(host: HTMLElement, message: string) {
   const input = host.querySelector<HTMLInputElement>("#shared-agent-question")!;
   input.value = message;
   input.dispatchEvent(new Event("input", { bubbles: true }));
-  host.querySelector<HTMLButtonElement>(".shared-agent-form button")!.click();
+  host.querySelector<HTMLButtonElement>('.shared-agent-form button[type="submit"]')!.click();
   return input;
 }
 
@@ -72,7 +72,9 @@ test("busy plan edits retain input", async () => {
   try {
     planBusy.value = true;
     await nextTick();
-    expect(host.querySelector<HTMLButtonElement>(".shared-agent-form button")?.disabled).toBe(true);
+    expect(
+      host.querySelector<HTMLButtonElement>('.shared-agent-form button[type="submit"]')?.disabled,
+    ).toBe(true);
   } finally {
     planBusy.value = false;
     dispose();
@@ -417,6 +419,43 @@ test("course candidates retain long public evidence, keep an empty result empty,
     host.querySelector<HTMLButtonElement>(".shared-agent-compare button")!.click();
     expect(handoffs).toHaveLength(1);
     expect(handoffs[0].courses).toEqual(["course-1", "course-2", "course-3", "course-4"]);
+  } finally {
+    dispose();
+  }
+});
+
+test("multiline composer preserves Shift+Enter and IME, then submits Enter", async () => {
+  vi.mocked(routeAgentRequest).mockResolvedValue(route);
+  const { host, dispose } = mountBar();
+  try {
+    const field = host.querySelector<HTMLTextAreaElement>("#shared-agent-question")!;
+    expect(field.tagName).toBe("TEXTAREA");
+    field.value = "我想學圖學\n也想了解實作";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(routeAgentRequest).toHaveBeenCalled());
+    expect(host.querySelector(".shared-agent-starters")).toBeNull();
   } finally {
     dispose();
   }

@@ -43,6 +43,7 @@ import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
 import { categoryLabel, planFileName, planMarkdown, planPrintHtml } from "./planExport";
 import {
+  planProposal,
   registerPlanEditor,
   type PlanIntent,
   type PlanProposal,
@@ -177,6 +178,20 @@ const arrangedTerms = computed(
       };
     }) ?? [],
 );
+const board = ref<HTMLElement | null>(null);
+function creditDelta(term: string) {
+  const edit = planProposal.value;
+  if (!edit) return 0;
+  if (edit.from === term) return -edit.courseCredits;
+  return edit.to === term ? edit.courseCredits : 0;
+}
+watch(planProposal, async (edit) => {
+  if (!edit) return;
+  await nextTick();
+  const target =
+    board.value?.querySelector(".term-incoming") ?? board.value?.querySelector(".term-outgoing");
+  target?.scrollIntoView?.({ block: "center" });
+});
 const unarrangedCourses = computed(() =>
   candidates.value
     .filter((course) => !assignments.value[course.course_key])
@@ -234,7 +249,14 @@ const editError = computed(() => {
 function proposeAgentEdit(intent: PlanIntent): PlanProposal {
   const original = saved.value;
   const snapshot = plan.value;
-  if (!original || !snapshot || dirty.value || original.stale || loading.value)
+  if (
+    !original ||
+    !snapshot ||
+    editingSetup.value ||
+    dirty.value ||
+    original.stale ||
+    loading.value
+  )
     throw new Error("請先開啟有效的已保存計畫，並完成目前尚未保存的調整。");
   const matches = candidates.value.filter(
     (course) => course.title === intent.course || course.title.includes(intent.course),
@@ -269,6 +291,8 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
     })
     .filter(Boolean);
   return {
+    courseKey: course.course_key,
+    courseCredits: course.credits,
     title: course.title,
     from: from ?? "暫不安排",
     to: target ?? "暫不安排",
@@ -737,19 +761,19 @@ function jumpToSave() {
 
 <template>
   <section class="semester-planner" aria-labelledby="semester-planner-heading">
-    <h2 id="semester-planner-heading">多學期候選規劃</h2>
+    <h2 id="semester-planner-heading">學期安排</h2>
     <Transition name="planner-stage">
       <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
         <div>
           <strong>{{
             stage === "setup"
-              ? "設定候選範圍"
+              ? "想安排幾個學期？"
               : stage === "review"
-                ? "核對候選與安排"
+                ? "確認各學期的課程"
                 : "計畫已保存在本機"
           }}</strong>
-          <p v-if="stage === 'setup'">設定範圍後建立候選，確認安排再保存。</p>
+          <p v-if="stage === 'setup'">先看課程與學分分布，確認後再保存。</p>
           <p v-else-if="stage === 'review'">
             查看待確認與未排入原因，必要時調整學期，再按「保存計畫」。
           </p>
@@ -906,6 +930,70 @@ function jumpToSave() {
       </div>
     </section>
     <div
+      v-if="plan && stage !== 'setup'"
+      ref="board"
+      class="planned-terms"
+      aria-label="各學期課程安排"
+    >
+      <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
+        <h4>
+          {{ semester.term }}
+          <span
+            >{{ semester.total_credits
+            }}<b v-if="creditDelta(semester.term)">
+              → {{ semester.total_credits + creditDelta(semester.term) }}</b
+            >
+            / {{ plan.max_credits }} 學分</span
+          >
+        </h4>
+        <progress
+          :aria-label="semester.term + ' 學期預計學分'"
+          :value="semester.total_credits + creditDelta(semester.term)"
+          :max="plan.max_credits"
+        />
+        <div v-if="planProposal?.to === semester.term" class="term-incoming">
+          <strong>{{ planProposal.title }}</strong>待批准移入 ·
+          {{ planProposal.courseCredits }} 學分
+        </div>
+        <p v-if="!semester.courses.length && planProposal?.to !== semester.term">尚未安排課程</p>
+        <ul v-else>
+          <li
+            v-for="course in semester.courses"
+            :key="course.course_key"
+            :class="{ 'term-outgoing': planProposal?.courseKey === course.course_key }"
+          >
+            <strong>{{ course.title }}</strong
+            ><span v-if="planProposal?.courseKey === course.course_key"
+              >待批准 ·
+              {{ planProposal.to === "暫不安排" ? "暫不安排" : "移至 " + planProposal.to }}</span
+            >
+            <small v-if="displayMode.developerMode && course.code"
+              >課程代碼 {{ course.code }}</small
+            >
+            <span class="course-meta"
+              >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
+              {{ recordStatusLabel(course.record_status) }}</span
+            >
+            <details class="offering-disclosure">
+              <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
+              <ul class="offering-evidence">
+                <li
+                  v-for="offering in course.offerings"
+                  :key="`${offering.term}-${offering.course_code}`"
+                >
+                  <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
+                    >{{ offering.term }} 歷年開課紀錄<template v-if="displayMode.developerMode">
+                      · 代碼 {{ offering.course_code }}</template
+                    ></a
+                  >
+                </li>
+              </ul>
+            </details>
+          </li>
+        </ul>
+      </article>
+    </div>
+    <div
       v-if="plan && (stage === 'review' || (stage === 'saved' && comparison))"
       class="planner-result"
     >
@@ -1039,42 +1127,6 @@ function jumpToSave() {
           >未對應規則的探索課程不計入畢業要求。</template
         >
       </p>
-      <div class="planned-terms">
-        <article v-for="semester in arrangedTerms" :key="semester.term" class="planned-term">
-          <h4>{{ semester.term }} 學期 <span>{{ semester.total_credits }} 學分</span></h4>
-          <p v-if="!semester.courses.length">依目前的歷年資料，沒有可放入此學期的候選課程。</p>
-          <ul v-else>
-            <li
-              v-for="course in semester.courses"
-              :key="course.code || `${course.category}:${course.title}`"
-            >
-              <strong>{{ course.title }}</strong>
-              <small v-if="displayMode.developerMode && course.code"
-                >課程代碼 {{ course.code }}</small
-              >
-              <span class="course-meta"
-                >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
-                {{ recordStatusLabel(course.record_status) }}</span
-              >
-              <details class="offering-disclosure">
-                <summary>歷年開課來源 · {{ course.offerings.length }} 筆</summary>
-                <ul class="offering-evidence">
-                  <li
-                    v-for="offering in course.offerings"
-                    :key="`${offering.term}-${offering.course_code}`"
-                  >
-                    <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer"
-                      >{{ offering.term }} 歷年開課紀錄<template v-if="displayMode.developerMode">
-                        · 代碼 {{ offering.course_code }}</template
-                      ></a
-                    >
-                  </li>
-                </ul>
-              </details>
-            </li>
-          </ul>
-        </article>
-      </div>
       <details class="planner-gaps">
         <summary>資料限制 · {{ plan.warnings.length }} 項</summary>
         <ul>
@@ -1611,8 +1663,8 @@ function jumpToSave() {
 }
 .planned-terms {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 30px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 256px), 1fr));
+  gap: 28px 24px;
   margin-top: 28px;
 }
 .planned-term {
@@ -1631,6 +1683,44 @@ function jumpToSave() {
   flex: none;
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+.planned-term progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+  margin-bottom: 16px;
+}
+.planned-term h4 b,
+.term-outgoing > span {
+  color: var(--accent);
+}
+.planned-term > ul {
+  list-style: none;
+  padding: 0;
+}
+.term-outgoing strong {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.term-incoming {
+  border: 2px dashed var(--accent);
+  padding: 12px;
+  margin-bottom: 12px;
+  color: var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .term-incoming {
+    animation: note-arrive 180ms ease-out;
+  }
+  @keyframes note-arrive {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
 }
 .planned-term > p {
   color: var(--muted);

@@ -62,7 +62,7 @@
 .semester-planner #saved-plans-heading,
 .sources-panel section > h2 {
   padding-bottom: 12px;
-  background: var(--notebook-underline) left bottom / 100% 7px no-repeat;
+  background: var(--notebook-underline) left bottom / min(28%, 144px) 5px no-repeat;
 }
 
 .study-task-board > header {
@@ -248,4 +248,24 @@
   .mobile-agent-trigger {
     padding: 8px;
   }
+}
+
+html:lang(zh-Hant) {
+  line-break: strict;
+}
+.workspace-body :is(h1, h2, h3, h4) {
+  text-wrap: balance;
+}
+.workspace-body :is(p, dd) {
+  text-wrap: pretty;
+}
+.workspace-body :is(dd, progress, time, .course-meta) {
+  font-variant-numeric: tabular-nums;
+}
+.workspace-body :is(input, textarea, select) {
+  font-size: 1rem;
+}
+.workspace-body a:not([class]):hover {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }

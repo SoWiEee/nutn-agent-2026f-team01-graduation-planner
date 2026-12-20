@@ -213,7 +213,7 @@ defineExpose({ handle });
 <template>
   <section class="agent-notebook" aria-label="探索筆記與接續">
     <Button data-variant="secondary" :aria-expanded="opened" @click="toggle"
-      >探索筆記<span v-if="tasks.length"> · {{ tasks.length }}</span></Button
+      >接續探索與筆記<span v-if="tasks.length"> · {{ tasks.length }}</span></Button
     >
     <div v-if="opened" class="notebook-body" :aria-busy="busy">
       <label

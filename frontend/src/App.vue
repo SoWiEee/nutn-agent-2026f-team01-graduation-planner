@@ -99,7 +99,7 @@ const pages = {
     description: "對照入學年度的要求，確認還有哪些門檻。",
   },
   advisor: {
-    title: "方向探索",
+    title: "探索筆記",
     description: "從興趣與想培養的能力，找到值得探索的課程。",
   },
   sources: {
@@ -392,11 +392,19 @@ function resizeAgentKey(event: KeyboardEvent) {
 }
 const courseFilter = ref<"all" | "required" | "elective">("all");
 const courseSearch = ref("");
+const favoritesOnly = ref(false);
+const directorySelection = ref<string[]>([]);
+function toggleDirectoryCourse(id: string, checked: boolean) {
+  directorySelection.value = checked
+    ? [...new Set([...directorySelection.value, id])].slice(0, 4)
+    : directorySelection.value.filter((value) => value !== id);
+}
 const catalogTerms = computed(() => [...new Set(courses.value.map((course) => course.term))]);
 const filteredCourses = computed(() => {
   const query = courseSearch.value.trim().toLocaleLowerCase();
   return courses.value.filter(
     (course) =>
+      (!favoritesOnly.value || favorites.has(course.course_id)) &&
       (courseFilter.value === "all" ||
         (courseFilter.value === "required"
           ? course.category === "必修"
@@ -1099,6 +1107,13 @@ onUnmounted(() => {
               <legend class="sr-only">選擇要提問的課程</legend>
               <div class="course-toolbar">
                 <CourseFilter v-model="courseFilter" :disabled="asking" />
+                <Button
+                  type="button"
+                  data-variant="secondary"
+                  :aria-pressed="favoritesOnly"
+                  @click="favoritesOnly = !favoritesOnly"
+                  >已收藏</Button
+                >
                 <label class="course-search" for="course-search-input">
                   課名搜尋
                   <Input
@@ -1129,6 +1144,23 @@ onUnmounted(() => {
                 "
               >
                 <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
+                  <input
+                    type="checkbox"
+                    class="directory-compare"
+                    :aria-label="`加入比較${course.title}`"
+                    :checked="directorySelection.includes(course.course_id)"
+                    :disabled="
+                      asking ||
+                      (directorySelection.length >= 4 &&
+                        !directorySelection.includes(course.course_id))
+                    "
+                    @change="
+                      toggleDirectoryCourse(
+                        course.course_id,
+                        ($event.target as HTMLInputElement).checked,
+                      )
+                    "
+                  />
                   <label class="course-choice"
                     ><Radio
                       class="sr-only"
@@ -1181,6 +1213,24 @@ onUnmounted(() => {
                   </a>
                 </div>
               </RadioGroup>
+              <div
+                v-if="directorySelection.length"
+                class="directory-selection"
+                role="region"
+                aria-label="課程比較選取"
+              >
+                <span>已選 {{ directorySelection.length }} 門課</span>
+                <Button
+                  type="button"
+                  data-variant="primary"
+                  :disabled="directorySelection.length < 2"
+                  @click="compareCoursesFromAdvisor(directorySelection, '')"
+                  >比較選取的課程</Button
+                >
+                <Button type="button" data-variant="secondary" @click="directorySelection = []"
+                  >清除選取</Button
+                >
+              </div>
               <div v-if="!loading && !error && !filteredCourses.length" class="course-empty">
                 <p v-if="courseSearch.trim()">
                   沒有符合「{{ courseSearch.trim() }}」的課程；請修改課名或清除搜尋。
@@ -1188,6 +1238,7 @@ onUnmounted(() => {
                 <p v-else-if="courseFilter !== 'all'">
                   目前沒有符合修課屬性的課程；可查看全部課程。
                 </p>
+                <p v-else-if="favoritesOnly">還沒有收藏課程，按星號即可保存有興趣的課。</p>
                 <p v-else>目前沒有可選課程，請重新載入課程資料。</p>
                 <Button
                   v-if="courseSearch.trim()"
@@ -1201,6 +1252,13 @@ onUnmounted(() => {
                   data-variant="secondary"
                   type="button"
                   @click="courseFilter = 'all'"
+                  >查看全部課程</Button
+                >
+                <Button
+                  v-else-if="favoritesOnly"
+                  data-variant="secondary"
+                  type="button"
+                  @click="favoritesOnly = false"
                   >查看全部課程</Button
                 >
                 <Button v-else data-variant="secondary" type="button" @click="catalog.load">
@@ -1975,6 +2033,97 @@ onUnmounted(() => {
 @media (max-width: 900px) {
   .plan-secondary > .qa-panel {
     display: block;
+  }
+}
+
+.course-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.course-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.course-search {
+  flex: 1;
+  min-width: 200px;
+}
+.course-card {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 36px 36px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+.course-card:hover {
+  background: var(--surface);
+}
+.course-choice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  align-items: center;
+  min-height: 48px;
+  padding: 4px 0;
+  gap: 16px;
+}
+.course-title-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 16px;
+  align-items: center;
+}
+.course-title-line strong {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.course-selection {
+  display: none;
+}
+.course-meta {
+  text-align: right;
+}
+.course-favorite,
+.course-source {
+  position: static;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+}
+.directory-compare {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+.directory-selection {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+}
+@media (max-width: 700px) {
+  .course-choice {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .course-title-line {
+    display: flex;
+  }
+  .course-meta {
+    text-align: left;
   }
 }
 </style>

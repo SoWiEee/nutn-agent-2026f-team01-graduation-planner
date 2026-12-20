@@ -28,8 +28,10 @@ function select(id: string, checked: boolean) {
 
 <template>
   <section class="favorites-panel" aria-labelledby="favorites-heading">
-    <h3 id="favorites-heading">收藏課程</h3>
-    <p v-if="!savedCourses.length">在課程清單按星號收藏，便可在這裡找到課程。</p>
+    <h3 id="favorites-heading">
+      收藏課程 <span v-if="savedCourses.length">{{ savedCourses.length }}</span>
+    </h3>
+    <p v-if="!savedCourses.length">按星號留下有興趣的課程。</p>
     <template v-else>
       <p>收藏儲存在此瀏覽器。選取 2–4 門可比較，選取 1–4 門可帶到修課計畫。</p>
       <ul>
@@ -75,3 +77,29 @@ function select(id: string, checked: boolean) {
     </template>
   </section>
 </template>
+
+<style scoped>
+.favorites-panel {
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: transparent;
+}
+.favorites-panel:has(> p) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.favorites-panel h3,
+.favorites-panel p {
+  margin: 0;
+}
+.favorites-panel ul {
+  width: 100%;
+}
+.favorites-actions {
+  width: 100%;
+}
+</style>

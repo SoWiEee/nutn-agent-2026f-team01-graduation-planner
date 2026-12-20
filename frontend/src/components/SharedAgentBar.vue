@@ -5,7 +5,8 @@ import AgentPlanEdit from "./AgentPlanEdit.vue";
 import { isPlanEdit, planBusy, proposePlanEdit } from "../stores/planCollaboration";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
-import { Input, createInputController } from "@ui-sdk/vue/input";
+import { createInputController } from "@ui-sdk/vue/input";
+import { Textarea } from "@ui-sdk/vue/textarea";
 import { Switch } from "@ui-sdk/vue/switch";
 import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
 import { practicalComparisonSummary } from "../comparisonPresentation";
@@ -37,6 +38,7 @@ const emit = defineEmits<{
 const bar = ref<HTMLElement | null>(null);
 const questionController = createInputController();
 const question = ref("");
+const hasStarted = ref(false);
 const notebook = ref<InstanceType<typeof AgentNotebook> | null>(null);
 const pendingQuestion = ref("");
 const followed = ref(false);
@@ -95,6 +97,7 @@ function ask(text: string) {
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || planBusy.value) return;
+  hasStarted.value = true;
   if (notebook.value?.handle(text)) {
     question.value = "";
     return;
@@ -295,8 +298,8 @@ function toggleComparison(courseId: string, checked: boolean) {
     <div class="shared-agent-shell notebook-frame">
       <div class="shared-agent-heading">
         <div>
-          <h2>Agent 對話</h2>
-          <span>說明需求，確認後前往課程、方向探索、畢業進度或計畫。</span>
+          <h2>課程顧問</h2>
+          <span>一起找到適合你的下一步</span>
         </div>
         <div class="shared-agent-actions">
           <Button class="shared-agent-hide" type="button" @click="emit('collapse')"
@@ -310,12 +313,12 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
         </div>
-        <div v-if="!turns.length && !result" class="shared-agent-starters">
-          <p id="shared-agent-starters-label">可以這樣開始：</p>
+        <div v-if="!hasStarted && !turns.length && !result" class="shared-agent-starters">
+          <p id="shared-agent-starters-label">今天想從哪裡開始？</p>
           <ul aria-labelledby="shared-agent-starters-label">
             <li v-for="starter in starters" :key="starter.text">
               <Button
-                data-variant="secondary"
+                data-variant="quiet"
                 type="button"
                 :disabled="loading || planBusy"
                 @click="ask(starter.text)"
@@ -481,23 +484,40 @@ function toggleComparison(courseId: string, checked: boolean) {
       <div class="shared-agent-composer">
         <form class="shared-agent-form" @submit.prevent="submit">
           <label for="shared-agent-question">想請 Agent 協助什麼？</label>
-          <div>
-            <Input
+          <div class="shared-agent-input-surface">
+            <Textarea
               id="shared-agent-question"
               :controller="questionController"
               v-model:value="question"
               name="agent-request"
               autocomplete="off"
-              type="text"
+              :rows="2"
+              auto-resize
+              submit-shortcut="enter"
+              @submit="submit"
               maxlength="500"
-              placeholder="例如：比較計算機圖學和資料結構"
+              placeholder="想學什麼？或是還在猶豫？"
               required
               :disabled="loading || planBusy"
             />
-            <Button data-variant="primary" type="submit" :disabled="loading || planBusy">
-              {{ loading || planBusy ? "正在判斷…" : "送出需求" }}
-            </Button>
+            <div class="shared-agent-compose-actions">
+              <div class="shared-agent-options">
+                <Switch
+                  id="shared-agent-gemini"
+                  v-model:checked="geminiEnabled"
+                  class="gemini-switch"
+                  aria-describedby="shared-agent-send-scope"
+                  :disabled="loading || planBusy"
+                >
+                  <span>{{ geminiEnabled ? "Gemini 已開啟" : "使用 Gemini" }}</span>
+                </Switch>
+              </div>
+              <Button data-variant="primary" type="submit" :disabled="loading || planBusy">
+                {{ loading || planBusy ? "正在判斷…" : "送出需求" }}
+              </Button>
+            </div>
           </div>
+          <p class="shared-agent-keyboard-hint">Enter 送出 · Shift + Enter 換行</p>
         </form>
         <div v-if="loading" class="shared-agent-waiting">
           <p role="status">
@@ -506,31 +526,15 @@ function toggleComparison(courseId: string, checked: boolean) {
           <Button class="shared-agent-cancel" type="button" @click="cancelRequest">取消</Button>
         </div>
         <p v-if="error" class="shared-agent-error" role="alert">{{ error }}</p>
-        <div class="shared-agent-options">
-          <Switch
-            id="shared-agent-gemini"
-            v-model:checked="geminiEnabled"
-            class="gemini-switch"
-            aria-describedby="shared-agent-send-scope"
-            :disabled="loading"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 2.5c.8 5.2 4.3 8.7 9.5 9.5-5.2.8-8.7 4.3-9.5 9.5-.8-5.2-4.3-8.7-9.5-9.5 5.2-.8 8.7-4.3 9.5-9.5Z"
-              />
-            </svg>
-            <span>{{ displayMode.developerMode ? "Gemini · 中央協調" : "使用 Gemini" }}</span>
-          </Switch>
-          <p id="shared-agent-send-scope" class="shared-agent-send-scope">
+        <details class="shared-agent-privacy">
+          <p class="shared-agent-send-scope">
             {{
               geminiEnabled
-                ? "本機規則判斷不了去處時，Gemini 會收到本次與上一則需求；探索方向時另送公開課綱與已批准興趣。修課紀錄與計畫不送出。"
-                : "目前由本機規則判斷去處與回答，不呼叫 Gemini。"
+                ? "本次與上一則需求、公開課綱與已批准興趣可能送至 Gemini；修課紀錄與計畫不送出。"
+                : "目前由本機規則判斷去處，不傳送至 Gemini。"
             }}
           </p>
-        </div>
-        <details class="shared-agent-privacy">
-          <summary>完整資料使用範圍</summary>
+          <summary id="shared-agent-send-scope">資料使用與傳送範圍</summary>
           <p v-if="displayMode.developerMode">
             Dev 模式下，這個開關只控制中央協調；課程問答與方向探索使用各自頁面的開關。
           </p>
@@ -539,7 +543,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             判斷；你選好去處後，課程問答會送出問題與該課公開課綱，方向探索會送出短期對話（閒置 15
             分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。這些都使用
             Google Cloud
-            專案額度。修課紀錄、成績與已保存計畫不送模型；修課規劃只在本機執行。記憶變更、保存計畫與課程比較仍需你按下確認。
+            專案額度。修課紀錄、成績與已保存計畫不送模型。調整計畫時會送出本次需求；接續探索時，另經逐次同意才送出所選任務的目標、優先條件、行動與回顧。記憶變更、保存計畫與課程比較仍需你按下確認。
           </p>
         </details>
       </div>
@@ -625,7 +629,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-actions button,
 .shared-agent-reopen,
 .shared-agent-choice,
-.shared-agent-form button {
+.shared-agent-form button[type="submit"] {
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -633,7 +637,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: var(--control-padding-block) var(--control-padding-inline);
 }
 .shared-agent-actions .shared-agent-toggle,
-.shared-agent-form button {
+.shared-agent-form button[type="submit"] {
   background: var(--action);
   border-color: var(--action);
   color: var(--action-ink);
@@ -900,7 +904,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   background: var(--surface-subtle);
   color: var(--ink);
 }
-.shared-agent-form button:disabled {
+.shared-agent-form button[type="submit"]:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -954,5 +958,81 @@ function toggleComparison(courseId: string, checked: boolean) {
   .shared-agent-conversation {
     padding-inline: 12px;
   }
+}
+
+.shared-agent-form .shared-agent-input-surface {
+  display: block;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.shared-agent-input-surface:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.shared-agent-anchor #shared-agent-question {
+  display: block;
+  width: 100%;
+  min-height: 80px;
+  max-height: 200px;
+  resize: none;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 8px;
+  font-size: var(--text-base);
+  line-height: 1.6;
+  background: transparent;
+}
+.shared-agent-compose-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.shared-agent-compose-actions .shared-agent-options {
+  margin: 0;
+}
+.shared-agent-compose-actions .gemini-switch {
+  padding: 8px;
+  font-size: var(--text-xs);
+}
+.shared-agent-keyboard-hint {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  margin: 8px 0 0;
+}
+.shared-agent-starters ul {
+  display: grid;
+  gap: 4px;
+}
+.shared-agent-starters li {
+  width: 100%;
+}
+.shared-agent-starters [data-variant="quiet"]::after {
+  content: "↗";
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.shared-agent-starters [data-variant="quiet"] {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: start;
+  padding: 12px;
+  border-color: transparent;
+  background: transparent;
+  border-radius: var(--radius-sm);
+}
+.shared-agent-starters [data-variant="quiet"]:hover {
+  background: var(--surface-subtle);
+}
+.shared-agent-heading > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.shared-agent-heading h2 {
+  margin: 0;
 }
 </style>

@@ -55,6 +55,10 @@ async function load() {
   }
 }
 
+function courseSourceTitle(value: string) {
+  return value.replace(/^NUTN\s*資訊工程學系\s*\d{3}\s*學年度第\s*[12]\s*學期\s*/, "");
+}
+
 function sourceUrl(value: string) {
   try {
     const url = new URL(value);
@@ -102,7 +106,7 @@ onMounted(load);
       <section aria-labelledby="sources-public-heading">
         <h2 id="sources-public-heading">官方課綱來源</h2>
         <p v-if="publicTerms.length === 1">
-          已收錄課綱皆屬
+          國立臺南大學資訊工程學系 · 已收錄課綱皆屬
           {{ publicTerms[0] }}；僅說明該學期的課程，不能推論其他學期開課或正式學分採認。
           <template v-if="sharedPublicStatus || publicAllUnverified">
             <br /><span class="sources-shared-status">{{
@@ -126,9 +130,9 @@ onMounted(load);
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {{ item.title }}<span class="sr-only">（另開分頁）</span>
+                {{ courseSourceTitle(item.title) }}<span class="sr-only">（另開分頁）</span>
               </a>
-              <strong v-else>{{ item.title }}</strong>
+              <strong v-else>{{ courseSourceTitle(item.title) }}</strong>
               <span v-if="!sharedPublicStatus">{{ statusLabel(item.status) }}</span>
             </div>
             <p v-if="publicTerms.length > 1">課綱學期 {{ item.term }}</p>

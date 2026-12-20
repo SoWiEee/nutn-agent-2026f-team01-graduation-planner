@@ -7,6 +7,8 @@ export interface PlanIntent {
   target: string;
 }
 export interface PlanProposal {
+  courseKey: string;
+  courseCredits: number;
   title: string;
   from: string;
   to: string;

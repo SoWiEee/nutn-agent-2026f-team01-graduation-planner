@@ -6,6 +6,17 @@ import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types"
 
 const records = ref<StudentRecordsResponse | null>(null);
 const plans = ref<SavedSemesterPlanSummary[] | null>(null);
+const progressNames: Record<string, string> = {
+  professional_required: "專業必修",
+  professional_elective: "專業選修",
+  college_core: "院核心",
+  general_education_core: "通識核心",
+};
+const confirmedProgress = computed(() =>
+  records.value?.status === "imported"
+    ? Object.entries(records.value.progress ?? {}).filter(([, value]) => value.required_credits > 0)
+    : [],
+);
 const recordsLoading = ref(true);
 const plansLoading = ref(true);
 const recordsError = ref("");
@@ -189,6 +200,22 @@ onUnmounted(() => requestId++);
           <p v-else-if="records.summary.record_count === 0" class="dashboard-empty">
             已匯入的修課紀錄目前為空。
           </p>
+          <div
+            v-if="confirmedProgress.length"
+            class="dashboard-progress"
+            aria-label="已回報通過學分"
+          >
+            <div v-for="[key, value] in confirmedProgress" :key="key">
+              <span>{{ progressNames[key] ?? key }}</span>
+              <span>{{ value.completed_credits }} / {{ value.required_credits }} 學分</span>
+              <progress
+                :value="Math.min(value.completed_credits, value.required_credits)"
+                :max="value.required_credits"
+                :aria-label="`${progressNames[key]}已回報通過學分`"
+              />
+            </div>
+            <p>依已回報通過的紀錄計算，待確認課程不計入。</p>
+          </div>
           <dl class="dashboard-metrics">
             <div>
               <dt>已匯入的修課紀錄</dt>
@@ -274,7 +301,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-data {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 16px;
 }
 .dashboard-data > div {
@@ -286,9 +313,9 @@ onUnmounted(() => requestId++);
 /* An empty plan card centres its one call to action instead of leaving a blank panel. */
 .dashboard-plans:has(> .dashboard-empty) {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
+  align-content: start;
+  justify-items: start;
+  text-align: start;
 }
 .dashboard-plans > .dashboard-empty {
   font-size: var(--text-md);
@@ -305,7 +332,7 @@ onUnmounted(() => requestId++);
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 0;
+  padding: 8px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .dashboard-metrics > div:last-child {
@@ -319,7 +346,7 @@ onUnmounted(() => requestId++);
 }
 .dashboard-metrics dd {
   margin: 0;
-  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-data);
+  font: 600 var(--text-lg)/var(--leading-tight) var(--font-data);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -453,5 +480,31 @@ onUnmounted(() => requestId++);
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
+}
+.dashboard-data {
+  align-items: start;
+}
+.dashboard-progress {
+  margin-block: 16px 24px;
+}
+.dashboard-progress > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-block: 16px;
+}
+.dashboard-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.dashboard-progress span:last-of-type {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-progress p {
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 </style>

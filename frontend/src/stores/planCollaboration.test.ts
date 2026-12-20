@@ -11,6 +11,8 @@ import {
 vi.mock("../api", () => ({ request: vi.fn() }));
 const save = vi.fn(async () => {});
 const handler = vi.fn(() => ({
+  courseKey: "graphics",
+  courseCredits: 3,
   title: "圖學",
   from: "115-1",
   to: "116-1",

@@ -61,11 +61,15 @@ def run(page, base: str, live: bool):
     expect(proposal.get_by_role("button", name="批准並保存調整")).to_be_visible(timeout=60000)
     expect(proposal.get_by_text(f"{source} → 暫不安排", exact=True)).to_be_visible()
     assert read("/api/semester-plans/" + plan["id"]) == plan
+    expect(page.locator(".term-outgoing")).to_contain_text("暫不安排")
     send(f"改成 {target}")
     expect(proposal.get_by_role("button", name="批准並保存調整")).to_be_visible(timeout=60000)
     expect(proposal.get_by_text(f"{source} → {target}", exact=True)).to_be_visible()
     assert read("/api/semester-plans/" + plan["id"])["revision"] == plan["revision"]
+    expect(page.locator(".planned-term").filter(has_text=target).locator(".term-incoming")).to_contain_text("計算機圖學")
+    expect(page.locator(".term-outgoing")).to_contain_text(f"移至 {target}")
     proposal.get_by_role("button", name="拒絕調整").click()
+    expect(page.locator(".term-incoming, .term-outgoing")).to_have_count(0)
     assert read("/api/semester-plans/" + plan["id"]) == plan
     send(question)
     expect(proposal.get_by_role("button", name="批准並保存調整")).to_be_visible(timeout=60000)
