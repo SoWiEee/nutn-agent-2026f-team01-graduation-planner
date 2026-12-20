@@ -13,7 +13,7 @@
 | 組別 | 第一組 |
 | 組員 | 鄭珽升 S11259043、葉芢杰 S11259041 |
 | 專案分工 | 鄭珽升：目前版本的開發、功能整合、單元測試。葉芢杰：整合測試、失敗案例分析、計畫 A/B 比較。 |
-| 期末報告 | [期末簡報初版（PDF）](assets/Agentic%20AI%20Final.pdf) |
+| 期末報告 | [期末簡報（PDF）](assets/Agentic%20AI%20Final.pdf) |
 | 最新測試結果 | [學生流程與 LIVE 狀態](docs/student-workflow-validation.md) |
 | 功能導覽 | [文件導覽](docs/README.md) |
 
