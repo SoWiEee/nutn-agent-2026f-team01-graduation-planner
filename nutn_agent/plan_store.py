@@ -20,7 +20,7 @@ from .semester_planner import (
 )
 from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
-from .tool_use import COURSE_IDS
+from .tool_use import COURSE_IDS, READ_COURSE_IDS
 
 
 MAX_BYTES = 262_144
@@ -76,8 +76,8 @@ def _options(value: object) -> dict:
             or len(set(completed)) != len(completed)):
         raise ValueError("completed_course_ids 須為不重複的已索引課程。")
     selected = value.get("selected_course_ids", [])
-    if (not isinstance(selected, list) or len(selected) > len(COURSE_IDS)
-            or any(type(item) is not str or item not in COURSE_IDS for item in selected)
+    if (not isinstance(selected, list) or len(selected) > len(READ_COURSE_IDS)
+            or any(type(item) is not str or item not in READ_COURSE_IDS for item in selected)
             or len(set(selected)) != len(selected)):
         raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
     result = {**value, "completed_course_ids": sorted(completed)}
@@ -129,7 +129,7 @@ def _course(course: object, *, unscheduled: bool) -> None:
             or (public and (course["category"] != "public_catalog" or
                             not isinstance(course["course_key"], str) or
                             not course["course_key"].startswith("public:") or
-                            course["course_key"][7:] not in COURSE_IDS))
+                            course["course_key"][7:] not in READ_COURSE_IDS))
             or (not public and (course["category"] == "public_catalog" or
                                 course["course_key"] != f"{course['category']}:{course['code'] or course['title']}"))
             or (unscheduled and not _text(course["reason"], 250))):

@@ -35,6 +35,8 @@ const categoryNames: Record<string, string> = {
   professional_elective: "專業選修",
   college_core: "院核心",
   general_education_core: "通識核心",
+  general_education_elective: "通識領域選修",
+  free_elective: "自由選修",
   general_education_electives: "通識領域選修",
   free_electives: "自由選修",
   field_programs: "領域學程",
@@ -135,6 +137,12 @@ onMounted(async () => {
                   >已標示通過 <strong>{{ category.reported_passed_credits }}</strong> 學分</span
                 >
                 · <span class="credit-pair">門檻 {{ category.required_credits }} 學分</span>
+                <template v-if="category.to_free_elective">
+                  ·
+                  <span class="credit-pair"
+                    >另 {{ category.to_free_elective }} 學分計入自由選修</span
+                  >
+                </template>
               </p>
               <p v-else>門檻 {{ category.required_credits }} 學分</p>
               <span
@@ -173,7 +181,8 @@ onMounted(async () => {
                     <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
                     <span>{{ item.credits }} 學分 · {{ statusText(item.status) }}</span>
                   </div>
-                  <template v-if="item.status !== 'reported_passed'">
+                  <!-- Only courses still ahead go to the plan; one being taken now needs no action. -->
+                  <template v-if="!['reported_passed', 'in_progress'].includes(item.status)">
                     <Button
                       data-variant="secondary"
                       v-if="matchingCourse(item.title, item.credits)"

@@ -39,6 +39,7 @@ import {
   studentDataRevision,
 } from "../stores/planSelection";
 import { usePreferencesStore } from "../stores/preferences";
+import { planSaveTarget } from "../stores/planSave";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
@@ -395,6 +396,24 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
   };
 }
 onMounted(() => registerPlanEditor(proposeAgentEdit));
+// The chat can propose saving the plan on screen; the write is this planner's own save.
+planSaveTarget.value = {
+  summary: () =>
+    plan.value && stage.value !== "setup" && !editError.value && !saved.value?.stale
+      ? {
+          title: planTitle.value.trim() || "我的修課計畫",
+          term_count: plan.value.term_count,
+          course_count: Object.values(assignments.value).filter(Boolean).length,
+          update: !!saved.value,
+        }
+      : null,
+  async save(title) {
+    planTitle.value = title;
+    await savePlan();
+    return !error.value && !!saved.value && !dirty.value;
+  },
+};
+onUnmounted(() => (planSaveTarget.value = null));
 watch(
   () => [saved.value?.id, saved.value?.revision],
   () => registerPlanEditor(proposeAgentEdit),
@@ -608,6 +627,8 @@ watch([initialized, () => props.previewRequest], ([ready, request]) => {
     error.value = "已保留目前的安排。請確認帶入的課程，再按更新候選。";
     return;
   }
+  // A course the Agent was asked to schedule goes in first, then the graduation requirements.
+  taskPriority.value = "selected_first";
   void createPlan();
 });
 onMounted(async () => {

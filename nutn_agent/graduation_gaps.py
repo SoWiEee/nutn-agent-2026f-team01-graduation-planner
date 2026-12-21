@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 
-KNOWN = ("professional_required", "professional_elective", "college_core", "general_education_core")
+KNOWN = ("professional_required", "professional_elective", "college_core", "general_education_core",
+         "general_education_elective", "free_elective")
+OPTIONAL = {"general_education_elective", "free_elective"}
 
 
 def gaps_payload(records: dict, entry_year: int = 112) -> dict:
@@ -16,17 +18,23 @@ def gaps_payload(records: dict, entry_year: int = 112) -> dict:
     checklist = records.get("requirement_checklist", [])
     categories = []
     for category in KNOWN:
+        if category not in progress and category in OPTIONAL:
+            continue
         totals = progress.get(category, {})
         required = totals.get("required_credits", 0)
         passed = totals.get("completed_credits", 0)
+        # Electives are a menu: once their credits are met, untaken ones are not gaps.
+        optional = category == "professional_elective" and passed >= required
         categories.append({
             "category": category,
             "required_credits": required,
             "reported_passed_credits": passed,
             "remaining_credits": max(0, required - passed),
+            "to_free_elective": totals.get("to_free_elective", 0),
             "items": [
                 {"title": row["title"], "credits": row["credits"], "status": row["status"], "code": row["code"]}
                 for row in checklist if row["category"] == category and row["status"] != "reported_passed"
+                and not (optional and row["status"] == "no_matching_record")
             ],
         })
     unresolved = list(records.get("unresolved_requirements", []))
@@ -55,3 +63,32 @@ def gaps_payload(records: dict, entry_year: int = 112) -> dict:
         next_action = "依官方成績與畢業審核資料確認剩餘要求。"
     return {"status": "ready", "categories": categories, "unresolved": unresolved,
             "next_action": next_action}
+
+
+LABELS = {"professional_required": "專業必修", "professional_elective": "專業選修",
+          "college_core": "院核心", "general_education_core": "通識核心",
+          "general_education_elective": "通識領域選修", "free_elective": "自由選修"}
+
+
+def graduation_answer(gaps: dict) -> str:
+    """One chat reply computed on this machine; the records never reach a model."""
+    if gaps["status"] != "ready":
+        return gaps["next_action"]
+    short = [c for c in gaps["categories"] if c["remaining_credits"]]
+    met = [LABELS[c["category"]] for c in gaps["categories"] if not c["remaining_credits"]]
+    if not short:
+        head = "依本機已回報通過的紀錄，已整理的門檻都已達到。"
+    else:
+        parts = "、".join(
+            f"{LABELS[c['category']]}還差 {c['remaining_credits']} 學分"
+            f"（{c['reported_passed_credits']} / {c['required_credits']}）" for c in short)
+        head = (f"依本機已回報通過的紀錄，{parts}，這幾類共還差 "
+                f"{sum(c['remaining_credits'] for c in short)} 學分。")
+        ongoing = [i["title"] for c in short for i in c["items"] if i["status"] == "in_progress"]
+        if ongoing:
+            head += "本學期修課中：" + "、".join(ongoing) + "，通過後會計入。"
+        if met:
+            head += "、".join(met) + "已達門檻。"
+    notes = [item["reason"] for item in gaps["unresolved"] if item.get("reason")]
+    tail = "".join(notes[:2])
+    return head + tail + "正式資格以學校畢業審核為準。"

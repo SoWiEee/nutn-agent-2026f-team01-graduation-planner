@@ -93,7 +93,8 @@ def retrieve(query: str, chunks: list[dict], top_k: int = 5, rrf_k: int = 60) ->
         raise ValueError("rrf_k must be positive")
 
     query_tokens = tokenize(query)
-    document_tokens = [tokenize(chunk["text"]) for chunk in chunks]
+    # ``keywords`` only help retrieval find a chunk; they are never shown or used as evidence.
+    document_tokens = [tokenize(f"{chunk['text']} {chunk.get('keywords', '')}") for chunk in chunks]
     bm25_scores = _bm25(query_tokens, document_tokens)
     tfidf_scores = _tfidf_cosine(query_tokens, document_tokens)
     bm25_order = sorted(

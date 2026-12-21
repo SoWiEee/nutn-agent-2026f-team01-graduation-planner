@@ -42,6 +42,18 @@ class AgentRoutingTests(unittest.TestCase):
             {"course_question", "course_compare"},
         )
 
+    def test_past_course_question_does_not_borrow_an_earlier_course(self):
+        route = route_request("「智慧型機器人」這門課的評分標準是什麼，期末怎麼給分？",
+                              "應該是偏向演算法與決策，想知道怎麼做路徑規劃")
+        self.assertEqual("course_question", route["choice"]["intent"])
+        self.assertEqual("智慧型機器人", route["course"]["title"])
+
+    def test_named_past_course_wins_over_a_course_named_in_passing(self):
+        route = route_request("好奇控制與演算法這類軟體邏輯。那我想知道「智慧型機器人」這門課的評分標準是什麼，期末怎麼給分？")
+        self.assertEqual("course_question", route["choice"]["intent"])
+        self.assertEqual("智慧型機器人", route["course"]["title"])
+        self.assertTrue(route["course"]["course_id"].startswith("past:"))
+
     def test_open_course_answers_this_course_questions_only(self):
         routed = route_request("這門課會學到什麼？", "", "computer-graphics")
         self.assertEqual(routed["status"], "routed")

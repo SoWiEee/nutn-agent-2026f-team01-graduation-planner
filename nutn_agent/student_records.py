@@ -211,12 +211,27 @@ def _read_import_snapshot(storage: Path) -> dict[str, Any]:
 def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dict]:
     rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))
     mapping = json.loads((ROOT / "data/planning/course_code_map.json").read_text(encoding="utf-8"))
+    # The school checklist the student follows supersedes parts of the 112 table; keep the
+    # official file intact and apply those reported changes here.
+    amendments = json.loads((ROOT / "data/planning/cohort_amendments_112.json").read_text(encoding="utf-8"))
+    removed = {item["code"] for item in amendments["removed_required"]}
+    credit_override = {item["code"]: item["credits"] for item in amendments["credit_overrides"]}
+    alias_code = {item["title"]: item["code"] for item in amendments["title_aliases"]}
     catalog: list[dict[str, Any]] = [
-        {**row, "requirement_type": "professional_required", "requirement_id": row["code"]}
-        for row in rules["required_professional_courses"]["courses"]
+        {**row, "credits": credit_override.get(row["code"], row["credits"]),
+         "requirement_type": "professional_required", "requirement_id": row["code"]}
+        for row in rules["required_professional_courses"]["courses"] if row["code"] not in removed
     ] + [
         {**row, "requirement_type": "professional_elective", "requirement_id": row["code"]}
         for row in rules.get("professional_elective_courses", [])
+    ] + [
+        {"code": None, "title_zh": row["title"], "credits": row["credits"],
+         "requirement_type": "professional_elective", "requirement_id": f"professional_elective:{row['title']}"}
+        for row in amendments["additional_professional_electives"]
+    ] + [
+        {"code": None, "title_zh": row["title"], "credits": row["credits"],
+         "requirement_type": "free_elective", "requirement_id": f"free_elective:{row['title']}"}
+        for row in amendments["free_elective_courses"]
     ] + [
         {"code": None, "title_zh": row["title"], "credits": row["credits"],
          "requirement_type": "college_core", "requirement_id": f"college_core:{row['title']}"}
@@ -240,28 +255,48 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
 
     mapped = []
     seen_passed: set[str] = set()
+    series_credits: dict[str, dict[str, float]] = {}
+    assigned_credits: dict[str, float] = {}
     requirement_states = {course["requirement_id"]: "no_matching_record" for course in catalog}
     for row in rows:
         status = row.get("status", "unknown") if has_status else "unknown"
         matches = by_title_and_credits.get((row["title"], row["credits"]), [])
         course = matches[0] if len(matches) == 1 else None
         basis = "exact_title_and_credits"
+        aliased = by_code.get(alias_code.get(row["title"], ""))
+        if not course and aliased and aliased["credits"] == row["credits"]:
+            course, basis = aliased, "school_checklist_alias"
+        # Core general education is taken as a series: 中文閱讀與書寫(一)(二), 英文B(一)(二), 體育(一)(二).
+        series = [core for core in catalog if core["requirement_type"] == "general_education_core"
+                  and row["title"] != core["title_zh"] and row["title"].startswith(core["title_zh"])]
+        if not course and len(series) == 1:
+            course, basis = series[0], "general_education_core_series"
         if has_status:
             offering = offering_map.get((row.get("course_code"), row["term"]))
             offered_course = by_code.get(offering["curriculum_code"]) if offering else None
             if offered_course and offered_course["title_zh"] == row["title"] and offered_course["credits"] == row["credits"]:
                 course = offered_course
                 basis = "offering_code_term_title_and_credits"
+        if not course and row.get("category"):
+            # The rules cannot place this course; the student said how it counts.
+            course = {"code": None, "title_zh": row["title"], "credits": row["credits"],
+                      "requirement_type": row["category"], "requirement_id": f"user_assigned:{row['category']}"}
+            basis = "user_assigned"
+            if status == "passed" and row["category"] != "not_counted":
+                assigned_credits[row["category"]] = assigned_credits.get(row["category"], 0) + row["credits"]
         match_status = "matched" if course else ("ambiguous" if len(matches) > 1 else "unmatched")
-        if course:
+        if course and basis != "user_assigned":
             requirement_id = course["requirement_id"]
             state = {"passed": "reported_passed", "failed": "reported_failed",
                      "in_progress": "in_progress", "unknown": "awaiting_confirmation"}[status]
             priority = {"no_matching_record": 0, "awaiting_confirmation": 1,
                         "reported_failed": 2, "in_progress": 3, "reported_passed": 4}
-            if priority[state] > priority[requirement_states[requirement_id]]:
+            if basis == "general_education_core_series":
+                series_credits.setdefault(requirement_id, {"passed": 0, "open": 0})
+                series_credits[requirement_id]["passed" if status == "passed" else "open"] += row["credits"]
+            elif priority[state] > priority[requirement_states[requirement_id]]:
                 requirement_states[requirement_id] = state
-            if status == "passed":
+            if status == "passed" and basis != "general_education_core_series":
                 seen_passed.add(requirement_id)
         mapped.append({
             "term": row["term"],
@@ -282,11 +317,20 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
             ] if not course and by_title.get(row["title"]) else []),
         })
 
-    def progress(requirement_type: str, required_credits: int) -> dict:
+    # A series counts once its passed parts reach the required credits.
+    for requirement_id, credits in series_credits.items():
+        required = next(course["credits"] for course in catalog if course["requirement_id"] == requirement_id)
+        if credits["passed"] >= required:
+            requirement_states[requirement_id] = "reported_passed"
+            seen_passed.add(requirement_id)
+        elif credits["open"]:
+            requirement_states[requirement_id] = "in_progress"
+
+    def progress(requirement_type: str, required_credits: int, extra: float = 0) -> dict:
         courses = [course for course in catalog if course["requirement_type"] == requirement_type
                    and course["requirement_id"] in seen_passed]
         return {
-            "completed_credits": sum(course["credits"] for course in courses),
+            "completed_credits": sum(course["credits"] for course in courses) + extra,
             "completed_courses": len(courses),
             "required_credits": required_credits,
         }
@@ -314,16 +358,41 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
         ),
     }
     progress_data = {
-        "professional_required": progress("professional_required", credit_rules["professional_required"]["minimum_credits"]),
-        "professional_elective": progress("professional_elective", credit_rules["professional_elective"]["minimum_credits"]),
+        "professional_required": progress("professional_required",
+                                          amendments["professional_required_minimum_credits"]["credits"]),
+        "professional_elective": progress("professional_elective", credit_rules["professional_elective"]["minimum_credits"],
+                                          extra=assigned_credits.get("professional_elective", 0)),
         "college_core": progress("college_core", credit_rules["college_core"]["minimum_credits"]),
         "general_education_core": progress("general_education_core", credit_rules["general_education"]["core_required_credits"]),
     }
+    # Professional elective credits past their minimum flow into free electives.
+    elective = progress_data["professional_elective"]
+    overflow = max(0, elective["completed_credits"] - elective["required_credits"])
+    named = progress("free_elective", 0, extra=assigned_credits.get("free_elective", 0))
+    # Each credit counts once: the overflow is shown under free electives, not twice.
+    elective["completed_credits"] -= overflow
+    elective["to_free_elective"] = overflow
+    progress_data["free_elective"] = {
+        "completed_credits": overflow + named["completed_credits"],
+        "completed_courses": named["completed_courses"],
+        "required_credits": credit_rules["free_elective"]["minimum_credits"],
+        "from_professional_elective": overflow,
+    }
+    general = credit_rules["general_education"]
+    if "general_education_elective" in {row["curriculum_match"]["category"] for row in mapped if row["curriculum_match"]}:
+        progress_data["general_education_elective"] = {
+            "completed_credits": assigned_credits.get("general_education_elective", 0),
+            "completed_courses": 0,
+            "required_credits": general["domain_elective_minimum_credits"],
+        }
     unresolved_requirements = [
         {"category": "general_education_electives", "required_credits": credit_rules["general_education"]["domain_elective_minimum_credits"],
-         "status": "needs_official_course_domain_mapping", "reason": "需核對各課程的通識領域與採計資格。"},
+         "status": "needs_official_course_domain_mapping",
+         "reason": f"已計入你歸類為通識的課程；至少 {general['minimum_distinct_domains']} 個領域仍需依學校清單核對。"
+         if "general_education_elective" in progress_data else "需核對各課程的通識領域與採計資格。"},
         {"category": "free_electives", "required_credits": credit_rules["free_elective"]["minimum_credits"],
-         "status": "needs_official_course_mapping", "reason": "目前課程紀錄不足以判定自由選修採計。"},
+         "status": "needs_official_course_mapping",
+         "reason": "自由選修已計入專業選修超出門檻的學分；其他未對照課程能否採計，需人工核對。"},
         {"category": "field_programs", "required_credits": None, "status": "unresolved",
          "reason": "112 學程可採計課程清單尚未核定。"},
         {"category": "noncredit_conditions", "required_credits": None, "status": "awaiting_confirmation",
@@ -349,7 +418,8 @@ def student_records_payload(
         if managed["state"] == "imported":
             editor = _editor(managed)
             rows = [
-                {**raw, "status": shown["status"]} for raw, shown in zip(managed["records"], editor["records"])
+                {**raw, "status": shown["status"], "category": shown["category"]}
+                for raw, shown in zip(managed["records"], editor["records"])
             ]
             mapped, details = _map_records(rows, has_status=True)
             for item, shown in zip(mapped, editor["records"]):

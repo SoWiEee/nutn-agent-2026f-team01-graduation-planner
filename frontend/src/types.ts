@@ -7,6 +7,8 @@ export interface Course {
   category: string;
   term: string;
   url: string;
+  /** Set for electives with no syllabus this term; answers come from the latest earlier syllabus. */
+  past_terms?: string[];
 }
 
 export interface MetaResponse {
@@ -73,6 +75,8 @@ export interface SourcesResponse {
 }
 
 export interface StudentRecord {
+  /** Present for managed records; matches EditableStudentRecord.id. */
+  id?: string;
   term: string;
   title: string;
   credits: number;
@@ -85,9 +89,16 @@ export interface StudentRecord {
       | "professional_required"
       | "professional_elective"
       | "college_core"
-      | "general_education_core";
+      | "general_education_core"
+      | "free_elective"
+      | RecordCategory;
     requirement_id: string;
-    basis: "exact_title_and_credits" | "offering_code_term_title_and_credits";
+    basis:
+      | "exact_title_and_credits"
+      | "offering_code_term_title_and_credits"
+      | "school_checklist_alias"
+      | "general_education_core_series"
+      | "user_assigned";
   } | null;
   credit_mismatch_candidates: { code: string; title: string; credits: number }[];
 }
@@ -111,9 +122,11 @@ export interface StudentRecordsResponse {
       required_credits: number;
     };
     professional_elective: {
+      /** Capped at the threshold; the rest is in to_free_elective. */
       completed_credits: number;
       completed_courses: number;
       required_credits: number;
+      to_free_elective?: number;
     };
     college_core: {
       completed_credits: number;
@@ -124,6 +137,19 @@ export interface StudentRecordsResponse {
       completed_credits: number;
       completed_courses: number;
       required_credits: number;
+    };
+    /** Courses the student counted as general education electives. */
+    general_education_elective?: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+    };
+    /** Professional elective credits past their minimum count here. */
+    free_elective?: {
+      completed_credits: number;
+      completed_courses: number;
+      required_credits: number;
+      from_professional_elective: number;
     };
   };
   requirement_checklist: {
@@ -206,6 +232,8 @@ export interface InterestMatchesResponse {
     url: string;
     evidence: { text: string; locator: string; supported_aspects: string[] }[];
     explanation?: { reason: string; evidence_locator: string };
+    /** Set for an elective with no syllabus this term: the terms it ran before. */
+    past_terms?: string[];
   }[];
   usage?: {
     input_tokens: number | null;
@@ -466,6 +494,8 @@ export interface AgentRouteResponse {
   course?: { course_id: string; title: string } | null;
   courses?: { course_id: string; title: string }[];
   message: string;
+  /** Progress questions are answered from local records before the page opens. */
+  answer?: string;
   trace: {
     phase: "route";
     result: string;
@@ -657,7 +687,14 @@ export interface EditableStudentRecord {
   credits: number;
   status: "passed" | "failed" | "in_progress" | "unknown";
   provenance: "iSTU_student_page" | "iSTU_user_export" | "user_reported";
+  /** How the student counts a course the rules cannot place. */
+  category?: RecordCategory | null;
 }
+export type RecordCategory =
+  | "general_education_elective"
+  | "professional_elective"
+  | "free_elective"
+  | "not_counted";
 export interface RecordEditor {
   status: "not_imported" | "imported" | "invalid";
   source: string | null;
@@ -684,6 +721,17 @@ export type PlanningPreferences = Pick<
   UserPreferences,
   "entry_year" | "max_credits" | "term_count" | "start_term"
 >;
+export interface PlanSaveProposal {
+  status: "pending_approval" | "declined" | "failed";
+  title?: string;
+  update?: boolean;
+  term_count?: number;
+  course_count?: number;
+  model_requests: number;
+  message: string;
+  /** The tool proposed (by Gemini or the local rule) and its field names; never the values. */
+  tool_call?: { name: string; fields: string[]; source: "gemini" | "local_rule" };
+}
 export interface InterestMemoryItem {
   id: string;
   value: string;
@@ -713,6 +761,8 @@ export interface AgentMemoryResult {
   proposal_id?: string | null;
   expires_at?: number | string | null;
   message?: string;
+  /** The tool Gemini proposed and its field names; values stay out of the run log. */
+  tool_call?: { name: string; fields: string[] };
   memory?: {
     type: "interest";
     source: "preferences" | "agent_confirmed";
@@ -727,6 +777,8 @@ export interface GraduationGapsResponse {
     category: string;
     required_credits: number;
     reported_passed_credits: number;
+    /** Professional elective credits past the threshold, counted under free electives. */
+    to_free_elective?: number;
     remaining_credits: number;
     items: { title: string; credits: number; status: string; code: string | null }[];
   }[];

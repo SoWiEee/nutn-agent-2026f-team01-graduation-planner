@@ -64,6 +64,43 @@ class AdvisorChatTests(unittest.TestCase):
         course = next(item for item in checked["public_candidates"] if item["course_id"] == "computer-graphics")
         self.assertEqual(3, course["credits"])
 
+    def test_advisor_can_name_an_elective_with_only_past_offerings(self):
+        client = FakeClient(response("courses", "系上有一門平行計算，曾在 112-2 和 114-2 開過。",
+                                     ["past:NN1185"]), verdict())
+        chat = AdvisorChat(client_factory=lambda: client,
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        result = chat.reply("我想讓程式跑得更快，有什麼選修課？")
+        self.assertEqual("answered", result["status"])
+        [course] = result["matches"]["matches"]
+        self.assertEqual(("平行計算", ["112-2", "114-2"], []),
+                         (course["title"], course["past_terms"], course["evidence"]))
+        checked = json.loads(client.calls[1]["contents"])
+        listed = next(item for item in checked["public_candidates"] if item["course_id"] == "past:NN1185")
+        self.assertEqual(["112-2", "114-2"], listed["past_offering_terms"])
+
+    def test_taken_course_status_reaches_gemini_and_cannot_be_offered(self):
+        taken = {("平行計算", 3): "已回報通過"}
+        client = FakeClient(response("courses", "你已經修過平行計算，可以看看計算機結構。",
+                                     ["past:NN1185", "past:NN1044"]), verdict())
+        chat = AdvisorChat(client_factory=lambda: client, records_reader=lambda: taken,
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        result = chat.reply("我想讓程式跑得更快，有什麼選修課？")
+        self.assertEqual("answered", result["status"])
+        self.assertTrue(result["records_shared"])
+        self.assertEqual(["計算機結構"], [row["title"] for row in result["matches"]["matches"]])
+        sent = client.calls[0]["config"].system_instruction
+        self.assertIn('"student_status": "已回報通過"', sent)
+
+    def test_past_offering_elective_cannot_carry_a_course_note(self):
+        client = FakeClient(response("courses", "可以看看平行計算。", ["past:NN1185"],
+                                     [{"course_id": "past:NN1185", "fact": "教 CUDA", "evidence_id": "course1_1"}]),
+                            response("courses", "可以看看平行計算。", ["past:NN1185"],
+                                     [{"course_id": "past:NN1185", "fact": "教 CUDA", "evidence_id": "course1_1"}]))
+        chat = AdvisorChat(client_factory=lambda: client,
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        result = chat.reply("我想讓程式跑得更快，有什麼選修課？")
+        self.assertNotEqual("answered", result["status"])
+
     def test_advisor_timeout_is_bounded_without_changing_other_clients(self):
         from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS
         from nutn_agent.gemini_gateway import open_client

@@ -135,6 +135,8 @@ class AgentMemoryTests(unittest.TestCase):
                               ("set_saved_interest", {"interest": "資料分析"}))
         first = agent.propose("把 3D 圖學改成資料分析")
         self.assertEqual(first["status"], "pending_approval")
+        # The run log may show the proposed tool and its field names, never the value.
+        self.assertEqual(first["tool_call"], {"name": "set_saved_interest", "fields": ["interest"]})
         prefs = get_saved_preferences(storage=self.storage)
         assert prefs is not None
         self.assertEqual(prefs["interest"], "3D 圖學")

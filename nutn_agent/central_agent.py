@@ -12,7 +12,7 @@ from typing import Any, cast
 
 from . import gemini_gateway, safety_audit
 from .advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat
-from .agent_routing import BRANCHES, _course_matches, request_context, route_request
+from .agent_routing import BRANCHES, _course_matches, _page_course, course_titles, request_context, route_request, subject_course
 from .course_recommendation import interest_matches
 from .generation import _provider_failure
 
@@ -33,6 +33,10 @@ def _route_instruction(few_shot: bool = False) -> str:
         "以最新動作優先。想找方向、描述作品、請推薦課程或回答顧問的追問都選 interest_exploration。"
         "即使提到興趣或課名，要求把推薦放進學期、排進去或試排預覽都選 semester_plan。"
         "只有一個明確主要目的時回傳該 intent、空 choices 和空 question。"
+        "course 填最新需求真正想問或想排進學期的那一門課，必須照抄 course_titles 裡的課名；"
+        "學生用「這門課」「它」指稱時，依 previous_user_request 判斷指哪門，"
+        "仍無法判斷時才用 current_page_course（學生正在看的課）；"
+        "順帶提到的領域或其他課名不算。沒有在問單一課程時填空字串。"
         "需求模糊或同時跨多種工作時回傳 needs_clarification、2 至 4 個相關 choices，"
         "並提出一個簡短澄清問題。不得回答需求、呼叫工具、讀取或修改任何資料，"
         "不得創造任務清單以外的分支。請輸出符合 schema 的 JSON。"
@@ -134,12 +138,14 @@ def coordinate(
     if intent != "courses":
         course_ids = []
     elif advisor_result.get("status") == "answered":
-        course_ids = [course_id for course_id in selected if course_id in public_by_id]
+        # Past-offering electives have no syllabus evidence; they come straight from the advisor.
+        course_ids = [course_id for course_id in selected
+                      if course_id in public_by_id or str(course_id).startswith("past:")]
     else:
         course_ids = list(public_by_id)[:5]
     matches = []
     for course_id in course_ids:
-        item = dict(public_by_id[course_id])
+        item = dict(public_by_id.get(course_id) or selected[course_id])
         item["source_id"] = source_by_course_term.get((course_id, item.get("term")))
         suggestion = selected.get(course_id, {})
         if isinstance(suggestion.get("explanation"), dict):
@@ -186,6 +192,7 @@ def coordinate(
         "run_id": run_id,
         "intent": intent,
         "answer": answer,
+        "records_shared": bool(advisor_result.get("records_shared")),
         "goal": advisor_result.get("goal", ""),
         "action": advisor_result.get("action", ""),
         "session_id": advisor_result.get("session_id"),
@@ -212,18 +219,22 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
         client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
         from google.genai import types
 
-        prompt = json.dumps({"current_request": message, "previous_user_request": context},
-                            ensure_ascii=False)
+        titles = course_titles()
+        page = _page_course(current_course)
+        prompt = json.dumps({"current_request": message, "previous_user_request": context,
+                             "current_page_course": page["title"] if page else "",
+                             "course_titles": list(titles)}, ensure_ascii=False)
         intents = list(BRANCHES)
         schema = {
             "type": "object",
-            "required": ["intent", "choices", "question"],
+            "required": ["intent", "choices", "question", "course"],
             "additionalProperties": False,
             "properties": {
                 "intent": {"type": "string", "enum": [*intents, "needs_clarification"]},
                 "choices": {"type": "array", "maxItems": len(intents),
                             "items": {"type": "string", "enum": intents}},
                 "question": {"type": "string", "maxLength": 240},
+                "course": {"type": "string", "enum": ["", *titles]},
             },
         }
         for attempt in range(2):
@@ -261,8 +272,9 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
             payload = json.loads(raw.strip())
         except (ValueError, TypeError):
             return invalid("json_parse")
-        if not isinstance(payload, dict) or set(payload) != {"intent", "choices", "question"}:
+        if not isinstance(payload, dict) or set(payload) - {"course"} != {"intent", "choices", "question"}:
             return invalid("wrong_envelope")
+        named = titles.get(payload.get("course") or "")
         intent, choices, question = payload["intent"], payload["choices"], payload["question"]
         if (type(intent) is not str or intent not in {*intents, "needs_clarification"}
                 or not isinstance(choices, list) or any(type(choice) is not str for choice in choices)
@@ -303,8 +315,15 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
 
         choice = {"intent": intent, **BRANCHES[intent]}
         effective_text = f"{context.strip()}\n{message}"
-        courses = (_course_matches(effective_text) if intent == "course_compare" else _course_matches(message)) or references
+        courses = ((_course_matches(effective_text) if intent == "course_compare" else _course_matches(message))
+                   or references)
         course = courses[0] if intent == "course_question" and len(courses) == 1 else None
+        if intent == "course_question":
+            # Gemini reads which course the request means; name matching is only the fallback.
+            course = named or subject_course(message) or course
+        elif intent == "semester_plan":
+            # The course to schedule, so the planner can preview it straight away.
+            course = named
         route = {
             "status": "routed",
             "run_id": uuid4().hex,

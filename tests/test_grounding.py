@@ -28,6 +28,18 @@ class GroundingTests(unittest.TestCase):
         claims, cited = claims_with_citations("未附引用的句子。下一句有來源。[cg-topics]")
         self.assertEqual(cited, [set(), {"cg-topics"}])
 
+    def test_uncited_sentence_that_only_names_a_gap_is_not_a_claim(self):
+        claims, cited = claims_with_citations("評量為作業 50%。[a] 期末具體如何給分，來源未載明。")
+        self.assertEqual(["評量為作業 50%。[a]"], claims)
+        self.assertEqual([{"a"}], cited)
+
+    def test_a_gap_sentence_carrying_a_number_or_a_long_claim_stays_a_claim(self):
+        for extra in ("期末考占 40%，來源未載明。",
+                      "期末一定要用 Unity 製作機器手臂模擬與完整的六軸控制介面並上台展示成果，來源未載明。"):
+            claims, cited = claims_with_citations(f"評量為作業 50%。[a] {extra}")
+            self.assertEqual(2, len(claims), extra)
+            self.assertEqual(set(), cited[1])
+
     def test_exact_public_evidence_requires_every_raw_claim_and_its_own_citation(self):
         evidence = {"a": "課綱沒有指定 18 週作品形式。", "b": "另一門課第 19 週有展演。"}
         exact = verify_exact_support(["課綱沒有指定 18 週作品形式。[a]"], evidence, [{"a"}])

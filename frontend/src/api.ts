@@ -30,6 +30,7 @@ import type {
   StudentBenchmarkReport,
   GeminiBenchmarkReport,
   SafetyEvalReport,
+  PlanSaveProposal,
 } from "./types";
 
 export function getStudentBenchmark(signal: AbortSignal) {
@@ -449,6 +450,17 @@ export function setRecordStatus(recordId: string, status: EditableStatus, expect
   });
 }
 type EditableStatus = import("./types").EditableStudentRecord["status"];
+export function setRecordCategory(
+  recordId: string,
+  category: import("./types").RecordCategory | null,
+  expectedVersion: number,
+) {
+  return privateWrite<RecordEditor>("/api/student-records/category", "PATCH", {
+    record_id: recordId,
+    category,
+    expected_version: expectedVersion,
+  });
+}
 export function clearStudentRecords(expectedVersion: number) {
   return privateWrite<RecordEditor>("/api/student-records", "DELETE", {
     expected_version: expectedVersion,
@@ -480,6 +492,17 @@ export function proposeAgentMemory(
     message,
     gemini_enabled: geminiEnabled,
     ...(sessionId ? { session_id: sessionId } : {}),
+  });
+}
+export function proposePlanSave(
+  message: string,
+  plan: { title: string; term_count: number; course_count: number; update: boolean },
+  geminiEnabled: boolean,
+) {
+  return privateWrite<PlanSaveProposal>("/api/agent/plan-save", "POST", {
+    message,
+    plan,
+    gemini_enabled: geminiEnabled,
   });
 }
 export function decideAgentMemoryProposal(proposalId: string, approved: boolean) {

@@ -421,7 +421,10 @@ function toggleDirectoryCourse(id: string, checked: boolean) {
     ? [...new Set([...directorySelection.value, id])].slice(0, 4)
     : directorySelection.value.filter((value) => value !== id);
 }
-const catalogTerms = computed(() => [...new Set(courses.value.map((course) => course.term))]);
+// Terms of this semester's syllabi; past-term electives say their own term on the card.
+const currentTerms = computed(() => [
+  ...new Set(courses.value.filter((course) => !course.past_terms).map((course) => course.term)),
+]);
 const filteredCourses = computed(() => {
   const query = courseSearch.value.trim().toLocaleLowerCase();
   return courses.value.filter(
@@ -1263,8 +1266,8 @@ onUnmounted(() => {
                   />
                 </label>
                 <span id="course-search-count" role="status" aria-live="polite"
-                  >{{ filteredCourses.length }} 門課<template v-if="catalogTerms.length === 1">
-                    · 課綱 {{ catalogTerms[0] }}</template
+                  >{{ filteredCourses.length }} 門課<template v-if="currentTerms.length === 1">
+                    · 課綱 {{ currentTerms[0] }}</template
                   ></span
                 >
               </div>
@@ -1288,9 +1291,11 @@ onUnmounted(() => {
                     :checked="directorySelection.includes(course.course_id)"
                     :disabled="
                       asking ||
+                      !!course.past_terms ||
                       (directorySelection.length >= 4 &&
                         !directorySelection.includes(course.course_id))
                     "
+                    :title="course.past_terms ? '本學期沒有課綱，無法比較' : undefined"
                     @change="
                       toggleDirectoryCourse(
                         course.course_id,
@@ -1321,7 +1326,9 @@ onUnmounted(() => {
                       ></span
                     >
                     <span class="course-meta"
-                      >{{ course.credits }} 學分<template v-if="catalogTerms.length > 1">
+                      >{{ course.credits }} 學分<template v-if="course.past_terms">
+                        · 本學期未開，依 {{ course.term }} 課綱回答</template
+                      ><template v-else-if="currentTerms.length > 1">
                         · 課綱學期 {{ course.term }}</template
                       ></span
                     >
@@ -2315,9 +2322,7 @@ onUnmounted(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 8px;
-  max-height: 24dvh;
-  overflow: auto;
+  padding: 12px 0;
   border-top: 1px solid var(--rule);
 }
 .chat-step strong {

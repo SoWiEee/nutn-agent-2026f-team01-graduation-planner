@@ -15,6 +15,8 @@ const progressNames: Record<string, string> = {
   professional_elective: "專業選修",
   college_core: "院核心",
   general_education_core: "通識核心",
+  general_education_elective: "通識領域選修",
+  free_elective: "自由選修",
 };
 const confirmedProgress = computed(() =>
   records.value?.status === "imported"

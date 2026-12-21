@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import json
 from uuid import uuid4
 from contextlib import asynccontextmanager
@@ -23,6 +24,8 @@ from .advisor_chat import AdvisorChat
 from .central_agent import coordinate as coordinate_agents
 from .agent_collaboration import plan_edit, discuss_task
 from .agent_routing import route_request
+from .past_corpus import with_past
+from .past_offerings import past_elective_candidates
 from .mcp import McpServer
 from .orchestration import execute
 from .course_comparison import compare_courses
@@ -36,9 +39,10 @@ from .semester_planner import build_semester_plan_from_request, record_reasons
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
-from .graduation_gaps import gaps_payload
+from .graduation_gaps import gaps_payload, graduation_answer
 from .tool_use import ToolError, load_tool_host
 from . import gemini_gateway, safety_audit
+from . import plan_save_agent
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,7 +59,11 @@ ASPECT_LABELS = {
     "weekly_sequence": "每週學習順序",
 }
 memory_agent = MemoryAgent()
-advisor_chat = AdvisorChat()
+def _record_reasons() -> dict:
+    return record_reasons(student_records_payload())
+
+
+advisor_chat = AdvisorChat(records_reader=_record_reasons)
 
 
 def load_data() -> tuple[dict, dict, dict]:
@@ -190,6 +198,8 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
 
     def prepare(state):
         corpus, registry, fixtures = load_data()
+        if course_id.startswith("past:"):
+            corpus, registry = with_past(corpus, registry)
         case = classify_question(question.strip(), fixtures)
         rewrite_requests = 0
         rewrite = None
@@ -650,6 +660,26 @@ async def correct_record_status(request: Request):
                                    expected_version=data["expected_version"])
 
 
+@app.patch("/api/student-records/category")
+async def set_record_category(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"record_id", "category", "expected_version"}:
+        raise ValueError("採計類別欄位不正確。")
+    return await _record_operation(record_manager.set_category, data["record_id"], data["category"],
+                                   expected_version=data["expected_version"])
+
+
+@app.delete("/api/student-records/record")
+async def remove_record(request: Request):
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"record_id", "expected_version"}:
+        raise ValueError("請提供要刪除的修課紀錄與目前版本。")
+    return await _record_operation(record_manager.remove_record, data["record_id"],
+                                   expected_version=data["expected_version"])
+
+
 @app.delete("/api/student-records")
 async def clear_records(request: Request):
     _private_plan_request(request)
@@ -716,6 +746,17 @@ async def propose_agent_memory(request: Request):
         raise HTTPException(status_code=409, detail="偏好已變更，請重新載入。") from None
 
 
+@app.post("/api/agent/plan-save")
+async def propose_plan_save(request: Request):
+    """Gemini proposes saving the plan on screen; the student's button does the write."""
+    _private_plan_request(request)
+    data = await _read_plan_json(request)
+    if set(data) != {"message", "plan", "gemini_enabled"} or type(data["gemini_enabled"]) is not bool:
+        raise ValueError("保存提案欄位不正確。")
+    return await run_in_threadpool(plan_save_agent.propose, data["message"], data["plan"],
+                                   gemini_enabled=data["gemini_enabled"])
+
+
 @app.post("/api/agent/memory/decide")
 async def decide_agent_memory(request: Request):
     _private_plan_request(request)
@@ -759,6 +800,13 @@ async def get_meta():
             "url": source["original_url"],
         }
         for source in registry["sources"]
+    ] + [
+        # Electives with no syllabus this term: asked from their latest earlier syllabus.
+        {"course_id": course["course_id"], "title": course["title"], "title_en": course["title_en"],
+         "course_code": course["course_id"].removeprefix("past:"), "credits": course["credits"],
+         "category": "系上選修", "term": course["term"], "url": course["url"],
+         "past_terms": course["past_terms"]}
+        for course in past_elective_candidates()
     ]
     tool_descriptions = await run_in_threadpool(lambda: load_tool_host().list_tools())
     return {
@@ -813,8 +861,18 @@ async def post_agent_route(request: Request):
     if (not isinstance(data, dict) or set(data) - {"question", "context", "current_course"}
             or "question" not in data):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
-    return await run_in_threadpool(route_request, data["question"], data.get("context", ""),
-                                   data.get("current_course"))
+    route = await run_in_threadpool(route_request, data["question"], data.get("context", ""),
+                                    data.get("current_course"))
+    answer = await _graduation_answer(route)
+    return {**route, "answer": answer} if answer else route
+
+
+async def _graduation_answer(route: dict) -> str | None:
+    """Answer a progress question from local records; Gemini never sees them."""
+    if route.get("status") != "routed" or route.get("choice", {}).get("intent") != "graduation_progress":
+        return None
+    entry_year = (await run_in_threadpool(preferences.get_preferences))["entry_year"]
+    return graduation_answer(await run_in_threadpool(gaps_payload, await _records(), entry_year))
 
 
 @app.post("/api/agent/plan-edit")
@@ -841,7 +899,7 @@ async def post_agent_task_discuss(request: Request):
 
 
 def _personalize_advice(result: dict, records: dict) -> dict:
-    """Check eligibility locally after generation. Never put the result in model history."""
+    """Check eligibility locally after generation: course cards never offer a course already taken."""
     container = result if isinstance(result.get("matches"), list) else result.get("matches") or {}
     if not container.get("matches"):
         return result
@@ -859,10 +917,20 @@ def _personalize_advice(result: dict, records: dict) -> dict:
     if excluded:
         result["excluded"] = excluded
         summary = "、".join(f"「{item['title']}」{item['reason']}" for item in excluded)
-        result["answer"] = summary + "，這次不重複排課。" + (
-            "可以從下面的課程挑一門試排。" if available else
-            "想找進階選修，還是先做一個小作品來試試？")
-        container["notice"] = "已在本機核對修課紀錄，略過 " + summary + "。"
+        container["notice"] = "已在本機核對修課紀錄，課程卡片略過 " + summary + "。"
+    if excluded and not result.get("records_shared"):
+        # Gemini did not know the statuses: drop only the clauses that point at a course already taken.
+        # Clauses end at 。！？ or ；, so a taken course drops only its own clause.
+        clauses = re.findall(r"[^。！？!?；;\n]+[。！？!?；;]?\n?", result.get("answer") or "")
+        kept = "".join(part for part in clauses
+                       if not any(item["title"] in part for item in excluded)).strip()
+        kept = re.sub(r"[；;]$", "。", kept)
+        if not kept or kept != (result.get("answer") or "").strip():
+            said = {"已回報通過": "你已經修過", "正在修習": "你這學期正在修", "修課狀態待確認": "你的修課狀態還待確認："}
+            taken = "；".join(f"{said.get(item['reason'], item['reason'])}「{item['title']}」" for item in excluded)
+            result["answer"] = kept or (f"{taken}，"
+                                        + ("下面還有其他相關課程可以參考。" if available else
+                                           "要不要換個角度說說你想做到什麼？我再幫你找。"))
     return result
 
 
@@ -883,6 +951,9 @@ async def post_agent_team(request: Request):
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
+    answer = await _graduation_answer(result.get("route") or {})
+    if answer:
+        return {**result, "answer": answer}
     return _personalize_advice(result, await _records()) if result.get("matches") else result
 
 

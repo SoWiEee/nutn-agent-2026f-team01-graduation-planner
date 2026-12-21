@@ -19,6 +19,9 @@ from .student_records import (ISTU_SOURCE, MAX_BYTES, SOURCE, STATUSES, _json_by
 MAX_STORED_BYTES = 524_288
 _LOCAL_LOCK = RLock()
 
+# How the student counts a course the rules cannot place.
+CATEGORIES = {"general_education_elective", "professional_elective", "free_elective", "not_counted"}
+
 
 class RecordConflict(ValueError):
     """The saved record revision changed before this mutation."""
@@ -121,7 +124,8 @@ def _read_control(storage: Path) -> dict | None:
     if len(raw) > MAX_STORED_BYTES:
         raise ValueError("Private data is too large.")
     data = _json_bytes(raw)
-    if not isinstance(data, dict) or set(data) != {"version", "state", "source", "captured_at", "records", "corrections"}:
+    base = {"version", "state", "source", "captured_at", "records", "corrections"}
+    if not isinstance(data, dict) or set(data) not in (base, base | {"categories"}):
         raise ValueError("Invalid managed records.")
     if type(data["version"]) is not int or data["version"] < 1 or data["state"] not in {"imported", "cleared"}:
         raise ValueError("Invalid managed records.")
@@ -142,6 +146,9 @@ def _read_control(storage: Path) -> dict | None:
     ids = {_row_id(source, row) for row in data["records"]}
     corrections = data["corrections"]
     if not isinstance(corrections, dict) or any(key not in ids or value not in STATUSES for key, value in corrections.items()):
+        raise ValueError("Invalid managed records.")
+    categories = data.get("categories", {})
+    if not isinstance(categories, dict) or any(key not in ids or value not in CATEGORIES for key, value in categories.items()):
         raise ValueError("Invalid managed records.")
     return data
 
@@ -181,6 +188,7 @@ def _editor(current: dict | None, *, partial_failure: bool = False) -> dict:
                       {"id": _row_id(source, row), "term": row["term"], "course_code": row.get("course_code"),
                        "title": row["title"], "credits": row["credits"],
                        "status": current["corrections"].get(_row_id(source, row), row.get("status", "unknown")),
+                       "category": current.get("categories", {}).get(_row_id(source, row)),
                        "provenance": "user_reported" if _row_id(source, row) in current["corrections"] else source}
                       for row in current["records"]]}
     if partial_failure:
@@ -226,6 +234,33 @@ def replace_import(data: bytes, *, preview_digest: str, expected_version: int,
         current = _current(storage)
         version = _expected(current, expected_version)
         updated = _document(source, rows, version + 1, datetime.now(timezone.utc).isoformat())
+        # How a course counts does not change with a reimport; keep the student's choices.
+        ids = {_row_id(source, row) for row in rows}
+        kept = {key: value for key, value in (current or {}).get("categories", {}).items() if key in ids}
+        if kept:
+            updated["categories"] = kept
+        _atomic_json(storage, updated)
+        return _editor(updated)
+
+
+def set_category(record_id: str, category: str | None, *, expected_version: int,
+                 storage: Path | None = None) -> dict:
+    """Record how the student counts a course the rules cannot place; None clears it."""
+    if storage is None:
+        storage = private_path("managed_records.json")
+    if type(record_id) is not str or (category is not None and category not in CATEGORIES):
+        raise ValueError("Invalid record category update.")
+    with _locked(storage):
+        current = _current(storage)
+        version = _expected(current, expected_version)
+        if current is None or current["state"] != "imported" or record_id not in {
+            _row_id(current["source"], row) for row in current["records"]
+        }:
+            raise ValueError("Unknown record id.")
+        categories = {key: value for key, value in current.get("categories", {}).items() if key != record_id}
+        if category is not None:
+            categories[record_id] = category
+        updated = {**current, "version": version + 1, "categories": categories}
         _atomic_json(storage, updated)
         return _editor(updated)
 
@@ -244,6 +279,28 @@ def set_status(record_id: str, status: str, *, expected_version: int,
         }:
             raise ValueError("Unknown record id.")
         updated = {**current, "version": version + 1, "corrections": {**current["corrections"], record_id: status}}
+        _atomic_json(storage, updated)
+        return _editor(updated)
+
+
+def remove_record(record_id: str, *, expected_version: int, storage: Path | None = None) -> dict:
+    """Drop one row, such as a course the student withdrew from, and its correction."""
+    if storage is None:
+        storage = private_path("managed_records.json")
+    if type(record_id) is not str:
+        raise ValueError("Invalid record id.")
+    with _locked(storage):
+        current = _current(storage)
+        version = _expected(current, expected_version)
+        if current is None or current["state"] != "imported":
+            raise ValueError("Unknown record id.")
+        kept = [row for row in current["records"] if _row_id(current["source"], row) != record_id]
+        if len(kept) == len(current["records"]):
+            raise ValueError("Unknown record id.")
+        corrections = {key: value for key, value in current["corrections"].items() if key != record_id}
+        updated = {**current, "version": version + 1, "records": kept, "corrections": corrections}
+        if "categories" in current:
+            updated["categories"] = {key: value for key, value in current["categories"].items() if key != record_id}
         _atomic_json(storage, updated)
         return _editor(updated)
 

@@ -69,6 +69,10 @@ def _page_course(course_id: object) -> dict | None:
     for source in registry["sources"]:
         if source["course_id"] == course_id:
             return {"course_id": source["course_id"], "title": source["course_title"]}
+    from .past_offerings import past_elective_candidates
+    for course in past_elective_candidates():
+        if course["course_id"] == course_id:
+            return {"course_id": course["course_id"], "title": course["title"]}
     raise ValueError("current_course 不在已收錄課程中。")
 
 
@@ -83,6 +87,52 @@ def _course_matches(question: str) -> list[dict]:
     return matches
 
 
+def past_course(question: str) -> dict | None:
+    """An elective the question names that ran in earlier terms but has no syllabus now."""
+    from .past_offerings import past_elective_candidates
+    named = [row for row in past_elective_candidates() if row["title"] in question]
+    return max(named, key=lambda row: len(row["title"])) if named else None
+
+
+def course_titles() -> dict[str, dict]:
+    """Every course a question can be about: this term's syllabi and electives from earlier terms."""
+    from .past_offerings import past_elective_candidates
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    titles = {source["course_title"]: {"course_id": source["course_id"], "title": source["course_title"]}
+              for source in registry["sources"]}
+    for course in past_elective_candidates():
+        titles.setdefault(course["title"], {"course_id": course["course_id"], "title": course["title"]})
+    return titles
+
+
+def subject_course(question: str) -> dict | None:
+    """The one course a question asks about, including electives that only ran in earlier terms.
+
+    A name in 「」 wins; otherwise the course named last, which is where the question usually is.
+    """
+    from .past_offerings import past_elective_candidates
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    named = [{"course_id": source["course_id"], "title": source["course_title"]}
+             for source in registry["sources"]]
+    named += [{"course_id": course["course_id"], "title": course["title"]}
+              for course in past_elective_candidates()]
+    spans = []
+    for course in named:
+        start = question.find(course["title"])
+        while start >= 0:
+            spans.append((start, start + len(course["title"]), course))
+            start = question.find(course["title"], start + 1)
+    # A short name inside a longer one (演算法 in 遺傳演算法) is not a separate mention.
+    spans = [span for span in spans if not any(
+        other is not span and other[0] <= span[0] and span[1] <= other[1] and other[1] - other[0] > span[1] - span[0]
+        for other in spans)]
+    if not spans:
+        return None
+    quoted = [span for span in spans
+              if question[:span[0]].endswith("「") and question[span[1]:].startswith("」")]
+    return max(quoted or spans, key=lambda span: span[0])[2]
+
+
 def request_context(question: object, context: object = "", current_course: object = None):
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_LENGTH:
         raise ValueError("請輸入 1–500 個字元的需求。")
@@ -94,7 +144,10 @@ def request_context(question: object, context: object = "", current_course: obje
     follow_up = bool(context.strip() and FOLLOW_UP.search(text))
     effective_text = f"{context.strip()}\n{question}" if follow_up else question
     matches = _course_matches(effective_text)
-    if not matches and page_course and PAGE_COURSE_HINT.search(question):
+    if past_course(question) and not _course_matches(question):
+        # The question names a course with no syllabus this term: never answer for an earlier course.
+        matches = []
+    elif not matches and page_course and PAGE_COURSE_HINT.search(question):
         matches = [page_course]
     return matches, follow_up
 
@@ -120,7 +173,7 @@ def route_request(question: object, context: object = "", current_course: object
         intents.update(("course_question", "course_compare"))
     elif any(
         term in text
-        for term in ("課綱", "課程內容", "課程主題", "先備知識", "評量", "course syllabus")
+        for term in ("課綱", "課程內容", "課程主題", "先備知識", "評量", "評分", "給分", "course syllabus")
     ) or (matches and not intents):
         intents.add("course_question")
     if not intents and follow_up:
@@ -182,6 +235,10 @@ def route_request(question: object, context: object = "", current_course: object
 
     choice = choices[0]
     course = matches[0] if choice["intent"] == "course_question" and len(matches) == 1 else None
+    if choice["intent"] == "course_question":
+        course = subject_course(question) or course
+    elif choice["intent"] == "semester_plan":
+        course = subject_course(question)
     return {
         "status": "routed",
         "run_id": run_id,

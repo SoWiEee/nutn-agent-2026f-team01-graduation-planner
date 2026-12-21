@@ -2,7 +2,7 @@
 
 import unittest
 
-from nutn_agent.graduation_gaps import gaps_payload
+from nutn_agent.graduation_gaps import gaps_payload, graduation_answer
 
 
 class GraduationGapsTests(unittest.TestCase):
@@ -50,3 +50,34 @@ class GraduationGapsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GraduationAnswerTests(unittest.TestCase):
+    def test_answer_names_each_short_category_and_total(self):
+        gaps = gaps_payload({"status": "imported", "progress": {
+            "professional_required": {"required_credits": 70, "completed_credits": 62},
+            "professional_elective": {"required_credits": 10, "completed_credits": 27},
+            "college_core": {"required_credits": 4, "completed_credits": 4},
+            "general_education_core": {"required_credits": 10, "completed_credits": 0},
+        }, "records": []})
+        answer = graduation_answer(gaps)
+        self.assertIn("專業必修還差 8 學分（62 / 70）", answer)
+        self.assertIn("通識核心還差 10 學分（0 / 10）", answer)
+        self.assertIn("共還差 18 學分", answer)
+        self.assertIn("專業選修、院核心已達門檻", answer)
+
+    def test_other_cohort_gets_the_next_action(self):
+        gaps = gaps_payload({"progress": {}}, entry_year=113)
+        self.assertEqual(graduation_answer(gaps), gaps["next_action"])
+
+    def test_met_electives_do_not_list_untaken_courses(self):
+        gaps = gaps_payload({"status": "imported", "progress": {
+            "professional_elective": {"required_credits": 10, "completed_credits": 12},
+        }, "requirement_checklist": [
+            {"title": "雲端計算", "credits": 3, "status": "no_matching_record", "code": "NN1179",
+             "category": "professional_elective"},
+            {"title": "無線通訊網路", "credits": 3, "status": "in_progress", "code": "NN1068",
+             "category": "professional_elective"},
+        ], "records": []})
+        elective = next(c for c in gaps["categories"] if c["category"] == "professional_elective")
+        self.assertEqual([item["title"] for item in elective["items"]], ["無線通訊網路"])

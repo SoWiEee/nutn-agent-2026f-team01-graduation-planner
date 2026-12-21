@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 
 from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
-from .tool_use import COURSE_IDS
+from .tool_use import READ_COURSE_IDS
 from .semester_planner import validate_priority_policy
 
 
@@ -50,8 +50,8 @@ def _text_field(value: object, field: str, limit: int) -> str:
 
 
 def _course_ids(value: object) -> list[str]:
-    if (type(value) is not list or len(value) > len(COURSE_IDS)
-            or any(type(item) is not str or item not in COURSE_IDS for item in value)
+    if (type(value) is not list or len(value) > len(READ_COURSE_IDS)
+            or any(type(item) is not str or item not in READ_COURSE_IDS for item in value)
             or len(set(value)) != len(value)):
         raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
     return cast(list[str], value)

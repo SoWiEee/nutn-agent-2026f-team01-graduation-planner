@@ -14,6 +14,14 @@ class SupportError(ValueError):
         self.verification = verification or {}
 
 
+def _states_only_a_gap(claim: str) -> bool:
+    """The prompt asks the model to say plainly what the source does not state; that sentence has
+    nothing to cite. Only a short, uncited sentence with no numbers counts, so no fact rides along."""
+    return (not re.search(r"\[[a-zA-Z0-9_-]+\]", claim) and len(claim) <= 40
+            and not re.search(r"[0-9０-９%％]", claim)
+            and re.search(r"(來源|課綱)(並)?(未載明|沒有載明|未說明|沒有說明)|未載明", claim) is not None)
+
+
 def claims_with_citations(text: str, public_texts: list[str] | None = None) -> tuple[list[str], list[set[str]]]:
     claims = []
     cited = []
@@ -24,6 +32,8 @@ def claims_with_citations(text: str, public_texts: list[str] | None = None) -> t
             continue
         for sentence in re.findall(r".*?[。！？!?](?:\s*\[[a-zA-Z0-9_-]+\])*|.+$", line):
             claim = sentence.strip().lstrip("-• ")
+            if _states_only_a_gap(claim):
+                continue
             if claim and re.sub(r"\[[a-zA-Z0-9_:-]+\]", "", claim).strip():
                 claims.append(claim)
                 cited.append(set(re.findall(r"\[([a-zA-Z0-9_-]+)\]", sentence)))

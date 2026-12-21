@@ -119,6 +119,8 @@ const creditAreaNames: Record<string, string> = {
   professional_elective: "專業選修",
   college_core: "院核心",
   general_education_core: "通識核心",
+  general_education_elective: "通識領域選修",
+  free_elective: "自由選修",
 };
 // The four credit areas sit above the tabs, so the page answers "how much is left" before
 // any tool is chosen. The numbers only count records the student marked as passed.
@@ -229,8 +231,9 @@ const excludedCourseIds = ref<string[]>([]);
 const sortMode = ref<"relevance" | "required" | "credits">("relevance");
 
 const visibleMatches = computed(() => {
+  // Past-offering electives have no syllabus to plan from; the Agent bar names them instead.
   const matches = (explorationMatches.value?.matches ?? []).filter(
-    (match) => !excludedCourseIds.value.includes(match.course_id),
+    (match) => !excludedCourseIds.value.includes(match.course_id) && !match.past_terms,
   );
   if (sortMode.value === "relevance") return matches;
   return [...matches].sort((a, b) =>
@@ -312,7 +315,7 @@ watch(
 );
 
 function teamAsAdvisorReply(team: CentralAgentResponse): AdvisorChatResponse {
-  const matches = team.matches ?? [];
+  const matches = (team.matches ?? []).filter((match) => !match.past_terms);
   return {
     status: team.answer ? "answered" : "offline_fallback",
     session_id: team.session_id ?? "",
@@ -429,7 +432,11 @@ async function summarizeExploration(team?: CentralAgentResponse) {
           memory: interest,
           mode: geminiInterestEnabled.value ? "gemini" : "offline",
         };
-        explorationMatches.value = result;
+        // This page plans from syllabi; past-offering electives stay in the Agent bar.
+        explorationMatches.value = {
+          ...result,
+          matches: result.matches.filter((match) => !match.past_terms),
+        };
         explorationLoading.value = false;
         clearInterval(explorationTimer);
         if (!geminiInterestEnabled.value)
@@ -587,7 +594,11 @@ async function decideMemoryProposal(approved: boolean) {
           <TabsIndicator />
         </TabsList>
         <TabsPanel value="records" keep-mounted>
-          <RecordManager ref="recordManager" @records-changed="recordsChanged" />
+          <RecordManager
+            ref="recordManager"
+            :mapped="studentRecords?.records ?? []"
+            @records-changed="recordsChanged"
+          />
         </TabsPanel>
         <TabsPanel value="gaps" keep-mounted>
           <GraduationGaps

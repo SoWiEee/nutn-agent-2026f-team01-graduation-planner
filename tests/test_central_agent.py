@@ -86,6 +86,21 @@ class CentralAgentTests(unittest.TestCase):
         self.assertTrue(result["trace"]["student_records_read"])
         self.assertNotIn("先選", result["answer"])
 
+    def test_personalized_advice_keeps_the_rest_of_the_agent_answer(self):
+        raw = {"matches": [self.graphics], "trace": {},
+               "answer": "想讓程式跑更快，可以先從效能分析開始。計算機圖學會用到 GPU。你想先做哪種小作品？"}
+        result = _personalize_advice(raw, {"records": [
+            {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
+        self.assertEqual(result["answer"], "想讓程式跑更快，可以先從效能分析開始。你想先做哪種小作品？")
+        self.assertNotIn("不重複排課", result["answer"])
+
+    def test_personalized_advice_keeps_other_clauses_in_the_same_sentence(self):
+        raw = {"matches": [self.graphics], "trace": {},
+               "answer": "本學期有「計算機圖學」可以參考；歷年也開過「平行計算」。你想先試哪個方向？"}
+        result = _personalize_advice(raw, {"records": [
+            {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
+        self.assertEqual(result["answer"], "歷年也開過「平行計算」。你想先試哪個方向？")
+
     def test_advisor_does_not_offer_pending_or_in_progress_as_ready(self):
         for status in ("awaiting_confirmation", "in_progress"):
             response = {"matches": {"matches": [self.graphics]}}
@@ -217,6 +232,54 @@ class CentralAgentTests(unittest.TestCase):
                 assert diagnostic is not None
                 self.assertEqual(expected_category, diagnostic["category"])
                 pause.assert_not_called()
+
+    def test_router_takes_the_course_gemini_reads_from_the_request(self):
+        sent = {}
+
+        class FakeClient:
+            models = None
+
+            def __init__(self):
+                self.models = self
+
+            def generate_content(self, **kwargs):
+                sent.update(kwargs)
+                return SimpleNamespace(function_calls=[], text=json.dumps(
+                    {"intent": "course_question", "choices": [], "question": "", "course": "智慧型機器人"}))
+
+            def close(self):
+                pass
+
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()):
+            route, _, _ = _gemini_route("那這門課期末怎麼給分？", "我想學控制與演算法，有提到智慧型機器人")
+        assert route is not None
+        self.assertEqual("智慧型機器人", route["course"]["title"])
+        self.assertIn("智慧型機器人", json.loads(sent["contents"])["course_titles"])
+
+    def test_router_names_the_course_to_schedule_and_sees_the_page_course(self):
+        sent = {}
+
+        class FakeClient:
+            def __init__(self):
+                self.models = self
+
+            def generate_content(self, **kwargs):
+                sent.update(kwargs)
+                return SimpleNamespace(function_calls=[], text=json.dumps(
+                    {"intent": "semester_plan", "choices": [], "question": "", "course": "智慧型機器人"}))
+
+            def close(self):
+                pass
+
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()):
+            route, _, _ = _gemini_route("這門課聽起來還不錯，安排到下學期吧", "那期末會用到 Unity 嗎？",
+                                        current_course="past:NN1193")
+        assert route is not None
+        self.assertEqual("semester_plan", route["choice"]["intent"])
+        self.assertEqual({"course_id": "past:NN1193", "title": "智慧型機器人"}, route["course"])
+        self.assertEqual("智慧型機器人", json.loads(sent["contents"])["current_page_course"])
 
     def test_team_http_is_same_origin_and_never_cached(self):
         headers = {"Origin": "http://127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}

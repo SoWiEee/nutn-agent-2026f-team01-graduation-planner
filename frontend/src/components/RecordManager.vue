@@ -9,14 +9,22 @@ import {
   getRecordEditor,
   previewRecordImport,
   replaceRecordImport,
+  setRecordCategory,
   setRecordStatus,
 } from "../api";
-import type { EditableStudentRecord, RecordEditor, RecordImportPreview } from "../types";
+import type {
+  EditableStudentRecord,
+  RecordCategory,
+  RecordEditor,
+  RecordImportPreview,
+  StudentRecord,
+} from "../types";
 import IStuImportPanel from "./IStuImportPanel.vue";
 import UiSelect from "./UiSelect.vue";
 import UiDisclosure from "./UiDisclosure.vue";
 import { Toggle } from "@ui-sdk/vue/toggle";
 
+const props = withDefaults(defineProps<{ mapped?: StudentRecord[] }>(), { mapped: () => [] });
 const emit = defineEmits<{ recordsChanged: [] }>();
 const editor = ref<RecordEditor | null>(null);
 const preview = ref<RecordImportPreview | null>(null);
@@ -221,6 +229,51 @@ const termItems = computed(() => [
   ...groups.value.map(([term, records]) => ({ value: term, label: termLabel(term, records) })),
   { value: "all", label: `全部學期 · ${editor.value?.records.length ?? 0} 門` },
 ]);
+// The rules place most courses; the student chooses only for the ones they cannot.
+const categoryNames: Record<string, string> = {
+  professional_required: "專業必修",
+  professional_elective: "專業選修",
+  college_core: "院核心",
+  general_education_core: "通識核心",
+  general_education_elective: "通識領域選修",
+  free_elective: "自由選修",
+  not_counted: "不採計",
+};
+const categoryItems = [
+  { value: "", label: "尚未歸類" },
+  { value: "general_education_elective", label: "通識領域選修" },
+  { value: "professional_elective", label: "專業選修" },
+  { value: "free_elective", label: "自由選修" },
+  { value: "not_counted", label: "不採計" },
+] as const;
+const ruleMatch = computed(
+  () =>
+    new Map(
+      props.mapped
+        .filter(
+          (row) => row.id && row.curriculum_match && row.curriculum_match.basis !== "user_assigned",
+        )
+        .map((row) => [row.id!, row.curriculum_match!.category]),
+    ),
+);
+async function changeCategory(record: EditableStudentRecord, value: string) {
+  const category = (value || null) as RecordCategory | null;
+  if (!editor.value || category === (record.category ?? null) || loading.value) return;
+  loading.value = true;
+  error.value = "";
+  notice.value = "";
+  try {
+    editor.value = await setRecordCategory(record.id, category, editor.value.version);
+    notice.value = category
+      ? `已將「${record.title}」歸類為${categoryNames[category]}；此為使用者判斷，請以學校審核為準。`
+      : `已取消「${record.title}」的歸類。`;
+    emit("recordsChanged");
+  } catch (cause) {
+    error.value = failure(cause, "採計類別未更新。");
+  } finally {
+    loading.value = false;
+  }
+}
 async function changeStatus(record: EditableStudentRecord, value: string) {
   const status = value as EditableStudentRecord["status"];
   if (!editor.value || status === record.status || loading.value) return;
@@ -269,7 +322,10 @@ onMounted(reload);
 <template>
   <section class="record-manager" aria-labelledby="record-manager-heading">
     <h3 id="record-manager-heading">個人修課紀錄</h3>
-    <p class="supporting">修課明細僅保存在本機，不送給 Gemini；匯入前會先預覽後再確認是否取代。</p>
+    <p class="supporting">
+      修課明細保存在本機；開啟 Gemini
+      時，只會送出和提問相關課程的修課狀態。匯入前會先預覽後再確認是否取代。
+    </p>
     <p v-if="loading && !editor" role="status">
       <span data-slot="spinner" data-size="sm" aria-hidden="true"
         ><span data-slot="spinner-ring"></span></span
@@ -434,6 +490,7 @@ onMounted(reload);
                 <th scope="col">學分</th>
                 <th scope="col">來源</th>
                 <th scope="col">回報狀態</th>
+                <th scope="col">採計</th>
               </tr>
             </thead>
             <tbody>
@@ -459,9 +516,24 @@ onMounted(reload);
                     @change="changeStatus(record, $event)"
                   />
                 </td>
+                <td class="record-category">
+                  <span v-if="ruleMatch.has(record.id)">{{
+                    categoryNames[ruleMatch.get(record.id)!] ?? ruleMatch.get(record.id)
+                  }}</span>
+                  <UiSelect
+                    v-else
+                    class="record-status record-category-select"
+                    :label="`${record.title} 採計類別`"
+                    :value="record.category ?? ''"
+                    :items="categoryItems"
+                    :data-status="record.category ? 'assigned' : 'unknown'"
+                    :disabled="loading"
+                    @change="changeCategory(record, $event)"
+                  />
+                </td>
               </tr>
               <tr v-if="!visibleRecords.length">
-                <td :colspan="showAllTerms ? 5 : 4" class="record-empty">
+                <td :colspan="showAllTerms ? 6 : 5" class="record-empty">
                   這個學期沒有待確認的課程。
                 </td>
               </tr>
@@ -664,6 +736,11 @@ onMounted(reload);
 .record-table .record-term-cell {
   font-variant-numeric: tabular-nums;
 }
+.record-table .record-category > span {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
 .record-empty {
   color: var(--muted);
 }
@@ -773,10 +850,16 @@ onMounted(reload);
   .record-table .record-provenance {
     white-space: normal;
   }
+  /* On phones the status and how the course counts stack on the right of the course. */
+  .record-table tbody td:nth-last-child(2) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
   .record-table tbody td:last-child {
     grid-column: 2;
-    grid-row: 1 / span 4;
-    align-self: center;
+    grid-row: 3 / span 2;
+    align-self: start;
   }
 }
 @media (prefers-reduced-motion: reduce) {

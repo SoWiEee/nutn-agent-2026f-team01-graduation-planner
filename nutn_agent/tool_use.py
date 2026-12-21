@@ -20,6 +20,14 @@ COURSE_IDS = tuple(
     for source in json.loads((Path(__file__).resolve().parents[1] / "data/source_registry.json").read_text(encoding="utf-8"))["sources"]
 )
 
+def _past_ids() -> tuple[str, ...]:
+    from .past_corpus import past_sources
+    return tuple(card["course_id"] for card in past_sources()[0])
+
+
+# Reading also covers electives with no syllabus this term, answered from their latest earlier syllabus.
+READ_COURSE_IDS = COURSE_IDS + _past_ids()
+
 
 class ToolError(RuntimeError):
     """A host-level tool error with an explicit stop reason."""
@@ -60,7 +68,7 @@ READ_COURSE_TOOL = {
         "properties": {
             "course_id": {
                 "type": "string",
-                "enum": list(COURSE_IDS),
+                "enum": list(READ_COURSE_IDS),
                 "description": "The indexed course identifier.",
             }
         },
@@ -226,7 +234,7 @@ class ToolHost:
         if set(arguments) != {"course_id"}:
             raise ToolError("INVALID_ARGUMENTS", "read_course_data accepts only course_id")
         course_id = arguments["course_id"]
-        if course_id not in COURSE_IDS:
+        if course_id not in READ_COURSE_IDS:
             raise ToolError("INVALID_ARGUMENTS", "unknown course_id", details={"field": "course_id"})
 
         source = next((item for item in self.registry.get("sources", []) if item.get("course_id") == course_id), None)
@@ -256,7 +264,7 @@ class ToolHost:
                 "credits": source["credits"],
                 "category": source["category"],
                 "term": source["term"],
-                "index_version": self.corpus.get("index_version"),
+                "index_version": source.get("index_version") or self.corpus.get("index_version"),
                 "chunks": chunks,
             },
             "source": {
@@ -374,4 +382,6 @@ def load_tool_host(root: Path | None = None, *, store_path: Path | str = DEFAULT
     root = root or Path(__file__).resolve().parents[1]
     corpus = json.loads((root / "data/corpus.json").read_text(encoding="utf-8"))
     registry = json.loads((root / "data/source_registry.json").read_text(encoding="utf-8"))
+    from .past_corpus import with_past
+    corpus, registry = with_past(corpus, registry)
     return ToolHost(corpus, registry, store_path=store_path)

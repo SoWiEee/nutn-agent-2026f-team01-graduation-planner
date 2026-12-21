@@ -43,6 +43,8 @@ export const icons = {
   chevronRight: "M9 6L15 12L9 18",
   chevronDown: "M6 9L12 15L18 9",
   x: "M7 7L17 17M17 7L7 17",
+  // A plain stop square for cancelling a request in progress.
+  stop: "M8 8H16V16H8Z",
   check: "M5 12L9.66667 17L19 7",
   clock:
     "M12 6L12 12L17 12M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z",

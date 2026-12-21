@@ -3,6 +3,8 @@ import { advisorGoalDraft as recentGoal } from "../stores/planSelection";
 import { icons } from "../icons";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
+import AgentMemoryProposal from "./AgentMemoryProposal.vue";
+import AgentPlanSave from "./AgentPlanSave.vue";
 import AgentPlanEdit from "./AgentPlanEdit.vue";
 import {
   isPlanEdit,
@@ -54,6 +56,11 @@ const questionController = createInputController();
 const question = ref("");
 const hasStarted = ref(false);
 const notebook = ref<InstanceType<typeof AgentNotebook> | null>(null);
+const memory = ref<InstanceType<typeof AgentMemoryProposal> | null>(null);
+const planSave = ref<InstanceType<typeof AgentPlanSave> | null>(null);
+function addAgentTurn(text: string) {
+  turns.value = [...turns.value, { role: "agent" as const, text }].slice(-MAX_TURNS);
+}
 const pendingQuestion = ref("");
 const followed = ref(false);
 const result = ref<AgentRouteResponse | null>(null);
@@ -65,6 +72,8 @@ const courseIntent = computed(
     teamResult.value.intent === "courses",
 );
 const courseMatches = computed(() => (courseIntent.value ? (teamResult.value?.matches ?? []) : []));
+// Electives with no syllabus this term can be named, but not compared or put into a plan.
+const syllabusMatches = computed(() => courseMatches.value.filter((match) => !match.past_terms));
 const comparisonSelection = ref<string[]>([]);
 const offlineChosen = ref(false);
 const needsConsent = ref(false);
@@ -90,10 +99,12 @@ const elapsedSeconds = ref(0);
 let waitingTimer: ReturnType<typeof setInterval> | undefined;
 let pendingRequest: AbortController | undefined;
 const conversation = ref<HTMLElement | null>(null);
+// The whole conversation stays readable; the cap only bounds memory on very long sessions.
+const MAX_TURNS = 200;
 
 // Keep the newest turn in view instead of leaving the panel scrolled to its first turn.
 watch(
-  () => turns.value.length,
+  () => turns.value,
   async () => {
     await nextTick();
     const panel = conversation.value;
@@ -112,7 +123,7 @@ type Choice = NonNullable<CentralAgentResponse["matches"]>[number];
 const recent = ref<Choice[]>([]);
 
 const blocked = ref<NonNullable<CentralAgentResponse["excluded"]>>([]);
-function previewCourse(course: Choice) {
+function previewCourse(course: { course_id: string }) {
   emit("previewCourse", course.course_id, recentGoal.value);
   followed.value = true;
 }
@@ -142,7 +153,10 @@ function newChat() {
     planBusy.value ||
     planProposal.value ||
     notebook.value?.busy ||
-    notebook.value?.proposal
+    notebook.value?.proposal ||
+    memory.value?.proposal ||
+    planSave.value?.busy ||
+    planSave.value?.proposal
   )
     return;
   turns.value = [];
@@ -160,6 +174,8 @@ function newChat() {
   hasStarted.value = false;
   needsConsent.value = false;
   notebook.value?.close();
+  memory.value?.reset();
+  planSave.value?.reset();
   void nextTick(() => questionController.focus());
 }
 
@@ -180,11 +196,19 @@ async function submit() {
     question.value = "";
     return;
   }
+  if (planSave.value && /保存|儲存|存起來|存下來|存檔|存一下/.test(text) && text.includes("計畫")) {
+    question.value = "";
+    turns.value = [...turns.value, { role: "user" as const, text }].slice(-MAX_TURNS);
+    await planSave.value.handle(text, geminiEnabled.value);
+    return;
+  }
   if (isPlanEdit(text)) {
     question.value = "";
     await proposePlanEdit(text, geminiEnabled.value);
     return;
   }
+  // A stated preference is offered for saving alongside the answer; it waits for approval.
+  void memory.value?.consider(text, geminiEnabled.value);
   loading.value = true;
   followed.value = false;
   error.value = "";
@@ -212,7 +236,7 @@ async function submit() {
         .filter(Boolean)
         .join("；")
         .slice(-500);
-  turns.value = [...turns.value, { role: "user", text } as const].slice(-8);
+  turns.value = [...turns.value, { role: "user", text } as const].slice(-MAX_TURNS);
   question.value = "";
   elapsedSeconds.value = 0;
   const started = performance.now();
@@ -256,13 +280,25 @@ async function submit() {
       if (response.status !== "handoff") sessionId.value = response.session_id;
       if (response.intent === "courses")
         comparisonSelection.value = (response.matches ?? [])
+          .filter((match) => !match.past_terms)
           .slice(0, 4)
           .map((match) => match.course_id);
     }
     if ("route" in response && response.status !== "handoff") {
-      recent.value = response.matches ?? [];
+      recent.value = (response.matches ?? []).filter((match) => !match.past_terms);
       blocked.value = response.excluded ?? [];
       recentGoal.value = response.goal?.trim() || "";
+    }
+    const scheduled = route.choice?.intent === "semester_plan" ? route.course : null;
+    if (scheduled) {
+      // The router named the course to schedule, so the preview starts at once. It is never saved.
+      const excluded = blocked.value.find((item) => item.title === scheduled.title);
+      const reply = excluded
+        ? `「${excluded.title}」${excluded.reason}，不重複排入。`
+        : `試排「${scheduled.title}」，先核對修課紀錄與歷年開課。預覽不會保存，確認後可在修課計畫保存。`;
+      turns.value = [...turns.value, { role: "agent" as const, text: reply }].slice(-MAX_TURNS);
+      if (!excluded) previewCourse(scheduled);
+      return;
     }
     if (
       !displayMode.developerMode &&
@@ -286,7 +322,7 @@ async function submit() {
             : references.length
               ? "想試排哪一門？" + references.map((item) => item.title).join("、")
               : "請告訴我想試排的課名，我還無法確認你指的是哪一門。";
-        turns.value = [...turns.value, { role: "agent" as const, text: reply }].slice(-8);
+        turns.value = [...turns.value, { role: "agent" as const, text: reply }].slice(-MAX_TURNS);
         if (chosen && !excluded) previewCourse(chosen);
         return;
       }
@@ -299,14 +335,18 @@ async function submit() {
         role: "agent",
         text: comparisonAnswer || ("answer" in response && response.answer) || route.message,
       } as const,
-    ].slice(-8);
+    ].slice(-MAX_TURNS);
     // One clear destination needs no extra click; Dev keeps the confirmation step visible.
     const answered = teamResult.value !== null && teamResult.value.status !== "handoff";
     const exploration = route.choice?.intent === "interest_exploration";
+    // A course with no syllabus this term is answered here; the course page has nothing to read.
+    const answeredHere =
+      route.choice?.intent === "course_question" && "answer" in response && !!response.answer;
     if (
       !displayMode.developerMode &&
       route.status === "routed" &&
       route.choice &&
+      !answeredHere &&
       (!answered || exploration)
     )
       follow(route.choice);
@@ -429,7 +469,14 @@ function toggleComparison(courseId: string, checked: boolean) {
               data-variant="icon"
               aria-label="新對話"
               :disabled="
-                loading || planBusy || !!planProposal || notebook?.busy || !!notebook?.proposal
+                loading ||
+                planBusy ||
+                !!planProposal ||
+                notebook?.busy ||
+                !!notebook?.proposal ||
+                !!memory?.proposal ||
+                planSave?.busy ||
+                !!planSave?.proposal
               "
               @click="newChat"
             >
@@ -518,43 +565,55 @@ function toggleComparison(courseId: string, checked: boolean) {
 
             <ul>
               <li v-for="match in courseMatches" :key="match.course_id">
-                <label v-if="courseMatches.length >= 2" class="shared-agent-match-select">
-                  <Checkbox
-                    :checked="comparisonSelection.includes(match.course_id)"
-                    :disabled="
-                      !comparisonSelection.includes(match.course_id) &&
-                      comparisonSelection.length >= 4
-                    "
-                    @checked-change="
-                      (checked) => toggleComparison(match.course_id, checked === true)
-                    "
-                    ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
-                  >
+                <template v-if="match.past_terms">
                   <strong>{{ match.title }}</strong>
-                </label>
-                <strong v-else>{{ match.title }}</strong>
-                <span> · {{ match.credits }} 學分 · {{ match.term }}</span>
-                <p v-if="match.explanation">{{ match.explanation.reason }}</p>
-                <Button
-                  v-if="!displayMode.developerMode"
-                  type="button"
-                  data-variant="secondary"
-                  :disabled="loading || planBusy"
-                  @click="previewCourse(match)"
-                  >試排{{ match.title }}</Button
-                >
-                <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
-                <UiDisclosure v-if="match.evidence.length">
-                  <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
-                  <ul>
-                    <li v-for="(item, index) in match.evidence" :key="index">
-                      <span>{{ item.locator }}</span> {{ item.text }}
-                    </li>
-                  </ul>
-                </UiDisclosure>
+                  <span>
+                    · {{ match.credits }} 學分 · 曾於 {{ match.past_terms.join("、") }} 開課</span
+                  >
+                  <p>本學期沒有開課，課綱只能參考過去的版本；之後是否開課請以系上公告為準。</p>
+                  <a :href="match.url" target="_blank" rel="noopener noreferrer"
+                    >查看 {{ match.term }} 的課綱</a
+                  >
+                </template>
+                <template v-else>
+                  <label v-if="syllabusMatches.length >= 2" class="shared-agent-match-select">
+                    <Checkbox
+                      :checked="comparisonSelection.includes(match.course_id)"
+                      :disabled="
+                        !comparisonSelection.includes(match.course_id) &&
+                        comparisonSelection.length >= 4
+                      "
+                      @checked-change="
+                        (checked) => toggleComparison(match.course_id, checked === true)
+                      "
+                      ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
+                    >
+                    <strong>{{ match.title }}</strong>
+                  </label>
+                  <strong v-else>{{ match.title }}</strong>
+                  <span> · {{ match.credits }} 學分 · {{ match.term }}</span>
+                  <p v-if="match.explanation">{{ match.explanation.reason }}</p>
+                  <Button
+                    v-if="!displayMode.developerMode"
+                    type="button"
+                    data-variant="secondary"
+                    :disabled="loading || planBusy"
+                    @click="previewCourse(match)"
+                    >試排{{ match.title }}</Button
+                  >
+                  <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
+                  <UiDisclosure v-if="match.evidence.length">
+                    <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
+                    <ul>
+                      <li v-for="(item, index) in match.evidence" :key="index">
+                        <span>{{ item.locator }}</span> {{ item.text }}
+                      </li>
+                    </ul>
+                  </UiDisclosure>
+                </template>
               </li>
             </ul>
-            <div v-if="courseMatches.length >= 2" class="shared-agent-compare">
+            <div v-if="syllabusMatches.length >= 2" class="shared-agent-compare">
               <span>選擇 2–4 門課，再到比較頁確認。</span>
               <Button
                 data-variant="secondary"
@@ -645,8 +704,11 @@ function toggleComparison(courseId: string, checked: boolean) {
         </UiDisclosure>
         <AgentPlanEdit />
         <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
+        <AgentMemoryProposal ref="memory" @decided="addAgentTurn" />
+        <AgentPlanSave ref="planSave" @reply="addAgentTurn" />
+        <!-- Next-step cards are part of the thread, so the panel has one scroll. -->
+        <slot v-if="!loading && !planBusy" />
       </div>
-      <slot v-if="!loading && !planBusy" />
       <div class="shared-agent-composer">
         <div
           v-if="!geminiEnabled && !offlineChosen && !displayMode.developerMode"
@@ -654,7 +716,7 @@ function toggleComparison(courseId: string, checked: boolean) {
         >
           <p role="status">
             {{ needsConsent ? "送出前請選擇。" : "" }}Gemini
-            會收到提問、課綱與已批准興趣，修課紀錄留在本機。
+            會收到提問、課綱、已批准興趣，以及相關課程的修課狀態。
           </p>
           <Button data-variant="primary" type="button" @click="chooseMode(true)">{{
             needsConsent ? "啟用 Gemini 並送出" : "啟用 Gemini 顧問"
@@ -706,7 +768,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                   :text="
                     geminiEnabled
                       ? '關閉 Gemini'
-                      : '開啟 Gemini：需求與公開課綱會送至 Google Cloud，修課紀錄不送出'
+                      : '開啟 Gemini：需求、公開課綱與相關課程的修課狀態會送至 Google Cloud'
                   "
                 >
                   <Switch
@@ -722,7 +784,22 @@ function toggleComparison(courseId: string, checked: boolean) {
                   </Switch>
                 </UiTooltip>
               </div>
+              <UiTooltip v-if="loading" v-slot="{ trigger }" text="取消" side="top" type="label">
+                <!-- While the Agent works, the send button becomes cancel; its ring is the spinner. -->
+                <Button
+                  v-bind="trigger"
+                  data-variant="secondary"
+                  type="button"
+                  class="compose-send shared-agent-cancel"
+                  @click="cancelRequest"
+                >
+                  <span class="cancel-ring" aria-hidden="true"></span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.stop" /></svg>
+                  <span class="sr-only">取消</span>
+                </Button>
+              </UiTooltip>
               <UiTooltip
+                v-else
                 v-slot="{ trigger }"
                 text="送出需求"
                 keycap="Enter"
@@ -746,23 +823,14 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p id="shared-agent-send-scope" class="sr-only">
             {{
               geminiEnabled
-                ? "本次與上一則需求、公開課綱與已批准興趣可能送至 Gemini；修課紀錄與計畫不送出。"
+                ? "本次與上一則需求、公開課綱、已批准興趣與相關課程的修課狀態可能送至 Gemini；計畫不送出。"
                 : "開啟 Gemini 可討論目標與試排課程。關閉時只提供本機導覽。"
             }}
           </p>
         </form>
-        <div v-if="loading" class="shared-agent-waiting">
-          <p role="status">
-            處理中 · <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒</span>
-          </p>
-          <Button
-            class="shared-agent-cancel"
-            data-variant="secondary"
-            type="button"
-            @click="cancelRequest"
-            >取消</Button
-          >
-        </div>
+        <p v-if="loading" role="status" class="sr-only">
+          處理中 · <span aria-hidden="true">已等待 {{ elapsedSeconds }} 秒</span>
+        </p>
         <p
           v-if="error"
           class="shared-agent-error"
@@ -916,17 +984,37 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-context p {
   margin: 4px 0;
 }
-.shared-agent-waiting {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
+/* Cancel sits where send was. A thin accent arc turns around its edge while the Agent works. */
+.shared-agent-compose-actions .shared-agent-cancel {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
 }
-.shared-agent-waiting p {
-  margin: 0;
+.shared-agent-cancel svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  stroke-linejoin: round;
+}
+.cancel-ring {
+  position: absolute;
+  inset: -3px;
+  border: 2px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  border-radius: 50%;
+  animation: cancel-ring-spin 800ms linear infinite;
+  pointer-events: none;
+}
+@keyframes cancel-ring-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cancel-ring {
+    animation-duration: 2.4s;
+  }
 }
 .shared-agent-shell {
   overflow-wrap: anywhere;
@@ -1059,6 +1147,9 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-choice {
   display: grid;
+  /* Two lines (label + description): the shared 40px button height would clip them. */
+  height: auto;
+  gap: 2px;
   text-align: left;
   min-width: 150px;
   border-radius: var(--radius-sm);
@@ -1308,7 +1399,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   corner-shape: superellipse(1.5);
 }
 /* The two composer actions are round, so they read as tools inside the input, not as buttons. */
-.workspace-chat .compose-send[data-variant="primary"]:not(#v) {
+.workspace-chat .compose-send:not(#v) {
   width: 40px;
   min-width: 40px;
   height: 40px;

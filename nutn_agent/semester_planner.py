@@ -8,7 +8,8 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Literal, cast
 
-from .tool_use import COURSE_IDS
+from .past_corpus import with_past
+from .tool_use import COURSE_IDS, READ_COURSE_IDS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,8 +76,8 @@ def build_semester_plan(
         raise ValueError("completed_course_ids 須為不重複的已索引課程。")
     if selected_course_ids is not None and (
         not isinstance(selected_course_ids, (list, tuple))
-        or len(selected_course_ids) > len(COURSE_IDS)
-        or any(type(course_id) is not str or course_id not in COURSE_IDS for course_id in selected_course_ids)
+        or len(selected_course_ids) > len(READ_COURSE_IDS)
+        or any(type(course_id) is not str or course_id not in READ_COURSE_IDS for course_id in selected_course_ids)
         or len(set(selected_course_ids)) != len(selected_course_ids)
     ):
         raise ValueError("selected_course_ids 須為不重複的公開課程 ID。")
@@ -100,6 +101,9 @@ def build_semester_plan(
 
     checklist = student_records.get("requirement_checklist", [])
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    if selected_course_ids and any(course_id.startswith("past:") for course_id in selected_course_ids):
+        # Electives with no syllabus this term are chosen by their latest earlier syllabus.
+        registry = with_past({"chunks": []}, registry)[1]
     excluded_titles = {
         (row["course_title"], row["credits"])
         for row in registry["sources"] if row["course_id"] in completed_course_ids

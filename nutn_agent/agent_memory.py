@@ -317,8 +317,11 @@ class MemoryAgent:
                                 reason, message)
             remember(note)
             return result(status, action, text)
+        # The run log shows which tool Gemini proposed and its field names, never the values.
+        tool_call = {"name": name, "fields": sorted(args)}
         if reason == "legacy_add":
-            return self._propose_legacy_add(args["interest"], version, interest, interests, session_id, remember)
+            return {**self._propose_legacy_add(args["interest"], version, interest, interests,
+                                               session_id, remember), "tool_call": tool_call}
         operation = reason
         target_id = interests[0]["id"] if name in ("set_saved_interest", "revoke_saved_interest") else args.get("id")
         candidate = args.get("value", args.get("interest"))
@@ -359,7 +362,7 @@ class MemoryAgent:
                 "candidate_interest": candidate_interest, "candidate_interests": candidate_items,
                 "target_id": target_id, "session_id": session_id,
                 "proposal_id": proposal_id, "expires_at": int(time() + PROPOSAL_TTL_SECONDS),
-                "message": "請確認畫面上顯示的目前興趣與變更內容。"}
+                "message": "請確認畫面上顯示的目前興趣與變更內容。", "tool_call": tool_call}
 
     def _propose_legacy_add(self, value: str, version: int, interest: str | None,
                             interests: list[dict], session_id: str,

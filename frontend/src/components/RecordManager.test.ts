@@ -71,7 +71,7 @@ function mountManager() {
 test("semester picker shows one term at a time and pending handoff lists every pending record", async () => {
   const { root, manager } = mountManager();
   const term = () => root.querySelector<HTMLElement>("#record-term")!;
-  const statusTriggers = () => root.querySelectorAll(".record-status");
+  const statusTriggers = () => root.querySelectorAll(".record-status:not(.record-category-select)");
   const choose = async (label: string) => {
     term().click();
     await nextTick();

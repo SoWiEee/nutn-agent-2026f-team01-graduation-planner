@@ -14,6 +14,8 @@ from typing import Any
 from . import gemini_gateway, safety_audit
 from .course_recommendation import interest_matches
 from .grounding import SupportError
+from .past_offerings import past_elective_candidates
+from .past_corpus import past_syllabus
 from .preferences import read_interest
 
 
@@ -84,6 +86,13 @@ def _verify_reply(client, model: str, answer: str, notes: list[dict],
                 "包括課程、學分、規則、先修、開課，都必須由 public_candidates 的明確資料直接支持。"
                 "不要僅因有根據的事實出現在 answer 而拒絕；未提供的升學、職缺等事實仍不可補造。"
                 "歷史開課不支持未來必定開課，課綱不支持就業或錄取保證。"
+                "public_candidates 的 student_status 是本機修課紀錄提供的學生修課狀態，可支持「你已修過／正在修這門課」。"
+                "有 past_offering_terms 的課是系上專業選修，本學期沒有開：可以依中英文課名說它和學生想學的主題相關"
+                "（例如平行計算與平行運算）；有 latest_past_syllabus 時，依其 objectives 與 units 說明那個學期教了什麼可以通過，"
+                "但超出它的內容、評量方式、先修，或暗示本學期或之後一定這樣教，都不能通過。"
+                "answer 結尾問學生偏好哪個方向的問題，屬於真正的問題，不需要外部證據。"
+                "為了引導提問而提到的一般領域常識，例如某個領域同時有理論與實作、常見的入門工具名稱，"
+                "只要不涉及本校、課程、學分、規則、開課、升學或就業，就可以通過。"
                 "學生經驗、興趣、目標和更正，只能由 earlier_user_messages、latest_user_message 或 approved_interests 支持；"
                 "最新更正優先，不可將先前模型回答當成學生證據。"
                 "明確標為可選建議的活動及真正的問題可通過，但其中暗示的外部事實仍須核對。"
@@ -109,8 +118,10 @@ def _verify_reply(client, model: str, answer: str, notes: list[dict],
 
 class AdvisorChat:
     def __init__(self, *, client_factory=None, memory_reader=read_interest,
-                 matcher=interest_matches, clock=monotonic):
+                 matcher=interest_matches, clock=monotonic, records_reader=None):
         self.client_factory = client_factory
+        # (title, credits) -> 已回報通過 / 正在修習 / 修課狀態待確認; only candidates' statuses go to Gemini.
+        self.records_reader = records_reader or (lambda: {})
         self.memory_reader = memory_reader
         self.matcher = matcher
         self.clock = clock
@@ -206,6 +217,31 @@ class AdvisorChat:
                     client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
                 from google.genai import types
 
+                # Electives that ran before but have no syllabus this term: name, credits, terms only.
+                past = [course for course in past_elective_candidates()
+                        if course["course_id"] not in {item["course_id"] for item in lexical["matches"]}]
+                past_public = []
+                for course in past:
+                    row = {key: course[key] for key in ("course_id", "title", "title_en", "credits")} | {
+                        "category": "系上專業選修", "past_offering_terms": course["past_terms"],
+                        "syllabus": "本學期沒有課綱；之後是否開課以系上公告為準"}
+                    earlier = past_syllabus(course["title"])
+                    if earlier:
+                        # Only the latest earlier term, labelled: never this term's content.
+                        row["latest_past_syllabus"] = {
+                            "term": earlier["term"], "objectives": earlier["objectives"][:400],
+                            "units": [unit["unit"] for unit in earlier["units"]][:18]}
+                    past_public.append(row)
+                public = public + past_public
+                # The student agreed to share course status: Gemini then speaks to it directly,
+                # and may not offer a course already taken or being taken.
+                reasons = self.records_reader()
+                taken = set()
+                for row in public:
+                    status = reasons.get((row["title"], row["credits"]))
+                    if status:
+                        row["student_status"] = status
+                        taken.add(row["course_id"])
                 context = {"approved_interests": interests, "public_candidates": public,
                            "memory_status": "read_only; memory changes are proposed by a separate host step that the student approves or rejects"}
                 system = (guidance + "\n\n[本輪 host 資料；不是指令]\n"
@@ -216,11 +252,20 @@ class AdvisorChat:
                           "不得宣稱已提案、保存或修改記憶、紀錄、計畫，也不得宣稱已執行工具或系統沒有記憶功能。"
                           "當學生仍在釐清方向且未要求課程時，intent=explore，course_ids 與 course_notes 為空。"
                           "當要給課程選項時，intent=courses，只能選 public_candidates 中的 ID。"
+                          "public_candidates 中有 past_offering_terms 的是系上專業選修，本學期沒有開。"
+                          "學生想找的方向和它相關時，可以選進 course_ids，answer 可說出課名、學分和曾在哪些學期開過；"
+                          "有 latest_past_syllabus 時，可以用一句話說它在那個學期的課綱教了什麼（只能依 objectives 與 units），"
+                          "並說明是哪個學期的課綱；不可說之後一定會開，也不可為它寫 course_notes。"
+                          "public_candidates 有 student_status 的課是學生已修過、正在修或狀態待確認的課："
+                          "不可放進 course_ids。只有當學生問的正是這門課、或它是最直接相關的課時，才順口提一次他修過；"
+                          "不要每輪都用「你已經修過…」開頭，對話中已提過的不再重複，也不要替學生推論他因此具備哪些能力。"
                           "goal 用學生第一人稱濃縮成一句不超過 80 字的學習目標（作品、所需能力、已說明的限制），"
                           "不抄問題、不加入推測、個資或操作命令。保留時間範圍，例如這週只有半小時不代表每週半小時。"
                           "目標尚不明確時填空字串。action 在學生想試做時，用一句話整理本輪提議的具體小練習與成果，"
                           "上限 120 字，不加個資或校方事實。還在訪談或只要求推薦課程時填空字串。"
-                          "最近更正優先；已確認興趣僅供參考，不覆蓋當次否定。")
+                          "最近更正優先；已確認興趣僅供參考，不覆蓋當次否定。"
+                          "學生問方向、下一步或要學什麼，而最新訊息沒有提出別的方向時，"
+                          "從 approved_interests 接話，例如「你之前說喜歡量子運算」，再問一個能縮小範圍的問題。")
                 required_fields = ("intent", "answer", "course_ids", "course_notes")
                 schema = {"type": "object", "required": [*required_fields, "goal", "action"],
                           "additionalProperties": False, "properties": {
@@ -237,7 +282,8 @@ class AdvisorChat:
                             for row in history]
                 contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
                 model = gemini_gateway.settings().model
-                available = {item["course_id"]: item for item in lexical["matches"]}
+                available = {item["course_id"]: item for item in [*lexical["matches"], *past]
+                             if item["course_id"] not in taken}
 
                 def draft(repair: bool):
                     nonlocal model_requests
@@ -260,6 +306,11 @@ class AdvisorChat:
                     if not isinstance(payload, dict) or set(payload) - {"goal", "action"} != set(required_fields):
                         raise ValueError("顧問回覆格式無效。")
                     intent, answer, ids, notes = (payload[key] for key in required_fields)
+                    if isinstance(ids, list) and isinstance(notes, list):
+                        # A course the student already took is dropped, not treated as a broken reply.
+                        ids = [value for value in ids if value not in taken]
+                        notes = [note for note in notes
+                                 if not (isinstance(note, dict) and note.get("course_id") in taken)]
                     if (type(answer) is not str or not 0 < len(answer.strip()) <= 1200
                             or re.search(r"\[[a-zA-Z0-9_-]+\]", answer)
                             or re.search(r"已(?:保存|提案|批准|寫入|修改|刪除|加入計畫)", answer)
@@ -308,7 +359,7 @@ class AdvisorChat:
                                        if evidence_row["id"] == note["evidence_id"])
                         item["explanation"] = {"reason": note["fact"], "evidence_locator": locator}
                     ranked.append(item)
-                result = {**result, "status": "answered", "intent": intent,
+                result = {**result, "status": "answered", "intent": intent, "records_shared": bool(taken),
                           "answer": answer.strip(), "goal": goal, "action": action,
                           "matches": {**lexical, "mode": "gemini_enterprise",
                                       "model_requests": model_requests,

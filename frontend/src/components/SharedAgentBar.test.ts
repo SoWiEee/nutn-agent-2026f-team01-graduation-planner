@@ -3,7 +3,15 @@ import { createApp, h, nextTick, ref } from "vue";
 import { createPinia } from "pinia";
 import { expect, test, vi } from "vite-plus/test";
 import SharedAgentBar from "./SharedAgentBar.vue";
-import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
+import {
+  compareCourses,
+  coordinateAgentTeam,
+  decideAgentMemoryProposal,
+  proposeAgentMemory,
+  proposePlanSave,
+  routeAgentRequest,
+} from "../api";
+import { planSaveTarget } from "../stores/planSave";
 import { setComparisonContext } from "../stores/comparisonContext";
 import type { AgentRouteResponse, CentralAgentResponse } from "../types";
 import { planBusy } from "../stores/planCollaboration";
@@ -12,6 +20,9 @@ vi.mock("../api", () => ({
   compareCourses: vi.fn(),
   coordinateAgentTeam: vi.fn(),
   routeAgentRequest: vi.fn(),
+  proposeAgentMemory: vi.fn(),
+  decideAgentMemoryProposal: vi.fn(),
+  proposePlanSave: vi.fn(),
 }));
 
 const route: AgentRouteResponse = {
@@ -323,13 +334,13 @@ test("Gemini switch describes what would be sent without a visible footer", asyn
     // The hint renders hidden from the start and is tied to the switch it describes.
     expect(
       [...document.querySelectorAll('[role="tooltip"]')].some((tip) =>
-        tip.textContent?.includes("修課紀錄不送出"),
+        tip.textContent?.includes("相關課程的修課狀態"),
       ),
     ).toBe(true);
     gemini.click();
     await nextTick();
     expect(scope.textContent).toContain("本次與上一則需求");
-    expect(scope.textContent).toContain("修課紀錄與計畫不送出");
+    expect(scope.textContent).toContain("計畫不送出");
     expect(host.querySelector("details")).toBeNull();
   } finally {
     dispose();
@@ -513,5 +524,120 @@ test("Gemini handoff asks which recommendation before previewing a single public
     app.unmount();
     host.remove();
     vi.clearAllMocks();
+  }
+});
+
+test("a course the router names for planning is previewed at once", async () => {
+  const onPreviewCourse = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(SharedAgentBar, { primary: true, onPreviewCourse }).use(createPinia());
+  app.mount(host);
+  vi.mocked(routeAgentRequest).mockResolvedValue({
+    ...route,
+    status: "routed",
+    choice: { intent: "semester_plan", label: "規劃", destination: "/plan", description: "試排" },
+    course: { course_id: "past:NN1193", title: "智慧型機器人" },
+  });
+  host.querySelector<HTMLButtonElement>(".choose-offline")?.click();
+  try {
+    submit(host, "這門課聽起來還不錯，安排到下學期吧");
+    await vi.waitFor(() =>
+      expect(onPreviewCourse).toHaveBeenCalledWith("past:NN1193", expect.any(String)),
+    );
+    expect(host.textContent).toContain("試排「智慧型機器人」");
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});
+
+test("a stated preference in chat is offered for saving and written only after approval", async () => {
+  vi.mocked(coordinateAgentTeam).mockResolvedValue({ ...integratedResponse(), status: "handoff" });
+  vi.mocked(proposeAgentMemory).mockResolvedValue({
+    status: "pending_approval",
+    action: "add",
+    version: 0,
+    interest: null,
+    session_id: "a".repeat(32),
+    proposal_id: "b".repeat(32),
+    candidate_interests: [
+      {
+        id: "c",
+        value: "研究量子運算",
+        type: "interest",
+        source: "agent_confirmed",
+        owner: "local_user",
+        version: 1,
+        expires_at: null,
+      },
+    ],
+  });
+  vi.mocked(decideAgentMemoryProposal).mockResolvedValue({
+    status: "completed",
+    action: "add",
+    version: 1,
+    interest: "研究量子運算",
+  });
+  const { host, dispose } = mountBar();
+  try {
+    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    await nextTick();
+    submit(host, "比較兩門課的作業量");
+    await vi.waitFor(() => expect(host.textContent).toContain("已整理公開課綱候選"));
+    expect(proposeAgentMemory).not.toHaveBeenCalled();
+    submit(host, "我喜歡研究量子運算");
+    await vi.waitFor(() => expect(host.textContent).toContain("要記住這個偏好嗎"));
+    expect(proposeAgentMemory).toHaveBeenCalledWith("我喜歡研究量子運算", undefined, true);
+    expect(decideAgentMemoryProposal).not.toHaveBeenCalled();
+    const approve = [...host.querySelectorAll("button")].find(
+      (b) => b.textContent === "批准並記住",
+    )!;
+    approve.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("已記住：研究量子運算"));
+    expect(decideAgentMemoryProposal).toHaveBeenCalledWith("b".repeat(32), true);
+  } finally {
+    dispose();
+  }
+});
+
+test("asking chat to save the plan proposes it, and only the save button writes", async () => {
+  const save = vi.fn().mockResolvedValue(true);
+  const summary = { title: "我的修課計畫", term_count: 4, course_count: 20, update: false };
+  vi.mocked(proposePlanSave).mockResolvedValue({
+    status: "pending_approval",
+    title: "機器人方向",
+    update: false,
+    term_count: 4,
+    course_count: 20,
+    model_requests: 1,
+    message: "按「保存」才會寫入",
+    tool_call: { name: "save_semester_plan", fields: ["title"], source: "gemini" },
+  });
+  const { host, dispose } = mountBar();
+  try {
+    submit(host, "把目前的計畫保存起來");
+    await vi.waitFor(() => expect(host.textContent).toContain("目前沒有可以保存的試排"));
+    expect(proposePlanSave).not.toHaveBeenCalled();
+    planSaveTarget.value = { summary: () => summary, save };
+    submit(host, "把目前的計畫保存起來，叫機器人方向");
+    await vi.waitFor(() => expect(host.textContent).toContain("要保存這份計畫嗎"));
+    expect(proposePlanSave).toHaveBeenCalledWith(
+      "把目前的計畫保存起來，叫機器人方向",
+      summary,
+      false,
+    );
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    const button = [...host.querySelectorAll(".agent-plan-save button")].find(
+      (b) => b.textContent?.trim() === "保存",
+    ) as HTMLButtonElement;
+    button.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("已保存「機器人方向」"));
+    expect(save).toHaveBeenCalledWith("機器人方向");
+  } finally {
+    planSaveTarget.value = null;
+    dispose();
   }
 });

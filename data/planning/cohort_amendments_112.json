@@ -1,0 +1,63 @@
+{
+  "entry_academic_year": 112,
+  "source": "student_reported",
+  "basis": "學生提供的學校畢業核對清單（2026-12-21）；系所正式公告尚未匯入，正式結果以學校畢業審核為準。",
+  "removed_required": [
+    {
+      "code": "NN1099",
+      "reason": "此屆改為自行參加講座，不列為必修課程。"
+    }
+  ],
+  "credit_overrides": [
+    {
+      "code": "NN1053",
+      "credits": 2,
+      "reason": "畢業專題實作(一) 依學校核對清單為 2 學分。"
+    },
+    {
+      "code": "NN1062",
+      "credits": 2,
+      "reason": "畢業專題實作(二) 依學校核對清單為 2 學分。"
+    }
+  ],
+  "title_aliases": [
+    {
+      "code": "NN1199",
+      "title": "數位電路設計",
+      "reason": "學校核對清單以數位電路設計採計邏輯設計。"
+    },
+    {
+      "code": "NN1200",
+      "title": "數位電路實驗",
+      "reason": "學校核對清單以數位電路實驗採計邏輯設計實驗。"
+    }
+  ],
+  "professional_required_minimum_credits": {
+    "credits": 71,
+    "reason": "學生提供的學校核對清單：專業必修改為 71 學分。"
+  },
+  "additional_professional_electives": [
+    {
+      "title": "深度學習",
+      "credits": 3,
+      "reason": "系上專業選修課。"
+    },
+    {
+      "title": "代理式人工智慧工程",
+      "credits": 3,
+      "reason": "系上專業選修課；超出專業選修門檻的學分流入自由選修。"
+    }
+  ],
+  "free_elective_courses": [
+    {
+      "title": "實體人工智慧",
+      "credits": 3,
+      "reason": "學生確認採計為自由選修。"
+    },
+    {
+      "title": "生成式AI應用系統與工程",
+      "credits": 3,
+      "reason": "學生確認採計為自由選修。"
+    }
+  ]
+}

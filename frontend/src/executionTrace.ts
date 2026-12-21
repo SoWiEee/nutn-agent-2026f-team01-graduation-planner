@@ -1,5 +1,11 @@
 import { shallowRef } from "vue";
-import type { AskResponse, CentralAgentResponse, AgentMemoryResult, ToolUseResult } from "./types";
+import type {
+  AskResponse,
+  CentralAgentResponse,
+  AgentMemoryResult,
+  PlanSaveProposal,
+  ToolUseResult,
+} from "./types";
 import { safeToolTrace } from "./toolTracePresentation";
 
 const paths = new Map(
@@ -16,6 +22,7 @@ const paths = new Map(
     "/api/semester-plan": "學期試排",
     "/api/agent/plan-edit": "調整提案",
     "/api/semester-plans": "保存計畫",
+    "/api/agent/plan-save": "保存提案",
   }),
 );
 type Run = {
@@ -45,7 +52,9 @@ type Payload = Partial<
 > & { status?: string; trace?: CentralAgentResponse["trace"]; error?: { code?: string } };
 export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
   if (!active || typeof input !== "string") return;
-  const name = paths.get(input);
+  // Saving a new plan POSTs the collection; saving changes PUTs the plan itself.
+  const planUpdate = /^\/api\/semester-plans\/[^/]+$/.test(input) && init?.method === "PUT";
+  const name = planUpdate ? "保存計畫" : paths.get(input);
   if (!name || (input === "/api/semester-plans" && !init?.method)) return;
   const headers = new Headers(init?.headers);
   headers.set("X-Dev-Trace", "1");
@@ -84,6 +93,16 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
           ),
           ...(r.missing_aspects ?? []).map((a) => "缺少 " + a),
         ];
+      const proposedSave = input === "/api/agent/plan-save" ? (body as PlanSaveProposal) : null;
+      if (proposedSave?.tool_call)
+        sections["Tool Calling"] = [
+          (proposedSave.tool_call.source === "gemini" ? "Gemini 提議 · " : "本機規則提議 · ") +
+            proposedSave.tool_call.name,
+          "參數欄位：" + (proposedSave.tool_call.fields.join(", ") || "—"),
+          proposedSave.status === "pending_approval"
+            ? "等待你按「保存」；提案本身不寫入"
+            : "未提出保存 · " + proposedSave.status,
+        ];
       const tool = input === "/api/tool-use" ? (body as ToolUseResult) : data.tool_use;
       if (tool?.trace) {
         const trace = tool.trace;
@@ -111,6 +130,18 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
           decision + " · " + (data.action ?? "—") + " · " + run.status,
           "版本 " + (data.version ?? "—"),
         ];
+        const proposed = (body as AgentMemoryResult | null)?.tool_call;
+        if (proposed)
+          sections["Tool Calling"] = [
+            "Gemini 提議 · " + proposed.name,
+            "參數欄位：" + (proposed.fields.join(", ") || "—"),
+            "Host 寫入前檢查通過 · 等待你批准，批准前不寫入",
+          ];
+        if (decision === "批准請求" && data.status === "completed")
+          sections.Write = [
+            "更新 · 本機偏好記憶 · 版本 " + (data.version ?? "—"),
+            "觸發：你按下批准",
+          ];
       }
       if (Array.isArray(data.assignments) && input === "/api/agent/team") {
         sections["Multi-Agent"] = [
@@ -133,6 +164,25 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
             "讀取已批准興趣 · " + (data.trace.approved_interest_count ?? "—") + " 筆",
             "送至 Gemini：" + (data.trace.approved_interests_sent_to_gemini ? "是" : "否"),
           ];
+      }
+      if (name === "保存計畫" && response?.ok) {
+        const plan = body as {
+          revision?: number;
+          snapshot?: { terms?: { courses: unknown[] }[] };
+        };
+        const terms = plan.snapshot?.terms ?? [];
+        sections.Write = [
+          (planUpdate ? "更新" : "新增") +
+            " · 本機 semester_plans.json · 版本 " +
+            (plan.revision ?? "—"),
+          "寫入 " +
+            terms.length +
+            " 學期 · " +
+            terms.reduce((n, t) => n + t.courses.length, 0) +
+            " 門課",
+          "觸發：你按下保存；寫入由你的按鈕執行，模型不會直接寫入（Chat 提出的保存提案另列為「保存提案」）",
+          "未送出選課 · 未傳送至 Gemini",
+        ];
       }
       const safety: string[] = [];
       const raw = response?.headers?.get("X-Safety-Decisions");
