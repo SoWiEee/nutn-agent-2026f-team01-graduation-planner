@@ -9,7 +9,8 @@ const components = import.meta.glob<string>("../**/*.vue", {
 });
 
 const styles = [
-  ...stylesheets.filter(([file]) => file !== "./tokens.css"),
+  // tokens.css and the generated font faces are where the font and colour literals live.
+  ...stylesheets.filter(([file]) => file !== "./tokens.css" && file !== "./ui-font-faces.css"),
   ...Object.entries(components).map(([file, text]) => [
     file,
     [...text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join("\n"),

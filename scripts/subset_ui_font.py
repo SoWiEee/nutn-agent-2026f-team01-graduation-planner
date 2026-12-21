@@ -1,4 +1,10 @@
-"""Build the self-hosted UI font; missing characters use the system CJK fallback.
+"""Build the self-hosted UI font as a core file plus unicode-range slices.
+
+The core file holds every character in the app's own text (frontend/src, data/ and the
+backend's messages in nutn_agent/), so the
+interface never waits on a slice. Text the app cannot know in advance (course titles a
+student types, Agent answers) is covered by slices from scripts/ui_font_slices.txt; the
+browser downloads only the slices a page actually uses.
 
 Run: uv run --with 'fonttools[woff]' python scripts/subset_ui_font.py ZevHeiTC-F-VF.ttf
 """
@@ -9,37 +15,105 @@ from fontTools.ttLib import TTFont  # ty: ignore[import-not-found]
 from fontTools.varLib import instancer  # ty: ignore[import-not-found]
 
 ROOT = Path(__file__).resolve().parents[1]
+FONTS = ROOT / "frontend/public/fonts"
+FACES = ROOT / "frontend/src/styles/ui-font-faces.css"
+FAMILY = "NUTN UI TC"
+
+
+def parse_range(text: str) -> set[int]:
+    points: set[int] = set()
+    for part in text.split(","):
+        part = part.strip().upper().removeprefix("U+")
+        if not part:
+            continue
+        start, _, end = part.partition("-")
+        points.update(range(int(start, 16), int(end or start, 16) + 1))
+    return points
+
+
+def css_range(points: set[int]) -> str:
+    runs, ordered = [], sorted(points)
+    start = prev = ordered[0]
+    for point in ordered[1:] + [-1]:
+        if point == prev + 1:
+            prev = point
+            continue
+        runs.append(f"U+{start:x}" if start == prev else f"U+{start:x}-{prev:x}")
+        start = prev = point
+    return ", ".join(runs)
+
+
+def build(font_path: Path, unicodes: set[int], target: Path) -> set[int]:
+    font = TTFont(font_path)
+    options = subset.Options()
+    options.flavor = "woff2"
+    worker = subset.Subsetter(options=options)
+    worker.populate(unicodes=unicodes)
+    worker.subset(font)
+    # Zev Hei's OFL reserves "Source" and "Mona"; modified fonts use our own family name.
+    names = {1: FAMILY, 2: "Regular", 3: "NUTN-UI-TC-Subset", 4: FAMILY, 6: "NUTNUITC",
+             16: FAMILY, 17: "Regular", 25: "NUTNUITC"}
+    for row in font["name"].names:
+        if row.nameID in names:
+            row.string = names[row.nameID].encode(row.getEncoding())
+    font.save(target)
+    return set(font.getBestCmap())
+
+
+def face(url: str, points: set[int]) -> str:
+    return (f'@font-face {{\n  font-family: "{FAMILY}";\n  src: url("{url}") format("woff2");\n'
+            f"  font-style: normal;\n  font-weight: 200 900;\n  font-display: swap;\n"
+            f"  unicode-range: {css_range(points)};\n}}\n")
 
 
 def main():
     source = Path(sys.argv[1])
     text = "".join(
         path.read_text(encoding="utf-8")
-        for folder in (ROOT / "frontend/src", ROOT / "data")
+        for folder in (ROOT / "frontend/src", ROOT / "data", ROOT / "nutn_agent")
         for path in folder.rglob("*")
-        if path.suffix in {".vue", ".ts", ".css", ".json"}
+        if path.suffix in {".vue", ".ts", ".css", ".json", ".py", ".md"} and path != FACES
     )
+    # The UI only varies weight; pinning width and ideograph spacing keeps the files small.
     font = TTFont(source)
-    # The UI only varies weight; pinning width and ideograph spacing keeps the file small.
     pinned = {"wdth": 100, "IDSP": 0}
     axes = {a.axisTag: pinned[a.axisTag] for a in font["fvar"].axes if a.axisTag in pinned}
     font = instancer.instantiateVariableFont(font, axes)
-    required = set(map(ord, text)) & set(font.getBestCmap())
-    options = subset.Options()
-    options.flavor = "woff2"
-    worker = subset.Subsetter(options=options)
-    worker.populate(unicodes=set(map(ord, text)) | set(range(32, 127)))
-    worker.subset(font)
-    # Zev Hei's OFL reserves "Source" and "Mona"; modified fonts use our own family name.
-    names = {1: "NUTN UI TC", 2: "Regular", 3: "NUTN-UI-TC-Subset",
-             4: "NUTN UI TC", 6: "NUTNUITC", 16: "NUTN UI TC", 17: "Regular", 25: "NUTNUITC"}
-    for row in font["name"].names:
-        if row.nameID in names:
-            row.string = names[row.nameID].encode(row.getEncoding())
-    target = ROOT / "frontend/public/fonts/nutn-ui-tc-variable.woff2"
-    font.save(target)
-    assert required and required <= set(font.getBestCmap()), "UI glyph coverage lost"
-    print(f"{target.name}: {target.stat().st_size} bytes")
+    pinned_path = source.with_name("pinned-" + source.name)
+    font.save(pinned_path)
+    available = set(font.getBestCmap())
+
+    # Dates and times are formatted by Intl at runtime, so their words never appear in source.
+    intl = "上午下午星期週日一二三四五六七八九十年月時分秒今天昨明前後"
+    core_wanted = (set(map(ord, text + intl)) | set(range(32, 127))) & available
+    core = build(pinned_path, core_wanted, FONTS / "nutn-ui-tc-variable.woff2")
+    assert core_wanted <= core, "UI glyph coverage lost"
+
+    slice_dir = FONTS / "ui"
+    slice_dir.mkdir(exist_ok=True)
+    for old in slice_dir.glob("*.woff2"):
+        old.unlink()
+    faces = [
+        "/* Generated by scripts/subset_ui_font.py; do not edit. */\n",
+        face("/fonts/nutn-ui-tc-variable.woff2", core),
+    ]
+    lines = (ROOT / "scripts/ui_font_slices.txt").read_text(encoding="utf-8").splitlines()
+    slices = [parse_range(line) for line in lines if line and not line.startswith("#")]
+    covered, total = set(core), 0
+    for index, points in enumerate(slices):
+        wanted = (points & available) - covered
+        if not wanted:
+            continue
+        target = slice_dir / f"{index:03d}.woff2"
+        got = build(pinned_path, wanted, target) & wanted
+        covered |= got
+        total += target.stat().st_size
+        faces.append(face(f"/fonts/ui/{target.name}", got))
+    FACES.write_text("\n".join(faces), encoding="utf-8", newline="\n")
+    pinned_path.unlink()
+    core_size = (FONTS / "nutn-ui-tc-variable.woff2").stat().st_size
+    print(f"core: {len(core)} glyphs, {core_size} bytes; "
+          f"{len(faces) - 2} slices: {len(covered) - len(core)} glyphs, {total} bytes")
 
 
 if __name__ == "__main__":

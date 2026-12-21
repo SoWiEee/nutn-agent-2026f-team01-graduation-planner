@@ -4,7 +4,7 @@
   position: relative;
   isolation: isolate;
   width: fit-content;
-  font-family: var(--font-editorial);
+  font-family: var(--font-highlight-title);
 }
 
 .page-identity h1::after {

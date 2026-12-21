@@ -169,6 +169,9 @@ uv run --locked python -m nutn_agent.web
 
 # 在 frontend/ 啟動前端開發模式進行開發預覽
 vp dev --host 127.0.0.1
+
+# 完整驗收指令
+uv run --locked python scripts/verify_dev_browser.py --channel msedge --live
 ```
 
 > Gemini API 由後端透過 Google Cloud/ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。
