@@ -767,10 +767,17 @@ h3 {
   font-size: var(--text-sm);
   color: var(--muted);
 }
-/* Course kind is a quiet uispace badge; only a kind that still needs checking carries color. */
+/* Course kind is a plain text column beside the title, so kind, credits and actions line up
+   down the list; only a kind that still needs checking carries color. */
 .course-title-line > .course-kind {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
+  font-weight: 400;
 }
 .course-title-line > .course-kind[data-kind="pending"] {
   color: var(--warning);

@@ -1265,9 +1265,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0 8px 8px;
   border-top: 0;
 }
+/* Starters sit under the heading, where a conversation would begin, instead of floating mid-column. */
 .workspace-chat .shared-agent-starters {
-  margin-block: auto;
-  padding: 16px 8px;
+  margin-block: 0 auto;
+  padding: 20px 8px 16px;
 }
 .workspace-chat .shared-agent-starters ul {
   display: flex;

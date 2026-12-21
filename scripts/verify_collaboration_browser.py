@@ -103,6 +103,8 @@ def run(page, base: str, live: bool):
     assert moved["assignments"][course["course_key"]] == source
     print("PASS drag: draft only until saved; version and destination checked")
     page.goto(base + "/advisor")
+    # A fresh page asks once whether to use Gemini; the notebook steps run locally.
+    page.get_by_role("button", name="只用本機導覽", exact=True).click()
     notebook = page.get_by_role("region", name="探索筆記與接續")
     before = read("/api/study-tasks")
     send("記下圖學探索筆記")
@@ -119,6 +121,7 @@ def run(page, base: str, live: bool):
     board.get_by_role("searchbox").fill("旋轉立方體")
     expect(board.locator(".journal-history li")).to_have_count(1)
     page.reload()
+    page.get_by_role("button", name="只用本機導覽", exact=True).click()
     send("繼續圖學探索筆記")
     expect(notebook.get_by_role("listitem").filter(has_text="試做一個旋轉立方體")).to_be_visible()
     task = next(item for item in read("/api/study-tasks")["tasks"] if item["title"] == "圖學探索筆記")

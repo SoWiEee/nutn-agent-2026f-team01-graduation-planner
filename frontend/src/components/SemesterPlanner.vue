@@ -1476,9 +1476,8 @@ defineExpose({
     </div>
     <section class="saved-plans" aria-labelledby="saved-plans-heading">
       <h3 id="saved-plans-heading">已保存的計畫</h3>
-      <p v-if="!savedPlans.length" data-slot="empty">
-        <span data-slot="empty-title">尚未保存計畫</span>
-        <span data-slot="empty-description">建立候選並核對後，按「保存計畫」就會出現在這裡。</span>
+      <p v-if="!savedPlans.length" class="saved-plans-empty">
+        尚未保存計畫。建立候選並核對後，按「保存計畫」就會出現在這裡。
       </p>
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
@@ -1605,6 +1604,11 @@ defineExpose({
 .saved-plans h3 {
   margin: 0 0 8px;
   font-size: var(--text-lg);
+}
+/* Nothing saved yet reads as one line under the heading, not a dashed box. */
+.saved-plans .saved-plans-empty {
+  margin: 0;
+  font-size: var(--text-sm);
 }
 .saved-plans p,
 .saved-plans span {

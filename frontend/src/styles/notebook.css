@@ -335,3 +335,19 @@ html:lang(zh-Hant) {
     padding-inline: 6px;
   }
 }
+
+/* Phones keep the top bar to one row: the product subtitle yields before the controls wrap. */
+@media (max-width: 680px) {
+  .workspace-topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .workspace-topbar .topbar-actions {
+    gap: 4px;
+  }
+}
+@media (max-width: 480px) {
+  .workspace-brand span {
+    display: none;
+  }
+}

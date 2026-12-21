@@ -32,6 +32,7 @@ const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
 import { advisorGoalDraft as handoffGoal, setExplorationGoal } from "../stores/planSelection";
 import UiDisclosure from "./UiDisclosure.vue";
+import UiMeter from "./UiMeter.vue";
 const evaluationOpened = ref(false);
 const displayMode = useDisplayModeStore();
 const route = useRoute();
@@ -113,6 +114,27 @@ function chooseGraduationTab(value: unknown) {
   graduationTab.value = value as GraduationTab;
   graduationTabChosen.value = true;
 }
+const creditAreaNames: Record<string, string> = {
+  professional_required: "專業必修",
+  professional_elective: "專業選修",
+  college_core: "院核心",
+  general_education_core: "通識核心",
+};
+// The four credit areas sit above the tabs, so the page answers "how much is left" before
+// any tool is chosen. The numbers only count records the student marked as passed.
+const creditAreas = computed(() =>
+  props.studentRecords?.status === "imported"
+    ? Object.entries(props.studentRecords.progress ?? {})
+        .filter(([, value]) => value.required_credits > 0)
+        .map(([key, value]) => ({
+          key,
+          name: creditAreaNames[key] ?? key,
+          done: value.completed_credits,
+          required: value.required_credits,
+          left: Math.max(value.required_credits - value.completed_credits, 0),
+        }))
+    : [],
+);
 async function showPendingRecords() {
   chooseGraduationTab("records");
   await nextTick();
@@ -508,6 +530,25 @@ async function decideMemoryProposal(approved: boolean) {
         <h2 class="sr-only" id="graduation-heading">核對修課進度</h2>
         <p class="intro">依個人修課紀錄估算，正式畢業資格由學校認定。</p>
       </section>
+      <dl v-if="creditAreas.length" class="credit-areas" aria-label="已回報通過學分">
+        <div v-for="area in creditAreas" :key="area.key">
+          <dt>{{ area.name }}</dt>
+          <dd>
+            <span class="credit-count"
+              ><strong>{{ area.done }}</strong> / {{ area.required }} 學分</span
+            >
+            <span class="credit-left" :data-done="area.left === 0 || undefined">{{
+              area.left ? `還差 ${area.left}` : "已達門檻"
+            }}</span>
+          </dd>
+          <UiMeter
+            :value="area.done"
+            :max="area.required"
+            :label="`${area.name}已回報通過學分`"
+            :value-text="`${area.done} / ${area.required} 學分`"
+          />
+        </div>
+      </dl>
       <p v-if="studentRecordsLoading" class="record-readiness" role="status">
         正在讀取本機修課紀錄…
       </p>
@@ -1174,6 +1215,45 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .graduation-tabs {
   margin-top: 24px;
+}
+.credit-areas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 12px 28px;
+  margin: 20px 0 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--rule);
+}
+.credit-areas > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.credit-areas dt {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.credit-areas dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.credit-areas dd strong {
+  font: 700 var(--text-lg) / var(--leading-tight) var(--font-data);
+}
+.credit-areas .credit-left {
+  margin-left: auto;
+  color: var(--warning);
+}
+.credit-areas .credit-left[data-done] {
+  color: var(--success);
+}
+.credit-areas .ui-meter {
+  --meter-height: 6px;
 }
 .graduation-tabs [data-slot="tabs-list"] {
   width: fit-content;

@@ -342,7 +342,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-header {
   display: flex;
-  align-items: center;
+  align-items: start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 12px;
@@ -579,9 +579,6 @@ const emit = defineEmits<{ focusAgent: [] }>();
     justify-self: start;
   }
 
-  .dashboard-header {
-    flex-direction: column;
-  }
   .dashboard-data {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -633,6 +630,17 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-plans:has(> .dashboard-empty) :is(h3, p) {
   margin: 0;
+}
+/* With nothing saved yet, the plans block is one line of text and a link, not a dashed box. */
+.dashboard-plans > .dashboard-empty[data-slot="empty"]:not(#v) {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 @container (min-width:640px) {
   .dashboard-data:has(.dashboard-plans > .dashboard-empty)
