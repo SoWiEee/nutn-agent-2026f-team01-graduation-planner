@@ -182,7 +182,7 @@ class AdvisorChat:
             names_course = any(course["title"][i:i + 2] in message for course in lexical["matches"]
                                for i in range(len(course["title"]) - 1))
             asks_courses = bool(COURSE_REQUEST.search(message)) or names_course
-            result = {"status": "offline_fallback", "intent": "courses" if asks_courses
+            result = {"interest_count": len(interests), "status": "offline_fallback", "intent": "courses" if asks_courses
                       else "explore", "session_id": session_id,
                       "answer": FALLBACK,
                       "matches": fallback_matches if asks_courses

@@ -5,6 +5,8 @@ from time import perf_counter
 from typing import TypedDict
 from uuid import uuid4
 
+from . import safety_audit
+
 
 class QuestionState(TypedDict, total=False):
     case: dict
@@ -55,7 +57,7 @@ def execute(nodes: dict, executor: str) -> dict:
         state = graph.compile().invoke({})
     response = state["response"]
     response["orchestration"] = {
-        "executor": executor, "run_id": str(uuid4()), "framework_version": framework_version,
+        "executor": executor, "run_id": safety_audit.request_id() or str(uuid4()), "framework_version": framework_version,
         "elapsed_ms": round((perf_counter() - started) * 1000, 3), "nodes": trace,
         "stop_reason": response["status"],
         "model_requests": (response.get("generation") or {}).get("model_requests", int(bool((response.get("generation") or {}).get("llm_actually_called")))),

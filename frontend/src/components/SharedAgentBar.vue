@@ -529,11 +529,13 @@ function toggleComparison(courseId: string, checked: boolean) {
           </p>
           <p v-if="teamResult">
             已批准興趣：{{
-              teamResult.trace.approved_interests_read
-                ? teamResult.trace.approved_interests_sent_to_gemini
-                  ? "已讀取並送 Gemini"
-                  : "已讀取，未送 Gemini"
-                : "未讀取"
+              teamResult.trace.approved_interest_count === 0
+                ? "查無已批准興趣"
+                : teamResult.trace.approved_interests_read
+                  ? teamResult.trace.approved_interests_sent_to_gemini
+                    ? "已讀取並送 Gemini"
+                    : "已讀取，未送 Gemini"
+                  : "未讀取"
             }}
             · 修課紀錄：{{ teamResult.trace.student_records_read ? "已讀取" : "未讀取" }} ·
             已保存計畫：{{ teamResult.trace.saved_plans_read ? "已讀取" : "未讀取" }}

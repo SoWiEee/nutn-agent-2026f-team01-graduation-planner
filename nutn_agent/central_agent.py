@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 import json
 from pathlib import Path
 from time import perf_counter, sleep
@@ -88,7 +89,7 @@ def coordinate(
     }
     if route_diagnostic:
         coordinator["routing_diagnostic"] = route_diagnostic
-    run_id = uuid4().hex
+    run_id = safety_audit.request_id() or uuid4().hex
 
     if (not gemini_enabled or route["status"] != "routed"
             or route["choice"]["specialist_id"] != "learning_advisor"):
@@ -102,9 +103,9 @@ def coordinate(
         }
 
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="agent-team") as workers:
-        direction_future = workers.submit(_run_agent, advisor.reply, message, session_id)
+        direction_future = workers.submit(copy_context().run, _run_agent, advisor.reply, message, session_id)
         evidence_query = f"{context.strip()}\n{message}".strip()
-        evidence_future = workers.submit(_run_agent, interest_matches, evidence_query, "offline")
+        evidence_future = workers.submit(copy_context().run, _run_agent, interest_matches, evidence_query, "offline")
         direction_run, evidence_run = direction_future.result(), evidence_future.result()
     direction, evidence = direction_run["result"], evidence_run["result"]
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
@@ -183,7 +184,7 @@ def coordinate(
         "matches": matches,
         "notice": notice,
         "assignments": assignments,
-        "trace": _trace(run_id, assignments, total_model_requests, elapsed_ms),
+        "trace": _trace(run_id, assignments, total_model_requests, elapsed_ms, advisor_result.get("interest_count")),
     }
 
 
@@ -340,7 +341,8 @@ def _run_agent(function, *args) -> dict:
         return {"result": None, "elapsed_ms": round((perf_counter() - started) * 1000, 2)}
 
 
-def _trace(run_id: str, assignments: list[dict], model_requests: int, elapsed_ms: float) -> dict:
+def _trace(run_id: str, assignments: list[dict], model_requests: int, elapsed_ms: float,
+           interest_count: int | None = None) -> dict:
     interest_agent = any(item["agent_id"] == "learning_advisor" for item in assignments)
     interest_requests = sum(item["model_requests"] for item in assignments
                             if item["agent_id"] == "learning_advisor")
@@ -351,8 +353,9 @@ def _trace(run_id: str, assignments: list[dict], model_requests: int, elapsed_ms
         "model_requests": model_requests,
         "elapsed_ms": elapsed_ms,
         "private_data_read": interest_agent,
-        "approved_interests_read": interest_agent,
-        "approved_interests_sent_to_gemini": interest_agent and interest_requests > 0,
+        "approved_interests_read": interest_count is not None,
+        "approved_interest_count": interest_count,
+        "approved_interests_sent_to_gemini": bool(interest_count) and interest_requests > 0,
         "student_records_read": False,
         "saved_plans_read": False,
         "stop_origin": "user_confirmation",

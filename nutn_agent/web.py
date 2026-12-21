@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from uuid import uuid4
 from contextlib import asynccontextmanager
 from ipaddress import ip_address
 import mimetypes
@@ -309,7 +310,19 @@ async def add_security_headers(request: Request, call_next):
     except HTTPException as exc:
         response = JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
     else:
-        response = await call_next(request)
+        if path.startswith("/api/") and request.headers.get("X-Dev-Trace") == "1":
+            run_id = str(uuid4())
+            events: list[dict] = []
+            token = safety_audit.current_trace.set((run_id, events))
+            try:
+                response = await call_next(request)
+                response.headers["X-Run-Id"] = run_id
+                response.headers["X-Safety-Decisions"] = json.dumps(events, separators=(",", ":"))
+                response.headers["Cache-Control"] = "no-store"
+            finally:
+                safety_audit.current_trace.reset(token)
+        else:
+            response = await call_next(request)
     response.headers.setdefault("Cache-Control", "no-store")
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"

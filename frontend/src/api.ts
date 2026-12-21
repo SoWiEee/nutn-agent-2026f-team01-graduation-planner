@@ -1,3 +1,4 @@
+import { beginTrace } from "./executionTrace";
 import type {
   RecordEditor,
   RecordImportPreview,
@@ -101,8 +102,17 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
-  const response = await fetch(input, init);
+  const trace = beginTrace(input, init);
+  const response = await fetch(input, trace?.init ?? init).catch((err: unknown) => {
+    trace?.finish(null, {});
+    throw err;
+  });
   const data = await response.json().catch(() => ({}));
+  try {
+    trace?.finish(response, data);
+  } catch {
+    /* Diagnostics cannot interrupt the original request. */
+  }
   if (!response.ok) {
     const error = data?.error;
     const message =

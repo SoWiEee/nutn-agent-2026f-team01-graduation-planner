@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 import hashlib
 import json
 import os
@@ -13,6 +14,12 @@ from .privacy import redact
 from .private_storage import private_path
 
 _lock = Lock()
+current_trace: ContextVar[tuple[str, list[dict]] | None] = ContextVar("current_trace", default=None)
+
+
+def request_id() -> str | None:
+    trace = current_trace.get()
+    return trace[0] if trace else None
 
 
 def record(surface: str, decision: str, reason_code: str, value: object = "", *,
@@ -26,6 +33,12 @@ def record(surface: str, decision: str, reason_code: str, value: object = "", *,
                  "input_sha256": hashlib.sha256(redact(text)[0].encode("utf-8")).hexdigest()}
         if count is not None:
             entry["count"] = count
+        trace = current_trace.get()
+        if trace:
+            entry["run_id"] = trace[0]
+            if len(trace[1]) < 12:
+                trace[1].append({key: entry[key] for key in ("surface", "decision", "reason_code", "count")
+                                 if key in entry})
         path = Path(os.environ.get("NUTN_SAFETY_AUDIT_PATH") or private_path("safety-audit.jsonl"))
         path.parent.mkdir(parents=True, exist_ok=True)
         with _lock, path.open("a", encoding="utf-8") as handle:

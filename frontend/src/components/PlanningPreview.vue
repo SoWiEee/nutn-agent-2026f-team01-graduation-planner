@@ -774,13 +774,13 @@ async function decideMemoryProposal(approved: boolean) {
           Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
         <div v-if="explorationSummary" class="preview-complete">
-          <button
+          <Button
             data-variant="secondary"
             type="button"
             @click="openExplorationTask(explorationSummary.text)"
           >
             將探索目標帶到學習任務
-          </button>
+          </Button>
           <UiDisclosure class="exploration-input-summary">
             <template #summary>本次探索條件 · {{ explorationSummary.topic }}</template>
             <p class="verbatim">{{ explorationSummary.text }}</p>

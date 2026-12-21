@@ -507,6 +507,7 @@ export interface CentralAgentResponse {
     model_requests: number;
     elapsed_ms: number;
     private_data_read: boolean;
+    approved_interest_count?: number | null;
     approved_interests_read: boolean;
     approved_interests_sent_to_gemini: boolean;
     student_records_read: false;

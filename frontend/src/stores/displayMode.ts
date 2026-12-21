@@ -1,3 +1,4 @@
+import { enableTracing } from "../executionTrace";
 import { ref } from "vue";
 import { defineStore } from "pinia";
 
@@ -21,6 +22,7 @@ export const useDisplayModeStore = defineStore("display-mode", () => {
     // The user view remains available when storage is blocked.
   }
 
+  enableTracing(developerMode.value);
   function resetOverrides() {
     const value = geminiMain.value;
     geminiOverrides.value = { agent: value, courseQa: value, advisor: value };
@@ -28,6 +30,7 @@ export const useDisplayModeStore = defineStore("display-mode", () => {
 
   function toggle() {
     developerMode.value = !developerMode.value;
+    enableTracing(developerMode.value);
     // Per-feature switches only exist in Dev; each Dev session starts from the main switch.
     resetOverrides();
     try {

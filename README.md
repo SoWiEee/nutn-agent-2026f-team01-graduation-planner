@@ -124,6 +124,24 @@
 
 ## 🧭 技術架構與驗收
 
+### Dev 執行紀錄
+
+在設定開啟「Dev 開發模式」，操作後按頂列的「執行紀錄」。左側可回看本分頁最近 30 次已追蹤的 API 請求，右側依本次回應顯示各項紀錄。重新整理、關閉 Dev 或按「清除紀錄」就會清空。JSON 僅匯出摘要，略過提問、興趣文字與工具參數值。
+
+| 示範 | 可以核對的內容 |
+| --- | --- |
+| [課程問答](assets/demo-dev-tools.png) | Manual 節點、RAG 覆蓋率與本次 Run ID |
+| [工具與安全](assets/demo-dev-safety.png) | Host 讀取課程、參數檢查、個資遮蔽與證據不足。Host 呼叫不代表 Gemini 自主選用工具。 |
+| [中央分工](assets/demo-dev-team.png) | 各專家的狀態、耗時、模型請求次數和興趣讀取結果 |
+| [記憶時間軸](assets/demo-dev-memory.png) | 從讀取、提案到人工批准後的版本變更 |
+| [規劃流程](assets/demo-dev-workflow.png) | LangGraph 節點與停止原因。續跑時以流程編號串接不同請求。 |
+
+前端建置後，可用 Edge 和隔離的合成資料驗收六項功能。加上 `--live` 會使用 ADC 呼叫 Gemini。
+
+```sh
+uv run --locked python scripts/verify_dev_browser.py --channel msedge --live
+```
+
 前端、RAG、Tool Use、MCP 與編排執行器見[架構文件](docs/architecture.md)，Week04–Week14 驗收證據見[各週實作](docs/course-alignment.md)；詳細流程與測試 artifact 見上方 GitHub 閱讀入口。
 
 ### 環境與重現步驟

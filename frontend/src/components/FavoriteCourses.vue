@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Button } from "@ui-sdk/vue/button";
 import { downloadNotes } from "../download";
 import { computed, ref } from "vue";
 import { useFavoritesStore } from "../stores/favorites";
@@ -45,17 +46,18 @@ function select(id: string, checked: boolean) {
           />
           {{ course.title }} · {{ course.credits }} 學分
         </label>
-        <button
+        <Button
+          data-variant="quiet"
           type="button"
           :aria-label="`取消收藏${course.title}`"
           @click="favorites.toggle(course.course_id)"
         >
           取消收藏
-        </button>
+        </Button>
       </li>
     </ul>
     <div class="favorites-actions">
-      <button
+      <Button
         type="button"
         data-variant="secondary"
         @click="
@@ -66,23 +68,23 @@ function select(id: string, checked: boolean) {
         "
       >
         下載收藏清單
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         data-variant="secondary"
         :disabled="availableSelection.length < 2"
         @click="emit('compare', availableSelection, explorationGoal ?? '')"
       >
         比較選取課程
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
         data-variant="secondary"
         :disabled="!availableSelection.length"
         @click="emit('plan', availableSelection, explorationGoal ?? '')"
       >
         帶到修課計畫
-      </button>
+      </Button>
     </div>
   </section>
 </template>

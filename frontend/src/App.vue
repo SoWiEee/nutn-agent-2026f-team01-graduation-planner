@@ -38,6 +38,7 @@ import SharedAgentBar from "./components/SharedAgentBar.vue";
 import FavoriteCourses from "./components/FavoriteCourses.vue";
 import { useFavoritesStore } from "./stores/favorites";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
+import ExecutionInspector from "./components/ExecutionInspector.vue";
 import SettingsMenu from "./components/SettingsMenu.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
@@ -969,6 +970,7 @@ onUnmounted(() => {
         >
           開啟 Agent
         </button>
+        <ExecutionInspector v-if="developerMode" />
         <SettingsMenu
           @sources="router.push('/sources')"
           :developer-mode="developerMode"
