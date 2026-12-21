@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { advisorGoalDraft as recentGoal } from "../stores/planSelection";
 import { icons } from "../icons";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
@@ -36,6 +37,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   collapse: [];
+  previewCourse: [id: string, goal: string];
   routeAgent: [
     handoff: {
       choice: AgentRouteChoice;
@@ -64,9 +66,21 @@ const courseIntent = computed(
 );
 const courseMatches = computed(() => (courseIntent.value ? (teamResult.value?.matches ?? []) : []));
 const comparisonSelection = ref<string[]>([]);
+const offlineChosen = ref(false);
+const needsConsent = ref(false);
+function chooseMode(useGemini: boolean) {
+  const pending = needsConsent.value;
+  geminiEnabled.value = useGemini;
+  if (pending && question.value.trim()) void submit();
+  else questionController.focus();
+}
 const geminiEnabled = computed({
   get: () => displayMode.geminiFor("agent"),
-  set: (value: boolean) => displayMode.setGemini("agent", value),
+  set: (value: boolean) => {
+    displayMode.setGemini("agent", value);
+    offlineChosen.value = !value;
+    needsConsent.value = false;
+  },
 });
 const sessionId = ref<string>();
 const loading = ref(false);
@@ -93,7 +107,28 @@ onUnmounted(() => {
   pendingRequest?.abort();
 });
 
-// Each starter is a sentence the local router already sends to one page.
+// Resolve only the last recommendation list. Never infer an ID from generated prose.
+type Choice = NonNullable<CentralAgentResponse["matches"]>[number];
+const recent = ref<Choice[]>([]);
+
+const blocked = ref<NonNullable<CentralAgentResponse["excluded"]>>([]);
+function previewCourse(course: Choice) {
+  emit("previewCourse", course.course_id, recentGoal.value);
+  followed.value = true;
+}
+
+function resolveRecommended(text: string) {
+  const named = recent.value.filter((item) => text.includes(item.title));
+  if (named.length) return named;
+  if (catalog.courses.some((course) => text.includes(course.title))) return [];
+  const ordinal = text.match(/第([一二三四五1-5])(?:門|個|堂)/u)?.[1];
+  if (ordinal) {
+    const index = Number(ordinal) || "一二三四五".indexOf(ordinal) + 1;
+    return recent.value.slice(index - 1, index);
+  }
+  return /剛剛|剛才|那門|這門|推薦的|那堂|這堂|試排|排進|排入/.test(text) ? recent.value : [];
+}
+
 const starters = [
   { label: "我還不確定方向", text: "我還不確定要往哪個方向" },
   { label: "還差哪些畢業要求？", text: "我還差哪些畢業要求？" },
@@ -111,6 +146,9 @@ function newChat() {
   )
     return;
   turns.value = [];
+  recent.value = [];
+  blocked.value = [];
+  recentGoal.value = "";
   sessionId.value = undefined;
   pendingQuestion.value = "";
   result.value = null;
@@ -120,6 +158,7 @@ function newChat() {
   error.value = "";
   planMessage.value = "";
   hasStarted.value = false;
+  needsConsent.value = false;
   notebook.value?.close();
   void nextTick(() => questionController.focus());
 }
@@ -132,6 +171,10 @@ function ask(text: string) {
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || planBusy.value) return;
+  if (!geminiEnabled.value && !offlineChosen.value && !displayMode.developerMode) {
+    needsConsent.value = true;
+    return;
+  }
   hasStarted.value = true;
   if (notebook.value?.handle(text)) {
     question.value = "";
@@ -157,7 +200,18 @@ async function submit() {
   const routedText = refersToSelection
     ? `比較 ${comparisonTitles.value.join("、")}：${text}`.slice(0, 500)
     : text;
-  const context = refersToSelection ? "" : previous.slice(0, 500);
+  const references = resolveRecommended(text);
+  const context = refersToSelection
+    ? ""
+    : [
+        previous,
+        recent.value.length
+          ? "上輪公開課程：" + recent.value.map((item) => item.title).join("、")
+          : "",
+      ]
+        .filter(Boolean)
+        .join("；")
+        .slice(-500);
   turns.value = [...turns.value, { role: "user", text } as const].slice(-8);
   question.value = "";
   elapsedSeconds.value = 0;
@@ -204,6 +258,38 @@ async function submit() {
         comparisonSelection.value = (response.matches ?? [])
           .slice(0, 4)
           .map((match) => match.course_id);
+    }
+    if ("route" in response && response.status !== "handoff") {
+      recent.value = response.matches ?? [];
+      blocked.value = response.excluded ?? [];
+      recentGoal.value = response.goal?.trim() || "";
+    }
+    if (
+      !displayMode.developerMode &&
+      route.choice?.intent === "semester_plan" &&
+      geminiEnabled.value
+    ) {
+      const excluded =
+        blocked.value.find((item) => text.includes(item.title)) ??
+        (blocked.value.length === 1 &&
+        !recent.value.length &&
+        /剛剛|那門|這門|推薦的/.test(text) &&
+        !catalog.courses.some((course) => text.includes(course.title))
+          ? blocked.value[0]
+          : undefined);
+      if (references.length || excluded || /第[一二三四五1-5]門|剛剛推薦的/.test(text)) {
+        const chosen = references.length === 1 ? references[0] : undefined;
+        const reply = excluded
+          ? `「${excluded.title}」${excluded.reason}，不重複排入。想找其他選修，還是先試做一個作品？`
+          : chosen
+            ? `試排「${chosen.title}」，先核對修課紀錄與歷年開課。預覽不會保存。`
+            : references.length
+              ? "想試排哪一門？" + references.map((item) => item.title).join("、")
+              : "請告訴我想試排的課名，我還無法確認你指的是哪一門。";
+        turns.value = [...turns.value, { role: "agent" as const, text: reply }].slice(-8);
+        if (chosen && !excluded) previewCourse(chosen);
+        return;
+      }
     }
     pendingQuestion.value = route.handoff_question ?? text;
     result.value = route;
@@ -377,7 +463,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             今天想先聊什麼？
           </p>
           <p v-if="page === 'overview'" class="chat-example">
-            還沒想好也沒關係。可以從一門感興趣的課，或想做的作品開始。
+            最近有什麼讓你想說「我也想做做看」？從一件小作品開始聊。
           </p>
           <ul aria-labelledby="shared-agent-starters-label">
             <li v-for="starter in starters" :key="starter.text">
@@ -449,6 +535,14 @@ function toggleComparison(courseId: string, checked: boolean) {
                 <strong v-else>{{ match.title }}</strong>
                 <span> · {{ match.credits }} 學分 · {{ match.term }}</span>
                 <p v-if="match.explanation">{{ match.explanation.reason }}</p>
+                <Button
+                  v-if="!displayMode.developerMode"
+                  type="button"
+                  data-variant="secondary"
+                  :disabled="loading || planBusy"
+                  @click="previewCourse(match)"
+                  >試排{{ match.title }}</Button
+                >
                 <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
                 <UiDisclosure v-if="match.evidence.length">
                   <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
@@ -554,6 +648,25 @@ function toggleComparison(courseId: string, checked: boolean) {
       </div>
       <slot v-if="!loading && !planBusy" />
       <div class="shared-agent-composer">
+        <div
+          v-if="!geminiEnabled && !offlineChosen && !displayMode.developerMode"
+          class="advisor-consent"
+        >
+          <p role="status">
+            {{ needsConsent ? "送出前請選擇。" : "" }}Gemini
+            會收到提問、課綱與已批准興趣，修課紀錄留在本機。
+          </p>
+          <Button data-variant="primary" type="button" @click="chooseMode(true)">{{
+            needsConsent ? "啟用 Gemini 並送出" : "啟用 Gemini 顧問"
+          }}</Button>
+          <Button
+            data-variant="quiet"
+            class="choose-offline"
+            type="button"
+            @click="chooseMode(false)"
+            >只用本機導覽</Button
+          >
+        </div>
         <form class="shared-agent-form" @submit.prevent="submit">
           <label class="sr-only" for="shared-agent-question">想請 Agent 協助什麼？</label>
           <div class="shared-agent-input-surface">
@@ -580,7 +693,13 @@ function toggleComparison(courseId: string, checked: boolean) {
             />
             <div class="shared-agent-compose-actions">
               <div class="shared-agent-options">
-                <span class="chat-mode">{{ geminiEnabled ? "Gemini" : "本機導覽" }}</span>
+                <span class="chat-mode">{{
+                  geminiEnabled
+                    ? "Gemini"
+                    : offlineChosen || displayMode.developerMode
+                      ? "本機導覽"
+                      : "選擇模式"
+                }}</span>
                 <UiTooltip
                   v-slot="{ trigger }"
                   side="top"
@@ -628,7 +747,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             {{
               geminiEnabled
                 ? "本次與上一則需求、公開課綱與已批准興趣可能送至 Gemini；修課紀錄與計畫不送出。"
-                : "目前由本機規則判斷去處，不傳送至 Gemini。"
+                : "開啟 Gemini 可討論目標與試排課程。關閉時只提供本機導覽。"
             }}
           </p>
         </form>
@@ -659,6 +778,18 @@ function toggleComparison(courseId: string, checked: boolean) {
 </template>
 
 <style>
+.advisor-consent {
+  padding: 0.4rem 0.65rem 0.8rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.advisor-consent p {
+  margin: 0 0 0.55rem;
+}
+.advisor-consent button {
+  margin-inline-end: 0.3rem;
+}
+
 .shared-agent-anchor {
   height: 100%;
   min-height: 0;

@@ -32,6 +32,7 @@ function mountBar(onRouteAgent?: (handoff: { courses?: string[] }) => void) {
   document.body.append(host);
   const app = createApp(SharedAgentBar, { primary: true, onRouteAgent }).use(createPinia());
   app.mount(host);
+  host.querySelector<HTMLButtonElement>(".choose-offline")?.click();
   return {
     host,
     dispose: () => {
@@ -106,7 +107,7 @@ function integratedResponse(matches: CentralAgentResponse["matches"] = []): Cent
   };
 }
 
-test("shared entry defaults to local routing and only sends Gemini after opt-in", async () => {
+test("shared entry supports explicitly selected local routing and only sends Gemini after opt-in", async () => {
   vi.mocked(routeAgentRequest).mockResolvedValue(route);
   vi.mocked(coordinateAgentTeam).mockResolvedValue({ ...integratedResponse(), status: "handoff" });
   const { host, dispose } = mountBar();
@@ -187,6 +188,11 @@ test("workspace retains turns and drafts across pages and emits collapse", async
   app.mount(host);
   try {
     submit(host, "first question");
+    await nextTick();
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+    expect(coordinateAgentTeam).not.toHaveBeenCalled();
+    expect(host.textContent).toContain("啟用 Gemini 並送出");
+    host.querySelector<HTMLButtonElement>(".choose-offline")!.click();
     await vi.waitFor(() => expect(host.textContent).toContain(route.message));
     const input = host.querySelector<HTMLInputElement>("#shared-agent-question")!;
     input.value = "draft question";
@@ -313,7 +319,7 @@ test("Gemini switch describes what would be sent without a visible footer", asyn
     const gemini = host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!;
     const scope = host.querySelector(`#${gemini.getAttribute("aria-describedby")}`)!;
     expect(scope.classList.contains("sr-only")).toBe(true);
-    expect(scope.textContent).toContain("本機規則判斷去處");
+    expect(scope.textContent).toContain("本機導覽");
     // The hint renders hidden from the start and is tied to the switch it describes.
     expect(
       [...document.querySelectorAll('[role="tooltip"]')].some((tip) =>
@@ -460,5 +466,52 @@ test("multiline composer preserves Shift+Enter and IME, then submits Enter", asy
     expect(host.querySelector(".shared-agent-starters")).toBeNull();
   } finally {
     dispose();
+  }
+});
+
+test("Gemini handoff asks which recommendation before previewing a single public ID", async () => {
+  const onPreviewCourse = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(SharedAgentBar, { primary: true, onPreviewCourse }).use(createPinia());
+  app.mount(host);
+  const matches = ["資料探勘", "影像處理"].map((title, i) => ({
+    title,
+    course_id: "id-" + i,
+    term: "115-1",
+    category: "選修",
+    credits: 3,
+    url: "https://example.test",
+    evidence: [],
+  }));
+  const handoff: CentralAgentResponse = {
+    ...integratedResponse(),
+    status: "handoff",
+    route: {
+      ...route,
+      status: "routed",
+      choice: { intent: "semester_plan", label: "規劃", destination: "/plan", description: "試排" },
+    },
+  };
+  vi.mocked(coordinateAgentTeam)
+    .mockResolvedValueOnce({ ...integratedResponse(matches), goal: "練習分析資料" })
+    .mockResolvedValue(handoff);
+  try {
+    submit(host, "推薦兩門課");
+    await nextTick();
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+    expect(coordinateAgentTeam).not.toHaveBeenCalled();
+    host.querySelector<HTMLButtonElement>(".advisor-consent button")!.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("試排資料探勘"));
+    submit(host, "試排剛剛推薦的課");
+    await vi.waitFor(() => expect(host.textContent).toContain("想試排哪一門"));
+    expect(onPreviewCourse).not.toHaveBeenCalled();
+    submit(host, "試排第二門");
+    await vi.waitFor(() => expect(onPreviewCourse).toHaveBeenCalledWith("id-1", "練習分析資料"));
+    expect(routeAgentRequest).not.toHaveBeenCalled();
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
   }
 });

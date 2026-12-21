@@ -62,7 +62,11 @@ import UiMeter from "./UiMeter.vue";
 import UiTooltip from "./UiTooltip.vue";
 
 // recordCount: imported record count, 0 when nothing is imported, null while unknown.
-const props = defineProps<{ courses: Course[]; recordCount?: number | null }>();
+const props = defineProps<{
+  previewRequest?: number;
+  courses: Course[];
+  recordCount?: number | null;
+}>();
 const needsRecords = computed(() => props.recordCount === 0);
 const route = inject(routeLocationKey, null);
 const router = inject(routerKey, null);
@@ -269,16 +273,24 @@ const selectedCourseOutcomes = computed(() =>
         (selected && course.title === selected.title && course.credits === selected.credits),
     );
     const term = candidate ? assignments.value[candidate.course_key] : null;
-    const reason = candidate
-      ? (unarrangedCourses.value.find((course) => course.course_key === candidate.course_key)
-          ?.reason ?? "尚未排入學期；請核對安排。")
-      : plan.value?.pending_confirmation.some((item) => item.title === selected?.title)
-        ? "修課紀錄狀態待確認，暫不重複排入；請先核對紀錄。"
-        : "目前未列為可安排候選；請核對已修狀態與課程來源。";
+    const reason =
+      plan.value?.excluded_reasons?.[id] ??
+      (candidate
+        ? (unarrangedCourses.value.find((course) => course.course_key === candidate.course_key)
+            ?.reason ?? "尚未排入學期；請核對安排。")
+        : plan.value?.pending_confirmation.some((item) => item.title === selected?.title)
+          ? "修課紀錄狀態待確認，暫不重複排入；請先核對紀錄。"
+          : "目前未列為可安排候選；請核對已修狀態與課程來源。");
     return {
       id,
       title: selected?.title ?? candidate?.title ?? id,
       term: term || null,
+      later:
+        term && term !== plan.value?.start_term && plan.value
+          ? !candidate?.eligible_semesters.includes(plan.value.start_term.split("-")[1]!)
+            ? `${plan.value.start_term} 缺少這門課的歷年開課依據，暫列 ${term}。請再核對正式課表。`
+            : `目前安排在 ${term}，可檢查學分上限或調整學期。`
+          : "",
       reason,
       canAdjust: !!candidate && !term && candidate.eligible_semesters.length > 0,
     };
@@ -589,6 +601,15 @@ function handlePlanAction(action: string) {
   if (action === "delete") deletePending.value = true;
 }
 
+const initialized = ref(false);
+watch([initialized, () => props.previewRequest], ([ready, request]) => {
+  if (!ready || !request || !selectedPlanCourses.value.length) return;
+  if (loading.value || dirty.value || requestedPlanId.value || requestedTaskId.value) {
+    error.value = "已保留目前的安排。請確認帶入的課程，再按更新候選。";
+    return;
+  }
+  void createPlan();
+});
 onMounted(async () => {
   if (requestedPlanId.value) void loadPlan(requestedPlanId.value, true);
   else if (requestedTaskId.value) void loadTask(requestedTaskId.value);
@@ -608,6 +629,7 @@ onMounted(async () => {
       termCount.value = values.term_count;
       startTerm.value = values.start_term ?? "";
     }
+    initialized.value = true;
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "無法載入已保存計畫，請重新整理。";
   }
@@ -806,6 +828,7 @@ defineExpose({
   stage,
   loading,
   queuedCourses,
+  selectedCourseOutcomes,
   jumpToSave,
   downloadPlan,
   canPreview: computed(() => preferencesStore.preferences?.entry_year === 112 && !loading.value),
@@ -852,9 +875,7 @@ defineExpose({
     </Transition>
     <section v-if="queuedCourses.length" class="saved-plans" aria-label="待加入的探索課程">
       <h3>從探索加入的課程</h3>
-      <p v-if="explorationGoal">
-        已確認的探索目標：{{ explorationGoal }}。建立候選後可再編輯，保存計畫時才會寫入。
-      </p>
+      <p v-if="explorationGoal">學習目標草稿：{{ explorationGoal }}</p>
       <p>建立或更新候選後，核對這些課程的安排，再保存計畫。</p>
       <ul>
         <li v-for="course in queuedCourses" :key="course.course_id">
@@ -1136,6 +1157,8 @@ defineExpose({
         aria-labelledby="planner-selected-heading"
       >
         <h4 id="planner-selected-heading">本次帶入的課程</h4>
+        <p v-if="planGoal">學習目標 · {{ planGoal }}</p>
+        <p>以下是你指定的課程，其餘安排依畢業要求與學分上限試排。</p>
         <ul>
           <li v-for="course in selectedCourseOutcomes" :key="course.id">
             <strong>{{ course.title }}</strong>
@@ -1143,6 +1166,7 @@ defineExpose({
               >已排入 {{ course.term }} 學期</span
             >
             <span v-else class="planner-selected-unarranged">未排入：{{ course.reason }}</span>
+            <p v-if="course.later">{{ course.later }}</p>
           </li>
         </ul>
         <p v-if="selectedNeedsSettings">

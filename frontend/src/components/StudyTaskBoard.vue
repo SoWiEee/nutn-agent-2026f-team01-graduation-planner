@@ -23,8 +23,8 @@ import {
 import type { Course, StudyTask } from "../types";
 import UiDisclosure from "./UiDisclosure.vue";
 
-const props = defineProps<{ handoff?: string | null; courses?: Course[] }>();
-const emit = defineEmits<{ handoffConsumed: [] }>();
+const props = defineProps<{ handoff?: string | null; suggestion?: string; courses?: Course[] }>();
+const emit = defineEmits<{ handoffConsumed: []; resume: [prompt: string] }>();
 
 const router = useRouter();
 const route = useRoute();
@@ -64,8 +64,9 @@ watch(
   (value) => {
     if (value?.trim()) {
       goal.value = value.slice(0, 500);
-      suggestedAction.value = `查閱與「${value.slice(0, 100)}」相關的課綱`;
-      title.value = "探索學習方向";
+      suggestedAction.value =
+        props.suggestion || `先試做「${value.slice(0, 100)}」的一小部分，記下成果和想再試的地方。`;
+      title.value = value.trim().slice(0, 24);
       kind.value = "exploratory";
       selected.value = [];
       priority.value = "required_first";
@@ -117,6 +118,18 @@ onMounted(async () => {
     error.value = cause instanceof Error ? cause.message : "學習任務暫時無法讀取。";
   }
 });
+function resumeLearning(task: StudyTask) {
+  const action = task.actions.at(-1);
+  const prompt = [
+    "我的目標是" + task.goal.slice(0, 160),
+    action && "最近的行動：" + action.slice(0, 110),
+    task.review && "回顧：" + task.review.slice(0, 140),
+    task.review ? "請依這次感受幫我調整學習方向。" : "我下一步可以試什麼？",
+  ]
+    .filter(Boolean)
+    .join("。");
+  emit("resume", prompt);
+}
 const searchNotes = ref("");
 const visibleTasks = computed(() =>
   tasks.value.filter((t) =>
@@ -390,6 +403,9 @@ function openPlan() {
         刪除任務
       </Button>
       <p v-if="active.goal !== active.title">{{ active.goal }}</p>
+      <Button type="button" data-variant="secondary" @click="resumeLearning(active)"
+        >和顧問接著聊</Button
+      >
       <ol class="journal-steps" aria-label="學習歷程">
         <li>目標已記錄</li>
         <li :class="{ pending: !active.actions.length }">

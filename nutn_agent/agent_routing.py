@@ -83,7 +83,7 @@ def _course_matches(question: str) -> list[dict]:
     return matches
 
 
-def route_request(question: object, context: object = "", current_course: object = None) -> dict:
+def request_context(question: object, context: object = "", current_course: object = None):
     if not isinstance(question, str) or not question.strip() or len(question) > MAX_QUESTION_LENGTH:
         raise ValueError("請輸入 1–500 個字元的需求。")
     if not isinstance(context, str) or len(context) > MAX_CONTEXT_LENGTH:
@@ -96,6 +96,13 @@ def route_request(question: object, context: object = "", current_course: object
     matches = _course_matches(effective_text)
     if not matches and page_course and PAGE_COURSE_HINT.search(question):
         matches = [page_course]
+    return matches, follow_up
+
+
+def route_request(question: object, context: object = "", current_course: object = None) -> dict:
+    matches, follow_up = request_context(question, context, current_course)
+    assert isinstance(question, str) and isinstance(context, str)
+    text = question.casefold()
     intents = set()
     if any(term in text for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
         intents.add("graduation_progress")

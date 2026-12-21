@@ -6,6 +6,7 @@ export const MAX_GOAL_LENGTH = 500;
 // Session-only choices and cross-page handoff; a saved plan persists its own selected catalog IDs.
 // State is private; consumers read the computed views and change it only through the operations.
 const courseIds = ref<string[]>([]);
+export const advisorGoalDraft = ref("");
 const goal = ref<string | null>(null);
 const handoffMessageState = ref("");
 const handoffPageState = ref<string | null>(null);

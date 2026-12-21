@@ -28,6 +28,17 @@ def _next_term(term: str) -> str:
     return f"{year}-2" if semester == 1 else f"{year + 1}-1"
 
 
+def record_reasons(records: dict) -> dict:
+    labels = {"reported_passed": "已回報通過", "in_progress": "正在修習",
+              "awaiting_confirmation": "修課狀態待確認"}
+    reasons = {(row["title"], row["credits"]): labels[row["status"]]
+            for row in records.get("requirement_checklist", []) if row.get("status") in labels}
+    for row in records.get("records", []):
+        if row.get("record_status") == "passed":
+            reasons[row["title"], row["credits"]] = "已回報通過"
+    return reasons
+
+
 def build_semester_plan_from_request(records: dict, data: dict) -> dict:
     if set(data) - {"max_credits", "term_count", "start_term", "selected_course_ids", "priority_policy"}:
         raise ValueError("規劃參數包含不支援的欄位。")
@@ -134,16 +145,18 @@ def build_semester_plan(
             "eligible_semesters": sorted({row["term"].split("-")[1] for row in observed}),
         })
 
+    excluded_reasons = {}
     if selected_course_ids:
         catalog = {row["course_id"]: row for row in registry["sources"] if row.get("status") == "active_for_fixture"}
-        blocked = {(row.get("title"), row.get("credits")) for row in checklist
-                   if row.get("status") in {"reported_passed", "in_progress", "awaiting_confirmation"}}
+        blocked = record_reasons(student_records)
         for course_id in sorted(selected_course_ids):
             row = catalog.get(course_id)
             if row is None:
                 raise ValueError("所選公開課程來源目前不可用。")
             pair = (row["course_title"], row["credits"])
             if course_id in completed_course_ids or pair in blocked:
+                excluded_reasons[course_id] = ("已列為修畢，無需重排。" if course_id in completed_course_ids
+                                               else blocked[pair] + "，不重複排入。")
                 continue
             source = {"title": row["title"], "url": row["original_url"], "version": row["term"]}
             mapped = next((course for course in by_rule.values()
@@ -257,6 +270,8 @@ def build_semester_plan(
     }
     if selected_course_ids is not None:
         result["selected_course_ids"] = sorted(selected_course_ids)
+        if excluded_reasons:
+            result["excluded_reasons"] = excluded_reasons
     if priority_policy != "required_first":
         result["priority_policy"] = priority_policy
     result["verification"] = verify_semester_plan(result)

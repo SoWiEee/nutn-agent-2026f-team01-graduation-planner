@@ -40,6 +40,18 @@ class FakeClient:
 
 
 class AdvisorChatTests(unittest.TestCase):
+    def test_goal_and_action_are_verified_before_they_reach_the_workspace(self):
+        draft = response()
+        draft.text = json.dumps({**json.loads(draft.text), "goal": "這週練習畫圖表",
+                                 "action": "用同一份資料畫兩種圖。"})
+        client = FakeClient(draft, verdict())
+        chat = AdvisorChat(client_factory=lambda: client, memory_reader=lambda: {"interests": []})
+        result = chat.reply("我想這週練習畫圖表，請給我一個小練習")
+        checked = json.loads(client.calls[1]["contents"])
+        self.assertEqual(checked["goal"], "這週練習畫圖表")
+        self.assertEqual(checked["action"], result["action"])
+        self.assertEqual(checked["goal"], result["goal"])
+
     def test_supported_course_fact_is_not_rejected_only_for_appearing_in_answer(self):
         client = FakeClient(response("courses", "計算機圖學是 3 學分，可先比較課綱。",
                                      ["computer-graphics"]), verdict())

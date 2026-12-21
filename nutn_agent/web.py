@@ -32,7 +32,7 @@ from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import comparison_ids
-from .semester_planner import build_semester_plan_from_request
+from .semester_planner import build_semester_plan_from_request, record_reasons
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
@@ -840,6 +840,32 @@ async def post_agent_task_discuss(request: Request):
     return await run_in_threadpool(discuss_task, payload["question"], task)
 
 
+def _personalize_advice(result: dict, records: dict) -> dict:
+    """Check eligibility locally after generation. Never put the result in model history."""
+    container = result if isinstance(result.get("matches"), list) else result.get("matches") or {}
+    if not container.get("matches"):
+        return result
+    if "trace" in result:
+        result["trace"]["student_records_read"] = True
+    reasons = record_reasons(records)
+    available, excluded = [], []
+    for course in container["matches"]:
+        reason = reasons.get((course["title"], course["credits"]))
+        if reason:
+            excluded.append({"title": course["title"], "reason": reason})
+        else:
+            available.append(course)
+    container["matches"] = available
+    if excluded:
+        result["excluded"] = excluded
+        summary = "、".join(f"「{item['title']}」{item['reason']}" for item in excluded)
+        result["answer"] = summary + "，這次不重複排課。" + (
+            "可以從下面的課程挑一門試排。" if available else
+            "想找進階選修，還是先做一個小作品來試試？")
+        container["notice"] = "已在本機核對修課紀錄，略過 " + summary + "。"
+    return result
+
+
 @app.post("/api/agent/team")
 async def post_agent_team(request: Request):
     _validate_post_origin(request)
@@ -851,12 +877,13 @@ async def post_agent_team(request: Request):
         raise ValueError("請提供需求與可選的對話脈絡、Gemini 選擇及 session 識別碼。")
     if "gemini_enabled" in data and type(data["gemini_enabled"]) is not bool:
         raise ValueError("gemini_enabled 必須是布林值。")
-    return await run_in_threadpool(
+    result = await run_in_threadpool(
         lambda: coordinate_agents(
             data["message"], session_id=data.get("session_id"), context=data.get("context", ""),
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
+    return _personalize_advice(result, await _records()) if result.get("matches") else result
 
 
 @app.post("/api/advisor/chat")
@@ -867,8 +894,9 @@ async def post_advisor_chat(request: Request):
             or set(data) - {"message", "session_id", "gemini_enabled"}):
         raise ValueError("請提供探索訊息與可選的對話識別碼。")
     gemini_enabled = _gemini_consent(data)  # AdvisorChat records its own consent block.
-    return await run_in_threadpool(lambda: advisor_chat.reply(data["message"], data.get("session_id"),
+    result = await run_in_threadpool(lambda: advisor_chat.reply(data["message"], data.get("session_id"),
                                                               gemini_enabled=gemini_enabled))
+    return _personalize_advice(result, await _records()) if result.get("matches", {}).get("matches") else result
 
 
 @app.post("/api/interest-matches")

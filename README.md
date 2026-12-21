@@ -136,6 +136,14 @@
 | [記憶時間軸](assets/demo-dev-memory.png) | 從讀取、提案到人工批准後的版本變更 |
 | [規劃流程](assets/demo-dev-workflow.png) | LangGraph 節點與停止原因。續跑時以流程編號串接不同請求。 |
 
+**課程顧問**　啟用 Gemini 後，說說想做的作品。顧問會整理學習目標並查課綱，本機再核對修課紀錄。可以說「試排剛剛推薦的那門」查看預覽，或先記下行動，之後從「我的學習目標」接著聊。試排不會保存。
+
+啟動服務後，用 Edge 驗證推薦與試排。此測試會呼叫 Gemini，使用本機修課狀態，前提為計算機圖學已通過、資料探勘可試排。
+
+```sh
+uv run --locked python scripts/verify_guided_advisor.py --live
+```
+
 前端建置後，可用 Edge 和隔離的合成資料驗收六項功能。加上 `--live` 會使用 ADC 呼叫 Gemini。
 
 ```sh

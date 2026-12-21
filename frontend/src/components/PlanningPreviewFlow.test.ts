@@ -162,7 +162,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
   root.querySelectorAll<HTMLButtonElement>('.interest-match [data-slot="checkbox"]')[1]!.click();
   await nextTick();
   [...root.querySelectorAll<HTMLButtonElement>(".comparison-handoff button")]
-    .find((button) => button.textContent?.includes("修課計畫"))!
+    .find((button) => button.textContent?.includes("帶 2 門去試排"))!
     .click();
   expect(handed).toEqual([{ ids: ["c", "b"], goal: "優先安排有實作成果的課" }]);
 

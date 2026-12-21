@@ -11,7 +11,7 @@ from nutn_agent.gemini_gateway import Settings
 from nutn_agent.advisor_chat import AdvisorChat
 from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
-from nutn_agent.web import app
+from nutn_agent.web import _personalize_advice, app
 from scripts.compare_week11_router_prompts import grade_route
 
 
@@ -50,9 +50,7 @@ class CentralAgentTests(unittest.TestCase):
         self.assertFalse(result["trace"]["student_records_read"])
 
     def test_exploration_integrates_both_workers_without_forcing_course_cards(self):
-        # A request the local rules already place never pays for a Gemini routing call.
-        with patch("nutn_agent.central_agent._gemini_route",
-                   side_effect=AssertionError("clear request reached the model router")), \
+        with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
                 patch("nutn_agent.central_agent.interest_matches",
                       return_value={"matches": [self.graphics]}):
             result = coordinate(self.message, gemini_enabled=True, advisor=self.advisor("explore", []))
@@ -62,8 +60,8 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual([], result["matches"])
         self.assertEqual(["central_coordinator", "learning_advisor", "course_evidence"],
                          [row["agent_id"] for row in result["assignments"]])
-        self.assertEqual(2, result["trace"]["model_requests"])
-        self.assertEqual("local_rule_router", result["assignments"][0]["source"])
+        self.assertEqual(3, result["trace"]["model_requests"])
+        self.assertEqual("gemini_router", result["assignments"][0]["source"])
         self.assertEqual(0, result["assignments"][2]["model_requests"])
 
     def test_advisor_selection_is_intersected_with_public_evidence(self):
@@ -78,7 +76,25 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual(["computer-graphics"], [row["course_id"] for row in result["matches"]])
         self.assertTrue(result["matches"][0]["source_id"])
 
-    def test_failed_model_router_uses_local_route_and_counts_attempt(self):
+    def test_personalized_advice_only_filters_matching_titles_and_credits_locally(self):
+        other = {**self.graphics, "credits": 2, "course_id": "other"}
+        raw = {"matches": [self.graphics, other], "answer": "先選計算機圖學", "trace": {}}
+        result = _personalize_advice(raw, {"records": [
+            {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
+        self.assertEqual(result["matches"], [other])
+        self.assertEqual(result["excluded"], [{"title": "計算機圖學", "reason": "已回報通過"}])
+        self.assertTrue(result["trace"]["student_records_read"])
+        self.assertNotIn("先選", result["answer"])
+
+    def test_advisor_does_not_offer_pending_or_in_progress_as_ready(self):
+        for status in ("awaiting_confirmation", "in_progress"):
+            response = {"matches": {"matches": [self.graphics]}}
+            result = _personalize_advice(response, {"requirement_checklist": [
+                {"title": "計算機圖學", "credits": 3, "status": status}]})
+            self.assertEqual(result["matches"]["matches"], [])
+            self.assertNotIn("已回報通過", result["answer"])
+
+    def test_failed_model_router_asks_for_choice_and_counts_attempt(self):
         with patch("nutn_agent.central_agent._gemini_route", return_value=(
                 None, 1, {"category": "temporary_service", "provider_code": 503})) as router, \
                 patch("nutn_agent.central_agent.interest_matches",
@@ -89,7 +105,7 @@ class CentralAgentTests(unittest.TestCase):
         router.assert_called_once()
         self.assertEqual("handoff", result["status"])
         self.assertEqual("needs_clarification", result["route"]["status"])
-        self.assertEqual("local_rule_fallback", result["route"]["trace"]["source"])
+        self.assertEqual("gemini_router", result["route"]["trace"]["source"])
         self.assertEqual(1, result["trace"]["model_requests"])
         self.assertEqual("failed", result["assignments"][0]["status"])
         self.assertEqual("temporary_service", result["assignments"][0]["routing_diagnostic"]["category"])

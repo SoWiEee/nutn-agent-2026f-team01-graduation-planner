@@ -127,6 +127,7 @@ def verify_navigation(page, base_url: str):
 
 def verify_chat_plan(page, base_url: str):
     page.goto(f"{base_url}/overview")
+    page.get_by_role("button", name="只用本機導覽", exact=True).click()
     page.get_by_role("button", name="比較兩門課", exact=True).click()
     expect(page).to_have_url(re.compile(r"/courses#course-comparison-heading"))
     page.get_by_role("button", name="新對話", exact=True).click()
@@ -185,6 +186,10 @@ def main() -> None:
                             active = page.get_by_role("region", name="目前任務")
                             expect(active.get_by_text("試做小型場景")).to_be_visible()
                             expect(active.get_by_text("回顧：我想繼續嘗試光照")).to_be_visible()
+                            active.get_by_role("button", name="和顧問接著聊").click()
+                            draft = page.locator("#shared-agent-question")
+                            expect(draft).to_have_value(re.compile("試做小型場景.*我想繼續嘗試光照"))
+                            expect(page.locator(".shared-agent-turns")).to_have_count(0)
             assert not errors, f"Uncaught browser errors: {errors}"
             print("PASS exploratory: action and review read back after restarting FastAPI")
         except Exception:

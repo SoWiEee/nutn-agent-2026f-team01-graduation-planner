@@ -30,14 +30,16 @@ import StudyTaskBoard from "./StudyTaskBoard.vue";
 const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.vue"));
 const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
-import { setExplorationGoal } from "../stores/planSelection";
+import { advisorGoalDraft as handoffGoal, setExplorationGoal } from "../stores/planSelection";
 import UiDisclosure from "./UiDisclosure.vue";
 const evaluationOpened = ref(false);
 const displayMode = useDisplayModeStore();
 const route = useRoute();
 const router = useRouter();
 const taskHandoff = ref<string | null>(null);
+const actionDraft = ref("");
 function openExplorationTask(text: string) {
+  actionDraft.value = advisorResponse.value?.action ?? "";
   taskHandoff.value = text;
   void router.push({ path: "/overview", hash: "#study-task-heading" });
 }
@@ -203,7 +205,7 @@ function toggleComparison(id: string, checked: boolean) {
 }
 const excludedCourseIds = ref<string[]>([]);
 const sortMode = ref<"relevance" | "required" | "credits">("relevance");
-const handoffGoal = ref("");
+
 const visibleMatches = computed(() => {
   const matches = (explorationMatches.value?.matches ?? []).filter(
     (match) => !excludedCourseIds.value.includes(match.course_id),
@@ -293,6 +295,8 @@ function teamAsAdvisorReply(team: CentralAgentResponse): AdvisorChatResponse {
     status: team.answer ? "answered" : "offline_fallback",
     session_id: team.session_id ?? "",
     answer: team.answer ?? "",
+    goal: team.goal,
+    action: team.action,
     matches: {
       mode: "gemini_enterprise",
       method: "central_agent_team",
@@ -366,7 +370,7 @@ async function summarizeExploration(team?: CentralAgentResponse) {
   comparisonSelection.value = [];
   excludedCourseIds.value = [];
   sortMode.value = "relevance";
-  handoffGoal.value = message;
+  handoffGoal.value = team ? team.goal?.trim() || "" : message;
   rememberTurn("你", message);
   await runAdvisorTurn(
     message,
@@ -392,6 +396,7 @@ async function summarizeExploration(team?: CentralAgentResponse) {
       },
       chat(result: AdvisorChatResponse) {
         advisorResponse.value = result;
+        if (result.goal) handoffGoal.value = result.goal;
         chatSessionId.value = result.session_id;
         rememberTurn("Agent", result.answer);
       },
@@ -467,7 +472,9 @@ async function decideMemoryProposal(approved: boolean) {
         :courses="courses"
         v-if="overviewActive !== false"
         :handoff="taskHandoff"
+        :suggestion="actionDraft"
         @handoff-consumed="taskHandoff = null"
+        @resume="emit('focusAgent', $event)"
       />
       <UiDisclosure
         v-if="overviewActive !== false && displayMode.developerMode"
@@ -560,7 +567,7 @@ async function decideMemoryProposal(approved: boolean) {
 
     <template v-else>
       <section aria-labelledby="advisor-heading">
-        <div class="advisor-conversation-header">
+        <div v-if="!autoRun" class="advisor-conversation-header">
           <h2 id="advisor-heading" class="sr-only">我的探索筆記</h2>
           <p class="intro">從想做的作品開始，記下興趣與下一步。</p>
           <Button
@@ -696,8 +703,8 @@ async function decideMemoryProposal(approved: boolean) {
         class="advisor-areas"
         aria-labelledby="advisor-areas-heading"
       >
-        <h3 id="advisor-areas-heading" tabindex="-1">先挑一個可能有興趣的領域</h3>
-        <p>還沒有方向很正常。選一個看看，Agent 會依課綱找出相關課程；之後隨時可以換。</p>
+        <h3 id="advisor-areas-heading" tabindex="-1">最近想做出什麼？</h3>
+        <p>可以從玩過的遊戲、想做的網站聊起，或挑一個方向看看相關課程。</p>
         <ul>
           <li v-for="area in startAreas" :key="area">
             <Button data-variant="secondary" type="button" @click="chooseArea(area)">{{
@@ -707,7 +714,7 @@ async function decideMemoryProposal(approved: boolean) {
         </ul>
       </section>
       <section
-        v-if="advisorTurns.length"
+        v-if="advisorTurns.length && (!autoRun || !initialTeam)"
         class="advisor-conversation"
         aria-label="這輪課程探索對話"
         aria-live="polite"
@@ -720,7 +727,7 @@ async function decideMemoryProposal(approved: boolean) {
           </li>
         </ol>
       </section>
-      <section v-if="autoRun" class="advisor-agent-link" aria-label="回覆 Agent">
+      <section v-if="autoRun && !initialTeam" class="advisor-agent-link" aria-label="回覆 Agent">
         <Button
           data-variant="quiet"
           type="button"
@@ -747,10 +754,16 @@ async function decideMemoryProposal(approved: boolean) {
             explorationSummary?.mode === "gemini"
               ? advisorResponse?.status === "offline_fallback"
                 ? "課綱文字搜尋結果"
-                : "Agent 回答與課綱候選"
+                : advisorResponse?.intent === "explore"
+                  ? "我的探索方向"
+                  : "課程與下一步"
               : "本機課綱文字搜尋結果"
           }}<template v-if="explorationMatches">
-            · {{ explorationMatches.matches.length }} 門</template
+            {{
+              explorationMatches.matches.length
+                ? "· " + explorationMatches.matches.length + " 門"
+                : ""
+            }}</template
           >
         </h3>
         <p v-if="explorationMatches" class="sr-only" role="status">
@@ -775,15 +788,43 @@ async function decideMemoryProposal(approved: boolean) {
           Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
         <div v-if="explorationSummary" class="preview-complete">
+          <p v-if="autoRun" class="advisor-next" role="status">
+            {{
+              !handoffGoal.trim()
+                ? "先找方向 · 說說最近一次讓你想繼續做下去的事。"
+                : !visibleMatches.length
+                  ? "試一小步 · 記下目標，安排這週的練習。"
+                  : comparisonSelection.length > 1
+                    ? "比較取捨 · 看看哪門課更符合你的目標。"
+                    : "選擇課程 · 可以試排看看，也可以先記下目標。"
+            }}
+          </p>
+          <div class="goal-sheet">
+            <Field>
+              <FieldLabel>我的學習目標</FieldLabel>
+              <Textarea
+                id="advisor-handoff-goal"
+                v-model="handoffGoal"
+                maxlength="500"
+                rows="2"
+                placeholder="例如：想做互動作品，優先看有實作成果的課程"
+              />
+              <FieldDescription>這是草稿，確認保存後才能在下次接續。</FieldDescription>
+            </Field>
+            <p v-if="advisorResponse?.action">
+              <strong>可以先試</strong> {{ advisorResponse.action }}
+            </p>
+          </div>
           <Button
             data-variant="secondary"
             type="button"
-            @click="openExplorationTask(explorationSummary.text)"
+            :disabled="!handoffGoal.trim()"
+            @click="openExplorationTask(handoffGoal.trim())"
           >
-            將探索目標帶到學習任務
+            記下目標與下一步
           </Button>
           <UiDisclosure class="exploration-input-summary">
-            <template #summary>本次探索條件 · {{ explorationSummary.topic }}</template>
+            <template #summary>回看提問</template>
             <p class="verbatim">{{ explorationSummary.text }}</p>
           </UiDisclosure>
           <p v-if="explorationSummary.memory" class="memory-ranking-note">
@@ -801,11 +842,15 @@ async function decideMemoryProposal(approved: boolean) {
             </Button>
           </div>
           <p v-if="explorationMatches">
-            {{ explorationMatches.notice }} 課綱學期：{{
-              explorationMatches.catalog_terms.join("、") || "無"
-            }}。
+            {{ explorationMatches.notice }}
+            <span v-if="explorationMatches.catalog_terms.length"
+              >課綱學期：{{ explorationMatches.catalog_terms.join("、") }}。</span
+            >
           </p>
-          <div v-if="explorationMatches?.matches.length" class="advisor-result-controls">
+          <div
+            v-if="explorationMatches && explorationMatches.matches.length > 1"
+            class="advisor-result-controls"
+          >
             <AdvisorSort v-model="sortMode" />
             <p>依課綱證據與已知類別、學分排序；未提供工作量與教師評分，不作排序依據。</p>
           </div>
@@ -861,6 +906,7 @@ async function decideMemoryProposal(approved: boolean) {
             v-if="
               explorationMatches &&
               !explorationMatches.matches.length &&
+              !initialTeam?.excluded?.length &&
               advisorResponse?.intent !== 'explore'
             "
           >
@@ -905,17 +951,6 @@ async function decideMemoryProposal(approved: boolean) {
             v-if="explorationMatches && explorationMatches.matches.length"
             class="comparison-handoff"
           >
-            <Field>
-              <FieldLabel>這次要達成的探索目標或選課條件</FieldLabel>
-              <Textarea
-                id="advisor-handoff-goal"
-                v-model="handoffGoal"
-                maxlength="500"
-                rows="2"
-                placeholder="例如：想做互動作品，優先看有實作成果的課程"
-              />
-              <FieldDescription>保存計畫前仍可修改目標。</FieldDescription>
-            </Field>
             <p>
               選 1–4 門規劃，或 2–4 門比較。已選
               {{ comparisonSelection.length }} / 4 門。
@@ -926,7 +961,7 @@ async function decideMemoryProposal(approved: boolean) {
               :disabled="comparisonSelection.length < 2 || !handoffGoal.trim()"
               @click="emit('compareCourses', [...comparisonSelection], handoffGoal.trim())"
             >
-              確認目標並帶入比較頁
+              比較已選課程
             </Button>
             <Button
               data-variant="secondary"
@@ -934,7 +969,11 @@ async function decideMemoryProposal(approved: boolean) {
               :disabled="comparisonSelection.length < 1 || !handoffGoal.trim()"
               @click="emit('addCourses', [...comparisonSelection], handoffGoal.trim())"
             >
-              確認目標並帶 {{ comparisonSelection.length }} 門到修課計畫
+              {{
+                comparisonSelection.length
+                  ? "帶 " + comparisonSelection.length + " 門去試排"
+                  : "先選擇想試排的課"
+              }}
             </Button>
           </div>
         </div>
@@ -1103,13 +1142,26 @@ async function decideMemoryProposal(approved: boolean) {
       <StudyTaskBoard
         :courses="courses"
         :handoff="taskHandoff"
+        :suggestion="actionDraft"
         @handoff-consumed="taskHandoff = null"
+        @resume="emit('focusAgent', $event)"
       />
     </template>
   </div>
 </template>
 
 <style scoped>
+.goal-sheet {
+  padding: 1rem 1.2rem;
+  margin-block: 0.75rem;
+  border-inline-start: 3px solid currentColor;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.goal-sheet textarea {
+  width: 100%;
+  line-height: 1.6;
+}
+
 .planning-preview {
   color: var(--ink);
   font-family: var(--font-body);

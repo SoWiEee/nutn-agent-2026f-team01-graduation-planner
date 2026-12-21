@@ -141,6 +141,14 @@ function addCoursesToPlan(ids: string[], goal: string) {
   );
   void router.push("/plan");
 }
+const previewRequest = ref(0);
+function previewRecommended(id: string, goal: string) {
+  queuePlanCourses([id], goal);
+  previewRequest.value++;
+  setAgentHandoff("試排預覽不會保存。請核對下方課程安排。", "plan");
+  if (isMobile.value) closeMobileAgent(false);
+  void router.push("/plan");
+}
 const agentPlanningQuestion = ref("");
 const agentExplorationQuestion = ref("");
 const agentExplorationTeam = ref<CentralAgentResponse>();
@@ -1059,6 +1067,7 @@ onUnmounted(() => {
             "
             @collapse="collapseAgent"
             @route-agent="followAgentRoute"
+            @preview-course="previewRecommended"
           >
             <section
               v-if="
@@ -1100,6 +1109,10 @@ onUnmounted(() => {
                 >
               </template>
               <template v-else-if="plannerPanel.stage === 'review'">
+                <p v-for="item in plannerPanel.selectedCourseOutcomes" :key="item.id">
+                  {{ item.title }} ·
+                  {{ item.later || (item.term ? "已試排在 " + item.term : item.reason) }}
+                </p>
                 <strong>想換學期？告訴我課名和要移到的學期。</strong>
                 <Button
                   type="button"
@@ -1952,6 +1965,7 @@ onUnmounted(() => {
         >
           <SemesterPlanner
             ref="plannerPanel"
+            :preview-request="previewRequest"
             :courses="courses"
             :record-count="
               studentRecords?.status === 'imported'

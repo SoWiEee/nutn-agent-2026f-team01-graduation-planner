@@ -4,7 +4,9 @@
 
 本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。整體架構見[互動架構圖](architecture-overview.html)（2026-12-19，依目前程式碼繪製）。圖中標出課程問答（RAG）、工具層（Tool Calling／MCP）、興趣記憶（Memory）、中央協調（Routing／Chaining）與 Gemini 閘道的安全防護。以下各節說明 RAG、Tool Call 與 Memory 的分工；Week 8 記憶驗收見[設計與驗收說明](course-alignment.md#week08---agent-memory)。
 
-共用 Agent 對話列可選擇 Gemini 中央協調器，在固定任務清單中理解需求、分流或提出澄清；方向探索分支並行執行學習方向顧問與本機公開課綱檢索，再由 Host 整合。進入顧問後會讀取已批准興趣，並可能把它們連同短期對話和公開課綱候選送往 Gemini；修課紀錄與已保存計畫不讀取、也不送出。Gemini 關閉或無法使用時，改用本機規則分流。
+學生啟用 Gemini 後，一般對話先由中央協調器在固定任務中分流。模型無法判斷時，顯示可選去處讓學生決定。只有明確選擇本機導覽，才使用本機分流。筆記與既有計畫的明確操作仍由專用流程檢查，保存前需要批准。
+
+顧問可使用近期對話、公開課綱與已批准興趣，整理成可修改的學習目標。模型回答後，Host 在本機依課名和學分比對修課紀錄，列出不宜重排的原因。修課清單與計畫不送模型。說「試排剛剛那門」時，工作區依上一輪候選 ID 建立預覽。多門課未指定時先詢問，歷年開課只能作為安排依據。回訪可以把已保存的目標、行動與回顧帶回輸入框，學生編輯後自行送出。
 
 HTML 架構圖請下載後用瀏覽器開啟；GitHub 頁面只會顯示原始碼，無法呈現互動圖。圖的規格見 `architecture-overview.candidate.json`。
 
@@ -53,7 +55,8 @@ flowchart TB
     User[學生／評閱者] --> UI[Vue 介面／Dev 工作台]
     UI --> API[FastAPI 同源 API]
     API -->|Gemini 選擇開啟| Coordinator[受限 Gemini 中央協調器]
-    API -->|Gemini 關閉／失敗| Router[本機確定性 Routing]
+    API -->|學生選擇本機導覽| Local[本機規則] --> Router[任務交接]
+    Coordinator -->|分流失敗| Choice[由學生選擇或重試]
     Coordinator -->|固定任務清單| Router
     Router -->|需要其他功能| Branches[確認後交接既有 Chaining 流程]
     Router -->|方向探索| Team[中央協調器整合結果]
@@ -61,6 +64,7 @@ flowchart TB
     Team --> Evidence[公開課綱證據專家／本機檢索]
     Advisor -->|回答與課程意圖| Team
     Evidence -->|候選與引用來源| Team
+    Team --> Check[本機核對已修與待確認狀態] --> Preview[學生指定課程後試排]
     Branches --> RAG[課程 RAG 問答]
     RAG --> Public[公開課綱與來源索引]
     RAG -->|明確選用 Gemini| Gemini[可選 Gemini]

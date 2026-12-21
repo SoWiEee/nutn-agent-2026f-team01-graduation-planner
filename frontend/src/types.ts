@@ -216,6 +216,8 @@ export interface InterestMatchesResponse {
 }
 
 export interface AdvisorChatResponse {
+  goal?: string;
+  action?: string;
   status: "answered" | "offline_fallback";
   session_id: string;
   answer: string;
@@ -242,6 +244,7 @@ export interface IStuImportState {
 }
 
 export interface SemesterPlanResponse {
+  excluded_reasons?: Record<string, string>;
   selected_course_ids?: string[];
   priority_policy?: "required_first" | "selected_first";
   status: "conditional_preview";
@@ -483,6 +486,9 @@ export interface AgentRouteResponse {
 }
 
 export interface CentralAgentResponse {
+  goal?: string;
+  action?: string;
+  excluded?: { title: string; reason: string }[];
   status: "handoff" | "integrated" | "partial";
   run_id: string;
   intent?: "explore" | "courses";
@@ -510,7 +516,7 @@ export interface CentralAgentResponse {
     approved_interest_count?: number | null;
     approved_interests_read: boolean;
     approved_interests_sent_to_gemini: boolean;
-    student_records_read: false;
+    student_records_read: boolean;
     saved_plans_read: false;
     stop_origin: "user_confirmation";
   };

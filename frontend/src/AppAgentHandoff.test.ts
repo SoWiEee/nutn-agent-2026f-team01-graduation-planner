@@ -129,6 +129,7 @@ async function mountApp(setup?: (mode: ReturnType<typeof useDisplayModeStore>) =
   const app = createApp(App).use(pinia).use(router);
   app.mount(host);
   await nextTick();
+  host.querySelector<HTMLButtonElement>(".choose-offline")?.click();
   return {
     host,
     router,
