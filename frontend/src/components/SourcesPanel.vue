@@ -336,9 +336,11 @@ onMounted(load);
   font-weight: 500;
   text-decoration: none;
 }
-.sources-index a:hover {
-  color: var(--ink);
-  background: var(--surface-subtle);
+@media (hover: hover) and (pointer: fine) {
+  .sources-index a:hover {
+    color: var(--ink);
+    background: var(--surface-subtle);
+  }
 }
 .sources-panel section {
   padding: 26px 0;

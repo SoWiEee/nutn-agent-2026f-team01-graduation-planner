@@ -316,10 +316,12 @@ onMounted(reload);
     background var(--dur-fast) var(--ease-out),
     scale 160ms var(--ease-out);
 }
-.preferences-form input:hover,
-.preferences-form textarea:hover,
-.preferences-actions button:not(:disabled):hover {
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .preferences-form input:hover,
+  .preferences-form textarea:hover,
+  .preferences-actions button:not(:disabled):hover {
+    border-color: var(--accent);
+  }
 }
 .preferences .preferences-error {
   color: var(--query-error);

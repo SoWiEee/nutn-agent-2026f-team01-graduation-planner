@@ -590,6 +590,15 @@ const emit = defineEmits<{ focusAgent: [] }>();
 .dashboard-data {
   align-items: start;
 }
+/* While records and plans load, lay them out as they usually land (records with progress
+   above the plans row) and hold the records' loaded height, so neither the plans nor the
+   task board below jump when the data arrives. */
+.dashboard-data[aria-busy="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-data[aria-busy="true"] > .dashboard-records {
+  min-height: 24.25rem;
+}
 .dashboard-progress {
   margin-block: 16px 24px;
 }

@@ -38,11 +38,13 @@ select {
     border-color var(--dur-fast) var(--ease-out),
     scale 160ms var(--ease-out);
 }
-:where([data-slot="button"]:not(.icon-button, .expand-input, .send-button, .theme-switch)):not(
-    :disabled
-  ):hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  :where([data-slot="button"]:not(.icon-button, .expand-input, .send-button, .theme-switch)):not(
+      :disabled
+    ):hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 :where(
   [data-slot="button"]:not(.icon-button, .expand-input, .send-button, .theme-switch)
@@ -93,9 +95,11 @@ select {
   color: var(--action-ink);
   font-weight: 700;
 }
-[data-variant="primary"]:not(#v):not(:disabled):hover {
-  border-color: var(--action-hover);
-  background: var(--action-hover);
+@media (hover: hover) and (pointer: fine) {
+  [data-variant="primary"]:not(#v):not(:disabled):hover {
+    border-color: var(--action-hover);
+    background: var(--action-hover);
+  }
 }
 :is([data-variant="secondary"], .comparison-toggle, .comparison-add, .shared-agent-choice):not(#v) {
   border-color: var(--pencil-soft);
@@ -103,9 +107,13 @@ select {
   color: var(--ink);
   font-weight: 500;
 }
-:is([data-variant="secondary"], .comparison-toggle, .comparison-add):not(#v):not(:disabled):hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  :is([data-variant="secondary"], .comparison-toggle, .comparison-add):not(#v):not(
+      :disabled
+    ):hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 [data-variant="quiet"]:not(#v) {
   padding-inline: 8px;
@@ -113,9 +121,11 @@ select {
   color: var(--accent);
   font-weight: 500;
 }
-[data-variant="quiet"]:not(#v):not(:disabled):hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) and (pointer: fine) {
+  [data-variant="quiet"]:not(#v):not(:disabled):hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 [data-variant="icon"]:not(#v) {
   width: 36px;
@@ -127,10 +137,12 @@ select {
   color: var(--muted);
   box-shadow: none;
 }
-[data-variant="icon"]:not(#v):not(:disabled):hover,
-[data-variant="icon"][aria-expanded="true"]:not(#v) {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  [data-variant="icon"]:not(#v):not(:disabled):hover,
+  [data-variant="icon"][aria-expanded="true"]:not(#v) {
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    color: var(--ink);
+  }
 }
 [data-variant="icon"]:not(#v) svg {
   width: 18px;
@@ -236,8 +248,10 @@ button {
 :where(.ui-disclosure-trigger[data-open]) > svg {
   rotate: 90deg;
 }
-:where(.ui-disclosure-trigger):hover {
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  :where(.ui-disclosure-trigger):hover {
+    color: var(--accent);
+  }
 }
 :where(.ui-disclosure-trigger):focus-visible {
   outline: 2px solid var(--accent);
@@ -383,9 +397,11 @@ h3 {
     background var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out);
 }
-.navigation a:hover {
-  background: color-mix(in srgb, var(--surface) 66%, transparent);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .navigation a:hover {
+    background: color-mix(in srgb, var(--surface) 66%, transparent);
+    color: var(--ink);
+  }
 }
 .navigation a[aria-current="page"] {
   background: var(--surface);
@@ -554,9 +570,11 @@ h3 {
   width: 18px;
   height: 18px;
 }
-.theme-switch:hover {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .theme-switch:hover {
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
 }
 .course-picker {
   padding: 0;
@@ -615,6 +633,16 @@ h3 {
 .course-picker legend {
   font-size: var(--text-sm);
   margin-bottom: 16px;
+}
+/* Placeholder for the semester planner's chunk: same outer margin as .semester-planner, so the
+   page does not move by the difference when the planner replaces it. */
+.plan-page > .lazy-block {
+  margin: 24px 0 38px;
+}
+/* The list is empty until the catalog arrives; holding most of a screen keeps the workspace
+   below it from showing up and then being pushed off the page. */
+.course-list[aria-busy="true"] {
+  min-height: 70svh;
 }
 .course-list {
   display: grid;
@@ -699,8 +727,10 @@ h3 {
     background var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
 }
-.course-card:hover {
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .course-card:hover {
+    border-color: var(--accent);
+  }
 }
 .course-card:has(input:checked) {
   background: var(--accent-soft);
@@ -782,9 +812,11 @@ h3 {
   color: var(--muted);
   border-radius: var(--radius-sm);
 }
-.course-source:hover {
-  color: var(--ink);
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .course-source:hover {
+    color: var(--ink);
+    background: var(--surface);
+  }
 }
 .course-source svg {
   width: 20px;
@@ -805,8 +837,10 @@ h3 {
   height: 44px;
   border-radius: var(--radius-sm);
 }
-.icon-button:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover {
+    background: var(--accent-soft);
+  }
 }
 .menu-toggle {
   display: grid;
@@ -1128,9 +1162,11 @@ button[type="submit"].send-button {
   color: var(--muted);
   cursor: pointer;
 }
-.expand-input:hover {
-  color: var(--ink);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .expand-input:hover {
+    color: var(--ink);
+    background: var(--accent-soft);
+  }
 }
 .expand-input svg {
   width: 18px;
@@ -1504,9 +1540,11 @@ textarea:disabled {
     border-color var(--dur-fast) var(--ease-out),
     scale 160ms var(--ease-out);
 }
-#examples button:not(:disabled):hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  #examples button:not(:disabled):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
 }
 .conversation {
   margin-top: 26px;
@@ -1603,6 +1641,16 @@ textarea:disabled {
 .copy-feedback {
   font-size: var(--text-xs);
   color: var(--muted);
+}
+/* The live region stays put; each new message is a fresh inner span that fades in, so the
+   result of a copy reads as a response to the click rather than a swap. */
+.copy-feedback > span {
+  transition: opacity 150ms var(--ease-out);
+}
+@starting-style {
+  .copy-feedback > span {
+    opacity: 0;
+  }
 }
 .loading-state {
   padding: 4px 0 24px;
@@ -1938,10 +1986,12 @@ td .ui-disclosure p {
   font-size: 24px;
   cursor: pointer;
 }
-.course-favorite[aria-pressed="true"],
-.course-favorite:hover {
-  color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .course-favorite[aria-pressed="true"],
+  .course-favorite:hover {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .course-favorite:focus-visible,
 .favorites-panel :is(button, input):focus-visible {

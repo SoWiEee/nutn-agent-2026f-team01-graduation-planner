@@ -170,6 +170,17 @@
   padding: 24px clamp(20px, 3vw, 48px) 0;
   scroll-padding-top: 16px;
 }
+/* A zero-width float as tall as the pane keeps the footer (the app name only) at or below
+   the fold. Before, it sat under the loading content and dropped each time data arrived. */
+.workspace-body > main::before {
+  content: "";
+  float: left;
+  width: 0;
+  height: 100%;
+}
+.workspace-body > main > .page-footer {
+  clear: both;
+}
 .workspace-page-title {
   margin-bottom: 16px;
 }
@@ -239,9 +250,11 @@ html:lang(zh-Hant) {
 .workspace-body :is(input, textarea, select) {
   font-size: 1rem;
 }
-.workspace-body a:not([class]):hover {
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+@media (hover: hover) and (pointer: fine) {
+  .workspace-body a:not([class]):hover {
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
 }
 
 .workspace-brand {

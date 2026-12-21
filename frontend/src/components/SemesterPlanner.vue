@@ -1053,9 +1053,15 @@ defineExpose({
           :max="plan.max_credits"
           :value-text="`${semester.total_credits + creditDelta(semester.term)} / ${plan.max_credits} 學分`"
         />
-        <span v-if="dragged" class="drop-hint">{{
-          blockedReason(semester.term) || "放到這學期"
-        }}</span>
+        <!-- Always laid out while moving is possible, so starting a drag does not grow every
+             term card under the pointer; it only fades in. -->
+        <span
+          v-if="canDrag"
+          class="drop-hint"
+          :data-visible="dragged ? '' : undefined"
+          :aria-hidden="dragged ? undefined : 'true'"
+          >{{ (dragged && blockedReason(semester.term)) || "放到這學期" }}</span
+        >
         <div v-if="planProposal?.to === semester.term" class="term-incoming">
           <strong>{{ planProposal.title }}</strong>待批准移入 ·
           {{ planProposal.courseCredits }} 學分
@@ -1698,9 +1704,11 @@ defineExpose({
   font: inherit;
   cursor: pointer;
 }
-.saved-plans button:hover,
-.plan-actions button:hover {
-  border-color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .saved-plans button:hover,
+  .plan-actions button:hover {
+    border-color: var(--ink);
+  }
 }
 .saved-plans button[aria-current="true"] {
   font-weight: 700;
@@ -1820,6 +1828,22 @@ defineExpose({
   display: block;
   font-size: var(--text-sm);
   color: var(--muted);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 150ms var(--ease-out),
+    visibility 0s 150ms;
+}
+.drop-hint[data-visible] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop-hint,
+  .drop-hint[data-visible] {
+    transition: none;
+  }
 }
 .can-drop .drop-hint {
   color: var(--accent);
@@ -2145,9 +2169,11 @@ defineExpose({
     border-color var(--dur-fast) var(--ease-out),
     scale 160ms var(--ease-out);
 }
-.semester-planner button:not(:disabled):not([data-variant="primary"]):hover {
-  background: var(--accent-soft);
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .semester-planner button:not(:disabled):not([data-variant="primary"]):hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
 }
 .semester-planner button:disabled {
   opacity: 0.55;

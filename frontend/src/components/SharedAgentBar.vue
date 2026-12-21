@@ -932,8 +932,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   min-width: 150px;
   border-radius: var(--radius-sm);
 }
-.shared-agent-choice:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-choice:hover {
+    background: var(--accent-soft);
+  }
 }
 .shared-agent-choice span {
   font-size: var(--text-xs);
@@ -1040,8 +1042,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0;
   border-radius: var(--radius-md);
 }
-.shared-agent-compose-actions .gemini-switch:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-compose-actions .gemini-switch:hover {
+    background: var(--accent-soft);
+  }
 }
 .shared-agent-compose-actions .gemini-switch[aria-checked="true"] {
   color: var(--accent);
@@ -1083,16 +1087,20 @@ function toggleComparison(courseId: string, checked: boolean) {
   background: transparent;
   border-radius: var(--radius-sm);
 }
-.shared-agent-starters [data-variant="quiet"]:hover {
-  background: var(--surface-subtle);
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-starters [data-variant="quiet"]:hover {
+    background: var(--surface-subtle);
+  }
 }
 /* Starters are a list of prompts, not links: ink text, so the accent stays on the send action. */
 .shared-agent-starters [data-variant="quiet"]:not(#v) {
   color: var(--ink);
   font-weight: 400;
 }
-.shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  .shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
+    text-decoration: none;
+  }
 }
 .shared-agent-heading > div:first-child {
   display: grid;
@@ -1147,9 +1155,11 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
-.workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
-  border-color: transparent;
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
+    border-color: transparent;
+    background: var(--surface);
+  }
 }
 .workspace-chat .shared-agent-starters [data-variant="quiet"]::after {
   content: none;

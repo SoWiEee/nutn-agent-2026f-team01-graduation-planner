@@ -444,10 +444,12 @@ defineExpose({ result, goalDraft, loading });
   gap: 12px;
   margin-top: 20px;
 }
-.comparison-toggle:hover,
-.comparison-toggle[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .comparison-toggle:hover,
+  .comparison-toggle[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .comparison-toggle:focus-visible,
 .comparison-options label :deep([data-slot="checkbox"]:focus-visible),
@@ -550,9 +552,11 @@ defineExpose({ result, goalDraft, loading });
   font: 700 var(--text-sm) var(--font-body);
   cursor: pointer;
 }
-.comparison-submit:not(:disabled):hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+@media (hover: hover) and (pointer: fine) {
+  .comparison-submit:not(:disabled):hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
 }
 .comparison-submit:disabled {
   opacity: 0.55;
@@ -716,9 +720,11 @@ defineExpose({ result, goalDraft, loading });
     width: 100%;
   }
 }
-.comparison-add:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .comparison-add:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .comparison-add-one {
   display: block;
@@ -732,9 +738,11 @@ defineExpose({ result, goalDraft, loading });
   font-weight: 400;
   cursor: pointer;
 }
-.comparison-add-one:hover {
-  border-color: var(--accent);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .comparison-add-one:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .comparison-add {

@@ -68,9 +68,11 @@ const emit = defineEmits<{ toggle: [] }>();
   color: var(--gemini-icon);
   fill: currentColor;
 }
-.gemini-switch:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .gemini-switch:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
 }
 .gemini-switch:disabled {
   opacity: 0.6;

@@ -36,6 +36,7 @@ import { safeToolTrace } from "./toolTracePresentation";
 import PlanningPreview from "./components/PlanningPreview.vue";
 import SharedAgentBar from "./components/SharedAgentBar.vue";
 import FavoriteCourses from "./components/FavoriteCourses.vue";
+import { lazyBlock } from "./lazyBlock";
 import { useFavoritesStore } from "./stores/favorites";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import ExecutionInspector from "./components/ExecutionInspector.vue";
@@ -49,7 +50,8 @@ const OrchestrationPanel = defineAsyncComponent(
 const SourcesPanel = defineAsyncComponent(() => import("./components/SourcesPanel.vue"));
 import CourseFilter from "./components/CourseFilter.vue";
 const CourseComparison = defineAsyncComponent(() => import("./components/CourseComparison.vue"));
-const SemesterPlanner = defineAsyncComponent(() => import("./components/SemesterPlanner.vue"));
+// Planner and its notes sit above the fold; hold the planner's height while its chunk loads.
+const SemesterPlanner = lazyBlock(() => import("./components/SemesterPlanner.vue"), "34rem");
 import type {
   AgentRouteChoice,
   AskExecutor,
@@ -298,7 +300,11 @@ watch(currentPage, (page) => {
   if (page === "plan") planVisited.value = true;
 });
 const studentRecords = ref<StudentRecordsResponse | null>(null);
-const studentRecordsLoading = ref(false);
+// Starts true on the pages that load records on mount, so the status line is there from the
+// first frame instead of appearing above the tabs a moment later.
+const studentRecordsLoading = ref(
+  currentPage.value === "graduation" || currentPage.value === "plan",
+);
 const studentRecordsError = ref("");
 async function loadStudentRecords() {
   studentRecordsLoading.value = true;
@@ -1252,6 +1258,7 @@ onUnmounted(() => {
               <RadioGroup
                 class="course-list"
                 name="course"
+                :aria-busy="loading"
                 :value="selectedCourseId"
                 :disabled="asking"
                 @value-change="
@@ -1698,7 +1705,11 @@ onUnmounted(() => {
                       <Button data-variant="secondary" type="button" @click="copyAnswer">
                         複製回答
                       </Button>
-                      <span class="copy-feedback" role="status">{{ copyFeedback }}</span>
+                      <span class="copy-feedback" role="status"
+                        ><span v-if="copyFeedback" :key="copyFeedback">{{
+                          copyFeedback
+                        }}</span></span
+                      >
                     </template>
                     <Button
                       v-else-if="answerData.status !== 'generation_failed'"
@@ -2207,8 +2218,10 @@ onUnmounted(() => {
   border-radius: 0;
   background: transparent;
 }
-.course-card:hover {
-  background: var(--surface);
+@media (hover: hover) and (pointer: fine) {
+  .course-card:hover {
+    background: var(--surface);
+  }
 }
 .course-choice {
   display: grid;

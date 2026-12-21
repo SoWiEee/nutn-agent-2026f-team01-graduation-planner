@@ -656,7 +656,8 @@ function openPlan() {
   gap: 0.5rem;
 }
 /* Only the action buttons; switches, radios and disclosure triggers size themselves. */
-.study-task-board button[data-slot="button"] {
+/* :where keeps this below the task cards' own width: 100%. */
+:where(.study-task-board) button[data-slot="button"] {
   width: fit-content;
   padding: 0.55rem 1.1rem;
   border-radius: var(--radius-sm);

@@ -21,10 +21,11 @@ import { runAdvisorTurn } from "../advisorWorkflow";
 import GeminiModeSwitch from "./GeminiModeSwitch.vue";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 const AdvisorSort = defineAsyncComponent(() => import("./AdvisorSort.vue"));
-const RecordManager = defineAsyncComponent(() => import("./RecordManager.vue"));
+const RecordManager = lazyBlock(() => import("./RecordManager.vue"), "40rem");
 const UserPreferences = defineAsyncComponent(() => import("./UserPreferences.vue"));
 const GraduationGaps = defineAsyncComponent(() => import("./GraduationGaps.vue"));
 import OverviewDashboard from "./OverviewDashboard.vue";
+import { lazyBlock } from "../lazyBlock";
 import StudyTaskBoard from "./StudyTaskBoard.vue";
 const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.vue"));
 const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
@@ -1213,8 +1214,10 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--accent);
   text-underline-offset: 3px;
 }
-.planning-preview a:hover {
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .planning-preview a:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 .planning-preview :is(a, button, input, textarea):focus-visible {
   outline: 2px solid var(--accent);
@@ -1452,6 +1455,10 @@ async function decideMemoryProposal(approved: boolean) {
   border-radius: var(--radius-sm);
   color: var(--muted);
   font-size: var(--text-sm);
+}
+/* The loading line holds the height of the pending-records notice that usually replaces it. */
+.record-readiness[role="status"] {
+  min-height: 5.625rem;
 }
 .record-readiness p {
   margin: 0;

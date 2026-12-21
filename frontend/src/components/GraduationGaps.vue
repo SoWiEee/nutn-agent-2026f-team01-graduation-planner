@@ -287,8 +287,10 @@ onMounted(async () => {
   font-size: var(--text-sm);
   cursor: pointer;
 }
-.gap-categories :deep(.ui-disclosure-trigger):hover {
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .gap-categories :deep(.ui-disclosure-trigger):hover {
+    color: var(--ink);
+  }
 }
 .gap-categories ul {
   padding: 0;
@@ -388,9 +390,11 @@ onMounted(async () => {
     background var(--dur-fast) var(--ease-out),
     scale 160ms var(--ease-out);
 }
-.graduation-gaps button:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .graduation-gaps button:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .graduation-gaps :is(a, button):focus-visible {
   outline: 2px solid var(--accent);

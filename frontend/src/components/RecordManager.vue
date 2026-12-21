@@ -676,8 +676,10 @@ onMounted(reload);
 .table-scroll tbody tr {
   transition: background 160ms var(--ease-out);
 }
-.table-scroll tbody tr:hover {
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .table-scroll tbody tr:hover {
+    background: var(--accent-soft);
+  }
 }
 .table-scroll th {
   font-size: var(--text-xs);
@@ -704,9 +706,11 @@ onMounted(reload);
     background 160ms var(--ease-out),
     scale 160ms var(--ease-out);
 }
-.record-manager button:not(:disabled):hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+@media (hover: hover) and (pointer: fine) {
+  .record-manager button:not(:disabled):hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
 }
 .record-notice {
   margin: 16px 0;
