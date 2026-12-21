@@ -188,6 +188,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
     </section>
     <div v-if="!firstRun" class="dashboard-next" aria-labelledby="overview-next-heading">
       <h3 id="overview-next-heading">下一步建議</h3>
+
       <p v-if="loading" role="status">
         <span data-slot="spinner" data-size="sm" aria-hidden="true"
           ><span data-slot="spinner-ring"></span></span
@@ -316,11 +317,12 @@ const emit = defineEmits<{ focusAgent: [] }>();
             </div>
           </dl>
           <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
-          <p class="dashboard-take-away">開啟計畫後可下載、列印或存成 PDF。</p>
+          <p class="dashboard-take-away">繼續上次的計畫，或開啟其他版本下載、列印。</p>
           <ul class="dashboard-recent">
-            <li v-for="plan in recentPlans" :key="plan.id">
+            <li v-for="(plan, i) in recentPlans" :key="plan.id">
               <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
-                <strong>{{ plan.title }}</strong>
+                <strong>{{ plan.title }}</strong
+                ><span v-if="i === 0" aria-hidden="true" class="resume-label">繼續 →</span>
                 <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
                 <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
                   {{ plan.stale ? "需要重新核對" : "與目前資料版本一致" }}
@@ -659,5 +661,10 @@ const emit = defineEmits<{ focusAgent: [] }>();
     padding-block: 12px;
     border-bottom: 1px solid var(--rule);
   }
+}
+
+.resume-label {
+  color: var(--accent);
+  font-weight: 600;
 }
 </style>

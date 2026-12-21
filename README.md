@@ -19,12 +19,14 @@
 
 ### 從選課問題到帶走一份計畫
 
+左側的課程顧問可跨頁接續對話。右側有「我的首頁」、「探索課程」、「修課計畫」與「畢業進度」。從首頁開啟探索筆記，在設定裡查資料來源。按 `Ctrl + \`（macOS 用 `⌘ + \`）可收合或展開對話。
+
 | 系統畫面（點圖放大） | 學生可以怎麼做 |
 | --- | --- |
-| [![第一次開啟總覽](assets/demo-overview.png)](assets/demo-overview.png) | **1. 從一個問題開始**<br>想知道圖學和資料探勘哪門更適合自己？點左側「比較兩門課」，直接進入課程比較區。 |
+| [![第一次開啟我的首頁](assets/demo-overview.png)](assets/demo-overview.png) | **1. 從一個問題開始**<br>想知道圖學和資料探勘哪門更適合自己？點左側「比較兩門課」，直接進入課程比較區。 |
 | [![計算機圖學與資料探勘的課綱比較](assets/demo-course-comparison.png)](assets/demo-course-comparison.png) | **2. 對照兩門課**<br>並排閱讀課綱、評量方式和來源。可下載比較結果，或在顧問欄按「試排計算機圖學」。 |
 | [![候選學期與待確認事項](assets/demo-plan-detail.png)](assets/demo-plan-detail.png) | **3. 檢查候選計畫**<br>設定學期數和學分上限，按「用目前設定試排」，檢查安排後按「去確認並命名」。預覽不會自動保存，也不代表學校一定開課。 |
-| [![已保存計畫與下載按鈕](assets/demo-plan-management.jpg)](assets/demo-plan-management.jpg) | **4. 保存並帶走**<br>為計畫命名並按「保存計畫」。之後能從總覽重新開啟，或按「下載計畫」取得 Markdown 檔，帶去和導師討論。 |
+| [![已保存計畫與下載按鈕](assets/demo-plan-management.jpg)](assets/demo-plan-management.jpg) | **4. 保存並帶走**<br>為計畫命名並按「保存計畫」。之後能從「我的首頁」重新開啟，或按「下載計畫」取得 Markdown 檔，帶去和導師討論。 |
 
 畫面使用空白帳戶與合成修課資料，示範本機操作。
 

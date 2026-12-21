@@ -86,11 +86,11 @@ const {
 
 const pages = {
   courses: {
-    title: "課程探索",
+    title: "探索課程",
     description: "先了解課程會學什麼，再比較它是否適合自己的修課方向。",
   },
   overview: {
-    title: "總覽",
+    title: "我的首頁",
     description: "整理畢業要求與修課進度，再安排後續學期。",
   },
   plan: {
@@ -111,7 +111,7 @@ const pages = {
   },
 } as const;
 type Page = keyof typeof pages;
-const navigationPages: Page[] = ["overview", "graduation", "plan", "courses", "advisor", "sources"];
+const navigationPages: Page[] = ["overview", "courses", "plan", "graduation"];
 const navigationIcons: Record<Page, string> = {
   overview: icons.home,
   graduation: icons.graduationCap,
@@ -834,7 +834,28 @@ watch(currentPage, (page) => {
   if (page === "graduation" || page === "plan") void loadStudentRecords();
 });
 
+function toggleFocusMode(event: KeyboardEvent) {
+  if (
+    isMobile.value ||
+    event.repeat ||
+    event.isComposing ||
+    event.defaultPrevented ||
+    !(event.ctrlKey || event.metaKey) ||
+    event.key !== "\\" ||
+    document.querySelector('[role="dialog"],[role="alertdialog"]')
+  )
+    return;
+  event.preventDefault();
+  if (agentCollapsed.value) void focusAgent();
+  else {
+    collapseAgent();
+    void nextTick(() =>
+      workspace.value?.querySelector<HTMLButtonElement>(".agent-reopen")?.focus(),
+    );
+  }
+}
 onMounted(async () => {
+  window.addEventListener("keydown", toggleFocusMode);
   try {
     const saved = JSON.parse(localStorage.getItem("nutn-workspace-v1") || "{}");
     if (typeof saved.width === "number" && Number.isFinite(saved.width)) setAgentWidth(saved.width);
@@ -859,6 +880,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener("keydown", toggleFocusMode);
   document.body.classList.remove("nav-open");
 });
 </script>
@@ -947,7 +969,11 @@ onUnmounted(() => {
         >
           開啟 Agent
         </button>
-        <SettingsMenu :developer-mode="developerMode" @toggle-developer-mode="displayMode.toggle" />
+        <SettingsMenu
+          @sources="router.push('/sources')"
+          :developer-mode="developerMode"
+          @toggle-developer-mode="displayMode.toggle"
+        />
         <UiTooltip
           v-slot="{ trigger }"
           :text="theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'"
@@ -1001,7 +1027,7 @@ onUnmounted(() => {
         <UiTooltip
           v-if="!isMobile && agentCollapsed"
           v-slot="{ trigger }"
-          text="展開對話"
+          text="展開對話（Ctrl / ⌘ + ＼）"
           side="right"
         >
           <button
@@ -1033,7 +1059,9 @@ onUnmounted(() => {
               class="chat-step"
               aria-label="從比較接續排課"
             >
-              <strong>想先排哪門課？</strong>
+              <strong role="status"
+                >已比較 {{ comparisonPanel.result.courses.length }} 門課，想先排哪門？</strong
+              >
               <Button
                 v-for="course in comparisonPanel.result.courses"
                 :key="course.course_id"
@@ -1106,6 +1134,7 @@ onUnmounted(() => {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path :d="navigationIcons[currentPage]" />
           </svg>
+          <RouterLink v-if="currentPage === 'advisor'" to="/overview">返回我的首頁</RouterLink>
           <h1>{{ pageInfo.title }}</h1>
         </div>
         <p class="sr-only">{{ pageInfo.description }}</p>
@@ -1984,7 +2013,7 @@ onUnmounted(() => {
                   <h2 id="single-course-note-heading">保存單門課規劃筆記</h2>
                   <p>這只會保存規劃筆記，不會送出選課或修改校務資料。</p>
                 </div>
-                <RouterLink class="source-button" to="/courses">回到課程探索</RouterLink>
+                <RouterLink class="source-button" to="/courses">回到探索課程</RouterLink>
               </div>
               <form class="plan-form" @submit.prevent="submitPlan">
                 <p>規劃課程：<strong>{{ draftCourse?.title || draft.courseId }}</strong></p>

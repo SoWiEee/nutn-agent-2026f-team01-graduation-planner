@@ -3,6 +3,7 @@ import {
   Menu,
   MenuCheckboxItem,
   MenuContent,
+  MenuItem,
   MenuItemIndicator,
   MenuTrigger,
 } from "@ui-sdk/vue/menu";
@@ -11,11 +12,17 @@ import UiTooltip from "./UiTooltip.vue";
 
 defineProps<{ developerMode: boolean }>();
 
-const emit = defineEmits<{ toggleDeveloperMode: [] }>();
+const emit = defineEmits<{ sources: []; toggleDeveloperMode: [] }>();
 </script>
 
 <template>
-  <Menu>
+  <Menu
+    @action="
+      (value) => {
+        if (value === 'sources') emit('sources');
+      }
+    "
+  >
     <UiTooltip
       v-slot="{ trigger }"
       type="label"
@@ -28,6 +35,7 @@ const emit = defineEmits<{ toggleDeveloperMode: [] }>();
       </MenuTrigger>
     </UiTooltip>
     <MenuContent class="settings-menu" align="end" :side-offset="6">
+      <MenuItem value="sources">資料來源</MenuItem>
       <MenuCheckboxItem
         value="developer-mode"
         :checked="developerMode"

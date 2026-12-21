@@ -234,9 +234,9 @@ function openPlan() {
 </script>
 
 <template>
-  <section class="study-task-board" aria-labelledby="study-task-heading">
+  <section class="study-task-board" aria-label="持續學習任務">
     <header>
-      <h2 id="study-task-heading">持續學習任務</h2>
+      <h2 id="study-task-heading">我的學習目標</h2>
       <Button
         v-if="!creating"
         type="button"

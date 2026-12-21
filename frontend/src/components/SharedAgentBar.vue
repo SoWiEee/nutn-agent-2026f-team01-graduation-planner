@@ -3,7 +3,13 @@ import { icons } from "../icons";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
 import AgentPlanEdit from "./AgentPlanEdit.vue";
-import { isPlanEdit, planBusy, proposePlanEdit } from "../stores/planCollaboration";
+import {
+  isPlanEdit,
+  planBusy,
+  planMessage,
+  planProposal,
+  proposePlanEdit,
+} from "../stores/planCollaboration";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { createInputController } from "@ui-sdk/vue/input";
@@ -94,6 +100,29 @@ const starters = [
   { label: "比較兩門課", text: "比較計算機圖學和資料結構" },
   { label: "排下學期的課", text: "幫我排下學期的修課計畫" },
 ] as const;
+
+function newChat() {
+  if (
+    loading.value ||
+    planBusy.value ||
+    planProposal.value ||
+    notebook.value?.busy ||
+    notebook.value?.proposal
+  )
+    return;
+  turns.value = [];
+  sessionId.value = undefined;
+  pendingQuestion.value = "";
+  result.value = null;
+  teamResult.value = null;
+  comparisonSelection.value = [];
+  followed.value = false;
+  error.value = "";
+  planMessage.value = "";
+  hasStarted.value = false;
+  notebook.value?.close();
+  void nextTick(() => questionController.focus());
+}
 
 function ask(text: string) {
   question.value = text;
@@ -307,7 +336,21 @@ function toggleComparison(courseId: string, checked: boolean) {
           <h2>課程顧問</h2>
         </div>
         <div class="shared-agent-actions">
-          <UiTooltip v-slot="{ trigger }" text="收合對話" type="label">
+          <UiTooltip v-slot="{ trigger }" text="新對話，保留工作區" type="description">
+            <Button
+              v-bind="trigger"
+              type="button"
+              data-variant="icon"
+              aria-label="新對話"
+              :disabled="
+                loading || planBusy || !!planProposal || notebook?.busy || !!notebook?.proposal
+              "
+              @click="newChat"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path :d="icons.plus" /></svg></Button
+          ></UiTooltip>
+          <UiTooltip v-slot="{ trigger }" text="收合對話（Ctrl / ⌘ + ＼）" type="description">
             <Button
               v-bind="trigger"
               class="shared-agent-hide"
@@ -322,7 +365,7 @@ function toggleComparison(courseId: string, checked: boolean) {
       </div>
       <div id="shared-agent-conversation" ref="conversation" class="shared-agent-conversation">
         <div v-if="comparisonTitles.length || comparisonGoal" class="shared-agent-context">
-          <strong>課程比較脈絡</strong>
+          <strong>正在比較</strong>
           <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
         </div>
@@ -331,10 +374,10 @@ function toggleComparison(courseId: string, checked: boolean) {
           class="shared-agent-starters"
         >
           <p id="shared-agent-starters-label" :class="{ 'sr-only': page !== 'overview' }">
-            今天想做什麼？
+            今天想先聊什麼？
           </p>
           <p v-if="page === 'overview'" class="chat-example">
-            可以直接說「我想學做遊戲，下學期適合修什麼？」
+            還沒想好也沒關係。可以從一門感興趣的課，或想做的作品開始。
           </p>
           <ul aria-labelledby="shared-agent-starters-label">
             <li v-for="starter in starters" :key="starter.text">
@@ -343,6 +386,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                 type="button"
                 :disabled="loading || planBusy"
                 @click="ask(starter.text)"
+                ><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="icons.arrowRight" /></svg
                 >{{ starter.label }}</Button
               >
             </li>
@@ -384,7 +428,8 @@ function toggleComparison(courseId: string, checked: boolean) {
             </li>
           </ul>
           <div v-if="courseMatches.length" class="shared-agent-matches">
-            <h3>公開課綱候選</h3>
+            <p role="status">找到 {{ courseMatches.length }} 門相關課程</p>
+
             <ul>
               <li v-for="match in courseMatches" :key="match.course_id">
                 <label v-if="courseMatches.length >= 2" class="shared-agent-match-select">
@@ -1080,26 +1125,28 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-top: 0;
 }
 .workspace-chat .shared-agent-starters {
-  margin-top: auto;
+  margin-block: auto;
+  padding: 16px 8px;
 }
 .workspace-chat .shared-agent-starters ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
 }
 .workspace-chat .shared-agent-starters li {
   width: auto;
 }
 .workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v) {
-  width: auto;
-  min-height: 32px;
-  padding: 4px 12px;
-  border-color: var(--rule);
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px;
+  border-color: transparent;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
 }
 .workspace-chat .shared-agent-starters [data-variant="quiet"]:not(#v):not(:disabled):hover {
-  border-color: var(--pencil-soft);
+  border-color: transparent;
   background: var(--surface);
 }
 .workspace-chat .shared-agent-starters [data-variant="quiet"]::after {
@@ -1165,5 +1212,19 @@ function toggleComparison(courseId: string, checked: boolean) {
 .chat-mode {
   font-size: var(--text-sm);
   color: var(--muted);
+}
+.workspace-chat .shared-agent-starters svg {
+  width: 16px;
+  transform: rotate(-45deg);
+}
+.workspace-chat .shared-agent-starters #shared-agent-starters-label:not(.sr-only) {
+  font-size: 1.45rem;
+  text-decoration: underline wavy var(--pencil-soft) 1px;
+  text-underline-offset: 6px;
+  margin-bottom: 16px;
+}
+.workspace-chat .shared-agent-turns p {
+  font-size: 1rem;
+  line-height: 1.7;
 }
 </style>

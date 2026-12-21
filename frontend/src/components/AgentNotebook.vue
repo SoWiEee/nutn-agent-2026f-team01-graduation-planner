@@ -221,7 +221,17 @@ async function discuss() {
     busy.value = false;
   }
 }
-defineExpose({ handle });
+defineExpose({
+  handle,
+  busy,
+  proposal,
+  close: () => {
+    opened.value = false;
+    selected.value = null;
+    notice.value = "";
+    error.value = "";
+  },
+});
 </script>
 
 <template>

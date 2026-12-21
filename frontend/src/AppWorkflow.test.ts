@@ -178,7 +178,9 @@ test("workspace navigation and Agent width remain available across routes", asyn
   app.mount(host);
   try {
     await nextTick();
-    expect(host.querySelectorAll(".workspace-navigation a")).toHaveLength(6);
+    expect(
+      Array.from(host.querySelectorAll(".workspace-navigation a"), (a) => a.getAttribute("href")),
+    ).toEqual(["/overview", "/courses", "/plan", "/graduation"]);
     const separator = host.querySelector<HTMLElement>('[role="separator"]')!;
     separator.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
     await nextTick();
@@ -187,7 +189,8 @@ test("workspace navigation and Agent width remain available across routes", asyn
     await router.push("/sources");
     await nextTick();
     expect(host.querySelector(".workspace-chat-content")).toBe(agent);
-    expect(host.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/sources");
+    expect(host.querySelector("h1")?.textContent).toContain("資料來源");
+    expect(host.querySelector(".workspace-navigation [aria-current=page]")).toBeNull();
     expect(JSON.parse(localStorage.getItem("nutn-workspace-v1") || "{}").width).toBe(420);
   } finally {
     app.unmount();

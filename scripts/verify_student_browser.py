@@ -105,10 +105,32 @@ def verify(page, base_url: str):
     expect(active.get_by_text("回顧：我想繼續嘗試光照")).to_be_visible()
 
 
+def verify_navigation(page, base_url: str):
+    page.goto(f"{base_url}/overview")
+    nav = page.get_by_role("navigation", name="規劃工作區")
+    expect(nav.get_by_role("link")).to_have_text(["我的首頁", "探索課程", "修課計畫", "畢業進度"])
+    for name in ("探索課程", "修課計畫", "畢業進度", "我的首頁"):
+        nav.get_by_role("link", name=name).click()
+        expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+    page.get_by_role("link", name="探索筆記", exact=True).click()
+    expect(page).to_have_url(re.compile(r"/advisor"))
+    page.get_by_role("link", name="返回我的首頁").click()
+    page.get_by_role("button", name="設定", exact=True).click()
+    page.get_by_role("menuitem", name="資料來源").click()
+    expect(page).to_have_url(re.compile(r"/sources"))
+    page.keyboard.press("Control+Backslash")
+    expect(page.get_by_role("button", name="開啟 Agent")).to_be_visible()
+    page.keyboard.press("Control+Backslash")
+    expect(page.locator("#shared-agent-question")).to_be_focused()
+    print("PASS navigation: four tabs, notes, sources and focus mode")
+
+
 def verify_chat_plan(page, base_url: str):
     page.goto(f"{base_url}/overview")
     page.get_by_role("button", name="比較兩門課", exact=True).click()
     expect(page).to_have_url(re.compile(r"/courses#course-comparison-heading"))
+    page.get_by_role("button", name="新對話", exact=True).click()
+    expect(page.locator(".shared-agent-turns")).to_have_count(0)
     for title in ("計算機圖學", "資料探勘"):
         page.get_by_placeholder("輸入課程名稱").fill(title)
         page.get_by_label("加入比較" + title, exact=True).first.check()
@@ -154,6 +176,7 @@ def main() -> None:
                     url = f"http://127.0.0.1:{listener.getsockname()[1]}"
                     with serve(listener):
                         if first_run:
+                            verify_navigation(page, url)
                             verify(page, url)
                             verify_chat_plan(page, url)
                         else:

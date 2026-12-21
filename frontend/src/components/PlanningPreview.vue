@@ -459,6 +459,9 @@ async function decideMemoryProposal(approved: boolean) {
   <div class="planning-preview" :class="`preview-${page}`">
     <template v-if="page === 'overview'">
       <OverviewDashboard v-if="overviewActive !== false" @focus-agent="emit('focusAgent')" />
+      <div v-if="overviewActive !== false" class="notes-entry">
+        <RouterLink to="/advisor">探索筆記</RouterLink><span>記下興趣、下一步與回顧</span>
+      </div>
       <StudyTaskBoard
         :courses="courses"
         v-if="overviewActive !== false"
@@ -2033,5 +2036,19 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-agent-link {
   margin: 8px 0;
+}
+.notes-entry {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 24px 0 8px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.notes-entry a {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--accent);
 }
 </style>
