@@ -1,6 +1,6 @@
 # 專題展示與評閱入口
 
-開發時的瀏覽器驗收：建置前端後執行 `uv run --locked python scripts/verify_student_browser.py`，成功時輸出兩條 `PASS`。
+開發時的瀏覽器驗收：建置前端後執行 `uv run --locked python scripts/verify_student_browser.py`，成功時輸出四條 `PASS`。
 
 **2026-11-10 產品更新：**方向探索已接入顧問 Skill 的多輪對話、候選排序與排除；確認的目標可帶到比較及計畫，並隨明確保存讀回。真實 Gemini 與 iSTU 的最新成功／失敗狀態見[本輪驗證](student-workflow-validation.md)，不以早期成功替代修正後結果。產品後續見[待辦（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/next-weeks-backlog.md)與[資料狀態（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/data-readiness.md)；耐久會話及多人隔離仍未完成。
 

@@ -549,6 +549,7 @@ export interface CentralAgentResponse {
     elapsed_ms: number;
     source?: "gemini_router" | "local_rule_router" | "local_rule_fallback";
     source_ids?: string[];
+    usage?: TokenUsage;
   }[];
   trace: {
     run_id: string;
@@ -564,6 +565,15 @@ export interface CentralAgentResponse {
     saved_plans_read: false;
     stop_origin: "user_confirmation";
   };
+}
+
+/** Tokens Google reported for one agent's requests; null where it reported none. */
+export interface TokenUsage {
+  input_tokens: number | null;
+  cached_input_tokens: number | null;
+  output_tokens: number | null;
+  thinking_tokens: number | null;
+  total_tokens: number | null;
 }
 
 export interface Orchestration {

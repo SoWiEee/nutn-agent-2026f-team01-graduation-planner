@@ -13,6 +13,7 @@ from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_ins
 from nutn_agent.agent_routing import route_request
 from nutn_agent.web import _personalize_advice, app
 from scripts.compare_week11_router_prompts import grade_route
+from typing import Any
 
 
 class CentralAgentTests(unittest.TestCase):
@@ -67,6 +68,34 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual("gemini_router", result["assignments"][0]["source"])
         self.assertEqual(0, result["assignments"][2]["model_requests"])
 
+    def test_each_agent_reports_the_tokens_its_own_replies_used(self):
+        class FakeClient:
+            def __init__(self):
+                self.models = self
+
+            def generate_content(self, **_kwargs):
+                return SimpleNamespace(function_calls=[], usage_metadata=SimpleNamespace(
+                    prompt_token_count=900, cached_content_token_count=None, candidates_token_count=30,
+                    thoughts_token_count=20, total_token_count=950), text=json.dumps(
+                    {"intent": "interest_exploration", "choices": [], "question": ""}))
+
+            def close(self):
+                pass
+
+        advisor = self.advisor("explore", [])
+        spent = {"input_tokens": 5000, "total_tokens": 5100}
+        reply = advisor.reply
+        advisor.reply = lambda *args, **kwargs: (lambda result: {
+            **result, "matches": {**result["matches"], "usage": spent}})(reply(*args, **kwargs))
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()), \
+                patch("nutn_agent.central_agent.interest_matches", return_value={"matches": [self.graphics]}):
+            rows = coordinate(self.message, gemini_enabled=True, advisor=advisor)["assignments"]
+        self.assertEqual({"input_tokens": 900, "cached_input_tokens": None, "output_tokens": 30,
+                          "thinking_tokens": 20, "total_tokens": 950}, rows[0]["usage"])
+        self.assertEqual(spent, rows[1]["usage"])
+        self.assertNotIn("usage", rows[2])  # The evidence worker is local and sends nothing.
+
     def test_advisor_selection_is_intersected_with_public_evidence(self):
         unsupported = {**self.graphics, "course_id": "not-in-public-evidence", "title": "未收錄"}
         with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
@@ -81,7 +110,7 @@ class CentralAgentTests(unittest.TestCase):
 
     def test_cards_match_the_syllabus_list_when_the_draft_is_refused(self):
         listed = {**self.graphics, "course_id": "deep-learning", "title": "深度學習"}
-        advisor = SimpleNamespace(explains=lambda *_args: False, reply=lambda *_args, **_kwargs: {
+        advisor: Any = SimpleNamespace(explains=lambda *_args: False, reply=lambda *_args, **_kwargs: {
             "status": "offline_fallback", "grounded": True, "intent": "courses", "answer": "「深度學習」",
             "session_id": "synthetic", "matches": {"matches": [listed], "model_requests": 2}})
         with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
@@ -307,6 +336,9 @@ class CentralAgentTests(unittest.TestCase):
         assert route is not None
         self.assertEqual("智慧型機器人", route["course"]["title"])
         self.assertIn("智慧型機器人", json.loads(sent["contents"])["course_titles"])
+        # The fixed list leads, so requests share a prefix; the student's words come last.
+        self.assertEqual(["course_titles", "current_page_course", "previous_user_request", "current_request"],
+                         list(json.loads(sent["contents"])))
 
     def test_router_names_the_course_to_schedule_and_sees_the_page_course(self):
         sent = {}

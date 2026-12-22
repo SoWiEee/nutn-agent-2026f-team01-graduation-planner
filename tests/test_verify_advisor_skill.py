@@ -3,7 +3,7 @@ import json
 from types import SimpleNamespace
 import unittest
 
-from scripts.verify_advisor_skill import SKILL, TEMPERATURE, instruction, run_case
+from scripts.verify_advisor_skill import SKILL, instruction, run_case
 
 
 class SkillHarnessTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class SkillHarnessTests(unittest.TestCase):
         self.assertEqual([item.role for item in calls[1]["contents"]], ["user", "model", "user"])
         self.assertEqual(calls[1]["contents"][1].parts[0].text, "reply")
         self.assertEqual(len(calls[0]["contents"]), 1)
-        self.assertEqual(calls[0]["config"].temperature, TEMPERATURE)
+        self.assertIsNone(calls[0]["config"].temperature)
         self.assertEqual(result["acceptance_status"], "UNREVIEWED")
 
     def test_failure_stops_followup_and_never_marks_acceptance_pass(self):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from .past_corpus import with_current, with_past
 
@@ -37,7 +38,7 @@ def compare_courses(course_ids: list[str]) -> dict:
     electives = {item["code"]: item for item in rules["professional_elective_courses"]}
     curriculum_source = rules["sources"]["curriculum"]
 
-    courses = []
+    courses: list[dict[str, Any]] = []
     all_aspects = set()
     for course_id in course_ids:
         source = sources[course_id]

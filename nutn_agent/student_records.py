@@ -253,7 +253,7 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
         if item["status"] == "exact_title_credit" and item["curriculum_code"] in by_code
     }
 
-    mapped = []
+    mapped: list[dict[str, Any]] = []
     seen_passed: set[str] = set()
     series_credits: dict[str, dict[str, float]] = {}
     assigned_credits: dict[str, float] = {}
@@ -262,7 +262,7 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
     for row in rows:
         status = row.get("status", "unknown") if has_status else "unknown"
         matches = by_title_and_credits.get((row["title"], row["credits"]), [])
-        course = matches[0] if len(matches) == 1 else None
+        course: dict[str, Any] | None = matches[0] if len(matches) == 1 else None
         basis = "exact_title_and_credits"
         aliased = by_code.get(alias_code.get(row["title"], ""))
         if not course and aliased and aliased["credits"] == row["credits"]:

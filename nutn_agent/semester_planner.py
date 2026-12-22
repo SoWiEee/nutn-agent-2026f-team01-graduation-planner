@@ -6,7 +6,7 @@ import json
 import re
 from hashlib import sha256
 from pathlib import Path
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 from .past_corpus import with_past
 from .tool_use import COURSE_IDS, READ_COURSE_IDS
@@ -165,7 +165,7 @@ def build_semester_plan(
         planned_elective_credits += item["credits"]
     eligible.extend(selected_electives)
 
-    by_rule = {}
+    by_rule: dict[str, dict[str, Any]] = {}
     for item in eligible:
         observed = offerings_by_title_credits.get((item["title"], item["credits"]), [])
         course_key = f"{item['category']}:{item.get('code') or item['title']}"
@@ -280,8 +280,8 @@ def build_semester_plan(
         key = course["course_key"]
         if official.get(key, "") > semesters[-1]:
             reason = f"官方課程表排在{course['curriculum_term']}（{official[key]}），不在這次規劃的學期內。"
-        elif earlier_part.get(key) and earlier_part[key] not in planned_earlier:
-            reason = f"要先修完{by_rule[earlier_part[key]]['title']}，這次規劃的學期排不下。"
+        elif (first := earlier_part.get(key)) and first not in planned_earlier:
+            reason = f"要先修完{by_rule[first]['title']}，這次規劃的學期排不下。"
         elif not course["eligible_semesters"]:
             reason = "未在可用學期找到精確課名與學分的歷史開課紀錄。"
         else:

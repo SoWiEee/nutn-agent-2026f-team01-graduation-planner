@@ -135,16 +135,17 @@ class GatewayRedactionTests(SafetyCase):
         content = types.Content(role="user", parts=[types.Part.from_text(text=raw)])
         client.models.generate_content(model="m", contents=raw)
         client.models.generate_content(model="m", contents=[content], config=types.GenerateContentConfig(
-            system_instruction=raw, temperature=0.2))
+            system_instruction=raw, response_mime_type="application/json"))
         client.models.generate_content(model="m", contents=json.dumps({"q": raw}, ensure_ascii=False),
                                        config={"response_mime_type": "application/json"})
         self.assertNotIn("QX7654321", repr(sent))
         self.assertNotIn("0912", repr(sent))
         self.assertEqual(3, repr(sent).count("想學圖學") - 1)  # Four texts, all still readable.
         self.assertEqual("user", sent[1]["contents"][0].role)
-        self.assertEqual(0.2, sent[1]["config"].temperature)
+        self.assertEqual("application/json", sent[1]["config"].response_mime_type)
         self.assertIn("[學號]", json.loads(sent[2]["contents"])["q"])
-        self.assertIn("QX7654321", content.parts[0].text)  # The caller's own object is not changed.
+        assert content.parts is not None
+        self.assertIn("QX7654321", content.parts[0].text or "")  # The caller's own object is not changed.
         self.assertIn("pii_redacted", self.reasons())
 
 
@@ -275,6 +276,7 @@ class ReplyReviewTests(SafetyCase):
             text=json.dumps(payload), function_calls=[])), close=lambda: None)
         with patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             route, _, _ = _gemini_route("我不知道要做什麼", "")
+        assert route is not None
         self.assertEqual("你想先看哪一個？", route["message"])
         self.assertEqual(2, len(route["choices"]))
 

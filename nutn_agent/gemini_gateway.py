@@ -14,7 +14,7 @@ from . import safety_audit
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_ENTERPRISE_LOCATION = "global"
 DEFAULT_API_KEY_MODEL = "gemini-helium"
-THINKING_LEVELS = ("minimal", "low", "medium", "high")
+THINKING_LEVELS = ("minimal", "low", "medium", "high", "xhigh")
 
 
 class Settings(NamedTuple):
@@ -51,6 +51,18 @@ def uses_api_key() -> bool:
 
 def provider_name() -> str:
     return "Google Gemini API" if uses_api_key() else "Google Gemini Enterprise Agent Platform"
+
+
+def token_usage(responses: list) -> dict[str, int | None]:
+    """Tokens Google reported for these replies, added up; None where no reply reported a count."""
+    def total(field: str) -> int | None:
+        counts = [getattr(getattr(response, "usage_metadata", None), field, None) for response in responses]
+        known = [count for count in counts if type(count) is int]
+        return sum(known) if known else None
+
+    return {"input_tokens": total("prompt_token_count"), "cached_input_tokens": total("cached_content_token_count"),
+            "output_tokens": total("candidates_token_count"), "thinking_tokens": total("thoughts_token_count"),
+            "total_tokens": total("total_token_count")}
 
 
 def error_text(error: BaseException) -> str:
@@ -108,7 +120,7 @@ class RedactingClient:
         if isinstance(config, dict):
             if "system_instruction" in config:
                 config = {**config, "system_instruction": _clean(config["system_instruction"])}
-        elif getattr(config, "system_instruction", None) is not None:
+        elif config is not None and getattr(config, "system_instruction", None) is not None:
             config = config.model_copy(update={"system_instruction": _clean(config.system_instruction)})
         if self._thinking_level:
             from google.genai import types

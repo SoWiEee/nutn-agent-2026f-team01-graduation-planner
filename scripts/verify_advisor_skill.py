@@ -14,7 +14,6 @@ from nutn_agent.advisor_chat import SKILL_VERSION
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/nutn-study-advisor"
 REFERENCES = {"exploration", "learning-choices"}
-TEMPERATURE = 0.2
 
 
 def instruction(case: dict, context: dict, skill: Path = SKILL) -> str:
@@ -56,7 +55,6 @@ def run_case(case: dict, client, model: str, *, skill: Path = SKILL) -> dict:
                 model=model, contents=list(history),
                 config=types.GenerateContentConfig(
                     system_instruction=prompt,
-                    temperature=TEMPERATURE,
                     automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)),
             )
             answer = (result.text or "").strip()
@@ -106,7 +104,7 @@ def main() -> None:
     report = {
         "executed_at": datetime.now(timezone(timedelta(hours=8))).isoformat(),
         "skill_version": SKILL_VERSION, "model": model,
-        "generation_config": {"temperature": TEMPERATURE, "automatic_function_calling": "disabled"},
+        "generation_config": {"automatic_function_calling": "disabled"},
         "scope": "Real ADC Gemini prompts; synthetic host fixtures; no actual tool execution, storage or website integration",
         "files_sha256": hashes,
         "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),

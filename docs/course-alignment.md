@@ -50,7 +50,7 @@ flowchart LR
 | --- | --- | --- |
 | 後端測試 | `uv run --locked python -m unittest discover -s tests` | 299 tests OK |
 | 前端 | `cd frontend; vp check; vp test run; vp run build` | 116 tests 通過，build 成功 |
-| 瀏覽器學生流程 | `uv run --locked python scripts/verify_student_browser.py` | 2 行 `PASS` |
+| 瀏覽器學生流程 | `uv run --locked python scripts/verify_student_browser.py` | 4 行 `PASS` |
 | 固定課程問答 | `uv run --locked python scripts/run_domain_evaluation.py --output tmp/domain.json` | 10 題 `passed: true` |
 | Week13 benchmark | `uv run --locked python scripts/run_week13_student_benchmark.py --output tmp/week13.json` | 4/4 PASS |
 | Week14 安全評估 | `uv run --locked python scripts/run_week14_safety_eval.py --output tmp/week14.json` | 17/17 PASS |
@@ -462,7 +462,7 @@ flowchart LR
 
 **決策**：維持原版。B 準確度沒有提升，但更貴也更慢。這是課綱「品質、成本、延遲權衡」的實例：優化實驗的結論可以是「不採用」。
 
-程式：`nutn_agent/central_agent.py`（`_route_instruction`、`ROUTER_FEW_SHOTS`、`_gemini_route`：temperature 0.1、暫時性錯誤重試一次）；預設模型 `gemini-3.8-flash`，可用 `GEMINI_MODEL` 覆寫。
+程式：`nutn_agent/central_agent.py`（`_route_instruction`、`ROUTER_FEW_SHOTS`、`_gemini_route`：暫時性錯誤重試一次）；預設模型 `gemini-3.8-flash`，可用 `GEMINI_MODEL` 覆寫。
 
 ### 證據
 
@@ -564,7 +564,7 @@ flowchart LR
 ```
 
 - `grounding.verify_support`：一次判定所有主張，有 schema、重複 id、引用不符檢查；非 supported 一律拒絕。
-- `advisor_chat._verify_reply`：temperature 0 的獨立驗證器，失敗即拒。
+- `advisor_chat._verify_reply`：獨立驗證器，失敗即拒。
 - `scripts/blind_advisor_eval.py`：隨機打亂 A/B 順序、答案另存的盲評工具。
 - 證據：`artifacts/advisor-runtime-live-2026-11-10.json`（`real_judge_called: true`、`semantic_rejection: true`）。
 
@@ -577,7 +577,7 @@ flowchart LR
 
 - **案例少**：離線 4 個、實測 2 個；`data/planning/evaluation_cases.json` 的 7 個產品情境仍是 `not_run`。
 - **沒有校正過的評分器**：沒有人工標註，也沒有和一般搜尋／篩選的基線比較。
-- **LLM-as-Judge 缺偏誤檢查**：沒有位置互換、重複判定一致率、多評審或與人工判定的一致率；盲評工具沒有產出結果；`verify_support` 沒有設定 temperature；顧問 skill 驗收標示 `UNREVIEWED`。
+- **LLM-as-Judge 缺偏誤檢查**：沒有位置互換、重複判定一致率、多評審或與人工判定的一致率；盲評工具沒有產出結果；顧問 skill 驗收標示 `UNREVIEWED`。
 - `domain-evaluation*.json` 產生於有未提交變更的工作區，當時呼叫預算（6）與目前腳本（12）不同。
 
 ---

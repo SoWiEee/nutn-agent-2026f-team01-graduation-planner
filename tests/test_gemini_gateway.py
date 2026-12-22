@@ -81,7 +81,7 @@ class GateTests(GatewayCase):
             self.assertEqual("model-c", gemini_gateway.settings().model)
             client = gemini_gateway.open_client("api-key", "")
             self.assertEqual("synthetic-key", constructor.call_args.kwargs["api_key"])
-            client.models.generate_content(model="model-c", contents="學號 S11159001", config={"temperature": 0})
+            client.models.generate_content(model="model-c", contents="學號 S11159001", config={"response_mime_type": "application/json"})
             sent = constructor.return_value.models.generate_content.call_args.kwargs
             self.assertEqual("LOW", sent["config"].thinking_config.thinking_level.value)
             self.assertNotIn("S11159001", sent["contents"])

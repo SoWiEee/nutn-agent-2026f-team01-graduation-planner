@@ -45,9 +45,15 @@ class AdvisorChatTests(unittest.TestCase):
         draft = response()
         draft.text = json.dumps({**json.loads(draft.text), "goal": "這週練習畫圖表",
                                  "action": "用同一份資料畫兩種圖。"})
-        client = FakeClient(draft, verdict())
+        checker = verdict()
+        draft.usage_metadata = SimpleNamespace(prompt_token_count=5000, total_token_count=5100)
+        checker.usage_metadata = SimpleNamespace(prompt_token_count=700, total_token_count=720)
+        client = FakeClient(draft, checker)
         chat = AdvisorChat(client_factory=lambda: client, memory_reader=lambda: {"interests": []})
         result = chat.reply("我想這週練習畫圖表，請給我一個小練習")
+        # The reply and its review are both paid for, so both are counted.
+        self.assertEqual((5700, 5820), (result["matches"]["usage"]["input_tokens"],
+                                        result["matches"]["usage"]["total_tokens"]))
         checked = json.loads(client.calls[1]["contents"])
         self.assertEqual(checked["goal"], "這週練習畫圖表")
         self.assertEqual(checked["action"], result["action"])

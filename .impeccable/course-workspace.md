@@ -1,19 +1,19 @@
 # Course workspace
 
-Target: web/index.html; related: web/app.css, web/responsive.css, web/tokens.css, web/app.js, web/theme.js.
-Mode: Operate. Audience: students exploring the real 115–1 Computer Graphics syllabus. Existing RAG scope and factual evidence remain authoritative.
+Target: the course question view in frontend/src/App.vue (`/courses`); related: frontend/src/styles/app.css, responsive.css, tokens.css. DESIGN.md is the visual source of truth.
+Mode: Operate. Audience: students exploring the indexed Computer Science syllabi. Existing RAG scope and factual evidence remain authoritative.
 
 ## Direction contract
 
 THESIS: A working course notebook with visible input, useful course facts and source-backed answers. User explicitly requested less showcase and supplied light/dark visual references.
 
-OWN-WORLD: Warm paper (#f6eddd), brown ink and brass rules in light mode; forest green (#111f1c), cream text and muted gold in dark mode. Fine double rules define major boundaries. Per the user's follow-up, preserve LINE Seed TW for Chinese and Geist for Latin/numerals throughout, including headings. Self-hosted official fonts make this independent of installed fonts. No decorative hero image is needed for this task.
+OWN-WORLD: Cream paper, dark ink and chalk blue in light mode; warm charcoal and a lighter chalk blue in dark mode. NUTN UI TC for interface text, self-hosted so it does not depend on installed fonts. No decorative hero image is needed for this task.
 
 STORY: Read the course identity, ask a question, review the answer and sources, copy useful notes. Open technical evidence when needed. Incomplete navigation remains accessible in one clearly labeled disclosure.
 
-FIRST VIEWPORT: 232px left navigation; compact course heading and metadata across the top; 268px facts column beside an immediate question composer. Answers follow the composer. At 680px and below, the composer precedes detailed facts. Theme selection is always available in the top bar.
+FIRST VIEWPORT: The shared shell: page tabs in the top bar, the advisor chat on the left, the course and its question composer on the right. Answers follow the composer. Theme selection is always available in the top bar.
 
-FORM: User-pinned references override the concept seed assignment (seed 4c74cf2e). Code-led implementation of a task workspace, adapting the reference palette and fine framing rather than a marketing composition. The signature interaction is question-to-source-backed answer with optional evidence disclosure; motion only communicates loading and mobile navigation.
+FORM: Code-led implementation of a task workspace rather than a marketing composition. The signature interaction is question-to-source-backed answer with optional evidence disclosure; motion only communicates loading and mobile navigation.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

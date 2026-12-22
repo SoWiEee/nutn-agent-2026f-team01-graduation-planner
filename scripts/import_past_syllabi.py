@@ -16,6 +16,7 @@ import time
 from datetime import date
 from pathlib import Path
 from urllib.request import Request, urlopen
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -51,7 +52,7 @@ def parse_syllabus(page: str) -> dict:
     lines = page_lines(page)
     weeks = _section(lines, "課程大綱", "單一課程對應校能力指標")
     weeks = weeks[next((i + 1 for i, line in enumerate(weeks) if line.startswith("評量方式")), 0):]
-    units = []
+    units: list[dict[str, Any]] = []
     for i, line in enumerate(weeks):
         if re.fullmatch(r"\d{1,2}", line) and i + 1 < len(weeks):
             units.append({"week": int(line), "unit": weeks[i + 1],

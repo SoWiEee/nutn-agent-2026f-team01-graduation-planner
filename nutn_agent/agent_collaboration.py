@@ -28,7 +28,6 @@ def _generate(contents: str, instruction: str, schema: dict | None = None) -> st
         client = gemini_gateway.open_client(project, location, timeout_ms=30000)
         config = types.GenerateContentConfig(
             system_instruction=instruction,
-            temperature=0.1,
             response_mime_type="application/json" if schema else "text/plain",
             response_json_schema=schema,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),

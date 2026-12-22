@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
+from typing import Any
 
 from nutn_agent.plan_store import PlanConflict, PlanNotFound, PlanStore
 from nutn_agent.semester_planner import build_semester_plan
@@ -35,7 +36,7 @@ class PlanStoreTests(unittest.TestCase):
                                 side_effect=lambda records, **options: real_build(records, history=self.history, **options))
         self.mock_build.start()
         self.addCleanup(self.mock_build.stop)
-        self.options = {"max_credits": 15, "term_count": 4, "start_term": None,
+        self.options: dict[str, Any] = {"max_credits": 15, "term_count": 4, "start_term": None,
                         "completed_course_ids": []}
         self.preview = build_semester_plan(self.records, history=self.history,
                                            max_credits=15, term_count=4)
@@ -67,7 +68,7 @@ class PlanStoreTests(unittest.TestCase):
 
     def test_a_plan_with_an_already_passed_choice_can_be_read_back(self):
         first = self.store.create(self.payload, self.records)
-        options = {**self.options, "selected_course_ids": ["discrete-mathematics"]}
+        options: dict[str, Any] = {**self.options, "selected_course_ids": ["discrete-mathematics"]}
         records = copy.deepcopy(self.records)
         records["requirement_checklist"].append({"code": "NN1010", "title": "離散數學", "credits": 3,
                                                  "category": "professional_required", "status": "reported_passed"})

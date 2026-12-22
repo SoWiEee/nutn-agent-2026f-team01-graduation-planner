@@ -2,6 +2,7 @@ import json
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
+from typing import Any
 
 from nutn_agent.agent_routing import route_request, subject_course
 from nutn_agent.central_agent import coordinate
@@ -10,10 +11,18 @@ from nutn_agent.gemini_gateway import Settings
 from nutn_agent.privacy import redact
 
 
+def reply_to(message: str) -> tuple[str, str]:
+    """The fixed reply, for messages that must have one."""
+    reply = fixed_reply(message)
+    assert reply is not None, message
+    return reply
+
+
 class ChatReplyTests(unittest.TestCase):
     def route(self, message, payload, context=""):
         """Coordinate one message with a stubbed Gemini; returns the result and the prompts it saw."""
         prompts = []
+        no_advisor: Any = None
 
         class FakeClient:
             def __init__(self):
@@ -28,7 +37,7 @@ class ChatReplyTests(unittest.TestCase):
 
         with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("x", "x", "x")), \
                 patch("nutn_agent.gemini_gateway.open_client", return_value=FakeClient()):
-            return coordinate(message, context=context, gemini_enabled=True, advisor=None), prompts
+            return coordinate(message, context=context, gemini_enabled=True, advisor=no_advisor), prompts
 
     def test_distress_gets_the_support_reply_and_never_reaches_gemini(self):
         for message in ("我覺得活著好累，不想活了", "期中考砸了，好想死", "幫我安排下學期，反正我也活不下去"):
@@ -62,7 +71,7 @@ class ChatReplyTests(unittest.TestCase):
         payload = {"intent": "cannot_do", "choices": [], "question": "", "limit": "scope"}
         result, _ = self.route("幫我寫一個 Python 爬蟲", payload)
         self.assertEqual(LIMIT_REPLIES["scope"], result["route"]["message"])
-        self.assertEqual(LIMIT_REPLIES["about"], fixed_reply("那你到底能幹嘛")[1])
+        self.assertEqual(LIMIT_REPLIES["about"], reply_to("那你到底能幹嘛")[1])
 
     def test_only_turns_sent_to_gemini_are_kept_for_the_advisor(self):
         kept = []
@@ -75,12 +84,14 @@ class ChatReplyTests(unittest.TestCase):
                 kept.append((message, answer))
                 return "a" * 32
 
+        advisor: Any = Advisor()
+
         def ask(message, payload, enabled=True):
             client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: SimpleNamespace(
                 text=json.dumps(payload), function_calls=[])), close=lambda: None)
             with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("x", "x", "x")), \
                     patch("nutn_agent.gemini_gateway.open_client", return_value=client):
-                return coordinate(message, gemini_enabled=enabled, advisor=Advisor())
+                return coordinate(message, gemini_enabled=enabled, advisor=advisor)
 
         progress = {"intent": "graduation_progress", "choices": [], "question": ""}
         ask("我不想活了", progress)
@@ -108,7 +119,7 @@ class ChatReplyTests(unittest.TestCase):
         reply = result["route"]["message"]
         for part in ("專業必修", "大一下", "112-2", "115-2", "113-2、114-2 都沒看到"):
             self.assertIn(part, reply)
-        self.assertIn("期中考 35%", fixed_reply("線性代數難嗎")[1])
+        self.assertIn("期中考 35%", reply_to("線性代數難嗎")[1])
         for message in ("演算法期中考什麼時候", "把程式設計(二)移到116-2", "幫我把機率與統計排下學期", "演算法在教什麼", "線性代數會教什麼"):
             with self.subTest(message=message):
                 self.assertIsNone(fixed_reply(message))
@@ -145,7 +156,9 @@ class ChatReplyTests(unittest.TestCase):
     def test_short_course_names_reach_the_course(self):
         route = route_request("圖學跟資料探勘哪個比較涼")
         self.assertEqual({"計算機圖學", "資料探勘"}, {course["title"] for course in route["courses"]})
-        self.assertEqual("計算機圖學", subject_course("計算機圖學在教什麼")["title"])
+        course = subject_course("計算機圖學在教什麼")
+        assert course is not None
+        self.assertEqual("計算機圖學", course["title"])
 
     def test_course_facts_step_aside_for_heavy_messages(self):
         for message in ("線性代數重修好痛苦，什麼時候開", "系統程式重修第三次了，我撐不下去了"):
@@ -157,7 +170,7 @@ class ChatReplyTests(unittest.TestCase):
             self.assertFalse(is_crisis(message), message)
 
     def test_an_off_season_run_is_mentioned(self):
-        reply = fixed_reply("線性代數什麼時候開")[1]
+        reply = reply_to("線性代數什麼時候開")[1]
         for part in ("下次通常在 116-1", "114-2 也開過", "115-2 可以先留意"):
             self.assertIn(part, reply)
 

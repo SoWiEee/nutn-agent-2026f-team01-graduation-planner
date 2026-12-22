@@ -22,10 +22,10 @@ from .safety_review import reply_problem
 ROOT = Path(__file__).resolve().parents[1]
 ROUTER_FEW_SHOTS = (
     '例 1：最新需求「資料結構課綱教哪些主題？」'
-    '輸出 {"intent":"course_question","choices":[],"question":""}。',
+    '輸出 {"intent":"course_question","choices":[],"question":"","course":"資料結構","reply":"","limit":""}。',
     '例 2：最新需求「我不確定要先比較課程或安排下學期。」'
     '輸出 {"intent":"needs_clarification","choices":["course_compare","semester_plan"],'
-    '"question":"要先比較課程，還是先建立候選學期？"}。',
+    '"question":"要先比較課程，還是先建立候選學期？","course":"","reply":"","limit":""}。',
 )
 
 
@@ -98,6 +98,7 @@ def coordinate(
     coordinator_status = "completed"
     coordinator_requests = 0
     route_diagnostic = None
+    route_responses: list[Any] = []
     route_started = perf_counter()
     if fixed:
         route = replied_route(*fixed)
@@ -107,7 +108,8 @@ def coordinate(
         coordinator_source = "gemini_router"
         semantic_route, coordinator_requests, route_diagnostic = _gemini_route(
             message, context, current_course=current_course,
-            explaining=advisor is not None and advisor.explains(message, session_id))
+            explaining=advisor is not None and advisor.explains(message, session_id),
+            responses=route_responses)
         if semantic_route is not None:
             route = semantic_route
         else:
@@ -133,6 +135,8 @@ def coordinate(
         "elapsed_ms": round((perf_counter() - route_started) * 1000, 2),
         "source": coordinator_source,
     }
+    if coordinator_requests:
+        coordinator["usage"] = gemini_gateway.token_usage(route_responses)
     if route_diagnostic:
         coordinator["routing_diagnostic"] = route_diagnostic
     run_id = safety_audit.request_id() or uuid4().hex
@@ -197,6 +201,8 @@ def coordinate(
         if isinstance(advisor_match_result, dict) else 0,
         "elapsed_ms": direction_run["elapsed_ms"],
     }
+    if isinstance(advisor_match_result, dict) and advisor_match_result.get("model_requests") and advisor_match_result.get("usage"):
+        direction_assignment["usage"] = advisor_match_result["usage"]
     evidence_assignment = {
         "agent_id": "course_evidence",
         "label": "課程證據專家",
@@ -242,7 +248,8 @@ def coordinate(
 
 
 def _gemini_route(message: str, context: str, *, few_shot: bool = False,
-                  current_course: object = None, explaining: bool = False) -> tuple[dict | None, int, dict | None]:
+                  current_course: object = None, explaining: bool = False,
+                  responses: list | None = None) -> tuple[dict | None, int, dict | None]:
     client = None
     model_requests = 0
 
@@ -259,9 +266,10 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
         titles = course_titles()
         english = in_english(message)
         page = _page_course(current_course)
-        prompt = json.dumps({"current_request": message, "previous_user_request": context,
+        # The fixed course list comes first, so requests share a prefix Gemini can cache.
+        prompt = json.dumps({"course_titles": list(titles),
                              "current_page_course": page["title"] if page else "",
-                             "course_titles": list(titles)}, ensure_ascii=False)
+                             "previous_user_request": context, "current_request": message}, ensure_ascii=False)
         intents = list(BRANCHES)
         schema = {
             "type": "object",
@@ -285,7 +293,6 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         system_instruction=_route_instruction(few_shot, english),
-                        temperature=0.1,
                         response_mime_type="application/json",
                         response_json_schema=schema,
                         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
@@ -303,6 +310,8 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
                         "ClientError", "ServerError", "TimeoutError", "ConnectionError"
                     } else "provider_error",
                 }
+        if responses is not None:
+            responses.append(response)
         if getattr(response, "function_calls", None):
             return invalid("unexpected_tool_call")
         raw = getattr(response, "text", None)

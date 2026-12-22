@@ -93,7 +93,7 @@ components:
 
 ## Typography
 
-正文採 NUTN UI TC（Inter 與思源黑體），課名和數字沿用無襯線字。裝飾標題可用 NUTN Editorial TC。正文使用 1rem、1.7 行高，按鈕用 0.875rem、1.4 行高。字型來源見 `frontend/public/fonts/README.md`。
+正文採 NUTN UI TC（Zev Hei TC F 版，英文為其內建的 Mona Sans 調整版），課名和數字沿用無襯線字。裝飾標題可用 NUTN Editorial TC。正文使用 1rem、1.7 行高，按鈕用 0.875rem、1.4 行高。字型來源見 `frontend/public/fonts/README.md`。
 
 ## Layout
 

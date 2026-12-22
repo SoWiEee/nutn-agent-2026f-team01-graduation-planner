@@ -159,7 +159,7 @@ def _course(course: object, *, unscheduled: bool) -> None:
                                   or not re.fullmatch(r"大[一二三四][上下]?", curriculum_term)):
         raise ValueError
     # Plans saved before the course table's terms were used have no curriculum_term.
-    taught = {season_of(curriculum_term)} - {None}
+    taught = {season for season in [season_of(curriculum_term)] if season}
     if seasons != sorted({row["term"].split("-")[1] for row in offerings} | taught):
         raise ValueError
 

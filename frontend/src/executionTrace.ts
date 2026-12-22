@@ -4,6 +4,7 @@ import type {
   CentralAgentResponse,
   AgentMemoryResult,
   PlanSaveProposal,
+  TokenUsage,
   ToolUseResult,
 } from "./types";
 import { safeToolTrace } from "./toolTracePresentation";
@@ -37,6 +38,10 @@ export type Run = {
   sections: Record<string, string[]>;
   steps?: Step[];
 };
+const count = (value: number | null) => value?.toLocaleString("en-US") ?? "—";
+const tokenLine = (label: string, usage: TokenUsage) =>
+  `${label} Token：輸入 ${count(usage.input_tokens)}（快取 ${count(usage.cached_input_tokens)}）、` +
+  `輸出 ${count(usage.output_tokens)}、思考 ${count(usage.thinking_tokens)}、總計 ${count(usage.total_tokens)}`;
 export const runs = shallowRef<Run[]>([]);
 /** The run the inspector should open on, set by a "view this run" button elsewhere. */
 export const inspectedRun = ref("");
@@ -155,6 +160,7 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
         sections["Multi-Agent"] = [
           "分工方式：" + (data.trace?.orchestration ?? "中央分工"),
           "模型請求：" + data.assignments.reduce((n, a) => n + a.model_requests, 0) + " 次",
+          ...data.assignments.flatMap((a) => (a.usage ? [tokenLine(a.label, a.usage)] : [])),
         ];
         run.steps = data.assignments.map((a) => ({
           id: a.agent_id,

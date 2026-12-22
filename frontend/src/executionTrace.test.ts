@@ -119,6 +119,13 @@ it("keeps each agent's time as a step and labels the run in plain words", () => 
         status: "completed",
         model_requests: 2,
         elapsed_ms: 8000,
+        usage: {
+          input_tokens: 12345,
+          cached_input_tokens: null,
+          output_tokens: 80,
+          thinking_tokens: 20,
+          total_tokens: 12445,
+        },
       },
       {
         agent_id: "course_evidence",
@@ -131,6 +138,9 @@ it("keeps each agent's time as a step and labels the run in plain words", () => 
   });
   const run = runs.value[0]!;
   expect(run.sections["Multi-Agent"]).toContain("模型請求：2 次");
+  expect(run.sections["Multi-Agent"]).toContain(
+    "方向顧問 Token：輸入 12,345（快取 —）、輸出 80、思考 20、總計 12,445",
+  );
   expect(run.steps?.map((step) => [step.id, step.status, step.ms])).toEqual([
     ["learning_advisor", "completed", 8000],
     ["course_evidence", "failed", 4],

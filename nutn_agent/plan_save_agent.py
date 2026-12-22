@@ -114,14 +114,14 @@ def propose(message: str, plan: dict, *, gemini_enabled: bool,
                 "term_count": plan["term_count"], "course_count": plan["course_count"]},
                 ensure_ascii=False))])],
             config=types.GenerateContentConfig(
-                system_instruction=_SYSTEM, tools=[_declarations(types)], temperature=0,
+                system_instruction=_SYSTEM, tools=[_declarations(types)],
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True)))
         calls = list(getattr(result, "function_calls", None) or [])
         if len(calls) != 1:
             raise ValueError("model must call exactly one tool")
         name, args = getattr(calls[0], "name", None), getattr(calls[0], "args", None)
         fields = dict((tool, spec) for tool, spec, _ in _TOOLS).get(name)
-        if fields is None or not isinstance(args, dict) or set(args) != set(fields):
+        if fields is None or not isinstance(name, str) or not isinstance(args, dict) or set(args) != set(fields):
             raise ValueError("model returned an unknown tool or arguments")
         safety_audit.record("plan_save", "clarify", "proposal_pending" if name == SAVE_TOOL
                             else "model_declined", message)

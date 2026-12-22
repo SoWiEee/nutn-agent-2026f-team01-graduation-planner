@@ -9,7 +9,7 @@ import re
 import secrets
 from pathlib import Path
 
-from scripts.verify_advisor_skill import SKILL, TEMPERATURE, instruction, run_case
+from scripts.verify_advisor_skill import SKILL, instruction, run_case
 from nutn_agent import gemini_gateway
 
 CASE_IDS = ("E07", "E05", "E13", "E09")
@@ -88,7 +88,7 @@ def main() -> int:
         if client:
             client.close()
     write_json(args.output / "review.json", {
-        "model": model, "temperature": TEMPERATURE, "max_sdk_calls": budget,
+        "model": model, "max_sdk_calls": budget,
         "status": "LIVE_FAIL" if failed else "AWAITING_BLIND_REVIEW" if args.live else "LIVE_NOT_RUN",
         "cases": review,
     })

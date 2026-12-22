@@ -60,8 +60,10 @@ class ToolError(RuntimeError):
 READ_COURSE_TOOL = {
     "name": "read_course_data",
     "description": (
-        "Read locally indexed NUTN Computer Science course facts and source "
-        "metadata. Read-only; never reports current enrollment or future offerings."
+        "Read one indexed NUTN Computer Science course: title, credits, category, term, the "
+        "syllabus text as chunks with chunk_id and locator, and the source URL. A course with no "
+        "syllabus this term comes from its latest earlier syllabus, so check term before calling "
+        "it current. Read-only; never reports current enrollment or future offerings."
     ),
     "inputSchema": {
         "type": "object",
@@ -83,7 +85,10 @@ SAVE_PLAN_TOOL = {
     "name": "save_plan_draft",
     "description": (
         "Persist a student planning draft only after the user has explicitly "
-        "confirmed this exact write. This is not course registration."
+        "confirmed this exact write. This is not course registration. Without a confirmation "
+        "that matches these arguments, nothing is saved and the host returns "
+        "CONFIRMATION_REQUIRED. Repeating a request_id with the same arguments returns the saved "
+        "draft; with different arguments it is rejected."
     ),
     "inputSchema": {
         "type": "object",
@@ -95,14 +100,15 @@ SAVE_PLAN_TOOL = {
             "course_id": {
                 "type": "string",
                 "enum": list(COURSE_IDS),
+                "description": "A course with a syllabus this term.",
             },
             "semester": {
                 "type": "string",
-                "description": "Planning semester label, for example 116-1.",
+                "description": "Planning semester as year-term, for example 116-1; the term is 1 or 2.",
             },
             "plan_note": {
                 "type": "string",
-                "description": "Optional planning note, not an enrollment command.",
+                "description": "Planning note of up to 1000 characters; send an empty string if there is none. Not an enrollment command.",
             },
         },
         "required": ["request_id", "course_id", "semester", "plan_note"],
@@ -114,7 +120,11 @@ SAVE_PLAN_TOOL = {
 
 GET_PLAN_STATUS_TOOL = {
     "name": "get_plan_draft_status",
-    "description": "Read the result of a previously submitted planning-draft request.",
+    "description": (
+        "Read the result of a previously submitted planning-draft request: the saved draft, or "
+        "status not_found when nothing was saved under that request_id. Use it to check an "
+        "unknown save result before retrying. Read-only."
+    ),
     "inputSchema": {
         "type": "object",
         "properties": {
