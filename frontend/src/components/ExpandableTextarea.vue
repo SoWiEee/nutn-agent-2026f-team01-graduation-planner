@@ -71,7 +71,7 @@ const model = defineModel<string>({ required: true });
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim);
 }
 :global(.input-dialog) {
   position: fixed;

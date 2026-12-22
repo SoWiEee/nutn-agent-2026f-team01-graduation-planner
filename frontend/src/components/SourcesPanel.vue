@@ -224,7 +224,7 @@ onMounted(load);
         <h2 id="sources-mapping-heading">課程代碼對照</h2>
         <p>已列出的對照要求課名與學分都符合 112 課程表；未對照項目及正式學分採認仍需系所確認。</p>
         <p v-if="!sources.course_mapping.length">目前沒有課程代碼對照。</p>
-        <UiDisclosure v-else class="sources-disclosure">
+        <UiDisclosure v-else detail class="sources-disclosure">
           <template #summary
             >查看課程代碼對照明細 · {{ sources.course_mapping.length }} 筆</template
           >
@@ -305,15 +305,6 @@ onMounted(load);
 </template>
 
 <style scoped>
-.sources-disclosure :deep(.ui-disclosure-trigger) {
-  min-height: 44px;
-  padding-block: 10px;
-  cursor: pointer;
-}
-.sources-disclosure :deep(.ui-disclosure-trigger):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
 .sources-panel {
   max-width: 1040px;
 }
@@ -352,7 +343,6 @@ onMounted(load);
 .sources-panel h2 {
   font-size: var(--text-xl);
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
   margin-bottom: 8px;
 }
 .sources-panel h3 {

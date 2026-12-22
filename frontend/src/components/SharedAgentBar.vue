@@ -822,8 +822,8 @@ function toggleComparison(courseId: string, checked: boolean) {
                       @checked-change="
                         (checked) => toggleComparison(match.course_id, checked === true)
                       "
-                      ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
-                    >
+                      ><CheckboxIndicator
+                    /></Checkbox>
                     <strong>{{ match.title }}</strong>
                   </label>
                   <strong v-else>{{ match.title }}</strong>
@@ -838,7 +838,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                     >試排{{ match.title }}</Button
                   >
                   <a :href="match.url" target="_blank" rel="noopener noreferrer">查看官方課綱</a>
-                  <UiDisclosure v-if="match.evidence.length">
+                  <UiDisclosure v-if="match.evidence.length" detail>
                     <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
                     <ul>
                       <li v-for="(item, index) in match.evidence" :key="index">
@@ -925,6 +925,7 @@ function toggleComparison(courseId: string, checked: boolean) {
         <UiDisclosure
           v-if="displayMode.developerMode && result"
           class="shared-agent-trace"
+          detail
           summary="Dev · 中央分派紀錄"
         >
           <dl>
@@ -1146,7 +1147,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 <style>
 .advisor-consent {
   padding: 0.4rem 0.65rem 0.8rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 .advisor-consent p {
@@ -1333,21 +1334,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-options .gemini-switch {
   flex: none;
 }
-.shared-agent-match-select [role="checkbox"] {
-  width: 18px;
-  height: 18px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--surface);
-  padding: 0;
-  flex: none;
-}
-.shared-agent-match-select [role="checkbox"][data-checked] {
-  background: var(--accent);
-}
 .shared-agent-turns {
   list-style: none;
   padding: 0;
@@ -1481,7 +1467,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-form label {
   display: block;
   margin: 12px 0 6px;
-  font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {
   .shared-agent-shell {
@@ -1496,10 +1481,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   margin: 12px 0;
   color: var(--muted);
   font-size: var(--text-xs);
-}
-.shared-agent-trace .ui-disclosure-trigger {
-  cursor: pointer;
-  font-weight: 700;
 }
 .shared-agent-trace dl {
   display: grid;
@@ -1564,7 +1545,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   box-shadow: none;
   outline: none;
   padding: 8px;
-  font-size: 1.0625rem;
+  font-size: var(--text-md);
   line-height: 1.6;
   background: transparent;
 }
@@ -1764,12 +1745,6 @@ function toggleComparison(courseId: string, checked: boolean) {
   width: 18px;
   height: 18px;
 }
-.workspace-chat .shared-agent-starters #shared-agent-starters-label:not(.sr-only) {
-  font-size: 1.3rem;
-  color: var(--ink);
-  font-weight: 700;
-  margin-bottom: 6px;
-}
 .workspace-chat .shared-agent-starters .chat-example {
   font-size: var(--text-sm);
   line-height: 1.6;
@@ -1783,13 +1758,15 @@ function toggleComparison(courseId: string, checked: boolean) {
   width: 16px;
 }
 .workspace-chat .shared-agent-starters #shared-agent-starters-label:not(.sr-only) {
-  font-size: 1.45rem;
   text-decoration: underline wavy var(--pencil-soft) 1px;
   text-underline-offset: 6px;
   margin-bottom: 16px;
+  color: var(--ink);
+  font-size: var(--text-xl);
+  font-weight: 700;
 }
 .workspace-chat .shared-agent-turns p {
-  font-size: 1rem;
   line-height: 1.7;
+  font-size: var(--text-md);
 }
 </style>

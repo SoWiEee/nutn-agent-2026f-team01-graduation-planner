@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { icons } from "./icons";
 import { Button } from "@ui-sdk/vue/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Input } from "@ui-sdk/vue/input";
 import { Radio, RadioGroup } from "@ui-sdk/vue/radio";
 import { Switch } from "@ui-sdk/vue/switch";
@@ -345,7 +346,7 @@ async function loadStudentRecords() {
 const menuOpen = ref(false);
 const isMobile = ref(false);
 const mobileAgentOpen = ref(false);
-const mobileAgentTrigger = ref<HTMLButtonElement | null>(null);
+const mobileAgentTrigger = ref<{ $el: HTMLElement } | null>(null);
 const mobileAgentPanel = ref<HTMLElement | null>(null);
 async function openMobileAgent() {
   mobileAgentOpen.value = true;
@@ -354,7 +355,7 @@ async function openMobileAgent() {
 }
 function closeMobileAgent(restoreFocus = true) {
   mobileAgentOpen.value = false;
-  if (restoreFocus) void nextTick(() => mobileAgentTrigger.value?.focus());
+  if (restoreFocus) void nextTick(() => mobileAgentTrigger.value?.$el.focus());
 }
 function handleMobileAgentKey(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -1016,17 +1017,17 @@ onUnmounted(() => {
         >
       </nav>
       <div class="topbar-actions">
-        <button
+        <Button
           v-if="isMobile"
           ref="mobileAgentTrigger"
-          class="agent-reopen mobile-agent-trigger"
+          data-variant="secondary"
           type="button"
           aria-controls="workspace-agent-panel"
           :aria-expanded="mobileAgentOpen"
           @click="openMobileAgent"
         >
           開啟顧問
-        </button>
+        </Button>
         <ExecutionInspector v-if="developerMode" />
         <SettingsMenu
           @sources="router.push('/sources')"
@@ -1056,14 +1057,14 @@ onUnmounted(() => {
       </div>
     </header>
     <div ref="workspace" class="workspace-body" :class="{ 'agent-collapsed': agentCollapsed }">
-      <button
+      <Button
         v-if="isMobile && mobileAgentOpen"
         class="mobile-agent-backdrop"
         type="button"
         tabindex="-1"
         aria-label="關閉顧問"
         @click="closeMobileAgent()"
-      ></button>
+      ></Button>
       <aside
         id="workspace-agent-panel"
         ref="mobileAgentPanel"
@@ -1075,21 +1076,22 @@ onUnmounted(() => {
         :inert="isMobile && !mobileAgentOpen"
         @keydown="isMobile && handleMobileAgentKey($event)"
       >
-        <button
+        <Button
           v-if="isMobile"
-          class="mobile-agent-close agent-reopen"
+          class="mobile-agent-close"
+          data-variant="secondary"
           type="button"
           @click="closeMobileAgent()"
         >
           關閉顧問
-        </button>
+        </Button>
         <UiTooltip
           v-if="!isMobile && agentCollapsed"
           v-slot="{ trigger }"
           text="展開對話（Ctrl / ⌘ + ＼）"
           side="right"
         >
-          <button
+          <Button
             v-bind="trigger"
             class="agent-reopen"
             data-variant="icon"
@@ -1098,7 +1100,7 @@ onUnmounted(() => {
             @click="setAgentCollapsed(false)"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronsRight" /></svg>
-          </button>
+          </Button>
         </UiTooltip>
         <div v-show="isMobile || !agentCollapsed" class="workspace-chat-content">
           <SharedAgentBar
@@ -1326,8 +1328,7 @@ onUnmounted(() => {
                 "
               >
                 <div v-for="course in filteredCourses" :key="course.course_id" class="course-card">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     class="directory-compare"
                     :aria-label="`加入比較${course.title}`"
                     :checked="directorySelection.includes(course.course_id)"
@@ -1336,13 +1337,11 @@ onUnmounted(() => {
                       (directorySelection.length >= 4 &&
                         !directorySelection.includes(course.course_id))
                     "
-                    @change="
-                      toggleDirectoryCourse(
-                        course.course_id,
-                        ($event.target as HTMLInputElement).checked,
-                      )
+                    @checked-change="
+                      (checked) => toggleDirectoryCourse(course.course_id, checked === true)
                     "
-                  />
+                    ><CheckboxIndicator
+                  /></Checkbox>
                   <label class="course-choice"
                     ><Radio
                       class="sr-only"
@@ -1616,7 +1615,7 @@ onUnmounted(() => {
                 :disabled="asking || !selectedCourse"
                 :orchestration="null"
               />
-              <UiDisclosure v-if="developerMode" class="query-help" summary="提問與暫存說明">
+              <UiDisclosure v-if="developerMode" class="query-help" detail summary="提問與暫存說明">
                 <p id="question-help" class="composer-note">
                   Ctrl / ⌘ + Enter 送出。課綱未記載的內容會標示證據不足。
                 </p>
@@ -1891,7 +1890,11 @@ onUnmounted(() => {
                       </div>
                     </dl>
                   </UiDisclosure>
-                  <UiDisclosure v-if="developerMode && answerData.retrieval" class="inspector">
+                  <UiDisclosure
+                    v-if="developerMode && answerData.retrieval"
+                    class="inspector"
+                    detail
+                  >
                     <template #summary>
                       <span>檢索證據<small>{{ answerData.retrieval.index_version }}</small></span>
                       <span class="inspector-summary"
@@ -1957,7 +1960,7 @@ onUnmounted(() => {
                               <td>
                                 <strong>{{ index + 1 }}. {{ candidate.chunk_id }}</strong>
                                 <small>{{ candidate.locator }}</small>
-                                <UiDisclosure summary="查看證據摘要">
+                                <UiDisclosure detail summary="查看證據摘要">
                                   <p>{{ candidate.text }}</p>
                                 </UiDisclosure>
                               </td>
@@ -1994,6 +1997,7 @@ onUnmounted(() => {
                     <UiDisclosure
                       v-if="toolTrace"
                       class="tool-trace"
+                      detail
                       summary="查看讀取工具的執行細節"
                     >
                       <pre class="tool-trace-code">{{ safeToolTrace(toolTrace) }}</pre>
@@ -2203,6 +2207,7 @@ onUnmounted(() => {
                     <UiDisclosure
                       v-if="draftToolTrace"
                       class="tool-trace"
+                      detail
                       :open="draftTraceOpen"
                       @update:open="syncPlanTrace"
                       summary="查看保存工具的執行細節"
@@ -2242,6 +2247,10 @@ onUnmounted(() => {
 
 .plan-secondary[data-open] > :deep(.ui-disclosure-trigger) {
   margin-bottom: 20px;
+}
+
+.plan-secondary .qa-header h2 {
+  font-size: var(--text-md);
 }
 
 .plan-secondary .qa-panel {
@@ -2344,15 +2353,9 @@ onUnmounted(() => {
 .course-favorite[aria-pressed="true"] svg {
   fill: currentColor;
 }
-.course-card:has(.directory-compare:checked) {
+.course-card:has(.directory-compare[data-checked]) {
   background: var(--accent-soft);
   box-shadow: inset 3px 0 var(--accent);
-}
-.directory-compare {
-  cursor: pointer;
-  width: 19px;
-  height: 19px;
-  accent-color: var(--accent);
 }
 .directory-selection {
   position: sticky;

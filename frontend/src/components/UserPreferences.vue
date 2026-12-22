@@ -208,14 +208,6 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.preferences {
-  border-top: 1px solid var(--rule);
-  padding-top: 20px;
-}
-.preferences h3 {
-  margin: 0 0 6px;
-  font-size: var(--text-lg);
-}
 .preferences p {
   color: var(--muted);
   font-size: var(--text-sm);
@@ -230,8 +222,6 @@ onMounted(reload);
   display: grid;
   align-content: start;
   gap: 4px;
-  font-size: var(--text-sm);
-  font-weight: 700;
 }
 .preferences-row {
   display: flex;
@@ -241,52 +231,20 @@ onMounted(reload);
 .preferences-row [data-slot="field"] {
   flex: 1 1 150px;
 }
-.preferences-form :is(input, textarea) {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  font: inherit;
-}
 .preferences-actions {
   display: flex;
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 8px;
 }
-.preferences-actions button {
-  margin-inline-start: 0;
-}
-.preferences-actions button,
-.error button {
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  background: var(--surface);
-  font: inherit;
-  cursor: pointer;
-}
 .preferences :is(button, input, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-.preferences button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 .preferences .error {
   color: var(--query-error);
 }
 
-.preferences {
-  padding-top: 0;
-}
 .preferences-panel > :deep(.ui-disclosure-trigger) {
   display: flex;
   flex-wrap: wrap;
@@ -303,6 +261,7 @@ onMounted(reload);
   color: var(--muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
+  font-weight: 400;
 }
 .preferences-form {
   grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
@@ -314,21 +273,6 @@ onMounted(reload);
 .preferences-actions,
 .preferences-form > p {
   grid-column: 1 / -1;
-}
-.preferences-form input,
-.preferences-form textarea,
-.preferences-actions button {
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out),
-    scale 160ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .preferences-form input:hover,
-  .preferences-form textarea:hover,
-  .preferences-actions button:not(:disabled):hover {
-    border-color: var(--accent);
-  }
 }
 .preferences .preferences-error {
   color: var(--query-error);
@@ -349,11 +293,6 @@ onMounted(reload);
   .preferences-panel :deep(.ui-disclosure-trigger) span {
     order: 3;
     flex-basis: 100%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .preferences :is(input, textarea, button) {
-    transition: none;
   }
 }
 </style>

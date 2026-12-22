@@ -15,7 +15,6 @@ import { Field, FieldLabel } from "@ui-sdk/vue/field";
 import { Input } from "@ui-sdk/vue/input";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/vue/menu";
 import { NumberInput, NumberInputControl, NumberInputGroup } from "@ui-sdk/vue/number-input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@ui-sdk/vue/select";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { routeLocationKey, routerKey } from "vue-router";
@@ -60,6 +59,7 @@ import type {
 } from "../types";
 import { formatDate } from "../formatDate";
 import UiDisclosure from "./UiDisclosure.vue";
+import UiSelect from "./UiSelect.vue";
 import UiMeter from "./UiMeter.vue";
 import UiTooltip from "./UiTooltip.vue";
 
@@ -1247,7 +1247,7 @@ defineExpose({
                   : ` · ${recordStatusLabel(course.record_status)}`
               }}</span
             >
-            <UiDisclosure v-if="course.offerings.length" class="offering-disclosure">
+            <UiDisclosure v-if="course.offerings.length" class="offering-disclosure" detail>
               <template #summary>歷年開課來源 · {{ course.offerings.length }} 筆</template>
               <ul class="offering-evidence">
                 <li
@@ -1532,7 +1532,9 @@ defineExpose({
             </Button>
           </UiTooltip>
           <Menu v-if="saved" @action="handlePlanAction">
-            <MenuTrigger type="button" :disabled="loading">更多計畫操作</MenuTrigger>
+            <MenuTrigger data-variant="secondary" type="button" :disabled="loading"
+              >更多計畫操作</MenuTrigger
+            >
             <MenuContent class="planner-menu" align="end" :side-offset="6">
               <MenuItem value="print">列印或存成 PDF</MenuItem>
               <MenuItem value="export">下載 JSON 備份</MenuItem>
@@ -1575,8 +1577,9 @@ defineExpose({
           <p class="planner-privacy">僅能安排已核對的候選課程。</p>
           <label v-for="course in candidates" :key="course.course_key" class="assignment-row">
             <span>{{ course.title }} · {{ course.credits }} 學分</span>
-            <Select
-              :value="assignments[course.course_key]"
+            <UiSelect
+              :label="`${course.title} 安排學期`"
+              :value="assignments[course.course_key] ?? ''"
               :items="[
                 { value: '', label: '暫不安排' },
                 ...plan.terms.map((term) => ({
@@ -1586,8 +1589,7 @@ defineExpose({
                 })),
               ]"
               :disabled="loading || saved?.stale"
-              placeholder="暫不安排"
-              @value-change="
+              @change="
                 (value) => {
                   assignments[course.course_key] = value || null;
                   dirty = true;
@@ -1595,21 +1597,7 @@ defineExpose({
                   notice = `${course.title}：${assignments[course.course_key] ? `已安排到 ${assignments[course.course_key]} 學期` : '暫不安排'}。學分小計已更新，請確認後保存。`;
                 }
               "
-            >
-              <SelectTrigger :aria-label="`${course.title} 安排學期`"
-                ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
-              >
-              <SelectContent class="planner-select-content">
-                <SelectItem value="">暫不安排</SelectItem>
-                <SelectItem
-                  v-for="term in plan.terms"
-                  :key="term.term"
-                  :value="term.term"
-                  :disabled="!course.eligible_semesters.includes(term.term.split('-')[1]!)"
-                  >{{ term.term }} 學期</SelectItem
-                >
-              </SelectContent>
-            </Select>
+            />
           </label>
         </UiDisclosure>
       </div>
@@ -1685,8 +1673,7 @@ defineExpose({
 }
 .semester-planner h2 {
   margin: 0 0 6px;
-  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-title);
-  letter-spacing: -0.02em;
+  font: 700 var(--text-xl)/var(--leading-tight) var(--font-title);
 }
 .planner-intro {
   max-width: 72ch;
@@ -1705,24 +1692,6 @@ defineExpose({
 .planner-options .planner-field {
   display: grid;
   gap: 8px;
-  font-size: var(--text-sm);
-  font-weight: 700;
-}
-.planner-options input {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 16px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: var(--text-md) var(--font-data);
-  font-variant-numeric: tabular-nums;
-}
-.planner-options button {
-  min-height: 42px;
-  padding: 8px 20px;
 }
 .planner-options :is(input, button):focus-visible,
 .planner-gaps :deep(.ui-disclosure-trigger):focus-visible {
@@ -1787,40 +1756,18 @@ defineExpose({
 .plan-editor-field label {
   display: block;
   margin-bottom: 6px;
-  font-weight: 700;
-}
-.plan-editor input,
-.plan-editor textarea,
-.plan-editor [data-slot="select-trigger"] {
-  box-sizing: border-box;
-  min-height: 44px;
-  max-width: 100%;
-  padding: 8px 12px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  font: inherit;
 }
 .plan-editor-field input {
   width: min(100%, 420px);
 }
 .plan-editor-field textarea {
-  display: block;
   width: min(100%, 72ch);
   min-height: 80px;
   margin-bottom: 14px;
-  resize: none;
 }
 .assignment-row [data-slot="select-trigger"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
   min-width: 10rem;
-  text-align: left;
 }
-.planner-select-content,
 .planner-menu {
   max-height: 240px;
   overflow: auto;
@@ -1831,20 +1778,18 @@ defineExpose({
   color: var(--ink);
   box-shadow: var(--shadow-float);
 }
-.planner-select-content [data-slot="select-item"],
 .planner-menu [data-slot="menu-item"] {
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
-.planner-select-content [data-highlighted],
 .planner-menu [data-highlighted] {
   background: var(--accent-soft);
 }
 .planner-dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 0.5);
+  background: var(--scrim);
 }
 .planner-discard-dialog {
   position: fixed;
@@ -1866,33 +1811,8 @@ defineExpose({
   gap: 8px;
   margin: 12px 0;
 }
-.saved-plans button {
-  min-height: 42px;
-  padding: 8px 16px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .saved-plans button:hover {
-    border-color: var(--ink);
-  }
-}
-.saved-plans button[aria-current="true"] {
-  font-weight: 700;
-  border-color: var(--ink);
-}
 .plan-editor .ui-disclosure {
   margin-top: 24px;
-}
-.plan-editor :deep(.ui-disclosure-trigger) {
-  min-height: 44px;
-  padding: 10px 0;
-  cursor: pointer;
-  font-weight: 700;
 }
 .assignment-row {
   display: flex;
@@ -1903,6 +1823,7 @@ defineExpose({
   border-bottom: 1px solid var(--rule);
   padding: 10px 0;
   font-size: var(--text-md);
+  font-weight: 400;
 }
 .semester-planner :is(button, input, select):focus-visible {
   outline: 2px solid var(--accent);
@@ -1921,7 +1842,7 @@ defineExpose({
 }
 .planner-result > h3 {
   margin: 0 0 8px;
-  font: 700 var(--text-2xl)/var(--leading-tight) var(--font-title);
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
 }
 .planner-result-summary {
   margin: 14px 0 0;
@@ -2045,7 +1966,7 @@ defineExpose({
   justify-content: space-between;
   gap: 16px;
   margin: 0 0 10px;
-  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
+  font: 700 var(--text-md)/var(--leading-tight) var(--font-title);
 }
 .planned-term h4 span {
   flex: none;
@@ -2138,13 +2059,6 @@ defineExpose({
   margin-top: 20px;
   padding-top: 16px;
 }
-.planner-gaps :deep(.ui-disclosure-trigger) {
-  width: fit-content;
-  min-height: 44px;
-  padding: 10px 0;
-  font-weight: 700;
-  cursor: pointer;
-}
 .planner-gaps ul {
   padding-bottom: 12px;
   color: var(--muted);
@@ -2221,10 +2135,6 @@ defineExpose({
   max-width: 100%;
   /* The Agent sidebar narrows this column, so the form follows its own width. */
   container: planner / inline-size;
-}
-.semester-planner h2 {
-  font-size: clamp(1.625rem, 2.4vw, 2rem);
-  letter-spacing: -0.02em;
 }
 /* One quiet hairline row, like the graduation status line; the icon carries the state colour. */
 .planner-stage {
@@ -2344,30 +2254,6 @@ defineExpose({
     grid-row: auto;
   }
 }
-.semester-planner button {
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    scale 160ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .semester-planner button:not(:disabled):not([data-variant="primary"]):hover {
-    background: var(--accent-soft);
-    border-color: var(--accent);
-  }
-}
-.semester-planner button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 .saved-plans li {
   margin: 0;
   padding: 12px 0;
@@ -2431,17 +2317,6 @@ defineExpose({
   background: var(--success-soft);
   border-radius: var(--radius-sm);
 }
-.offering-disclosure > :deep(.ui-disclosure-trigger) {
-  min-height: 36px;
-  width: fit-content;
-  padding: 4px 0;
-  font-size: var(--text-xs);
-  color: var(--muted);
-  cursor: pointer;
-}
-.offering-disclosure[data-open] > :deep(.ui-disclosure-trigger) {
-  color: var(--ink);
-}
 .offering-disclosure .offering-evidence {
   margin-top: 4px;
 }
@@ -2463,9 +2338,6 @@ defineExpose({
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .semester-planner button {
-    transition: none;
-  }
   .planner-stage-enter-active,
   .planner-stage-leave-active {
     transition: none;
@@ -2474,10 +2346,6 @@ defineExpose({
 
 .planner-result-summary {
   font-variant-numeric: tabular-nums;
-}
-.planner-result > h3,
-.semester-planner > .saved-plans > h3 {
-  letter-spacing: 0;
 }
 .planner-stage > div {
   min-width: 0;

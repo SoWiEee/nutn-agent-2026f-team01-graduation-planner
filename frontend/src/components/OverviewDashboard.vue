@@ -336,8 +336,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-header h2 {
   margin-bottom: 6px;
-  font-size: clamp(1.375rem, 2.2vw, 1.875rem);
-  letter-spacing: -0.02em;
+  font-size: var(--text-xl);
 }
 .dashboard-header button {
   flex-shrink: 0;
@@ -450,11 +449,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-plan-status {
   grid-column: 1 / -1;
-  justify-self: start;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
   font-size: var(--text-xs);
-  background: var(--warning-soft);
   color: var(--warning);
 }
 .dashboard-error {
@@ -481,6 +476,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-header p {
   margin: 0;
+  font-size: var(--text-md);
 }
 .dashboard-records {
   container-type: inline-size;
@@ -655,6 +651,9 @@ const emit = defineEmits<{ focusAgent: [] }>();
   }
   .dashboard-records h3 {
     grid-column: 1/-1;
+  }
+  .dashboard-records > button {
+    justify-self: start;
   }
   .dashboard-records .dashboard-progress {
     margin: 0;

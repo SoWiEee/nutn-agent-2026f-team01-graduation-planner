@@ -131,9 +131,6 @@
     margin-top: 16px;
     padding-top: 16px;
   }
-  .qa-header h2 {
-    font-size: var(--text-xl);
-  }
   .qa-header p {
     font-size: var(--text-xs);
   }
@@ -143,8 +140,7 @@
   .qa-header p {
     display: none;
   }
-  textarea {
-    font-size: var(--text-md);
+  :where(.composer, .shared-agent-input-surface) textarea {
     min-height: 88px;
   }
   .composer-tools {
@@ -205,9 +201,6 @@
   }
   .development-box {
     padding: 28px 24px;
-  }
-  .development-box h2 {
-    font-size: var(--text-xl);
   }
   .page-footer {
     margin-top: 28px;

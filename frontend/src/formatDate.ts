@@ -15,3 +15,13 @@ export const formatDate = (value: string) =>
       ? ""
       : ` ${format(value, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`
   }`;
+
+/** Month, day and time for tight places such as a menu row: 12/22 14:03. */
+export const formatShort = (value: string) =>
+  format(value, {
+    month: "numeric",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });

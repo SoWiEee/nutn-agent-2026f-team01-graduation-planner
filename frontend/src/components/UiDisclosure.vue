@@ -9,7 +9,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/vue/c
 import { nextTick, useTemplateRef } from "vue";
 import { icons } from "../icons";
 
-const props = defineProps<{ summary?: string }>();
+const props = defineProps<{ summary?: string; detail?: boolean }>();
 const open = defineModel<boolean>("open", { default: false });
 const root = useTemplateRef<{ $el: HTMLElement }>("root");
 
@@ -28,7 +28,12 @@ defineExpose({ reveal, el: () => root.value?.$el ?? null });
 </script>
 
 <template>
-  <Collapsible ref="root" v-model:open="open" class="ui-disclosure">
+  <Collapsible
+    ref="root"
+    v-model:open="open"
+    class="ui-disclosure"
+    :data-detail="detail || undefined"
+  >
     <CollapsibleTrigger class="ui-disclosure-trigger">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.chevronRight" /></svg>
       <slot name="summary">

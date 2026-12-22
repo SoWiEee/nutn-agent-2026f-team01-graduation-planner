@@ -165,10 +165,6 @@ ul {
 li {
   border-top: 1px solid var(--rule);
 }
-:deep(.ui-disclosure-trigger) {
-  padding-block: 10px;
-  cursor: pointer;
-}
 :deep(.ui-disclosure-trigger) span {
   margin-inline-start: 10px;
   color: var(--query-success);

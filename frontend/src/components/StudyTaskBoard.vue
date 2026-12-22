@@ -328,9 +328,7 @@ function openPlan() {
               aria-label="挑選公開課程"
             >
               <label v-for="course in filteredCourses" :key="course.course_id">
-                <Checkbox :value="course.course_id"
-                  ><CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator></Checkbox
-                >
+                <Checkbox :value="course.course_id"><CheckboxIndicator /></Checkbox>
                 {{ course.title }} · {{ course.credits }} 學分
               </label>
               <p v-if="!filteredCourses.length">沒有符合的課程；清除搜尋即可看完整清單。</p>
@@ -398,10 +396,18 @@ function openPlan() {
       </div>
     </div>
     <section v-if="active" class="study-task-active" aria-label="目前任務">
-      <h3>{{ active.title }}</h3>
-      <Button type="button" data-variant="secondary" :disabled="loading" @click="removeTask">
-        刪除任務
-      </Button>
+      <header class="study-task-active-header">
+        <h3>{{ active.title }}</h3>
+        <Button
+          type="button"
+          data-variant="secondary"
+          data-tone="danger"
+          :disabled="loading"
+          @click="removeTask"
+        >
+          刪除任務
+        </Button>
+      </header>
       <p v-if="active.goal !== active.title">{{ active.goal }}</p>
       <Button type="button" data-variant="secondary" @click="resumeLearning(active)"
         >和顧問接著聊</Button
@@ -435,7 +441,7 @@ function openPlan() {
           >保存行動</Button
         >
       </form>
-      <ol>
+      <ol v-if="active.actions.length">
         <li v-for="(action, index) in active.actions" :key="index">{{ action }}</li>
       </ol>
       <form v-if="active.actions.length && !active.review" @submit.prevent="transition('review')">
@@ -587,8 +593,8 @@ function openPlan() {
   align-content: start;
   gap: 0.75rem;
 }
-.study-task-editor label,
-.study-task-active label {
+:is(.study-task-editor, .study-task-active)
+  label:not(:has([data-slot="checkbox"], [data-slot="radio"])) {
   display: grid;
   gap: 0.3rem;
 }
@@ -606,6 +612,8 @@ function openPlan() {
   display: grid;
   justify-items: start;
   gap: 0.3rem;
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 .study-task-priority {
   display: grid;
@@ -615,12 +623,6 @@ function openPlan() {
 .study-task-priority > span {
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.study-task-priority label,
-.study-task-courses label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 .study-task-courses {
   display: grid;
@@ -677,6 +679,19 @@ function openPlan() {
   margin-top: 1rem;
   padding-top: 1rem;
 }
+.study-task-active-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.study-task-active-header button {
+  flex-shrink: 0;
+}
+.study-task-board h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
 .study-task-active form {
   display: grid;
   gap: 0.5rem;
@@ -685,9 +700,6 @@ function openPlan() {
 /* :where keeps this below the task cards' own width: 100%. */
 :where(.study-task-board) button[data-slot="button"] {
   width: fit-content;
-  padding: 0.55rem 1.1rem;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
 }
 .study-task-board button:focus-visible {
   outline: 2px solid var(--accent);
@@ -736,7 +748,8 @@ function openPlan() {
 .journal-reflection {
   margin: 16px 0;
   padding: 12px 16px;
-  border-inline-start: 3px solid var(--accent);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
   background: var(--surface-subtle);
   white-space: pre-wrap;
   overflow-wrap: anywhere;

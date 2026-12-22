@@ -3,19 +3,12 @@ import { Button } from "@ui-sdk/vue/button";
 import { Input } from "@ui-sdk/vue/input";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/vue/radio";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/vue/select";
 import { computed, nextTick, ref, watch } from "vue";
 import { planningWorkflow } from "../api";
 import type { AskExecutor, Course, PlanningSupplement, PlanningWorkflowResponse } from "../types";
 import ExpandableTextarea from "./ExpandableTextarea.vue";
 import UiDisclosure from "./UiDisclosure.vue";
+import UiSelect from "./UiSelect.vue";
 
 const props = defineProps<{
   developerMode: boolean;
@@ -289,27 +282,17 @@ async function focusNextQuestion() {
             />
           </div>
           <div v-else-if="item.kind === 'course'" class="field">
-            <Select
+            <UiSelect
+              :id="`planning-answer-${index}`"
+              :label="item.label"
+              show-label
               :items="optionsFor(item)"
-              :value="courseId || null"
+              :value="courseId"
               required
               :disabled="busy"
               placeholder="請選擇課程"
-              @value-change="(value) => (courseId = value ?? '')"
-            >
-              <SelectLabel>{{ item.label }}</SelectLabel>
-              <SelectTrigger :id="`planning-answer-${index}`"
-                ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
-              >
-              <SelectContent class="assistant-select-content">
-                <SelectItem
-                  v-for="option in optionsFor(item)"
-                  :key="option.value"
-                  :value="option.value"
-                  >{{ option.label }}</SelectItem
-                >
-              </SelectContent>
-            </Select>
+              @change="courseId = $event"
+            />
           </div>
           <fieldset
             v-else-if="item.kind === 'courses'"
@@ -327,7 +310,7 @@ async function focusNextQuestion() {
               @value-change="noCourseExclusions = false"
             >
               <label v-for="option in optionsFor(item)" :key="option.value">
-                <Checkbox :value="option.value"><CheckboxIndicator>✓</CheckboxIndicator></Checkbox>
+                <Checkbox :value="option.value"><CheckboxIndicator /></Checkbox>
                 {{ option.label }}
               </label>
             </CheckboxGroup>
@@ -340,7 +323,7 @@ async function focusNextQuestion() {
                     if (checked) completedCourseIds = [];
                   }
                 "
-                ><CheckboxIndicator>✓</CheckboxIndicator></Checkbox
+                ><CheckboxIndicator /></Checkbox
               >本次不排除任何課程</label
             >
           </fieldset>
@@ -400,7 +383,7 @@ async function focusNextQuestion() {
             <li v-for="warning in response.result.warnings" :key="warning">{{ warning }}</li>
           </ul>
         </div>
-        <UiDisclosure v-if="response.result.sources.length" class="sources workflow-trace">
+        <UiDisclosure v-if="response.result.sources.length" class="sources workflow-trace" detail>
           <template #summary>公開來源 · {{ response.result.sources.length }} 筆</template>
           <ul>
             <li v-for="source in response.result.sources" :key="`${source.url}-${source.locator}`">
@@ -424,7 +407,12 @@ async function focusNextQuestion() {
       分鐘；重整會清除頁面狀態，服務重啟會清除流程。
     </p>
 
-    <UiDisclosure v-if="developerMode && response" class="workflow-trace" summary="執行紀錄（Dev）">
+    <UiDisclosure
+      v-if="developerMode && response"
+      class="workflow-trace"
+      detail
+      summary="執行紀錄（Dev）"
+    >
       <dl>
         <div>
           <dt>執行方式</dt>
@@ -483,16 +471,6 @@ async function focusNextQuestion() {
 </template>
 
 <style scoped>
-.planning-assistant {
-  margin-bottom: 32px;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-card);
-  corner-shape: superellipse(1.5);
-  color: var(--ink);
-}
 .assistant-heading {
   display: flex;
   justify-content: space-between;
@@ -501,7 +479,7 @@ async function focusNextQuestion() {
 }
 h2 {
   margin: 0 0 6px;
-  font-size: var(--text-2xl);
+  font-size: var(--text-md);
 }
 h3 {
   margin: 20px 0 8px;
@@ -526,35 +504,8 @@ p {
   max-width: 72ch;
   margin-top: 20px;
 }
-.assistant-form > label,
-.field > label,
-.course-choices legend {
-  font-weight: 700;
-}
 .assistant-form :deep(.expandable-field) {
   width: 100%;
-}
-.assistant-form :deep(textarea),
-.field > input,
-.field [data-slot="select-trigger"] {
-  width: 100%;
-  min-height: 44px;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  font: inherit;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  caret-color: var(--accent);
-}
-.assistant-form :deep(textarea) {
-  min-height: 96px;
-  resize: none;
-}
-.assistant-form :deep(textarea)::placeholder,
-.field > input::placeholder {
-  color: var(--muted);
 }
 .field {
   width: min(100%, 32rem);
@@ -569,12 +520,6 @@ p {
   flex-wrap: wrap;
   gap: 8px;
 }
-button {
-  min-height: 42px;
-  font: inherit;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
 .examples button,
 .executor-choice,
 .course-choices {
@@ -582,72 +527,9 @@ button {
   margin: 4px 0;
   border: 0;
 }
-.executor-choice label,
-.course-choices label {
+.executor-choice label {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
   margin-right: 16px;
-}
-.course-choices label {
-  display: flex;
-}
-.executor-choice :deep([data-slot="radio"]),
-.course-choices :deep([data-slot="checkbox"]) {
-  display: inline-grid;
-  place-items: center;
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 1px solid var(--accent);
-  background: var(--surface);
-  color: var(--action-ink);
-  font-size: var(--text-xs);
-}
-.executor-choice :deep([data-slot="radio"]) {
-  border-radius: 50%;
-}
-.course-choices :deep([data-slot="checkbox"]) {
-  border-radius: 4px;
-}
-.executor-choice :deep([data-slot="radio"][data-checked]),
-.course-choices :deep([data-slot="checkbox"][data-checked]) {
-  background: var(--accent);
-}
-.executor-choice :deep([data-slot="radio-indicator"]) {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.assistant-select-content {
-  max-height: 240px;
-  overflow: auto;
-  padding: 4px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-float);
-}
-.assistant-select-content [data-slot="select-item"] {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.assistant-select-content [data-highlighted] {
-  background: var(--accent-soft);
-}
-.field [data-slot="select-trigger"] {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  text-align: left;
-}
-.field [data-slot="select-label"] {
-  font-weight: 700;
 }
 .assistant-result {
   margin-top: 20px;
@@ -718,11 +600,6 @@ td small {
   border-top: 1px solid var(--rule);
   font-size: var(--text-sm);
 }
-.workflow-trace :deep(.ui-disclosure-trigger) {
-  min-height: 44px;
-  padding: 10px 0;
-  cursor: pointer;
-}
 .workflow-trace dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -747,14 +624,7 @@ a {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 @media (max-width: 640px) {
-  .planning-assistant {
-    padding: 20px;
-  }
   .assistant-heading {
     flex-wrap: wrap;
   }

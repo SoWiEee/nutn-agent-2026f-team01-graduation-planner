@@ -1,15 +1,8 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/vue/select";
 import { computed, onUnmounted, ref, watch } from "vue";
 import { compareSemesterPlans } from "../api";
+import { formatShort } from "../formatDate";
 import type {
   PlanComparisonCourse,
   PlanComparisonResponse,
@@ -17,6 +10,7 @@ import type {
 } from "../types";
 import UiDisclosure from "./UiDisclosure.vue";
 import UiMeter from "./UiMeter.vue";
+import UiSelect from "./UiSelect.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -30,10 +24,13 @@ const emit = defineEmits<{ refresh: [] }>();
 const planA = ref("");
 const planB = ref("");
 const planOptions = computed(() =>
-  props.plans.map((plan) => ({
-    value: plan.id,
-    label: `${plan.title} · 第 ${plan.revision} 版${plan.stale ? " · 需要重新核對" : ""}`,
-  })),
+  props.plans.map((plan) => {
+    const sameName = props.plans.filter((other) => other.title === plan.title).length > 1;
+    return {
+      value: plan.id,
+      label: `${plan.title} · 第 ${plan.revision} 版${sameName ? ` · ${formatShort(plan.updated_at)}` : ""}${plan.stale ? " · 需要重新核對" : ""}`,
+    };
+  }),
 );
 const comparing = ref(false);
 const comparisonError = ref("");
@@ -150,42 +147,28 @@ function location(present: boolean, term: string | null) {
     <form v-else @submit.prevent="compare">
       <div class="comparison-selectors">
         <div class="comparison-selector">
-          <Select
+          <UiSelect
+            id="compare-plan-a"
+            label="計畫 A"
+            show-label
+            :value="planA"
             :items="planOptions"
-            :value="planA || null"
             :disabled="loading"
             placeholder="請選擇計畫 A"
-            @value-change="(value) => (planA = value ?? '')"
-          >
-            <SelectLabel>計畫 A</SelectLabel>
-            <SelectTrigger id="compare-plan-a"
-              ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
-            >
-            <SelectContent class="comparison-select-content">
-              <SelectItem v-for="plan in planOptions" :key="plan.value" :value="plan.value">{{
-                plan.label
-              }}</SelectItem>
-            </SelectContent>
-          </Select>
+            @change="planA = $event"
+          />
         </div>
         <div class="comparison-selector">
-          <Select
+          <UiSelect
+            id="compare-plan-b"
+            label="計畫 B"
+            show-label
+            :value="planB"
             :items="planOptions"
-            :value="planB || null"
             :disabled="loading"
             placeholder="請選擇計畫 B"
-            @value-change="(value) => (planB = value ?? '')"
-          >
-            <SelectLabel>計畫 B</SelectLabel>
-            <SelectTrigger id="compare-plan-b"
-              ><SelectValue /><span aria-hidden="true">▾</span></SelectTrigger
-            >
-            <SelectContent class="comparison-select-content">
-              <SelectItem v-for="plan in planOptions" :key="plan.value" :value="plan.value">{{
-                plan.label
-              }}</SelectItem>
-            </SelectContent>
-          </Select>
+            @change="planB = $event"
+          />
         </div>
       </div>
       <p v-if="planA && planA === planB">請選擇兩份不同的計畫。</p>
@@ -230,7 +213,7 @@ function location(present: boolean, term: string | null) {
             {{ plan.start_term }} 起 · {{ plan.term_count }} 學期 · 上限
             {{ plan.max_credits }} 學分／學期
           </p>
-          <UiDisclosure summary="保存的依據版本">
+          <UiDisclosure detail summary="保存的依據版本">
             <code>{{ plan.basis_version }}</code>
           </UiDisclosure>
           <dl>
@@ -261,7 +244,7 @@ function location(present: boolean, term: string | null) {
           </dl>
         </article>
       </div>
-      <UiDisclosure class="comparison-formula" summary="指標怎麼計算？">
+      <UiDisclosure detail class="comparison-formula" summary="指標怎麼計算？">
         <p>
           每份計畫以原規劃的 N 個學期（含 0 學分學期）計算，μ＝Σxᵢ／N；母體標準差
           σ＝√(Σ(xᵢ−μ)²／N)。不計入未安排候選，學分分布不代表課程難度。
@@ -317,7 +300,7 @@ function location(present: boolean, term: string | null) {
             </p>
           </li>
         </ul>
-        <UiDisclosure v-if="unchangedCourses.length">
+        <UiDisclosure v-if="unchangedCourses.length" detail>
           <template #summary>安排相同的課程 · {{ unchangedCourses.length }} 門</template>
           <ul class="comparison-course-list">
             <li v-for="course in unchangedCourses" :key="course.course_key">
@@ -346,7 +329,6 @@ function location(present: boolean, term: string | null) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
   color: var(--ink);
 }
 .comparison-header {
@@ -360,29 +342,17 @@ function location(present: boolean, term: string | null) {
 }
 .plan-comparison h3 {
   margin: 0 0 8px;
+  font-size: var(--text-lg);
 }
 .plan-comparison h4 {
   margin: 20px 0 8px;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
 }
 .plan-comparison p {
   margin: 8px 0;
 }
-.plan-comparison button,
-.plan-comparison [data-slot="select-trigger"] {
-  min-height: 42px;
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-}
-.plan-comparison button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
 .plan-comparison button[type="submit"] {
-  margin-top: 12px;
+  margin-block: 16px 8px;
 }
 .comparison-selectors,
 .comparison-statistics {
@@ -395,32 +365,6 @@ function location(present: boolean, term: string | null) {
   display: grid;
   gap: 6px;
   min-width: 0;
-}
-.comparison-selector [data-slot="select-trigger"] {
-  width: 100%;
-  min-width: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  text-align: left;
-}
-.comparison-select-content {
-  max-height: 240px;
-  overflow: auto;
-  padding: 4px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: var(--shadow-float);
-}
-.comparison-select-content [data-slot="select-item"] {
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.comparison-select-content [data-highlighted] {
-  background: var(--accent-soft);
 }
 .comparison-result {
   margin-top: 24px;
@@ -491,9 +435,6 @@ function location(present: boolean, term: string | null) {
 .comparison-course-list li {
   padding: 12px 0;
   overflow-wrap: anywhere;
-}
-.plan-comparison :deep(.ui-disclosure-trigger) {
-  cursor: pointer;
 }
 @media (max-width: 700px) {
   .plan-comparison {

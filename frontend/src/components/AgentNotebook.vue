@@ -2,6 +2,7 @@
 import { taskUpdate } from "../stores/taskUpdates";
 import { computed, ref, watch } from "vue";
 import { Button } from "@ui-sdk/vue/button";
+import UiSelect from "./UiSelect.vue";
 import {
   createStudyTask,
   getStudyTask,
@@ -240,14 +241,14 @@ defineExpose({
     <div class="notebook-body" :aria-busy="busy">
       <label
         >接續探索
-        <select
+        <UiSelect
+          label="接續探索"
           :value="selected?.id ?? ''"
+          :items="tasks.map((task) => ({ value: task.id, label: task.title }))"
           :disabled="busy"
-          @change="select(($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">選擇已保存的探索</option>
-          <option v-for="task in tasks" :key="task.id" :value="task.id">{{ task.title }}</option>
-        </select>
+          placeholder="選擇已保存的探索"
+          @change="select"
+        />
       </label>
       <div v-if="selected" class="notebook-context">
         <h3>{{ selected.title }}</h3>
@@ -317,16 +318,8 @@ defineExpose({
   display: grid;
   gap: 0.4rem;
 }
-.notebook-body select {
-  width: 100%;
-  min-width: 0;
-  padding: 0.5rem;
-  border-radius: var(--radius-sm);
-  color: inherit;
-  background: var(--surface);
-}
 .notebook-body h3 {
-  font-size: 1rem;
+  font-size: var(--text-md);
   margin: 0 0 0.5rem;
 }
 .notebook-body p {
@@ -337,7 +330,7 @@ defineExpose({
   margin: 0;
 }
 .notebook-context dt {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   opacity: 0.75;
   margin-top: 0.6rem;
 }

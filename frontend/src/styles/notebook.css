@@ -151,14 +151,6 @@
   padding: 12px;
   border-right: 1px solid var(--rule);
 }
-.agent-reopen {
-  background: var(--surface);
-  color: var(--accent);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sketch);
-  padding: 10px 12px;
-  white-space: nowrap;
-}
 .workspace-body > main {
   flex: 1;
   min-width: 0;
@@ -226,6 +218,8 @@
     inset: 0;
     border: 0;
     background: var(--scrim);
+    border-radius: 0;
+    scale: none;
   }
   .mobile-agent-close {
     align-self: flex-end;
@@ -236,9 +230,6 @@
   }
   .workspace-chat-content {
     overflow: hidden;
-  }
-  .mobile-agent-trigger {
-    padding: 8px;
   }
 }
 
@@ -255,7 +246,7 @@ html:lang(zh-Hant) {
   font-variant-numeric: tabular-nums;
 }
 .workspace-body :is(input, textarea, select) {
-  font-size: 1rem;
+  font-size: var(--text-md);
 }
 @media (hover: hover) and (pointer: fine) {
   .workspace-body a:not([class]):hover {

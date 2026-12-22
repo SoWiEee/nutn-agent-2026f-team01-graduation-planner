@@ -178,7 +178,7 @@ onMounted(async () => {
                 :value-text="`${category.reported_passed_credits} / ${category.required_credits} 學分`"
               />
             </div>
-            <UiDisclosure v-if="category.items.length">
+            <UiDisclosure v-if="category.items.length" detail>
               <template #summary>查看課程狀態 · {{ category.items.length }} 項</template>
               <ul>
                 <li
@@ -299,19 +299,6 @@ onMounted(async () => {
   --meter-fill: var(--state);
   --meter-track: var(--state-soft);
 }
-.gap-categories :deep(.ui-disclosure-trigger) {
-  width: fit-content;
-  min-height: 44px;
-  padding: 12px 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .gap-categories :deep(.ui-disclosure-trigger):hover {
-    color: var(--ink);
-  }
-}
 .gap-categories ul {
   padding: 0;
   margin: 0 0 12px;
@@ -394,28 +381,6 @@ onMounted(async () => {
 .graduation-gaps .error {
   color: var(--query-error);
 }
-.graduation-gaps button {
-  flex-shrink: 0;
-  min-height: 42px;
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast) var(--ease-out),
-    background var(--dur-fast) var(--ease-out),
-    scale 160ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .graduation-gaps button:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-}
 .graduation-gaps :is(a, button):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -440,11 +405,6 @@ onMounted(async () => {
   }
   .next-action {
     padding: 14px 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .graduation-gaps button {
-    transition: none;
   }
 }
 </style>

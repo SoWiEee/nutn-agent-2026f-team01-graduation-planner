@@ -748,7 +748,7 @@ async function decideMemoryProposal(approved: boolean) {
             <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
               記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
             </p>
-            <UiDisclosure class="advisor-privacy" summary="資料如何使用？">
+            <UiDisclosure detail class="advisor-privacy" summary="資料如何使用？">
               <p>
                 開啟 Gemini
                 並送出後，問題、已確認興趣、公開課綱片段，以及候選課程的修課狀態（已通過、修課中或待確認）會送至
@@ -886,7 +886,7 @@ async function decideMemoryProposal(approved: boolean) {
           >
             記下目標與下一步
           </Button>
-          <UiDisclosure class="exploration-input-summary">
+          <UiDisclosure detail class="exploration-input-summary">
             <template #summary>回看提問</template>
             <p class="verbatim">{{ explorationSummary.text }}</p>
           </UiDisclosure>
@@ -986,8 +986,8 @@ async function decideMemoryProposal(approved: boolean) {
                   comparisonSelection.length >= 4 && !comparisonSelection.includes(match.course_id)
                 "
                 @checked-change="(checked) => toggleComparison(match.course_id, checked === true)"
-                ><CheckboxIndicator>✓</CheckboxIndicator></Checkbox
-              >
+                ><CheckboxIndicator
+              /></Checkbox>
               選入比較或規劃
             </label>
             <p class="interest-meta">
@@ -1002,7 +1002,7 @@ async function decideMemoryProposal(approved: boolean) {
             <Button data-variant="secondary" type="button" @click="excludeCourse(match.course_id)">
               本輪排除這門課
             </Button>
-            <UiDisclosure class="interest-evidence">
+            <UiDisclosure detail class="interest-evidence">
               <template #summary>查看課綱證據 · {{ match.evidence.length }} 段</template>
               <ul>
                 <li v-for="(item, index) in match.evidence" :key="`${match.course_id}-${index}`">
@@ -1104,7 +1104,7 @@ async function decideMemoryProposal(approved: boolean) {
           <div v-if="displayMode.developerMode && agentMemory.memory">
             <dt>記憶資料</dt>
             <dd>
-              <UiDisclosure class="memory-metadata" summary="查看來源與版本">
+              <UiDisclosure detail class="memory-metadata" summary="查看來源與版本">
                 <p>
                   {{ agentMemory.memory.type }} ·
                   {{
@@ -1216,10 +1216,11 @@ async function decideMemoryProposal(approved: boolean) {
 
 <style scoped>
 .goal-sheet {
-  padding: 1rem 1.2rem;
-  margin-block: 0.75rem;
-  border-inline-start: 3px solid currentColor;
-  background: color-mix(in srgb, currentColor 4%, transparent);
+  padding: 16px 20px;
+  margin-block: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 .goal-sheet textarea {
   width: 100%;
@@ -1332,8 +1333,7 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--ink);
 }
 .planning-preview h2 {
-  font-size: var(--text-2xl);
-  letter-spacing: -0.02em;
+  font-size: var(--text-xl);
 }
 .preview-advisor #advisor-heading {
   word-break: keep-all;
@@ -1421,9 +1421,8 @@ async function decideMemoryProposal(approved: boolean) {
   margin: 0 0 6px;
   font-family: var(--font-editorial);
   font-weight: 700;
-  font-size: clamp(1.375rem, 2vw, 1.75rem);
   line-height: var(--leading-tight);
-  letter-spacing: -0.02em;
+  font-size: var(--text-xl);
 }
 .overview-hero-copy > p {
   max-width: 72ch;
@@ -1509,43 +1508,9 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-follow-up input {
   flex: 1 1 16rem;
   min-width: 0;
-  min-height: 44px;
-  box-sizing: border-box;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 10px 12px;
-  font: inherit;
-}
-.advisor-follow-up input::placeholder {
-  color: var(--muted);
-}
-.preview-form label,
-.preview-form legend {
-  font-weight: 700;
-}
-.preview-form input[type="text"],
-.preview-form :deep(textarea) {
-  box-sizing: border-box;
-  width: 100%;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  padding: 10px 12px;
-  font: inherit;
 }
 .preview-form input[type="text"] {
   max-width: 16rem;
-  min-height: 44px;
-}
-.preview-form :deep(textarea) {
-  min-height: 104px;
-}
-.preview-form input::placeholder,
-.preview-form :deep(textarea::placeholder) {
-  color: var(--muted);
 }
 .preview-form .field-hint {
   margin: -4px 0 12px;
@@ -1629,29 +1594,7 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 8px;
 }
 .comparison-choice {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: fit-content;
-  min-height: 44px;
-  font-size: var(--text-sm);
-  color: var(--accent);
-}
-.comparison-choice :deep([data-slot="checkbox"]) {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
-  padding: 0;
-  border: 1px solid var(--accent);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--action-ink);
-  font-size: var(--text-xs);
-}
-.comparison-choice :deep([data-slot="checkbox"][data-checked]) {
-  background: var(--accent);
 }
 .comparison-handoff {
   margin-top: 20px;
@@ -1664,20 +1607,9 @@ async function decideMemoryProposal(approved: boolean) {
 .comparison-handoff label {
   display: block;
   margin-bottom: 8px;
-  font-weight: 700;
 }
 .comparison-handoff textarea {
-  box-sizing: border-box;
-  width: 100%;
   max-width: 72ch;
-  min-height: 72px;
-  padding: 10px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  resize: none;
 }
 .comparison-handoff [data-variant="secondary"] + [data-variant="secondary"] {
   margin-left: 8px;
@@ -1787,49 +1719,9 @@ async function decideMemoryProposal(approved: boolean) {
   flex-wrap: wrap;
   gap: 8px;
 }
-.topic-options label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  font-weight: 400;
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
-}
-.topic-options label:has([data-checked]) {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
 .topic-options label:has([data-slot="radio"]:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-.topic-options label :deep([data-slot="radio"]) {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  min-height: 18px;
-  padding: 0;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--action-ink);
-}
-.topic-options label :deep([data-slot="radio"][data-checked]) {
-  background: var(--accent);
-}
-.topic-options label :deep([data-slot="radio-indicator"]) {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
 }
 .advisor-result {
   border-top: 1px solid var(--rule);
@@ -1849,10 +1741,6 @@ async function decideMemoryProposal(approved: boolean) {
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
-}
-.advisor-dev-details :deep(.ui-disclosure-trigger) {
-  cursor: pointer;
-  font-weight: 700;
 }
 .advisor-dev-details dl {
   display: grid;
@@ -1879,7 +1767,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .advisor-memory-header h3 {
   margin: 0;
-  font: 700 var(--text-xl)/var(--leading-tight) var(--font-title);
+  font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
 }
 .advisor-memory > .field-hint {
   max-width: 76ch;
@@ -1944,23 +1832,6 @@ async function decideMemoryProposal(approved: boolean) {
   padding: 10px 12px;
   border: 1px solid var(--rule);
   background: var(--accent-soft);
-}
-.exploration-input-summary,
-.interest-evidence {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.exploration-input-summary :deep(.ui-disclosure-trigger),
-.interest-evidence :deep(.ui-disclosure-trigger) {
-  width: fit-content;
-  min-height: 44px;
-  padding: 12px 0;
-  cursor: pointer;
-}
-.exploration-input-summary :deep(.ui-disclosure-trigger):focus-visible,
-.interest-evidence :deep(.ui-disclosure-trigger):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
 }
 .exploration-input-summary .verbatim {
   max-width: 72ch;
@@ -2034,12 +1905,6 @@ async function decideMemoryProposal(approved: boolean) {
   border-top: 1px solid var(--rule);
   padding-top: 12px;
 }
-.advisor-privacy :deep(.ui-disclosure-trigger),
-.memory-metadata :deep(.ui-disclosure-trigger) {
-  cursor: pointer;
-  width: fit-content;
-  text-underline-offset: 4px;
-}
 .advisor-privacy p {
   max-width: 70ch;
   margin: 8px 0 0;
@@ -2056,9 +1921,6 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: var(--text-xs);
   font-weight: 700;
   margin: 0 0 12px;
-}
-.memory-proposal h4 {
-  font-size: var(--text-xl);
 }
 .memory-proposal .advisor-memory-record dd {
   font-weight: 700;
@@ -2194,11 +2056,6 @@ async function decideMemoryProposal(approved: boolean) {
   padding: 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-}
-.dev-evaluation > :deep(.ui-disclosure-trigger),
-.advisor-test-tools > :deep(.ui-disclosure-trigger) {
-  cursor: pointer;
-  font-weight: 700;
 }
 .dev-evaluation:not([data-open]) {
   background: transparent;

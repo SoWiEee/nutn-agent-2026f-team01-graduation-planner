@@ -116,48 +116,12 @@ fieldset {
   margin: 0;
 }
 legend {
-  font-weight: 700;
-  color: var(--ink);
   margin-bottom: 8px;
 }
 .executor-choices {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-.executor-choices label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 6px 16px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  cursor: pointer;
-}
-.executor-choices label:has([data-checked]) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.executor-choices label :deep([data-slot="radio"]) {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background: var(--surface);
-}
-.executor-choices label :deep([data-slot="radio"][data-checked]) {
-  border-color: var(--accent);
-}
-.executor-choices label :deep([data-slot="radio-indicator"]) {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 fieldset:disabled label {
   opacity: 0.6;

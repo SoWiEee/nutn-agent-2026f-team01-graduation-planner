@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { Input } from "@ui-sdk/vue/input";
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import {
   cancelIStuImport,
@@ -18,7 +19,6 @@ const starting = ref(false);
 const verifying = ref(false);
 const refreshing = ref(false);
 const code = ref("");
-const captchaInput = ref<HTMLInputElement | null>(null);
 const error = ref("");
 const imageError = ref("");
 const active = computed(
@@ -45,9 +45,10 @@ let generation = 0;
 watch(
   () => (challengeVisible.value ? state.value?.challenge_revision : 0),
   (revision) => {
-    if (!revision || disposed || !captchaInput.value) return;
-    captchaInput.value.scrollIntoView?.({ block: "center" });
-    captchaInput.value.focus({ preventScroll: true });
+    const input = document.getElementById("istu-captcha-code");
+    if (!revision || disposed || !input) return;
+    input.scrollIntoView?.({ block: "center" });
+    input.focus({ preventScroll: true });
   },
   { flush: "post" },
 );
@@ -221,9 +222,8 @@ onBeforeUnmount(() => {
       </p>
       <label for="istu-captcha-code">輸入圖片上的 4 位英數驗證碼</label>
       <div class="istu-challenge-actions">
-        <input
+        <Input
           id="istu-captcha-code"
-          ref="captchaInput"
           v-model="code"
           type="text"
           minlength="4"
@@ -273,6 +273,10 @@ onBeforeUnmount(() => {
 .istu-import-panel p {
   margin: 0;
 }
+
+.istu-import-panel h4 {
+  font-size: var(--text-md);
+}
 .istu-import-panel p {
   line-height: var(--leading-body);
 }
@@ -301,9 +305,6 @@ onBeforeUnmount(() => {
   max-width: 100%;
   height: auto;
 }
-.istu-challenge label {
-  font-weight: 700;
-}
 .istu-challenge-actions {
   display: flex;
   flex-wrap: wrap;
@@ -311,26 +312,7 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 .istu-challenge input {
-  box-sizing: border-box;
   width: 180px;
-  min-height: var(--control-height);
-  padding: var(--control-padding-block) 14px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-}
-.istu-challenge button {
-  min-height: var(--control-height);
-}
-.istu-actions button,
-.istu-challenge button {
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
 }
 .istu-challenge :is(input, button):focus-visible {
   outline: 2px solid var(--accent);

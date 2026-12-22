@@ -24,7 +24,7 @@ test("favorites selection hands course IDs to comparison and planning", async ()
   });
   app.mount(host);
   try {
-    const checks = host.querySelectorAll<HTMLInputElement>("input[type=checkbox]");
+    const checks = host.querySelectorAll<HTMLButtonElement>('[role="checkbox"]');
     checks[0]!.click();
     checks[1]!.click();
     await nextTick();

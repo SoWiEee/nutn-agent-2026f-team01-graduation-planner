@@ -120,7 +120,7 @@ test("course name search combines with category filter and offers recovery from 
     expect(cards()[0].textContent).toContain("計算機圖學");
     favoritesFilter.click();
     await nextTick();
-    const compareChecks = host.querySelectorAll<HTMLInputElement>(".directory-compare");
+    const compareChecks = host.querySelectorAll<HTMLButtonElement>(".directory-compare");
     compareChecks[0]!.click();
     await nextTick();
     expect(host.querySelector<HTMLButtonElement>(".directory-selection button")!.disabled).toBe(

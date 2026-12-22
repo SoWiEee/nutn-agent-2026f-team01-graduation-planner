@@ -380,7 +380,9 @@ onMounted(reload);
             @value-change="chooseFile"
             @reject="rejectFile"
           >
-            <FileInputTrigger class="record-file-trigger">選取 JSON 檔案</FileInputTrigger>
+            <FileInputTrigger class="record-file-trigger" data-variant="secondary"
+              >選取 JSON 檔案</FileInputTrigger
+            >
             <span v-if="fileName" class="record-file-name">{{ fileName }}</span>
           </FileInput>
           <p>支援 UTF-8 JSON，最多 256 KiB、500 筆。預覽不會改動已保存清單。</p>
@@ -564,14 +566,6 @@ onMounted(reload);
 </template>
 
 <style scoped>
-.record-manager {
-  border-top: 1px solid var(--rule);
-  padding-top: 20px;
-}
-.record-manager h3 {
-  margin: 0 0 8px;
-  font-size: var(--text-lg);
-}
 .record-manager h4 {
   margin: 0 0 8px;
   font-size: var(--text-md);
@@ -594,29 +588,15 @@ onMounted(reload);
   gap: 8px;
   margin: 20px 0;
 }
-.record-file-label {
-  font-weight: 700;
+.record-import .record-file-label {
   margin: 0;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 .record-file-name {
   margin-left: 12px;
   overflow-wrap: anywhere;
-}
-.record-manager button,
-.record-manager select {
-  min-height: 42px;
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.record-manager button:disabled,
-.record-manager select:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 .record-manager :is(button, select, input):focus-visible {
   outline: 2px solid var(--accent);
@@ -668,11 +648,9 @@ onMounted(reload);
   color: var(--query-error);
 }
 
-.record-manager {
-  padding-top: 28px;
-}
 .record-manager h3 {
   font-size: var(--text-xl);
+  margin: 0 0 8px;
 }
 .record-source {
   margin-top: 10px;
@@ -687,20 +665,15 @@ onMounted(reload);
 }
 .record-import-disclosure > :deep(.ui-disclosure-trigger) {
   min-height: 56px;
-  font-size: var(--text-sm);
 }
 .record-import {
   margin-top: 0;
 }
-.record-import :deep([data-slot="file-input-trigger"]) {
-  min-height: 42px;
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  color: var(--ink);
-  background: var(--paper);
-  font: inherit;
-  cursor: pointer;
+.record-import :deep(.record-file-trigger) {
+  align-self: flex-start;
+}
+.record-table :deep(.ui-select-trigger) {
+  font-size: var(--text-sm);
 }
 .record-toolbar {
   display: flex;
@@ -772,18 +745,6 @@ onMounted(reload);
 }
 .record-table :deep(.record-status[data-status="failed"]) {
   color: var(--query-error);
-}
-.record-manager button {
-  transition:
-    border-color 160ms var(--ease-out),
-    background 160ms var(--ease-out),
-    scale 160ms var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .record-manager button:not(:disabled):hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
 }
 .record-notice {
   margin: 16px 0;
@@ -862,7 +823,7 @@ onMounted(reload);
   .record-notice {
     animation: none;
   }
-  .record-manager :is(button, tbody tr) {
+  .record-manager tbody tr {
     transition: none;
   }
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { downloadNotes } from "../download";
 import { computed, ref } from "vue";
 import { useFavoritesStore } from "../stores/favorites";
@@ -36,14 +37,14 @@ function select(id: string, checked: boolean) {
     <ul>
       <li v-for="course in savedCourses" :key="course.course_id">
         <label>
-          <input
-            type="checkbox"
+          <Checkbox
             :checked="availableSelection.includes(course.course_id)"
             :disabled="
               availableSelection.length >= 4 && !availableSelection.includes(course.course_id)
             "
-            @change="select(course.course_id, ($event.target as HTMLInputElement).checked)"
-          />
+            @checked-change="(checked) => select(course.course_id, checked === true)"
+            ><CheckboxIndicator
+          /></Checkbox>
           {{ course.title }} · {{ course.credits }} 學分
         </label>
         <Button

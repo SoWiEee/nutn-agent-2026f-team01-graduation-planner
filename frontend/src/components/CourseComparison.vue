@@ -307,7 +307,7 @@ defineExpose({ result, goalDraft, loading });
                     loading || (!selected.includes(course.course_id) && selected.length >= 4)
                   "
                 >
-                  <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+                  <CheckboxIndicator />
                 </Checkbox>
                 <span
                   >{{ course.title }}<small v-if="course.past_terms">{{ course.term }}</small></span
@@ -377,6 +377,7 @@ defineExpose({ result, goalDraft, loading });
               <Button
                 type="button"
                 class="comparison-add-one"
+                data-variant="secondary"
                 :aria-label="`只把${course.title}帶到修課計畫`"
                 :disabled="loading"
                 @click="
@@ -498,7 +499,6 @@ defineExpose({ result, goalDraft, loading });
 .course-comparison h3 {
   margin: 0 0 6px;
   font: 700 var(--text-xl)/var(--leading-tight) var(--font-title);
-  letter-spacing: -0.02em;
 }
 .comparison-intro {
   max-width: 72ch;
@@ -609,43 +609,9 @@ defineExpose({ result, goalDraft, loading });
   margin-left: 8px;
   font-weight: 400;
 }
-.comparison-options label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 40px;
-  padding: 6px 14px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  cursor: pointer;
-  line-height: var(--leading-tight);
-}
-.comparison-options label:has([data-checked]) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  font-weight: 700;
-}
 .comparison-options label:has([data-disabled]):not(:has([data-checked])) {
   opacity: 0.55;
   cursor: not-allowed;
-}
-.comparison-options label :deep([data-slot="checkbox"]) {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--surface);
-  color: var(--action-ink);
-  font-size: var(--text-xs);
-  line-height: 1;
-}
-.comparison-options label :deep([data-slot="checkbox"][data-checked]) {
-  border-color: var(--accent);
-  background: var(--accent);
 }
 .comparison-options span {
   overflow-wrap: anywhere;
@@ -812,18 +778,8 @@ defineExpose({ result, goalDraft, loading });
   max-width: 72ch;
   margin: 16px 0;
 }
-.comparison-goal label {
-  font-weight: 700;
-}
 .comparison-goal textarea {
   min-height: 72px;
-  padding: 10px 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  resize: none;
 }
 @media (max-width: 600px) {
   .comparison-submit {
@@ -834,24 +790,6 @@ defineExpose({ result, goalDraft, loading });
   .comparison-add:hover {
     border-color: var(--accent);
     background: var(--accent-soft);
-  }
-}
-.comparison-add-one {
-  display: block;
-  margin-top: 6px;
-  padding: 2px 10px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 400;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .comparison-add-one:hover {
-    border-color: var(--accent);
-    color: var(--ink);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -878,8 +816,7 @@ defineExpose({ result, goalDraft, loading });
   margin-top: 20px;
 }
 .comparison-add-one {
-  display: block;
-  margin-top: 8px;
+  margin-inline-start: 12px;
 }
 .course-comparison th[scope="col"] {
   color: var(--ink);
