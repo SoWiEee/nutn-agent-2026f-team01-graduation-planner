@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat, _evidence, _safe_error_metadata, _verify_reply
+from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, SKILL_VERSION, AdvisorChat, _evidence, _safe_error_metadata, _verify_reply
 from nutn_agent.course_recommendation import interest_matches
 from nutn_agent import gemini_gateway
 from nutn_agent.grounding import SupportError
@@ -87,7 +87,7 @@ def main():
                 ids = [course["course_id"] for course in body.get("matches", {}).get("matches", [])]
                 checks = {"http_ok": response.status_code == 200,
                           "model_answer": body.get("status") == "answered" and bool(body.get("answer")),
-                          "skill_loaded": body.get("skill_version") == "1.1" and len(body.get("instruction_sha256", "")) == 64,
+                          "skill_loaded": body.get("skill_version") == SKILL_VERSION and len(body.get("instruction_sha256", "")) == 64,
                           "same_conversation": session_id is None or body.get("session_id") == session_id}
                 if case == "uncertain_direction":
                     checks["no_forced_courses"] = body.get("intent") == "explore" and not ids

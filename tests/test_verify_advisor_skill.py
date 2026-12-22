@@ -47,7 +47,7 @@ class SkillHarnessTests(unittest.TestCase):
 
     def test_fixture_ids_and_references(self):
         cases = json.loads((SKILL / "evaluation-cases.json").read_text(encoding="utf-8"))
-        self.assertEqual(len({case["id"] for case in cases}), 17)
+        self.assertEqual(len({case["id"] for case in cases}), 23)
         for case in cases:
             self.assertTrue(case["steps"])
             self.assertTrue(case["rubric"])

@@ -28,6 +28,8 @@ def _provider_failure(error: Exception) -> tuple[str, int | None]:
     code = code if type(code) is int and 400 <= code <= 599 else None
     if code in {408, 429, 500, 502, 503, 504} or isinstance(error, TimeoutError) or type(error).__name__.lower().endswith("timeout"):
         return "temporary_service", code
+    if gemini_gateway.out_of_credit(error):
+        return "out_of_credit", code
     if code in {400, 401, 403, 404}:
         return "configuration", code
     return "provider_error", code
@@ -104,8 +106,9 @@ def rewrite_question(question: str, public_texts: list[str]) -> dict:
         rewritten = rewrite_course_question(SimpleNamespace(models=CountedModels()), model,
                                             question, public_texts)
         return {**(rewritten or {"phrases": [], "aspects": []}), "model_requests": model_requests}
-    except Exception:
-        return {"phrases": [], "aspects": [], "model_requests": model_requests}
+    except Exception as error:
+        return {"phrases": [], "aspects": [], "model_requests": model_requests,
+                **({"out_of_credit": True} if gemini_gateway.out_of_credit(error) else {})}
     finally:
         if client is not None:
             try:
@@ -120,7 +123,7 @@ def _gemini_agent_platform(
     project, location, _ = gemini_gateway.settings()
     if not project:
         raise GenerationError(
-            "尚未設定 GOOGLE_CLOUD_PROJECT；請在本機 .env 填入 GCP Project ID。",
+            "尚未設定 Gemini 連線；請在本機 .env 填入 GOOGLE_CLOUD_PROJECT，或 GEMINI_BACKEND=api_key 與 GEMINI_API_KEY。",
             diagnostics={"stage": "client_setup", "category": "configuration",
                          "error_type": "MissingProject", "provider_code": None, "stage_elapsed_ms": 0},
         )
@@ -163,14 +166,14 @@ def _gemini_agent_platform(
         response = call_stage("generation", lambda: client.models.generate_content(model=model, contents=prompt))
         answer = settle_gaps(response.text or "")
         if not answer.strip():
-            raise GenerationError("Gemini Enterprise 沒有回傳文字答案。", request_sent=True,
+            raise GenerationError("Gemini 沒有回傳文字答案。", request_sent=True,
                                   category="format_invalid")
         usage = getattr(response, "usage_metadata", None)
         stage = "answer_validation"
         stage_started = perf_counter()
         generated = _validate_generated_answer(
             result=result, corpus=corpus, model=model, answer=answer,
-            provider="Google Gemini Enterprise Agent Platform",
+            provider=gemini_gateway.provider_name(),
             usage={"promptTokenCount": getattr(usage, "prompt_token_count", None),
                    "candidatesTokenCount": getattr(usage, "candidates_token_count", None),
                    "totalTokenCount": getattr(usage, "total_token_count", None)},
@@ -223,8 +226,10 @@ def _gemini_agent_platform(
             reason = "找不到 Google Cloud ADC。請先執行 `gcloud auth application-default login`。"
             category = "configuration"
         elif code in (401, 403) or "permission_denied" in error_text or "permission denied" in error_text:
-            reason = "Google Cloud 拒絕存取；請確認 Vertex AI API 已啟用，且 ADC 帳號有 Vertex AI 使用權限。"
+            reason = gemini_gateway.access_denied_message()
             category = "configuration"
+        elif gemini_gateway.out_of_credit(error):
+            reason = gemini_gateway.NO_CREDIT
         elif code == 429 or "resource_exhausted" in error_text:
             reason = "Gemini 目前達到速率或額度限制；請稍後重試。"
         elif category == "temporary_service":
@@ -265,6 +270,7 @@ def _build_prompt(result: dict, corpus: dict) -> str:
         "逐項回答所有必要面向；優先逐字摘錄 evidence 中的完整句子，保留原文用字與標點，"
         "並附上對應引用 ID；不要省略必要事實或改變其意思。"
         "直接寫答案，不要開場白或獨立標題；每個事實句句尾以方括號加上 evidence 的 chunk_id 標示引用，格式為 [chunk_id]。"
+        "直接回答「有／沒有」或「是／不是」的那一句也要標示引用；只要有一句沒有引用，整份回答都會被退回。"
         "required_facts 每項都必須出現在回答，並保留其 [chunk_id]。不得使用外部知識或推測；"
         "來源未載明的部分請單獨寫成一句「課綱未載明○○。」。\n\n"
         + json.dumps(data, ensure_ascii=False)
@@ -362,7 +368,7 @@ def generate(
         return {
             "mode": mode,
             "provider": (
-                "Google Gemini Enterprise Agent Platform" if mode in {"gemini_enterprise", "gemini_live"}
+                gemini_gateway.provider_name() if mode in {"gemini_enterprise", "gemini_live"}
                 else "Gemini Fixture" if mode == "gemini_fixture"
                 else None
             ),

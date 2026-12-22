@@ -167,6 +167,8 @@ export interface StudentRecordsResponse {
       | "in_progress"
       | "awaiting_confirmation"
       | "no_matching_record";
+    /** The same course taken with other credits; the department decides whether it counts. */
+    taken?: { term: string; credits: number };
   }[];
   unresolved_requirements: {
     category: string;
@@ -188,6 +190,10 @@ export interface CourseComparisonResponse {
     title_en: string;
     offering_code: string;
     credits: number;
+    /** Credits of the compared run, when it differs from what the course table counts. */
+    offered_credits?: number;
+    /** No syllabus this term: compared by its latest earlier one. */
+    past?: boolean;
     category: string;
     term: string;
     rule_mapping: {
@@ -200,6 +206,7 @@ export interface CourseComparisonResponse {
     };
     historical_offerings: {
       term: string;
+      credits?: number;
       course_code: string;
       detail_url: string;
       same_code_as_current: boolean;
@@ -495,8 +502,11 @@ export interface AgentRouteResponse {
   choice?: AgentRouteChoice;
   choices?: AgentRouteChoice[];
   handoff_question?: string;
-  course?: { course_id: string; title: string } | null;
+  /** `taken`: why it is not scheduled again, from the records on this device. */
+  course?: { course_id: string; title: string; taken?: string } | null;
   courses?: { course_id: string; title: string }[];
+  /** Whether the course to schedule was named in this message or taken from the earlier conversation. */
+  course_basis?: "message" | "context";
   message: string;
   /** Progress questions are answered from local records before the page opens. */
   answer?: string;
@@ -784,7 +794,14 @@ export interface GraduationGapsResponse {
     /** Professional elective credits past the threshold, counted under free electives. */
     to_free_elective?: number;
     remaining_credits: number;
-    items: { title: string; credits: number; status: string; code: string | null }[];
+    items: {
+      title: string;
+      credits: number;
+      status: string;
+      code: string | null;
+      /** The same course taken with other credits; the department decides whether it counts. */
+      taken?: { term: string; credits: number };
+    }[];
   }[];
   unresolved: { category: string; status: string; reason: string }[];
   next_action: string;

@@ -24,6 +24,9 @@ class CentralAgentTests(unittest.TestCase):
 
     def advisor(self, intent, matches):
         class StubAdvisor:
+            def explains(self, *_args) -> bool:
+                return False
+
             def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
                 return {"status": "answered", "intent": intent, "answer": "合成顧問回覆",
                         "session_id": "synthetic", "matches": {"matches": matches, "model_requests": 2}}
@@ -76,6 +79,16 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual(["computer-graphics"], [row["course_id"] for row in result["matches"]])
         self.assertTrue(result["matches"][0]["source_id"])
 
+    def test_cards_match_the_syllabus_list_when_the_draft_is_refused(self):
+        listed = {**self.graphics, "course_id": "deep-learning", "title": "深度學習"}
+        advisor = SimpleNamespace(explains=lambda *_args: False, reply=lambda *_args, **_kwargs: {
+            "status": "offline_fallback", "grounded": True, "intent": "courses", "answer": "「深度學習」",
+            "session_id": "synthetic", "matches": {"matches": [listed], "model_requests": 2}})
+        with patch("nutn_agent.central_agent._gemini_route", return_value=self.gemini_route()), \
+                patch("nutn_agent.central_agent.interest_matches", return_value={"matches": [self.graphics]}):
+            result = coordinate(self.message, gemini_enabled=True, advisor=advisor)
+        self.assertEqual(["深度學習"], [row["title"] for row in result["matches"]])
+
     def test_personalized_advice_only_filters_matching_titles_and_credits_locally(self):
         other = {**self.graphics, "credits": 2, "course_id": "other"}
         raw = {"matches": [self.graphics, other], "answer": "先選計算機圖學", "trace": {}}
@@ -125,6 +138,44 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual("failed", result["assignments"][0]["status"])
         self.assertEqual("temporary_service", result["assignments"][0]["routing_diagnostic"]["category"])
         self.assertFalse(result["trace"]["student_records_read"])
+
+    def routed(self, payload, message, context="", **options):
+        client = SimpleNamespace(close=lambda: None, generate_content=lambda **_kwargs: SimpleNamespace(
+            text=json.dumps({"choices": [], "question": "", **payload}, ensure_ascii=False), function_calls=[]))
+        client.models = client
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("synthetic", "synthetic", "synthetic")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
+            route, _, diagnostic = _gemini_route(message, context, **options)
+        self.assertIsNone(diagnostic)
+        return route
+
+    def test_why_a_course_was_suggested_goes_back_to_the_advisor(self):
+        payload = {"intent": "course_question", "course": "代理式人工智慧工程"}
+        self.assertEqual("interest_exploration",
+                         self.routed(payload, "為什麼是這門", explaining=True)["choice"]["intent"])
+        self.assertEqual("course_question", self.routed(payload, "為什麼是這門")["choice"]["intent"])
+
+    def test_a_course_to_schedule_says_whether_this_message_named_it(self):
+        for title, message, basis in (("區塊鏈原理與應用", "那就直接排進下學期，快", "context"),
+                                      ("區塊鏈原理與應用", "把區塊鏈排進去", "message"),
+                                      ("資料結構", "把資結排進下學期", "message"),
+                                      ("智慧型機器人", "機器人那門排進去", "message"),
+                                      ("作業系統", "OS排進去", "message"), ("機器學習", "ML 排進去", "message"),
+                                      ("代理式人工智慧工程", "AI那門排進去", "message"),
+                                      ("資料庫系統", "DB排進去", "message"),
+                                      ("深度學習", "資料結構修過了，那門幫我排進去", "context"),
+                                      ("深度學習", "我想學習這些，幫我排進去", "context"),
+                                      ("系統程式", "系統幫我直接排進去", "context")):
+            with self.subTest(message=message):
+                route = self.routed({"intent": "semester_plan", "course": title}, message, "推薦沒有考試的課")
+                self.assertEqual((title, basis), (route["course"]["title"], route["course_basis"]))
+        self.assertNotIn("course_basis", self.routed({"intent": "semester_plan", "course": ""}, "資料結構修過了，幫我排下學期"))
+
+    def test_used_up_credits_are_named_by_the_coordinator(self):
+        with patch("nutn_agent.central_agent._gemini_route",
+                   return_value=(None, 1, {"category": "out_of_credit", "provider_code": 402})):
+            result = coordinate("想找方向", gemini_enabled=True, advisor=self.advisor("courses", []))
+        self.assertIn("預付額度用完", result["route"]["message"])
 
     def test_router_retries_one_transient_failure_and_counts_both_calls(self):
         payload = {"intent": "interest_exploration", "choices": [], "question": ""}
@@ -280,6 +331,26 @@ class CentralAgentTests(unittest.TestCase):
         self.assertEqual("semester_plan", route["choice"]["intent"])
         self.assertEqual({"course_id": "past:NN1193", "title": "智慧型機器人"}, route["course"])
         self.assertEqual("智慧型機器人", json.loads(sent["contents"])["current_page_course"])
+
+    def test_a_course_already_taken_is_marked_from_local_records(self):
+        headers = {"Origin": "http://127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}
+        records = {"records": [{"title": "計算機圖學", "credits": 3, "record_status": "passed"},
+                               {"title": "智慧型機器人", "credits": 3, "record_status": "passed"},
+                               {"title": "深度學習", "credits": 3, "record_status": "failed"}]}
+        for course_id, intent, taken in (("computer-graphics", "semester_plan", "已回報通過"),
+                                         ("computer-graphics", "course_question", "已回報通過"),
+                                         ("past:NN1193", "semester_plan", "已回報通過"),
+                                         ("deep-learning", "semester_plan", None),
+                                         ("computer-graphics", "course_compare", None)):
+            route = {"status": "routed", "choice": {"intent": intent}, "trace": {"private_data_read": False},
+                     "course": {"course_id": course_id, "title": "合成"}}
+            with self.subTest(course_id=course_id, intent=intent), \
+                    patch("nutn_agent.web.coordinate_agents", return_value={"status": "handoff", "route": route}), \
+                    patch("nutn_agent.web.student_records_payload", return_value=records), \
+                    TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 55000)) as local:
+                marked = local.post("/api/agent/team", json={"message": "把它排進去"}, headers=headers).json()["route"]
+                self.assertEqual(taken, marked["course"].get("taken"))
+                self.assertEqual(intent != "course_compare", marked["trace"]["private_data_read"])
 
     def test_team_http_is_same_origin_and_never_cached(self):
         headers = {"Origin": "http://127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}

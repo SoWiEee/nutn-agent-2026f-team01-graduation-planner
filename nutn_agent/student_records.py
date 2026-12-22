@@ -258,6 +258,7 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
     series_credits: dict[str, dict[str, float]] = {}
     assigned_credits: dict[str, float] = {}
     requirement_states = {course["requirement_id"]: "no_matching_record" for course in catalog}
+    other_credits: dict[str, dict] = {}
     for row in rows:
         status = row.get("status", "unknown") if has_status else "unknown"
         matches = by_title_and_credits.get((row["title"], row["credits"]), [])
@@ -284,6 +285,13 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
             basis = "user_assigned"
             if status == "passed" and row["category"] != "not_counted":
                 assigned_credits[row["category"]] = assigned_credits.get(row["category"], 0) + row["credits"]
+        same_title = by_title.get(row["title"]) or ([aliased] if aliased else [])
+        if not course and status != "failed":
+            for candidate in same_title:
+                known = other_credits.get(candidate["requirement_id"])
+                if candidate["requirement_type"] == "professional_required" and (
+                        not known or known["term"] <= row["term"]):
+                    other_credits[candidate["requirement_id"]] = {"term": row["term"], "credits": row["credits"]}
         match_status = "matched" if course else ("ambiguous" if len(matches) > 1 else "unmatched")
         if course and basis != "user_assigned":
             requirement_id = course["requirement_id"]
@@ -313,8 +321,8 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
             } if course else None),
             "credit_mismatch_candidates": ([
                 {"code": candidate["code"], "title": candidate["title_zh"], "credits": candidate["credits"]}
-                for candidate in by_title.get(row["title"], [])
-            ] if not course and by_title.get(row["title"]) else []),
+                for candidate in same_title
+            ] if not course else []),
         })
 
     # A series counts once its passed parts reach the required credits.
@@ -325,6 +333,12 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
             seen_passed.add(requirement_id)
         elif credits["open"]:
             requirement_states[requirement_id] = "in_progress"
+
+    # The same required course taken with other credits (數位系統實驗 ran with 3 in 114-2): only the
+    # department can say whether it counts, so it is neither counted nor planned again.
+    other_credits = {requirement_id: taken for requirement_id, taken in other_credits.items()
+                     if requirement_states[requirement_id] in {"no_matching_record", "reported_failed"}}
+    requirement_states.update(dict.fromkeys(other_credits, "awaiting_confirmation"))
 
     def progress(requirement_type: str, required_credits: int, extra: float = 0) -> dict:
         courses = [course for course in catalog if course["requirement_type"] == requirement_type
@@ -343,6 +357,7 @@ def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dic
             "credits": course["credits"],
             "category": course["requirement_type"],
             "status": requirement_states[course["requirement_id"]],
+            **({"taken": other_credits[course["requirement_id"]]} if course["requirement_id"] in other_credits else {}),
         }
         for course in catalog
     ]

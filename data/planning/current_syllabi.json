@@ -1,0 +1,3802 @@
+{
+  "source": "國立臺南大學 eCourse 公開課程大綱（本學期）",
+  "retrieved_at": "2026-12-22",
+  "validity": "只代表列出的那個學期；之後開課的內容與評分可能不同",
+  "courses": [
+    {
+      "title": "計算機圖學",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159024&syear=115&term=1",
+      "objectives": "本課程旨在以OpenGL為範例，教導同學構成計算機繪圖系統所需的相關理論與演算法。課程內容包括繪圖軟硬體設備，幾何轉換，二維及三維繪圖，曲線，曲面及物件表示法，可視面之決定，顏色，明亮度及陰影效果等主題。",
+      "prerequisites": "程式設計(C/C++ 或 Python) 線性代數",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Graphics Systems",
+          "notes": [
+            "線上授課連結 2",
+            "Graphics Programming - OpenGL API",
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Graphics Programming - OpenGL API",
+          "notes": [
+            "課堂講授、圖學實驗環境",
+            "建構計算機圖學實驗軟、硬體環境"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Input and Interaction",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Geometric Objects and Transformations",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Geometric Objects and Transformations",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Viewing",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Viewing",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Viewing",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Illumination and Shading",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Illumination and Shading",
+          "notes": [
+            "課堂講授、圖學實驗"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Illumination and Shading",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Texture Mapping",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Texture Mapping",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Curves and Surfaces",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "Curves and Surfaces",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "Curves and Surfaces",
+          "notes": [
+            "課堂講授、圖學實驗",
+            "計算機圖學實驗"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "Final Project Demo & Presentation",
+          "notes": [
+            "期末專題展演與報告",
+            "期末專題成果與報告"
+          ]
+        }
+      ],
+      "textbooks": [
+        "參考用書：",
+        "E. Angel,",
+        "Interactive Computer Graphics: A Top-Down Approach Using OpenGL, the 5th Edition,",
+        "Addison Wesley,",
+        "2010",
+        "John Kessenich, Graham Sellers, Dave Shreiner",
+        "OpenGL Programming Guide: The Official Guide to Learning OpenGL,",
+        "Addison Wesley"
+      ],
+      "grading": [],
+      "grading_note": "圖學實驗驗收 20% 圖學實驗報告 20% 期末專題(含展演與報告) 60%"
+    },
+    {
+      "title": "資料結構",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159007&syear=115&term=1",
+      "objectives": "使學生學習到抽象資料型態，並且透過此一觀念，學習各式資料結構的表示方式，並且落實到程式的實作。本課程著重於資料的表示與程式間關聯以及程式設計，使學生可兼顧理論與實務。",
+      "prerequisites": "程式設計",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Data Structures Introduction",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Arrays and Structures",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Arrays and Structure",
+          "notes": [
+            "課堂講解",
+            "程式作業-1"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Stacks and Queues",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Stacks and Queues",
+          "notes": [
+            "課堂講解",
+            "程式作業-2"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Linked Lists",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Linked Lists",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Linked Lists",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "期中考試",
+          "notes": [
+            "課堂筆試測驗"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Trees",
+          "notes": [
+            "課堂講解",
+            "程式作業-3"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Trees",
+          "notes": [
+            "課堂講解",
+            "程式作業-4"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Trees",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Trees",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Graphs",
+          "notes": [
+            "課堂講解",
+            "程式作業-5"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Graphs",
+          "notes": [
+            "課堂講解"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考試",
+          "notes": []
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": [
+            "學習成果報告"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": [
+            "學習成果報告"
+          ]
+        }
+      ],
+      "textbooks": [
+        "主要讀本及參考書目",
+        "（一）主要讀本",
+        "Ellis Horowitz, Sartaj Sahni, and Susan Anderson-Freed, Fundamentals of Data Structures in C, Silicon Press, 2nd edition, 2008.",
+        "（二）參考書目",
+        "1. Ellis Horowitz, Sartaj Sahni, and Dinesh Mehta, Fundamentals of Data Structures in C++, Silicon Press, 2nd edition, 2007.",
+        "2. Frank M. Carrano, Data Abstraction & Problem Solving with C++, Addison Wesley, 5 edition, 2006."
+      ],
+      "grading": [
+        {
+          "item": "小考、程式作業、點名紀錄",
+          "percent": 30
+        },
+        {
+          "item": "期中考",
+          "percent": 30
+        },
+        {
+          "item": "期末考",
+          "percent": 30
+        },
+        {
+          "item": "自主學習成果報告",
+          "percent": 10
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "作業系統",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159011&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程之目的在於讓學生認識構成作業系統之基本元件與元件間的交互關係，並明白作業系統的運作原理。課程內容包含作業系統元件與資料結構之概述，行程，執行緒，排程演算法，行程同步，死結，記憶體管理，檔案系統和軟硬體介面。",
+      "prerequisites": "計算機概論 程式設計",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程簡介，系統架構",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "何謂行程（process）以及行程管理",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "執行緒的概念",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "多執行緒",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "CPU scheduling",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "行程同步I",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "行程同步II",
+          "notes": [
+            "課程講述",
+            "小考與課堂討論"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "光復節放假",
+          "notes": []
+        },
+        {
+          "week": 9,
+          "unit": "期中筆試",
+          "notes": []
+        },
+        {
+          "week": 10,
+          "unit": "死結及死結的處理方式I",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "死結及死結的處理方式II",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "記憶體管理I",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "記憶體管理II",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "虛擬記憶體",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "檔案系統",
+          "notes": [
+            "課程講述",
+            "課堂討論"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "筆試測驗"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "Abraham Silberschatz, Peter Baer Galvin, and Greg Gagne, “Operating System Concepts,” John Wiley & Sons, 10th edition or above"
+      ],
+      "grading": [
+        {
+          "item": "小考",
+          "percent": 20
+        },
+        {
+          "item": "期中考",
+          "percent": 30
+        },
+        {
+          "item": "期末考",
+          "percent": 30
+        },
+        {
+          "item": "Final Project",
+          "percent": 20
+        }
+      ],
+      "grading_note": "評量方式： 1.不定期進行隨堂考試, 期中考,期末考各項成績上限為100分。 2.考試時間：隨堂考試無確定時間,不另行通知；期中考：第9週上課時間；期末考：第16週上課時間。 注意事項： 1.隨堂考試無補考機制。期中考、期末考除喪假與\"事先\"向學校正式的請假紀錄外，一律不補考，以0分計算! 若有事先向學校正式請假並告知老師，則另外出一份補考考卷給學生補考。 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度、內容與評分準則。"
+    },
+    {
+      "title": "資料探勘",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159029&course_dep_code=5900&syear=115&term=1",
+      "objectives": "在數據驅動的商業環境中，資料探勘已成為企業獲得競爭優勢的核心能力。本課程以商業問題解決為導向，透過真實的企業案例與實作專案，培養學生運用資料探勘技術創造商業價值的實務能力。 學生將學習如何從商業角度思考數據問題，包括客戶行為分析、市場區隔、風險評估、推薦系統等關鍵應用領域。課程強調從原始數據到商業洞察的完整流程：問題定義、數據收集與清理、探索性分析、模型建構、結果解釋，以及將分析結果轉化為可執行的商業策略。 除了掌握分類、分群、關聯分析等核心技術外，學生也將培養跨部門溝通能力，學習如何向非技術背景的管理層和業務團隊清楚傳達數據洞察，並評估分析專案的投資報酬率(ROI)。透過業界常用的Python工具與雲端平台實作，確保學生具備立即投入職場的實務技能。 In today's data-driven business world, knowing data mining is a must-have skill for companies wanting to get ahead. This course is carefully designed with a strong focus on solving real business problems. We'll use actual company examples and lots of hands-on projects. Our main goal is to help students truly use data mining techniques to create real business value. Students will learn to look at data problems from a business point of view. We'll cover key areas like understanding customer behavior, dividing markets into groups, checking for risks, and building recommendation systems. A big part of this course is going through the whole process, from raw data to useful business ideas. This includes clearly defining the problem, collecting and cleaning data well, exploring data to find insights, building smart models, clearly explaining results, and most importantly, turning those findings into practical business plans. Beyond learning essential techniques such as classification, clustering, and association analysis, students will also get better at talking across different teams. They'll learn how to explain complex data insights simply to managers and business people who aren't technical. They'll also learn how to figure out if data projects are worth the money (ROI). By getting plenty of practice with common Python tools and popular cloud platforms, this course makes sure students have the practical skills they need to start working right away.",
+      "prerequisites": "Python",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Overview of this course",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Simple linearregression/簡單線性回歸",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Simple linearregression Case study",
+          "notes": [
+            "Lectures and Case study"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Multiple linearregression/複回歸介紹",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Multiple linearregression Case study",
+          "notes": [
+            "Lectures and Case study"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Polynomial linearregression Case study",
+          "notes": [
+            "Lectures and Case study"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Decision Tree",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Decision Tree and Case Study",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Midterm",
+          "notes": [
+            "Written exam"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Condition probability 條件機率",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Support vecor machine(SVM) 支持向量機",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "SVM Case Study",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "K-means 聚類技術",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "K-means 聚類技術II",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Kmeans – Case Study",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "Final Project Annoucement",
+          "notes": [
+            "Lectures and hands-on practice"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "Final Project Design",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "Final Project Implemetation",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "Deep learning",
+        "作者 : Ian Goodfellow , Yoshua Bengio , Aaron Courville 著 陳仁和 譯",
+        "中文出版社 : 碁峰資訊 英文出版社：The MIT Press"
+      ],
+      "grading": [
+        {
+          "item": "期中考 Midterm Project",
+          "percent": 40
+        },
+        {
+          "item": "期末考 Final Project",
+          "percent": 40
+        },
+        {
+          "item": "課堂參與 In-class hands-on project",
+          "percent": 20
+        }
+      ],
+      "grading_note": "1.期末考是以project 的方式呈現, 考試內容與型態將於課堂中說明 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度、內容與評分準則。"
+    },
+    {
+      "title": "微積分(一)",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159002&course_dep_code=5900&syear=115&term=1",
+      "objectives": "介紹微積分的基本觀念、原理與方法，使學生熟悉微積分的計算技巧，認識微積分在工程上的重要性，建立未來進階課程之學習基礎。",
+      "prerequisites": "高中數學: 直線、曲線、面、不等式、三角函數、函數觀念、幾何學、座標系統等。",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹、函數與數學模式",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解函數的基本觀念、表示法，以及使用函數作為數學模式的過程。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "極限與函數連續性(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解函數的基本觀念、表示法，以及使用函數作為數學模式的過程。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "極限與函數連續性(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解函數的基本觀念、表示法，以及使用函數作為數學模式的過程。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "導數與微分(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解導數的基本定義、高階導數、微分的基本運算法則及其在線性近似方面之應用。",
+            "Quiz 1 &上課互動"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "導數與微分(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解函數的基本觀念、表示法，以及使用函數作為數學模式的過程。",
+            "小考(ㄧ)筆試成績以及上課互動"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "微分的應用(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹微分在工程領域上之應用，包括極值、均值定理、函數圖形繪製、指數、對數、三角函數的微分、以及函數之極限未定態等。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "微分的應用(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹微分在工程領域上之應用，包括極值、均值定理、函數圖形繪製、指數、對數、三角函數的微分、以及函數之極限未定態等。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "微分的應用(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹微分在工程領域上之應用，包括極值、均值定理、函數圖形繪製、指數、對數、三角函數的微分、以及函數之極限未定態等。",
+            "Quiz 2 &上課互動"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "積分與基本應用(1)",
+          "notes": [
+            "筆試",
+            "藉由期中考試了解學生的學習成效、授課方式與內容的接受度。同時可作為後半學期教學方式與內容之適應性調整。",
+            "筆試成績"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "積分與基本應用(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解積分的基本定義、微積分基本定理、定積分與不定積分的基本運算法則、指數、對數、三角函數的積分，以及積分之基本應用(如面積與體積)。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "積分與基本應用(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解積分的基本定義、微積分基本定理、定積分與不定積分的基本運算法則、指數、對數、三角函數的積分，以及積分之基本應用(如面積與體積)。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "積分技巧(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解積分的基本定義、微積分基本定理、定積分與不定積分的基本運算法則、指數、對數、三角函數的積分，以及積分之基本應用(如面積與體積)。",
+            "Quiz 3 &上課互動"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "積分技巧(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解積分的基本定義、微積分基本定理、定積分與不定積分的基本運算法則、指數、對數、三角函數的積分，以及積分之基本應用(如面積與體積)。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "積分技巧(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解積分的基本定義、微積分基本定理、定積分與不定積分的基本運算法則、指數、對數、三角函數的積分，以及積分之基本應用(如面積與體積)。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "積分技巧(4)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹用來解決更複雜函數積分之技巧，包括三角函數與有理函數等。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "筆試。",
+            "藉由期末考試評量學生的學習成效、授課方式與內容的接受度。同時可作為微積分(二)之教學方式與內容之調整。",
+            "Quiz 4"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "專題研討(1)",
+          "notes": [
+            "自主學習",
+            "主題：微積分如何應用於解一元n次方程式?",
+            "方法的可行性與完整度"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "專題研討(2)",
+          "notes": [
+            "自主學習",
+            "主題：設計軟體實作專題研討(1)的演算法",
+            "軟體系統正確性、創新性與介面設計友善性"
+          ]
+        }
+      ],
+      "textbooks": [
+        "Essential calculus",
+        "教科書：",
+        "Essential Calculus, Second Edition, International Metric Version",
+        "作者：James Stewart",
+        "ISBN-13: 978-1-13349256-6",
+        "ISBN-10: 1-133-49256-8",
+        "出版：Cengage Learning",
+        "國內代理商：滄海圖書 (http://www.tsanghai.com.tw)",
+        "參考用書：",
+        "Essential Calculus- Early Transcendental Functions, Ron Larson and Bruce Edwards, CENGAGE Learning."
+      ],
+      "grading": [
+        {
+          "item": "Quiz 1",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 2",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 3",
+          "percent": 30
+        },
+        {
+          "item": "專題研討(自主學習)(Project-based learning (self-directed)",
+          "percent": 10
+        }
+      ],
+      "grading_note": "評量方式：(成績上限為100分) 1.專題研討(自主學習)(Project-based learning (self-directed) (10%) 2.Quiz 1 (30%)：考前一週宣布範圍與日期 3.Quiz 2 (30%)：考前一週宣布範圍與日期 4.Quiz 3 (30%)：考前一週宣布範圍與日期 6.若因為疫情或其他因素改成線上授課，評量方式則更改成於每次線上課程進行隨堂考的成績。 注意事項： 1.考試缺考者，補考必須有事先向學校正式請假的紀錄，若有事先向學校正式請假的紀錄，若無事先向學校正式請假紀錄者，以0分計算。 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度與內容。"
+    },
+    {
+      "title": "計算機概論",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159003&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程旨在帶領學生深入了解計算機的發展演進、電腦及網路的發展現況，以及前瞻的未來趨勢。學生修完本課程後，不僅能對電腦硬體、軟體及網際網路建立紮實的基礎認識，更具備電腦組裝、作業系統安裝及網頁製作與網站架設的實戰能力。 為了讓學習不再侷限於抽象概念，課程中特別強調範例實作與演練，讓學生在動手做的過程中獲得實質的體會。此外，教學內容亦融入豐富的資訊專欄，涵蓋最新資訊議題、國際資訊名人軼事，以及資訊技術背後的故事，藉此增添學習的趣味性與廣度。我們期望透過本課程，引領學生對整個資訊工程領域建立起通盤性的認識與視野。",
+      "prerequisites": "高中數學邏輯：幫助理解布林邏輯、進位制轉換與演算法概念。 基礎電腦操作：日常檔案管理與視窗介面操作經驗。",
+      "units": [
+        {
+          "week": 1,
+          "unit": "序論與計算機簡介",
+          "notes": [
+            "課堂講授 投影片",
+            "電腦發展演進、硬體零件認識與組裝實作",
+            "作業"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "數位資料表示法",
+          "notes": [
+            "課堂講授 投影片",
+            "數字系統、資料儲存方式（進位轉換、字元編碼）",
+            "作業"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "計算機組織與架構",
+          "notes": [
+            "課堂講授 投影片",
+            "電腦內部架構與資料處理過程",
+            "作業"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "作業系統基礎",
+          "notes": [
+            "課堂講授 投影片",
+            "作業系統架構、Process 排程概念",
+            "作業"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "作業系統進階與實作",
+          "notes": [
+            "自行設計考題",
+            "Linux 系統教學與安裝實作",
+            "作業"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "電腦網路概念",
+          "notes": [
+            "課堂講授 投影片",
+            "網路架構、協定基礎",
+            "作業"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "網際網路與應用",
+          "notes": [
+            "課堂講授 投影片",
+            "網際網路協定與應用",
+            "作業"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "網路實務與安全",
+          "notes": [
+            "課堂講授 投影片",
+            "網頁製作教學 (HTML/CSS)、網路安全基礎",
+            "作業"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "期中考",
+          "notes": [
+            "測驗",
+            "評估前半段硬體與網路基礎之學習成效",
+            "筆試或作業"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "程式語言簡介",
+          "notes": [
+            "課堂講授 投影片",
+            "程式語言種類、特性與基礎邏輯",
+            "作業"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "資料抽象化與結構",
+          "notes": [
+            "課堂講授 投影片",
+            "資料結構基礎、資料抽象化概念",
+            "作業"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "演算法簡介",
+          "notes": [
+            "自行設計考題",
+            "演算法定義、Pseudocode 撰寫、基本排序搜尋",
+            "作業"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "軟體工程",
+          "notes": [
+            "課堂講授 投影片",
+            "生命週期發展流程、開發工具簡介",
+            "作業"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "資料庫系統",
+          "notes": [
+            "課堂講授 投影片",
+            "資料庫基本概念與簡單應用",
+            "作業"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "人工智慧簡介",
+          "notes": [
+            "課堂講授 投影片",
+            "AI 基本觀念、機器學習應用趨勢",
+            "作業"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末專題呈現/總結",
+          "notes": [
+            "自行設計考題",
+            "網頁作品展示或進階應用課題發表",
+            "筆試或作業"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "專案研討(1)",
+          "notes": [
+            "自主學習",
+            "電子商務模式、進階資訊議題探討",
+            "依模型可行性評量"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "案研討(2)",
+          "notes": [
+            "自主學習",
+            "新相關研究報告研讀並撰寫書面報告",
+            "作業"
+          ]
+        }
+      ],
+      "textbooks": [],
+      "grading": [
+        {
+          "item": "課堂參與",
+          "percent": 20
+        },
+        {
+          "item": "作業撰寫",
+          "percent": 20
+        },
+        {
+          "item": "期中考",
+          "percent": 30
+        },
+        {
+          "item": "期末考",
+          "percent": 30
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "計算機程式設計(一)",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159004&course_dep_code=5900&syear=115&term=1",
+      "objectives": "使不具備任何程式寫作能力的學生，經由課程的介紹能夠瞭解程式設計基本概念。此課程以教授C程式語言為主。經由本課程的介紹與實作，學生將具備較佳的問題解決能力，以及對於程式設計有初步的瞭解。",
+      "prerequisites": "無",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Overview of computers and programming",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Top-down design with functions",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Selection structures",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "上機實作考試1",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Repetition and loop statements",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Modular programming",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Pointer",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Arrays",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Array",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "上機實作考試2",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "String",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "String、Recursion",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Recursion",
+          "notes": []
+        },
+        {
+          "week": 14,
+          "unit": "Structure、Text and binary file processing",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "期末程式思維考試",
+          "notes": [
+            "線上筆試"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末上機實作考試",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "C語言教學手冊 = Programming language / 洪維恩著",
+        "教科書: Problem Solving and Program Design in C, 8th edition, Jeri R. Hanly and Elliot B. Koffman, Pearson"
+      ],
+      "grading": [
+        {
+          "item": "上機實作考試1",
+          "percent": 10
+        },
+        {
+          "item": "上機實作考試2",
+          "percent": 20
+        },
+        {
+          "item": "期末程式設計思維筆試",
+          "percent": 25
+        },
+        {
+          "item": "期末上機考",
+          "percent": 30
+        },
+        {
+          "item": "出席狀況",
+          "percent": 10
+        },
+        {
+          "item": "自主學習心得報告",
+          "percent": 5
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "計算機程式設計實習(一)",
+      "credits": 2,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159005&course_dep_code=5900&syear=115&term=1",
+      "objectives": "使不具備任何程式寫作能力的學生，經由課程的介紹能夠瞭解程式設計基本概念。此課程以教授C程式語言為主。經由本課程的介紹與實作，學生將具備較佳的問題解決能力，以及對於程式設計有初步的瞭解。",
+      "prerequisites": "無",
+      "units": [
+        {
+          "week": 1,
+          "unit": "VS Code 安裝及使用",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Linux CLI",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Linux CLI",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "上機作業抽考1",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "CLI",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "CLI 線上筆試",
+          "notes": [
+            "封閉式"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "上機作業抽考2",
+          "notes": [
+            "投影片教學",
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Bash Shell",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Shell Scripting",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "上機作業抽考3",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Shell Scripting",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Shell Scripting",
+          "notes": [
+            "投影片教學"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Shell Scripting",
+          "notes": []
+        },
+        {
+          "week": 14,
+          "unit": "Shell Scripting 線上筆試",
+          "notes": [
+            "封閉式"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "上機作業抽考4",
+          "notes": [
+            "封閉式程式設計"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "自主練習",
+          "notes": []
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "C語言教學手冊 = Programming language / 洪維恩著",
+        "教科書: Problem Solving and Program Design in C, 8th edition, Jeri R. Hanly and Elliot B. Koffman, Pearson"
+      ],
+      "grading": [
+        {
+          "item": "上機實作考試1",
+          "percent": 20
+        },
+        {
+          "item": "上機實作考試2",
+          "percent": 20
+        },
+        {
+          "item": "期末程式設計思維筆試",
+          "percent": 20
+        },
+        {
+          "item": "期末上機考",
+          "percent": 30
+        },
+        {
+          "item": "出席狀況",
+          "percent": 10
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "離散數學",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159006&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程將教導學生學習離散數學的基本原理及計算方法。學習重點及目標主要讓學生明瞭離散方法及圖形理論與應用兩大部分，包括: 計數原理、邏輯基本原理、集合與關係、生成函數、遞迴關係、圖形理論與應用、布林代數等。",
+      "prerequisites": "無",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Introduction",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "命題等價 與 述詞與量詞",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "巢狀量詞與推論規則",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "證明入門與證明方法與策略",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "第二章集合與集合運算",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "函數與數列與級數",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "第五章數學歸納法與強歸納法與良序性",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "遞迴定義與結構歸納法",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "期中考試",
+          "notes": [
+            "筆試測驗"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "第六章計數基礎與鴿籠原理",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "排列與組合與二項式係數與廣義排列組合",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "第九章關係與其性質與關係的表示",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "等價關係與偏序關係",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "第十章圖的基礎與術語與圖的表示與圖同構",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "第十一章樹的介紹與走訪",
+          "notes": [
+            "課堂講解",
+            "上課討論抽問"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考試",
+          "notes": [
+            "筆試測驗"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "自主學習-數論與密碼學",
+          "notes": [
+            "線上學習與自我練習",
+            "利用數位工具進行非同步檢測"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "自主學習-自動機與可計算性",
+          "notes": [
+            "線上學習與自我練習",
+            "利用數位工具進行非同步檢測"
+          ]
+        }
+      ],
+      "textbooks": [
+        "Textbook： Discrete-mathematics",
+        "Authors: Kenneth Rosen",
+        "Publication: McGraw-Hill Education (東華書局)",
+        "Edition: 8th or later"
+      ],
+      "grading": [
+        {
+          "item": "隨堂考試(根據進度進行隨堂測試)",
+          "percent": 40
+        },
+        {
+          "item": "期中考",
+          "percent": 30
+        },
+        {
+          "item": "期末考",
+          "percent": 30
+        }
+      ],
+      "grading_note": "評量方式： 1.不定期進行隨堂考試, 期中考,期末考各項成績上限為100分。 2.考試時間：隨堂考試無確定時間,不另行通知；期中考：第9週上課時間；期末考：第16週上課時間。 注意事項： 1.隨堂考試無補考機制。期中考、期末考除喪假與\"事先\"向學校正式的請假紀錄外，一律不補考，以0分計算! 若有事先向學校正式請假並告知老師，則另外出一份補考考卷給學生補考。 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度、內容與評分準則。"
+    },
+    {
+      "title": "邏輯設計",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159008&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程之教學目標是建立學生數位邏輯電路基本知識，包含數位電子基本元件，基本邏輯電路及應用。",
+      "prerequisites": "普通物理學",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Digital Concepts",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Number Systems, Operations, and Codes",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Logic Gates",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Boolean Algebra and Logic Simplification",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "期中考",
+          "notes": [
+            "設計考題",
+            "筆試"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Combinational Logic Analysis",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Flip-Flops",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Counters",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Shift Registers",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Memory and Storage",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "期中考",
+          "notes": [
+            "設計考題",
+            "筆試"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Programmable Logic and Software",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Introduction to Computers",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Introduction to Digital Signal Processing",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Integrated Circuit Technologies",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "設計考題",
+            "筆試"
+          ]
+        }
+      ],
+      "textbooks": [
+        "FLOYD, \" DIGITAL FUNDAMENTALS 12E\"，高立圖書公司，2016。"
+      ],
+      "grading": [
+        {
+          "item": "期中考",
+          "percent": 60
+        },
+        {
+          "item": "期末考",
+          "percent": 40
+        }
+      ],
+      "grading_note": "評量種類：第一次期中考(30%)、第二次期中考(30%)、期末考(40%)。 考試範圍：第一次期中考：第1-5週上課範圍；第二次期中考：第7-11週上課範圍；期末考：第13-17週上課範圍。"
+    },
+    {
+      "title": "邏輯設計實驗",
+      "credits": 2,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159009&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程教學目標是使學生有實際動手之實體電路經驗，電路理論與實體電路結合，以實驗證明理論。",
+      "prerequisites": "普通物理學 數位電子學",
+      "units": [
+        {
+          "week": 1,
+          "unit": "實驗儀器與實驗用電安全",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "基本邏輯閘之認識與數位電路之連接方法",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "基本邏輯閘之應用與組合邏輯設計實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "二進位加、減法電路實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "前視進位加法器與十進制加法器實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "乘法器及數值比較器實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "解碼器與編碼器實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "七段式顯示器電路之設計實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "期中考",
+          "notes": [
+            "設計考題",
+            "操作考試"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "多工器與解多工器實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "正反器之認識實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "脈波產生電路實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "非同步計數器之設計實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "同步計數器之設計實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "序向邏輯電路之設計實驗",
+          "notes": [
+            "課堂講解學生實際操作",
+            "實驗報告",
+            "出席狀況或上課抽問或操作"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末專題",
+          "notes": [
+            "專題"
+          ]
+        }
+      ],
+      "textbooks": [
+        "王炳聰, \" 邏輯設計實習 \"，高立圖書公司，2017。"
+      ],
+      "grading": [
+        {
+          "item": "個人書面報告",
+          "percent": 70
+        },
+        {
+          "item": "隨堂考",
+          "percent": 30
+        }
+      ],
+      "grading_note": "評量種類： 實驗報告與專題實作(70%)、考試(30%)。 考試範圍：期中考：第1-8週上課範圍；期末考：第10-17週上課範圍。 考試時間：期中考：第9週上課時間；期末考：第18週上課時間。"
+    },
+    {
+      "title": "資料庫系統",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159010&course_dep_code=5900&syear=115&term=1",
+      "objectives": "了解各種資料庫系統技術，實做一個小型資料庫系統，實際應用現有資料庫軟體設計一個小系統",
+      "prerequisites": "",
+      "units": [
+        {
+          "week": 1,
+          "unit": "資料庫概述 (Database Concept)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "實體關係模式 (ER Model)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "關聯模式 (Relational Model)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "關聯模式 (Relational Model)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "正規化 (Normalization)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "正規化 (Normalization)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "關聯代數 (Relational Algebra)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "SQL",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "期中考",
+          "notes": [
+            "筆試"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "資料庫系統開發",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "資料庫系統開發",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "資料儲存結構 (Data Storage)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "查詢處理 (Query Processing and Optimization)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "交易處理 (Transaction Management)",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "雲端資料庫 BigTable & NoSQL",
+          "notes": [
+            "課堂講解",
+            "出席狀況或上課抽問"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "筆試"
+          ]
+        }
+      ],
+      "textbooks": [
+        "資料庫系統：理論與應用 6/e Database System Concepts, 6th Ed. 作者： Abraham Silberschatz, Henry F. Korth, S. Sudarshan ，譯者： 曹子殷, 何楀晴 出版社：東華"
+      ],
+      "grading": [
+        {
+          "item": "期中考",
+          "percent": 30
+        },
+        {
+          "item": "期末考",
+          "percent": 40
+        },
+        {
+          "item": "作業撰寫",
+          "percent": 30
+        }
+      ],
+      "grading_note": "評量種類： 實驗報告與專題實作(30%)、考試(70%)。 考試範圍：期中考：第1-8週上課範圍；期末考：第10-17週上課範圍。"
+    },
+    {
+      "title": "演算法",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159012&course_dep_code=5900&syear=115&term=1",
+      "objectives": "課程旨在透過演算法的設計與分析訓練，提升學生的邏輯思維並強化問題解決能力。課程目標包含「掌握核心理論與效能分析」、「鍛鍊邏輯思考與問題建模」及「精進程式實作與優化技術」，完整涵蓋從理論奠基到實務開發的深度訓練。",
+      "prerequisites": "1. 計算機概論 2. 程式設計 3. 資料結構",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Introduction to Algorithms",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Fundamentals of the Analysis of Algorithm Efficiency",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Brute Force",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Divide-and-Conquer",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Decrease-and-Conquer",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Transform-and-Conquer",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Transform-and-Conquer: Advanced Problems",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "期中考試",
+          "notes": [
+            "測驗",
+            "考試"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Space and Time Tradeoffs",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Dynamic Programming",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Dynamic Programming: Knapsack Problem & Advanced Problems",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Greedy Techniques",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Iterative Improvement",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Limitations of Algorithm Power",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Coping with the Limitations of Algorithm Power: Backtracking & Branch-and-Bound",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考試",
+          "notes": [
+            "測驗",
+            "考試"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "學生自主學習",
+          "notes": [
+            "專題實作(1)",
+            "利用生成式AI輔助開發與設計專題",
+            "線上專題實作評量"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "學生自主學習",
+          "notes": [
+            "專題實作(2)",
+            "利用生成式AI輔助開發與設計專題",
+            "線上專題實作評量"
+          ]
+        }
+      ],
+      "textbooks": [
+        "Introduction to the design & analysis of algorithms / Anany Levitin.",
+        "教科書：",
+        "Anany V. Levitin, \"Introduction to the Design and Analysis of Algorithms,\" 3rd Edition, Pearson, 2012.",
+        "參考用書：",
+        "1. Thomas H. Cormen, Charles E. Leiserson, Ronald L. Rivest and Clifford Stein, \"Introduction to Algorithms,\" Third Edition, The MIT Press, 2009.",
+        "2. Richard Neapolitan and Kumarss Naimipour, \"Foundations of Algorithms,\" Fifth Edition, Jones and Bartlett Publishers, 2014.",
+        "3. Jeff Erickson, \"Algorithms,\" 1st edition, June 2019. (http://jeffe.cs.illinois.edu/teaching/algorithms/book/Algorithms-JeffE.pdf)",
+        "4. R.C.T. Lee, S.S. Tseng, R.C. Chang, and Y.T.Tsai, \"Introduction to the Design and Analysis of Algorithms,\" McGraw-Hill, 2005.",
+        "5. 俞征武, 發現演算法, 旗標出版社, August 2016."
+      ],
+      "grading": [
+        {
+          "item": "期中考",
+          "percent": 35
+        },
+        {
+          "item": "期末考",
+          "percent": 40
+        },
+        {
+          "item": "作業(含程式設計)撰寫與課堂參與等",
+          "percent": 15
+        },
+        {
+          "item": "自主學習專題",
+          "percent": 10
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "計算機組織",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159013&course_dep_code=5900&syear=115&term=1",
+      "objectives": "了解電腦系統演進的歷史、現代計算機硬體組織設計理念及其工作原理。",
+      "prerequisites": "數位系統",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Computer Abstractions and Technology",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Performance Evaluation",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Power Wall",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Quiz",
+          "notes": [
+            "筆試"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Operations and Operands of the Computer Hardware",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Instruction Set Architecture",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Parallelism synchronization",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Translating and Starting a Program",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Midterm",
+          "notes": [
+            "筆試"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Arithmetic and logic in Computer Systems",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Multiplication and Division",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "floating-point Arithmetic",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Quiz",
+          "notes": [
+            "筆試"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "The Processor",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Pipelined Data Path and Control",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "Hazards and Exceptions",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "Parallelism via Instructions",
+          "notes": [
+            "課堂講授"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "Final",
+          "notes": [
+            "筆試"
+          ]
+        }
+      ],
+      "textbooks": [
+        "第一週上課時老師說明。",
+        "Ref:",
+        "1. D. A. Patterson and J. L. Hennessy,",
+        "COMPUTER ORGANIZATION AND DESIGN: THE HARDWARE/SOFTWARE INTERFACE, RISC-V Ed.,",
+        "Morgan Kaufmann, 2018",
+        "2. David A. Patterson, John L. Hennessy",
+        "Computer Organization and Design RISC-V Edition: The Hardware Software Interface",
+        "2nd Edition",
+        "Morgan Kaufmann, December 11, 2020"
+      ],
+      "grading": [],
+      "grading_note": "Exams 100%"
+    },
+    {
+      "title": "畢業專題實作(二)",
+      "credits": 2,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159015&course_dep_code=5900&syear=115&term=1",
+      "objectives": "訓練與落實資訊工程系統之實作經驗與系統開發實務。",
+      "prerequisites": "無",
+      "units": [
+        {
+          "week": 1,
+          "unit": "參考資料蒐集與研讀",
+          "notes": [
+            "瞭解相關文獻所提出的方法(5週)"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "系統分析",
+          "notes": [
+            "瞭解如何作系統分析"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "系統設計",
+          "notes": [
+            "瞭解如何作系統設計"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "系統實作",
+          "notes": [
+            "瞭解如何實作出系統"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "系統展示",
+          "notes": [
+            "瞭解如何展示系統"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "報告撰寫",
+          "notes": [
+            "瞭解如何撰寫報告"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "畢業專題發表",
+          "notes": [
+            "瞭解如何準備專題發表"
+          ]
+        }
+      ],
+      "textbooks": [
+        "無"
+      ],
+      "grading": [],
+      "grading_note": "創新性：30% 實用性：30% 完整性：30% 書面資料：10%"
+    },
+    {
+      "title": "物件導向程式設計",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159022&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程目標主要是介紹JAVA程式語法，物件導向程式設計觀念及視窗程式設計。希望在C++之外，引導學生認識另一種專業性的物件導向程式語言，並且介紹JAVA相關國際認證的資訊。",
+      "prerequisites": "計算機程式設計(1) 計算機程式設計(2)",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Introduction to Java，Variable, Constants, and Data Type",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "Flow Control",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "Array",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "小考",
+          "notes": [
+            "JAVA程式思維考試"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Class and Object",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Encaptulation、Constructor、Overloading",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Inheritance、overwriting",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Polymorphism",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Interface",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Exception Handling",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "上機考試",
+          "notes": [
+            "上機實作考試"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "GUI - AWT-1",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "GUI - AWT-2",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "GUI - AWT-3",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "GUI-SWING",
+          "notes": [
+            "投影片教學、上機實習"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "上機考試",
+          "notes": [
+            "上機實作考試"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "教科書： JAVA How to Program (Early Objects), 11th edition, Paul Deitel and Harvey Deitel, Pearson",
+        "參考書籍：",
+        "1. Bruce Eckel, “Thinking in Java,” 4th edition, Prentice Hall",
+        "2. Joshua Bloch , “Effective Java: Programming Language Guide,” Addison-Wesley"
+      ],
+      "grading": [
+        {
+          "item": "小考",
+          "percent": 15
+        },
+        {
+          "item": "第一次上機考試",
+          "percent": 45
+        },
+        {
+          "item": "第二次上機考試",
+          "percent": 25
+        },
+        {
+          "item": "出席狀況",
+          "percent": 10
+        },
+        {
+          "item": "自主學習心得報告",
+          "percent": 5
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "常微分方程",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159023&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程的教學目標是培養學生常微分方程式與傅立葉分析的觀念與理論，以便日後能進一步應用這些理論與方法分析動態模擬、數位訊號處理、生物資訊計算、多媒體訊號處理及其他相關問題。",
+      "prerequisites": "微積分(一): 函數、數學模式、微積分基本原理與運算方法及應用 微積分(二): 函數、數學模式、微積分基本原理與運算方法及應用",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹、一階微分方程式(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解微分方程式的基本觀念及一階微分方程式的形式整類、解法及其基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "一階微分方程式(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解微分方程式的基本觀念及一階微分方程式的形式整類、解法及其基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "一階微分方程式(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解微分方程式的基本觀念及一階微分方程式的形式整類、解法及其基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "線性微分方程式(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹線性微分方程式的定義以及齊次與非齊次二階與高階線性微分方程式的解法和基本應用。",
+            "Quiz 1 &上課互動"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "線性微分方程式(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹線性微分方程式的定義以及齊次與非齊次二階與高階線性微分方程式的解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "聯立微分方程(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹基本的矩陣和向量以及其應用在聯立微分方程式的解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "聯立微分方程(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹基本的矩陣和向量以及其應用在聯立微分方程式的解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "聯立微分方程(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "藉由期中考試了解學生的學習成效、授課方式與內容的接受度。同時可作為後半學期教學方式與內容之適應性調整。",
+            "Quiz 2 &上課互動"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "微分方程式之冪級數解(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹冪級數在特殊微分方程式之解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "微分方程式之冪級數解(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹冪級數在特殊微分方程式之解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "拉普拉斯轉換(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹拉普拉斯轉換之基本定義及其在線性常微分方程式之解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "拉普拉斯轉換(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹拉普拉斯轉換之基本定義及其在線性常微分方程式之解法和基本應用。",
+            "Quiz 3 &上課互動"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "拉普拉斯轉換(三)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹拉普拉斯轉換之基本定義及其在線性常微分方程式之解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "傅立葉分析(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹拉普拉斯轉換之基本定義及其在線性常微分方程式之解法和基本應用。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "傅立葉分析(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹傅立葉級數、傅立葉積分及傅立葉轉換，並介紹離散傅立葉轉換(DFT)讓同學練習實際寫程式實現。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "筆試。",
+            "藉由期末考試評量學生的學習成效、授課方式與內容的接受度。同時可作為未來教學方式與內容之調整。",
+            "Quiz 4"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "專題研討(1)",
+          "notes": [
+            "自主學習",
+            "主題：常微分方程如何應用於串聯RLC電路的頻率響應分析？",
+            "方法的可行性與完整度"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "專題研討(2)",
+          "notes": [
+            "自主學習",
+            "主題：設計軟體實作專題研討(1)的頻率響應",
+            "軟體系統正確性、創新性與介面設計友善性"
+          ]
+        }
+      ],
+      "textbooks": [
+        "教科書(Readings):",
+        "Differential Equations with Boundary Value Problems (Ninth Edition, Metric Version)",
+        "作者: Dennis G. Zill",
+        "ISBN: 9781337559881",
+        "國內代理商：高立圖書",
+        "參考用書(References):",
+        "1、Advanced Engineering Mathematics",
+        "作者: Dennis G. Zill",
+        "ISBN: 9781284266849",
+        "國內代理商：滄海書局",
+        "2、Advanced Engineering Mathematics, Erwin Kreyszig, Wiley."
+      ],
+      "grading": [
+        {
+          "item": "Quiz 1",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 2",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 3",
+          "percent": 30
+        },
+        {
+          "item": "專題研討(自主學習)(Project-based learning (self-directed)",
+          "percent": 10
+        }
+      ],
+      "grading_note": "評量方式：(成績上限為100分) 1.專題研討(自主學習)(Project-based learning (self-directed) (10%) 2.Quiz 1 (30%)：考前一週宣布範圍與日期 3.Quiz 2 (30%)：考前一週宣布範圍與日期 4.Quiz 3 (30%)：考前一週宣布範圍與日期 6.若因為疫情或其他因素改成線上授課，評量方式則更改成於每次線上課程進行隨堂考的成績。 注意事項： 1.考試缺考者，補考必須有事先向學校正式請假的紀錄，若有事先向學校正式請假的紀錄，若無事先向學校正式請假紀錄者，以0分計算。 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度與內容。"
+    },
+    {
+      "title": "訊號與系統",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159025&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程的教學目標是培養學生有關信號與系統之基本概念及分析方法，以作為影像處理、語音訊號處理、生醫訊號處理、通訊、控制系統、電子電路及數位信號處理等相關課程修習之基礎。",
+      "prerequisites": "微積分、工程數學、程式設計",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解訊號與系統的基本觀念。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "訊號與系統的應用介紹",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "線性非時變系統的時域表示法(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何在時間領域表示線性非時變系統。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "線性非時變系統的時域表示法(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何在時間領域表示線性非時變系統。",
+            "Quiz 1 &上課互動"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "線性非時變系統的時域表示法(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何在時間領域表示線性非時變系統。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "離散時間訊號表示法：Z轉換(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹使用Z轉換表示離散時間訊號與穩定性分析。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "離散時間訊號表示法：Z轉換(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了介紹使用Z轉換表示離散時間訊號與穩定性分析。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "離散時間訊號表示法：Z轉換(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "介紹使用Z轉換表示離散時間訊號與穩定性分析。",
+            "Quiz 2 &上課互動"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "訊號與系統之頻域分析(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何應用傅立葉轉換分析系統之頻率響應。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "訊號與系統之頻域分析(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何應用傅立葉轉換分析系統之頻率響應。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "訊號與系統之頻域分析(3)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何應用傅立葉轉換分析系統之頻率響應。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "訊號與系統之頻域分析(4)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何應用傅立葉轉換分析系統之頻率響應。",
+            "Quiz 3 & 上課互動"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "連續時間系統之離散近似(1)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何將連續時間系統離散化。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "連續時間系統之離散近似(2)",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何將連續時間系統離散化。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "傅立葉轉換之應用",
+          "notes": [
+            "平板書寫、投影片、口頭講述，並以互動式教學啟發學生思考。",
+            "了解如何應用傅立葉轉換分析系統之頻率響應。",
+            "上課互動"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考",
+          "notes": [
+            "筆試。",
+            "藉由期末考試評量學生的學習成效、授課方式與內容的接受度。同時可作為未來教學方式與內容之調整。",
+            "Quiz 4"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "專題研討(1)",
+          "notes": [
+            "自主學習",
+            "主題：訊號與系統如何結合深度學習模型應用於語音情緒辨識？",
+            "方法的可行性與完整度"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "專題研討(2)",
+          "notes": [
+            "自主學習",
+            "主題：設計軟體實作專題研討(1)的演算法",
+            "軟體系統正確性、創新性與介面設計友善性"
+          ]
+        }
+      ],
+      "textbooks": [
+        "Signals & systems",
+        "主要教材與資料來源：",
+        "1. Signals & Systems (訊號與系統)",
+        "Authors: Alan V. Oppenheim, Alan S. Willsky, S. Hamid Nawab",
+        "導讀：陳明賢",
+        "Publisher: Prentice-Hall International, Inc.",
+        "出版者：台灣培生教育出版股份有限公司",
+        "ISNN-13 978-986-412-553-1",
+        "發行所/總經銷：高立圖書有限公司",
+        "2. MITOPENCOURSEWARE, Massachusetts Institute of Technology OCW: Signals and Systems",
+        "其他參考文獻：",
+        "1. Signals and Systems",
+        "Authors: Simon Haykin and Barry Van Veen",
+        "Publisher: John Wiley & Sons",
+        "2. Signals and Systems, A Primer with Matlab",
+        "Authors: Matthew N.O. Sadiku and Warsame H. Ali",
+        "Publisher: CRC Press,Taylor & Francis Group",
+        "3. Signals, Systems, and Transforms",
+        "Authors: Charles L. Phillips, John M. Parr, Eve A. Riskin",
+        "Publisher: Pearson Global Edition"
+      ],
+      "grading": [
+        {
+          "item": "Quiz 1",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 2",
+          "percent": 30
+        },
+        {
+          "item": "Quiz 3",
+          "percent": 30
+        },
+        {
+          "item": "專題研討(自主學習)(Project-based learning (self-directed)",
+          "percent": 10
+        }
+      ],
+      "grading_note": "評量方式：(成績上限為100分) 1.專題研討(自主學習)(Project-based learning (self-directed) (10%) 2.Quiz 1 (30%)：考前一週宣布範圍與日期 3.Quiz 2 (30%)：考前一週宣布範圍與日期 4.Quiz 3 (30%)：考前一週宣布範圍與日期 6.若因為疫情或其他因素改成線上授課，評量方式則更改成於每次線上課程進行隨堂考的成績。 注意事項： 1.考試缺考者，補考必須有事先向學校正式請假的紀錄，若有事先向學校正式請假的紀錄，若無事先向學校正式請假紀錄者，以0分計算。 2.因應教學現場需要，相關規定如有變更，以教師課堂上宣布為主。 3.因應實際教學時學生學習狀況，得適時調整教學進度與內容。"
+    },
+    {
+      "title": "區塊鏈原理與應用",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159026&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程有別於一般資訊課程的單向原理介紹，會特別著重在以人類社會運作機制層面進行思考區塊鏈的發展，因此課程除了原理介紹外，會有一定比例採分組討論、上台報告方式進行，另外課堂上也會透過實作來進一步體會區塊鏈技術及智慧合約，由於課堂實作需求，修課的學生必須自備筆電，否則無法修此課程。",
+      "prerequisites": "程式設計、資料結構",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹",
+          "notes": [
+            "口述"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "區塊鏈發展歷史及主要框架",
+          "notes": [
+            "簡報&討論"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "區塊鏈發展歷史及主要框架",
+          "notes": [
+            "簡報&討論"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "教師節",
+          "notes": []
+        },
+        {
+          "week": 5,
+          "unit": "區塊鏈發展歷史及主要框架",
+          "notes": [
+            "簡報&討論"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "區塊鏈技術原理",
+          "notes": [
+            "簡報&討論"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "區塊鏈技術原理(第一次實作：區塊檢視)",
+          "notes": [
+            "簡報&實作",
+            "實作成果"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "光復節補假",
+          "notes": []
+        },
+        {
+          "week": 9,
+          "unit": "期中考",
+          "notes": [
+            "筆試",
+            "紙筆測驗"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "區塊鏈技術原理(第二次實作：智能合約)",
+          "notes": [
+            "簡報&實作",
+            "實作成果"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "區塊鏈技術原理(第三次實作：智能合約)",
+          "notes": [
+            "簡報&實作",
+            "實作成果"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "主題報告(一)",
+          "notes": [
+            "學生報告",
+            "簡報內容"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "主題報告(二)、區塊鏈技術趨勢(第四次實作：智能合約)",
+          "notes": [
+            "學生報告、簡報、實作",
+            "簡報內容"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "實作專題簡報(一)",
+          "notes": [
+            "學生報告",
+            "簡報內容"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "實作專題簡報(二)",
+          "notes": [
+            "學生報告",
+            "簡報內容"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "實作專題簡報(三)、NFT介紹",
+          "notes": [
+            "學生報告、簡報",
+            "簡報內容"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "自主學習",
+          "notes": [
+            "規劃自主學習主題與進度",
+            "自主學習規劃合宜性"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "自主學習",
+          "notes": [
+            "撰寫自主學習成果報告",
+            "自主學習成果報告品質"
+          ]
+        }
+      ],
+      "textbooks": [],
+      "grading": [
+        {
+          "item": "課堂參與度",
+          "percent": 10
+        },
+        {
+          "item": "主題報告",
+          "percent": 15
+        },
+        {
+          "item": "課堂實作",
+          "percent": 10
+        },
+        {
+          "item": "期中考",
+          "percent": 25
+        },
+        {
+          "item": "專題實作與報告",
+          "percent": 30
+        },
+        {
+          "item": "自主學習報告",
+          "percent": 10
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "無線通訊網路",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159027&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程聚焦於無線通訊與無線網路技術之核心概念與應用，系統性探討其架構、協定與運作原理。課程內容涵蓋藍牙(Bluetooth)、無線區域網路(Wi-Fi)、行動隨意網路(Ad-Hoc Networks)以及行動通訊網路從第一代(1G)至第五代(5G)之發展與應用。除深入解析理論基礎外，亦強調實務應用與網路管理實務，培養學生兼具理論素養與實務能力，掌握無線通訊技術之最新發展與前瞻研究方向。",
+      "prerequisites": "計算機網路",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹&無線通訊網路介紹",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "藍牙無線通訊 (Bluetooth)",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "RFID and Sensors",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "Sensor Networks",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Ad Hoc Network簡介",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Wi-Fi IEEE 802.11 協定簡介",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "IEEE 802.11 DCF and PCF與Wi-Fi未來發展",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "期中考試",
+          "notes": [
+            "測驗",
+            "考試"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Bluetooth Lab",
+          "notes": [
+            "實驗實作&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Wi-Fi UAV Lab",
+          "notes": [
+            "實驗實作&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "行動通訊網路簡介(1G~6G)",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "GSM與GPRS系統",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "3G與4G簡介",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "5G與6G簡介",
+          "notes": [
+            "授課&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "軟體定義無線電(SDR) Lab",
+          "notes": [
+            "實驗實作&討論",
+            "課堂"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考試",
+          "notes": [
+            "測驗",
+            "課堂"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "學生自主學習",
+          "notes": [
+            "無線通訊網路最新科技論文研讀(1)",
+            "研讀心得",
+            "線上心得繳交評量"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "學生自主學習",
+          "notes": [
+            "無線通訊網路最新科技論文研讀(2)",
+            "研讀心得",
+            "線上心得繳交評量"
+          ]
+        }
+      ],
+      "textbooks": [
+        "無線網路與行動計算 = Wireless networks and mobile computing eng / 陳裕賢等編著",
+        "（一）教科書",
+        "1 自編教材。",
+        "2. 無線網路與行動計算，陳裕賢、張志勇、陳宗禧...等/合著，全華圖書，2013。",
+        "3. 無線網路-通訊協定、感測網路射頻技術與應用服務，曾煜棋、林政寬、林致宇、潘孟鉉，2011年8月，碁峰圖書。",
+        "4. Selected Papers about Wireless Networks",
+        "（二）參考書目",
+        "1. William Stallings, Wireless Communications and Networks, Prentice Hall, 2004.",
+        "2. 黃能富, 區域網路與高速網路, 維科出版社.",
+        "3. 賴薇如, 林風, 鄭欣明等, 個人通訊服務網路, 維科圖書有限公司, 2006"
+      ],
+      "grading": [
+        {
+          "item": "實驗",
+          "percent": 30
+        },
+        {
+          "item": "期中考試",
+          "percent": 30
+        },
+        {
+          "item": "期末考試",
+          "percent": 30
+        },
+        {
+          "item": "平時成績與課堂參與",
+          "percent": 5
+        },
+        {
+          "item": "自主學習心得撰寫",
+          "percent": 5
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "深度學習",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159028&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程旨在幫助學生進入機器學習領域，了解深度學習原理和模型如何運作，並能利用深度學習去解決問題及具備實作之能力。",
+      "prerequisites": "線性代數、機率、Python程式設計",
+      "units": [
+        {
+          "week": 1,
+          "unit": "Applied Math and Machine Learning Basics",
+          "notes": []
+        },
+        {
+          "week": 2,
+          "unit": "Applied Math and Machine Learning Basics",
+          "notes": []
+        },
+        {
+          "week": 3,
+          "unit": "Deep Feedforward Networks",
+          "notes": []
+        },
+        {
+          "week": 4,
+          "unit": "Regularization for Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 5,
+          "unit": "Optimization for Training Deep Models",
+          "notes": []
+        },
+        {
+          "week": 6,
+          "unit": "Convolutional Networks",
+          "notes": []
+        },
+        {
+          "week": 7,
+          "unit": "Sequence Modeling: Recurrent and Recursive Nets",
+          "notes": []
+        },
+        {
+          "week": 8,
+          "unit": "Practical Methodology",
+          "notes": []
+        },
+        {
+          "week": 9,
+          "unit": "Linear Factor Models",
+          "notes": []
+        },
+        {
+          "week": 10,
+          "unit": "Autoencoders",
+          "notes": []
+        },
+        {
+          "week": 11,
+          "unit": "Representation Learning",
+          "notes": []
+        },
+        {
+          "week": 12,
+          "unit": "Structured Probabilistic Models for Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 13,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 14,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 15,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 16,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 17,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        },
+        {
+          "week": 18,
+          "unit": "Special Topics in Deep Learning",
+          "notes": []
+        }
+      ],
+      "textbooks": [
+        "Ian Goodfellow, Yoshua Bengio, Aaron Courville",
+        "Deep Learning",
+        "MIT Press, 2016",
+        "http://deeplearningbook.org"
+      ],
+      "grading": [],
+      "grading_note": "Projects 30% Reports 20% Oral Presentation 50%"
+    },
+    {
+      "title": "運算思維與AI賦能程式設計A",
+      "credits": 2,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159032&course_dep_code=5900&syear=115&term=1",
+      "objectives": "運算思維就是解決問題的方法，以電腦化的方式思考，面對複雜的問題，能夠理解問題本質、發展可能的解決辦法。可使用電腦、人或兩者都可以理解的方式來呈現解決問題的方案。運算思維課程目標為，培養學生具有將計算「抽象化」與「具體化」的程式設計能力。 • 何謂電腦? • 了解資訊世界的面面觀 • 運算思維簡介與步驟 • 虛擬貨幣與區塊鏈 • APP程式設計 • Python程式設計 • AI程式設計",
+      "prerequisites": "無",
+      "units": [
+        {
+          "week": 1,
+          "unit": "課程介紹與運算思維簡介",
+          "notes": [
+            "教學、討論",
+            "課堂表現、討論"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "何謂電腦? 電腦架構初探",
+          "notes": [
+            "教學、討論",
+            "課堂表現、討論"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "尋求問題解答與創新思維",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "運算思維探索",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "了解資訊世界的面面觀-以比特幣為例",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "APP程式設計初探",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "人工智慧 APP程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "ChatGPT APP程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Python程式設計開發環境初探",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Python資料型別",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "Python控制結構",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "Python網路爬蟲程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Python音訊AI程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Python 神經網路AI程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Python 大型語言模型(LLM)生成式AI程式設計",
+          "notes": [
+            "教學、實作、討論、評量",
+            "課堂表現、討論、實作"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末考試",
+          "notes": [
+            "評量",
+            "考試"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "學生自主學習",
+          "notes": [
+            "專題實作(1)",
+            "利用生成式AI輔助開發與設計專題",
+            "線上專題實作評量"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "學生自主學習",
+          "notes": [
+            "專題實作(2)",
+            "利用生成式AI輔助開發與設計專題",
+            "線上專題實作評量"
+          ]
+        }
+      ],
+      "textbooks": [
+        "軟體打造科技大未來 : 程式設計是下一代最重要的生存技能",
+        "1. 老師自編教材",
+        "2. 不插電的資訊科學 (CS Unplugged), 中華民國軟體自由協會 編譯, Tim Bell, Ian H. Witten and Mike Fellows, 2016.",
+        "書：http://csunplugged.org/books/",
+        "中文書：http://csunplugged.org/wp-content/uploads/2014/12/CSUnplugged-2016-03-08.pdf",
+        "3. 偷插電的資訊科學, 中華民國軟體自由協會",
+        "教材下載: https://sites.google.com/ntjh.ntct.edu.tw/cstt/",
+        "4. \"Power Of Computational Thinking, The: Games, Magic And Puzzles To Help You Become A Computational Thinker,\" Paul Curzon and Peter William Mcowan, WSPC (EUROPE), 2017.",
+        "中文版：思考的演算, Paul Curzon, Peter William McOwan, 譯者：謝雯伃, 八旗文化, 2018.",
+        "5. 教育大未來 1：軟體打造科技大未來--程式設計是下一代最重要的生存技能 / 徐宏義 / 商周出版"
+      ],
+      "grading": [
+        {
+          "item": "作業與程式撰寫",
+          "percent": 45
+        },
+        {
+          "item": "期末考",
+          "percent": 40
+        },
+        {
+          "item": "課堂參與&出席狀況",
+          "percent": 5
+        },
+        {
+          "item": "自主學習AI素養&AI程式撰寫",
+          "percent": 10
+        }
+      ],
+      "grading_note": ""
+    },
+    {
+      "title": "代理式人工智慧工程",
+      "credits": 3,
+      "term": "115-1",
+      "url": "https://ecourse.nutn.edu.tw/public/tea_preview_detail.aspx?cour_no=159033&course_dep_code=5900&syear=115&term=1",
+      "objectives": "本課程旨在培養學生設計、實作、評估與維護可靠代理式人工智慧系統的能力。學生將能： 1. 理解並辨識 AI 模型、工作流程、複合式 AI 系統與代理式系統的差異，分析何時應採用代理式設計、何時應保留確定性控制。 2. 設計具備結構化輸入輸出、檢索增強、工具呼叫、規劃、狀態與記憶機制的代理式系統架構。 3. 建立可觀測、可測試與可追溯的代理執行流程，運用軌跡、日誌、測試、評估器與失敗分析改善系統品質。 4. 規劃代理系統的資料、基準測試與評估方法，從任務成效、穩定性、成本、延遲與安全性等面向進行分析。 5. 掌握代理系統的安全與治理原則，包括權限控管、提示注入防護、隱私保護、人類監督與可稽核設計。",
+      "prerequisites": "",
+      "units": [
+        {
+          "week": 1,
+          "unit": "代理式 AI 系統基礎：模型、工作流程、複合式系統與 Agent 的差異；開發環境與 Git 基礎；專題分組與題目發想。",
+          "notes": [
+            "講授、系統案例分類、環境建置實作、分組討論。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 2,
+          "unit": "LLM for Builders：結構化輸入輸出、模型能力限制、成本與延遲；定義使用者需求、成功標準與基準線。",
+          "notes": [
+            "講授、模型比較示範、提示與結構化輸出實作、專題工作坊。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 3,
+          "unit": "RAG：文件處理、切分、嵌入、檢索、引用與幻覺控制；建立初步知識型代理。",
+          "notes": [
+            "講授、建立 RAG Demo、文件檢索實作。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 4,
+          "unit": "工具使用與 Function Calling：工具介面、參數驗證、錯誤處理、重試與權限邊界。",
+          "notes": [
+            "講授、模擬工具呼叫 Demo、失敗案例分析、分組實作。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 5,
+          "unit": "Frameworks 與 Orchestration：低抽象實作與框架取捨；流程控制、狀態、checkpoint、retry 與 recovery。",
+          "notes": [
+            "講授、架構比較、架構設計工作坊。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 6,
+          "unit": "Agent Design Patterns：ReAct、Plan-and-Execute、Reflection、規劃與終止條件。",
+          "notes": [
+            "講授、模式比較實驗、軌跡分析、專題模式導入。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 7,
+          "unit": "Agent Memory：短期記憶、長期記憶、外部記憶、記憶更新與污染控制。",
+          "notes": [
+            "講授、記憶機制 Demo、測試案例設計、專題實作。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 8,
+          "unit": "Multi-Agent Systems：單代理與多代理架構、角色分工、協作成本與失敗模式。",
+          "notes": [
+            "代理架構、角色分工、協作成本與失敗模式。講授、單代理／多代理比較、分組架構評審、期中 Demo。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 9,
+          "unit": "Agent Optimization：提示、路由、模型選擇與 test-time 策略；品質、成本與延遲的權衡。",
+          "notes": [
+            "講授、A/B 實驗、效能分析、專題優化工作坊。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 10,
+          "unit": "Agentic Systems 的資料：traces、demonstrations、feedback、失敗案例與資料品質。",
+          "notes": [
+            "講授、軌跡資料分析、錯誤分類練習、資料治理討論。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 11,
+          "unit": "評估基礎與 Benchmark Design：任務定義、成功條件、測試集、評分器與可重現評估。",
+          "notes": [
+            "講授、評估案例拆解、基準測試設計工作坊。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 12,
+          "unit": "LLM-as-Judge 與評估基礎設施：程式評分器、LLM 評分器、偏誤與一致性檢查。",
+          "notes": [
+            "講授、評分器實作與比較、評估報告討論。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 13,
+          "unit": "Agent Safety & Guardrails：提示注入、工具濫用、隱私、權限、審核與稽核紀錄。",
+          "notes": [
+            "講授、紅隊演練、威脅建模、案例討論。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 14,
+          "unit": "Coding & Software Agents：Issue → Explore → Plan → Code → Test → Review 流程；發布前檢查與範圍凍結。",
+          "notes": [
+            "講授、Coding Agent Demo、程式碼／架構／評估審查、專題衝刺。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 15,
+          "unit": "Proactive Agents：主動提醒、推薦、通知、混合主動性與使用者控制；專題最終整合。",
+          "notes": [
+            "講授、案例討論。",
+            "程式專案上傳、文件繳交"
+          ]
+        },
+        {
+          "week": 16,
+          "unit": "期末專題",
+          "notes": [
+            "學生分組專題報告",
+            "報告繳交、同儕互評、課堂討論參與"
+          ]
+        },
+        {
+          "week": 17,
+          "unit": "學生自主學習",
+          "notes": [
+            "閱讀文獻",
+            "繳交報告檔案"
+          ]
+        },
+        {
+          "week": 18,
+          "unit": "學生自主學習",
+          "notes": [
+            "閱讀文獻",
+            "繳交報告檔案"
+          ]
+        }
+      ],
+      "textbooks": [],
+      "grading": [
+        {
+          "item": "作業撰寫",
+          "percent": 20
+        },
+        {
+          "item": "小組口頭報告",
+          "percent": 40
+        },
+        {
+          "item": "小組書面報告",
+          "percent": 20
+        },
+        {
+          "item": "檔案評量",
+          "percent": 20
+        }
+      ],
+      "grading_note": ""
+    }
+  ]
+}

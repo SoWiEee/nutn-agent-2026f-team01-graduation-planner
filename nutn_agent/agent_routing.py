@@ -8,7 +8,7 @@ import re
 from uuid import uuid4
 
 from .chat_replies import fixed_reply, replied_route
-from .course_facts import unlisted_required_course
+from .course_facts import full_course_names, unlisted_required_course
 
 
 MAX_QUESTION_LENGTH = 500
@@ -64,20 +64,8 @@ PAGE_COURSE_HINT = re.compile(
 )
 
 
-# What students call these courses in chat.
-_SHORT_NAMES = (
-    (re.compile(r"(?<!計算機)圖學"), "計算機圖學"),
-    (re.compile(r"資結"), "資料結構"),
-    (re.compile(r"計概"), "計算機概論"),
-    (re.compile(r"計組"), "計算機組織"),
-    (re.compile(r"離散(?!數學|餘弦|傅立葉)"), "離散數學"),
-)
-
-
-def full_course_names(text: str) -> str:
-    for pattern, title in _SHORT_NAMES:
-        text = pattern.sub(title, text)
-    return text
+COMPARING = re.compile(r"比較|並排|compare|哪一?[個門堂](?!學期)|差在哪|差別|差異")
+MOVE_TO_TERM = re.compile(r"[排移](?:到|進|入|去)?(?:下|上|大[一二三四]|\d{3}-)")
 
 
 def _page_course(course_id: object) -> dict | None:
@@ -89,70 +77,120 @@ def _page_course(course_id: object) -> dict | None:
     for source in registry["sources"]:
         if source["course_id"] == course_id:
             return {"course_id": source["course_id"], "title": source["course_title"]}
-    from .past_offerings import past_elective_candidates
-    for course in past_elective_candidates():
+    from .past_offerings import past_courses
+    for course in past_courses():
         if course["course_id"] == course_id:
             return {"course_id": course["course_id"], "title": course["title"]}
     raise ValueError("current_course 不在已收錄課程中。")
 
 
-def _course_matches(question: str) -> list[dict]:
-    question = full_course_names(question)
-    matches = []
-    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
-    for source in registry["sources"]:
-        course = {"course_id": source["course_id"], "title": source["course_title"]}
-        names = (course["course_id"], course["title"], source.get("course_title_en", ""))
-        if any(name and name.casefold() in question.casefold() for name in names):
-            matches.append(course)
-    return matches
+def _means_course(title: str, text: str) -> bool:
+    """機率 is also an everyday word, so it needs a hint that a course is meant."""
+    return title != "機率" or bool(re.search(r"「機率」|機率(?:這[門堂]|課|在[教上學]|怎麼(?:評分|給分)|教什麼|難[嗎不]|的(?:課綱|內容|評分|評量|先修))", text))
 
 
 def past_course(question: str) -> dict | None:
-    """An elective the question names that ran in earlier terms but has no syllabus now."""
-    from .past_offerings import past_elective_candidates
-    named = [row for row in past_elective_candidates() if row["title"] in question]
+    """A course the question names that ran in earlier terms but has no syllabus now."""
+    from .past_offerings import past_courses
+    question = full_course_names(question)
+    named = [row for row in past_courses() if row["title"] in question and _means_course(row["title"], question)]
     return max(named, key=lambda row: len(row["title"])) if named else None
 
 
 def course_titles() -> dict[str, dict]:
-    """Every course a question can be about: this term's syllabi and electives from earlier terms."""
-    from .past_offerings import past_elective_candidates
+    """Every course a question can be about: this term's syllabi and those from earlier terms."""
+    from .past_offerings import past_courses
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     titles = {source["course_title"]: {"course_id": source["course_id"], "title": source["course_title"]}
               for source in registry["sources"]}
-    for course in past_elective_candidates():
+    for course in past_courses():
         titles.setdefault(course["title"], {"course_id": course["course_id"], "title": course["title"]})
     return titles
 
 
+def without_course_names(question: str) -> str:
+    """The question without course names, whose words (畢業專題實作) would read as what is asked."""
+    text = full_course_names(question)
+    for title in sorted(course_titles(), key=len, reverse=True):
+        if _means_course(title, text):
+            text = text.replace(title, "這門課")
+    return text
+
+
+def _mentions(question: str) -> tuple[str, list[tuple[int, int, dict]]]:
+    """Where the question names a course, from this term's syllabi or earlier ones."""
+    from .past_offerings import past_courses
+    text = full_course_names(question)
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    names = [({"course_id": source["course_id"], "title": source["course_title"]}, name)
+             for source in registry["sources"]
+             for name in (source["course_title"], source["course_id"], source.get("course_title_en", "")) if name]
+    names += [({"course_id": course["course_id"], "title": course["title"]}, name)
+              for course in past_courses()
+              for name in (course["title"], course["title_en"]) if name]
+    text = text.casefold()
+    spans = []
+    for course, name in names:
+        start = text.find(name.casefold())
+        while start >= 0:
+            spans.append((start, start + len(name), course))
+            start = text.find(name.casefold(), start + 1)
+    # A short name inside a longer one (邏輯設計 in 邏輯設計實驗) is not a separate mention.
+    spans = [span for span in spans if not any(
+        other[0] <= span[0] and span[1] <= other[1] and other[1] - other[0] > span[1] - span[0]
+        for other in spans)]
+    # Names that share characters (作業系統程式) read from the left: 作業系統, not 系統程式.
+    spans = sorted((span for span in spans if not any(other[0] < span[0] < other[1] for other in spans)),
+                   key=lambda span: span[0])
+
+    def compared(index: int) -> bool:
+        """「比較機率和線性代數」: joined to another course, unlike 「被當的機率和作業量」."""
+        around = spans[max(0, index - 1):index + 2]
+        return bool(COMPARING.search(text)) and any(
+            re.fullmatch(r"\s*(?:[和跟與、]|and|vs\.?)\s*", text[left[1]:right[0]])
+            for left, right in zip(around, around[1:]))
+    return text, [span for index, span in enumerate(spans)
+                  if _means_course(span[2]["title"], text) or compared(index)]
+
+
+def _course_matches(question: str, *, earlier: bool = False) -> list[dict]:
+    """Courses the question names, in that order; `earlier` adds those with only an earlier syllabus."""
+    named = {course["course_id"]: course for _, _, course in _mentions(question)[1]}
+    return [course for course_id, course in named.items() if earlier or not course_id.startswith("past:")]
+
+
 def subject_course(question: str) -> dict | None:
-    """The one course a question asks about, including electives that only ran in earlier terms.
+    """The one course a question asks about, including ones that only ran in earlier terms.
 
     A name in 「」 wins; otherwise the course named last, which is where the question usually is.
     """
-    from .past_offerings import past_elective_candidates
-    question = full_course_names(question)
-    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
-    named = [{"course_id": source["course_id"], "title": source["course_title"]}
-             for source in registry["sources"]]
-    named += [{"course_id": course["course_id"], "title": course["title"]}
-              for course in past_elective_candidates()]
-    spans = []
-    for course in named:
-        start = question.find(course["title"])
-        while start >= 0:
-            spans.append((start, start + len(course["title"]), course))
-            start = question.find(course["title"], start + 1)
-    # A short name inside a longer one (演算法 in 遺傳演算法) is not a separate mention.
-    spans = [span for span in spans if not any(
-        other is not span and other[0] <= span[0] and span[1] <= other[1] and other[1] - other[0] > span[1] - span[0]
-        for other in spans)]
-    if not spans:
-        return None
-    quoted = [span for span in spans
-              if question[:span[0]].endswith("「") and question[span[1]:].startswith("」")]
-    return max(quoted or spans, key=lambda span: span[0])[2]
+    text, spans = _mentions(question)
+    quoted = [span for span in spans if text[:span[0]].endswith("「") and text[span[1]:].startswith("」")]
+    return (quoted or spans)[-1][2] if spans else None
+
+
+_INITIALS = {"OS": "作業系統", "DB": "資料庫", "AI": "人工智慧", "ML": "機器學習", "DL": "深度學習", "CG": "計算機圖學"}
+# Parts of many titles, so they do not say which course is meant.
+_COMMON_WORDS = {"系統", "程式", "學習", "計算", "設計", "課程", "資料", "實作", "應用", "原理", "與實", "專題", "實驗", "實習"}
+
+
+def names_course(message: str, title: str) -> bool:
+    """The message itself names this course: in full, by a part (「機器人」) or shortened (「人智」, 「OS」)."""
+    text = full_course_names(message)
+    if title in text:
+        return True
+    if any(name in title and re.search(rf"(?<![A-Za-z]){short}(?![A-Za-z])", text, re.IGNORECASE)
+           for short, name in _INITIALS.items()):
+        return True
+    for other in course_titles():
+        text = text.replace(other, "，")
+    for at in range(len(text) - 1):
+        part = text[at:at + 2]
+        if part in _COMMON_WORDS or not re.fullmatch(r"[\u4e00-\u9fff]{2}", part):
+            continue
+        if part in title or (part[0] == title[0] and part[1] in title[1:]):
+            return True
+    return False
 
 
 def request_context(question: object, context: object = "", current_course: object = None):
@@ -165,10 +203,15 @@ def request_context(question: object, context: object = "", current_course: obje
     text = question.casefold()
     follow_up = bool(context.strip() and FOLLOW_UP.search(text))
     effective_text = f"{context.strip()}\n{question}" if follow_up else question
-    matches = _course_matches(effective_text)
-    if (past_course(question) or unlisted_required_course(question)) and not _course_matches(question):
-        # The question names a course with no syllabus this term: never answer for an earlier course.
-        matches = []
+    # Comparing puts syllabi side by side, whichever term each one is from.
+    comparing = bool(COMPARING.search(text))
+    matches = _course_matches(effective_text, earlier=comparing)
+    earlier = past_course(question)
+    if comparing and matches:
+        pass
+    elif (earlier or unlisted_required_course(question)) and not _course_matches(question):
+        # The question names a course with no syllabus this term: never answer for another course.
+        matches = [{"course_id": earlier["course_id"], "title": earlier["title"]}] if earlier else []
     elif not matches and page_course and PAGE_COURSE_HINT.search(question):
         matches = [page_course]
     return matches, follow_up
@@ -190,9 +233,10 @@ def route_request(question: object, context: object = "", current_course: object
         return replied_route(*fixed)
     text = question.casefold()
     intents = set()
-    if any(term in text for term in PROGRESS_TERMS):
+    if any(term in without_course_names(question).casefold() for term in PROGRESS_TERMS):
         intents.add("graduation_progress")
-    if any(term in text for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
+    if (any(term in text for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan"))
+            or MOVE_TO_TERM.search(text)):
         intents.add("semester_plan")
     if any(term in text for term in (
         "興趣", "想培養", "方向探索", "能力", "喜歡", "有興趣", "感興趣",

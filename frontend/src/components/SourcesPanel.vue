@@ -290,7 +290,7 @@ onMounted(load);
       <section aria-labelledby="sources-gemini-heading">
         <h2 id="sources-gemini-heading">開啟 Gemini 時送出的資料</h2>
         <p>
-          本機規則判斷不了去處時，本次與前一則需求、正在看的課名會送至 Google Cloud
+          本機規則判斷不了去處時，本次與前一則需求、正在看的課名會送至 Google
           判斷。課程問答送出問題與該課公開課綱；方向探索送出短期對話（閒置 15
           分鐘到期）、已批准興趣與公開課綱候選，並以已保存興趣和最多六則近期對話判讀記憶提案。調整計畫時送出本次需求；接續探索時，另經逐次同意才送出所選筆記的目標、優先條件、行動與回顧。
         </p>

@@ -22,7 +22,7 @@ const answer: AdvisorChatResponse = {
   session_id: "chat-next",
   answer: "圖學可以先比較實作成果。",
   matches,
-  skill_version: "1.1",
+  skill_version: "1.2",
   instruction_sha256: "fixture",
   intent: "explore",
 };

@@ -27,6 +27,21 @@ class AgentRoutingTests(unittest.TestCase):
                 self.assertEqual(response["trace"]["model_requests"], 0)
                 self.assertFalse(response["trace"]["private_data_read"])
 
+    def test_comparisons_include_earlier_courses_in_the_order_named(self):
+        for question, titles in {
+            "比較計算機網路和作業系統": ["計算機網路", "作業系統"],
+            "計網跟線代哪個先修比較好": ["計算機網路", "線性代數"],
+            "比較邏輯設計和邏輯設計實驗": ["邏輯設計", "邏輯設計實驗"],
+            "比較機率和線性代數": ["機率", "線性代數"],
+            "機率與統計跟線性代數哪個比較難": ["機率與統計", "線性代數"],
+            "資料結構和演算法哪個被當的機率和作業量比較高": ["資料結構", "演算法"],
+            "compare Linear Algebra and Data Structures": ["線性代數", "資料結構"],
+        }.items():
+            with self.subTest(question=question):
+                route = route_request(question)
+                self.assertEqual("course_compare", route["choice"]["intent"])
+                self.assertEqual(titles, [course["title"] for course in route["courses"]])
+
     def test_course_and_comparison_branches_match_only_indexed_courses(self):
         course = route_request("計算機圖學課綱")
         self.assertEqual(course["course"], {"course_id": "computer-graphics", "title": "計算機圖學"})

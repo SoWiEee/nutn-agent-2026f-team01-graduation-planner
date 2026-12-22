@@ -21,7 +21,8 @@ class SemanticQuestionWorkflowTests(unittest.TestCase):
         corpus, registry, _ = web.load_data()
         ids = {source["source_id"] for source in registry["sources"]
                if source.get("course_id") == "computer-graphics" and source.get("status") == "active_for_fixture"}
-        self.assertEqual(rewrite.call_args.args[1], [chunk["text"] for chunk in corpus["chunks"] if chunk["source_id"] in ids])
+        self.assertEqual(rewrite.call_args.args[1], [
+            chunk["text"] for chunk in web.with_current(corpus, registry)["chunks"] if chunk["source_id"] in ids])
 
     def test_failed_or_out_of_scope_rewrite_stops_without_answer_generation(self):
         with patch.object(web, "rewrite_question", return_value={

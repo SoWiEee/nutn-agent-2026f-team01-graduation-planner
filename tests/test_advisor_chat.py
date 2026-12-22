@@ -6,9 +6,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from nutn_agent.gemini_gateway import Settings
-from nutn_agent.advisor_chat import (AdvisorChat, FALLBACK, GROUNDING_FALLBACK,
+from nutn_agent.advisor_chat import (ASKS_WHY, AdvisorChat, FALLBACK, GROUNDING_FALLBACK,
                                      MAX_SESSIONS, _safe_error_metadata)
 from nutn_agent.grounding import SupportError
+from nutn_agent.past_corpus import exam_free
 
 
 def response(intent="explore", answer="你想先談哪段實際經驗？", ids=None, notes=None):
@@ -380,6 +381,149 @@ class AdvisorChatTests(unittest.TestCase):
         self.assertEqual(second["status"], "answered")
         self.assertEqual(second["matches"]["matches"][0]["course_id"], first_id)
         self.assertIn("沿用這輪對話", second["matches"]["notice"])
+
+    def chat(self, *responses, **options):
+        client = FakeClient(*responses)
+        return client, AdvisorChat(client_factory=lambda: client, memory_reader=lambda: {"interests": []}, **options)
+
+    def test_courses_with_exams_are_not_candidates_for_a_request_without_exams(self):
+        client, chat = self.chat(response("courses", "可以選資料庫系統。", ["database-systems"]),
+                                 response("courses", "可以選資料庫系統。", ["database-systems"]))
+        result = chat.reply("直接給我三門沒有期中考的課")
+        system = client.calls[0]["config"].system_instruction
+        self.assertNotIn('"title": "資料庫系統"', system)
+        self.assertIn('"title": "深度學習"', system)
+        # Both drafts were refused, so the answer comes from the syllabi themselves.
+        self.assertEqual("offline_fallback", result["status"])
+        self.assertIn("沒有列考試", result["answer"])
+        self.assertNotIn("資料庫系統", result["answer"])
+        self.assertEqual(3, len(result["matches"]["matches"]))
+
+    def test_a_request_for_courses_is_answered_even_when_the_draft_only_asks_back(self):
+        _, chat = self.chat(response(answer="你想先看系上選修嗎？"), verdict(),
+                            records_reader=lambda: {("深度學習", 3): "已回報通過"})
+        result = chat.reply("下學期哪些課不用每週交作業")
+        self.assertEqual(("answered", "courses"), (result["status"], result["intent"]))
+        titles = [course["title"] for course in result["matches"]["matches"]]
+        self.assertTrue(titles)
+        self.assertNotIn("深度學習", titles)
+        for title in titles:
+            self.assertIn(title, result["answer"])
+
+    def suggest(self, *later):
+        """A conversation that has just been given 代理式人工智慧工程 for a no-exam request."""
+        clients = iter((FakeClient(response("courses", "可以看代理式人工智慧工程。", ["agentic-ai-engineering"]), verdict()),
+                        *later))
+        chat = AdvisorChat(client_factory=lambda: next(clients), memory_reader=lambda: {"interests": []})
+        first = chat.reply("推薦一門不用考試的選修")
+        self.assertEqual(["代理式人工智慧工程"], [course["title"] for course in first["matches"]["matches"]])
+        return chat, first["session_id"]
+
+    def test_asking_why_explains_the_last_suggestion(self):
+        later = FakeClient(response("courses", "你說不想考試，它只看作業和報告，不過要分組。", ["agentic-ai-engineering"]), verdict())
+        chat, session = self.suggest(later)
+        self.assertTrue(chat.explains("為什麼是這門", session))
+        self.assertFalse(chat.explains("為什麼是這門", None))
+        result = chat.reply("為什麼是這門", session)
+        system = later.calls[0]["config"].system_instruction
+        self.assertIn('"student_request": "推薦一門不用考試的選修"', system)
+        self.assertIn("作業撰寫 20%", system)
+        self.assertNotIn('"title": "深度學習"', system)
+        self.assertEqual("answered", result["status"])
+
+    def test_why_still_gets_the_syllabus_reasons_when_the_drafts_are_refused(self):
+        refused = [response(answer="因為很涼。"), verdict("unsupported")] * 2
+        chat, session = self.suggest(FakeClient(*refused))
+        result = chat.reply("為什麼推薦這門", session)
+        self.assertIn("推薦一門不用考試的選修", result["answer"])
+        self.assertIn("作業撰寫 20%", result["answer"])
+        self.assertEqual(["代理式人工智慧工程"], [course["title"] for course in result["matches"]["matches"]])
+
+    def test_a_list_taken_from_the_syllabi_can_be_asked_about_too(self):
+        clients = iter((FakeClient(*[response(answer="先看看。"), verdict("unsupported")] * 2),
+                        FakeClient(*[response(answer="因為很涼。"), verdict("unsupported")] * 2)))
+        chat = AdvisorChat(client_factory=lambda: next(clients), memory_reader=lambda: {"interests": []})
+        first = chat.reply("推薦我沒有考試的課")
+        self.assertTrue(chat.explains("為什麼推薦這幾門", first["session_id"]))
+        again = chat.reply("為什麼推薦這幾門", first["session_id"])
+        self.assertIn("推薦我沒有考試的課", again["answer"])
+        self.assertEqual([course["title"] for course in first["matches"]["matches"]],
+                         [course["title"] for course in again["matches"]["matches"]])
+
+    def test_a_new_condition_or_another_course_is_not_about_the_last_suggestion(self):
+        chat, session = self.suggest()
+        for message in ("為什麼推薦這門，我不想考試，給我沒有考試的課", "為什麼推薦有考試的課？有沒有不用考試的課",
+                        "推薦不考試的課和理由", "演算法為什麼是專業必修", "為什麼推薦演算法"):
+            self.assertFalse(chat.explains(message, session), message)
+        for message in ("為什麼是代理式人工智慧工程", "為什麼推薦代理式人工智慧工程"):
+            self.assertTrue(chat.explains(message, session), message)
+
+    def test_only_questions_about_a_suggestion_count_as_asking_why(self):
+        for message in ("為什麼是這門", "為什麼推薦這幾門", "你選它的理由是什麼", "why this one?", "Why did you recommend it?", "理由？"):
+            self.assertTrue(ASKS_WHY.search(message), message)
+        for message in ("為什麼是必修", "為什麼選修要這麼多學分", "為什麼我學不會", "Why is it so hard?",
+                        "資料結構為什麼是系必修", "為什麼是三學分", "資料庫系統為什麼是期末考佔一半", "為什麼這門課這麼難"):
+            self.assertFalse(ASKS_WHY.search(message), message)
+
+    def test_used_up_credits_are_named_instead_of_asking_to_retry(self):
+        error = type("ClientError", (Exception,), {"code": 402})("Your prepayment credits are depleted.")
+        _, chat = self.chat(error)
+        result = chat.reply("我最近好累")
+        self.assertIn("預付額度用完", result["answer"])
+        self.assertNotIn("稍後重試", result["answer"])
+
+    def test_exam_gate_holds_beside_course_names_and_other_wordings(self):
+        for message in ("除了深度學習，還有哪些不用考試的課？", "我修過資料探勘，推薦其他沒有考試的課",
+                        "推薦我不考試的課", "which courses don't have exams?"):
+            with self.subTest(message=message):
+                client, chat = self.chat(response(answer="先看這幾門。"), verdict("unsupported"),
+                                         response(answer="先看這幾門。"), verdict("unsupported"))
+                result = chat.reply(message)
+                system = client.calls[0]["config"].system_instruction
+                for title in ("資料庫系統", "演算法", "訊號與系統", "資料探勘"):
+                    self.assertNotIn(f'"title": "{title}"', system)
+                self.assertTrue(result["matches"]["matches"])
+                self.assertTrue(all(exam_free(course["title"]) for course in result["matches"]["matches"]))
+
+    def test_exam_gate_covers_courses_carried_over_from_the_last_turn(self):
+        first = FakeClient(response("courses", "可以看資料結構。", ["data-structures"]), verdict())
+        second = FakeClient(response(answer="我看看。"), verdict())
+        clients = iter((first, second))
+        chat = AdvisorChat(client_factory=lambda: next(clients), memory_reader=lambda: {"interests": []})
+        session = chat.reply("推薦資料結構和演算法相關的課程")["session_id"]
+        result = chat.reply("那些課裡面有哪些不用考試？", session)
+        self.assertNotIn('"title": "資料結構"', second.calls[0]["config"].system_instruction)
+        self.assertTrue(all(exam_free(course["title"]) for course in result["matches"]["matches"]))
+
+    def test_complaints_and_single_course_questions_keep_the_reply(self):
+        for message in ("一直上課好累，不想寫作業", "我三天都在趕課，不想寫作業了", "這學期五門課都要考試，我不想考試了",
+                        "為什麼每門課都要考試，我不想考試了", "圖學是一門沒有考試的課嗎？", "有沒有期末專題的課？"):
+            with self.subTest(message=message):
+                _, chat = self.chat(response(answer="先休息一下。"), verdict())
+                self.assertEqual("先休息一下。", chat.reply(message)["answer"])
+
+    def test_tiredness_about_exams_is_not_a_request_for_a_course_list(self):
+        _, chat = self.chat(response(answer="連考三科，今晚先睡。"), verdict())
+        result = chat.reply("我好累，不想考試了")
+        self.assertEqual(("連考三科，今晚先睡。", []), (result["answer"], result["matches"]["matches"]))
+
+    def test_someone_who_asked_not_to_be_questioned_gets_no_question(self):
+        _, chat = self.chat(response(answer="今晚先把舊作業加上註解。你覺得好嗎？"), verdict())
+        self.assertEqual("今晚先把舊作業加上註解。", chat.reply("別問我，直接說我能做什麼")["answer"])
+
+    def test_writing_notes_never_reach_the_student(self):
+        _, chat = self.chat(response(answer="省下臺灣繁體中文與「你」。只接住他說的事。"),
+                            response(answer="沒有來源時，我們不會說哪條路比較好。"))
+        self.assertEqual(FALLBACK, chat.reply("我覺得自己很廢")["answer"])
+
+    def test_turns_answered_elsewhere_stay_in_the_conversation(self):
+        client, chat = self.chat(response(answer="先挑一類處理。"), verdict())
+        session = chat.note("我的學號是 S11159001，會延畢嗎", "已列在畫面。")
+        self.assertEqual(session, chat.note("好", "嗯。", session))
+        chat.reply("那我先做什麼", session)
+        sent = [part.parts[0].text for part in client.calls[0]["contents"]]
+        self.assertEqual(["已列在畫面。", "好", "嗯。", "那我先做什麼"], sent[1:])
+        self.assertNotIn("S11159001", sent[0])
 
     def test_expiration_and_maximum_session_count(self):
         now = [0]

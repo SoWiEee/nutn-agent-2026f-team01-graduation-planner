@@ -114,7 +114,7 @@ class Week4RagTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {
                 "GEMINI_API_KEY": "must-not-be-used",
-                "GOOGLE_CLOUD_PROJECT": "test-project",
+                "GEMINI_BACKEND": "cloud", "GOOGLE_CLOUD_PROJECT": "test-project",
                 "GOOGLE_CLOUD_LOCATION": "global",
                 "GEMINI_MODEL": "gemini-3.5-flash-lite",
             }),

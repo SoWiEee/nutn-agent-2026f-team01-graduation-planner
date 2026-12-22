@@ -1,7 +1,8 @@
-"""Save the latest public syllabus of each department elective that has no syllabus this term.
+"""Save the public syllabi: this term's courses, or the latest one of each course not offered this term.
 
-Reads the public eCourse preview page of the most recent offering and keeps only the sections a
-student asks about: objectives, prerequisites, weekly units, textbooks and grading.
+Reads the public eCourse preview page (`--current` for this term) and keeps only the sections a
+student asks about: objectives, prerequisites, weekly units, textbooks and grading. Courses already saved
+for the same term are kept as they are unless --refresh is given.
 """
 
 from __future__ import annotations
@@ -19,15 +20,20 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from nutn_agent.past_offerings import past_elective_candidates  # noqa: E402
+from nutn_agent.past_offerings import past_courses  # noqa: E402
 
+# Older pages print this hint under 先修; it names no course.
+MEETING_LINK = re.compile(r"https?://(?:meet\.google\.com|[\w.-]*zoom\.us|teams\.(?:microsoft|live)\.com)/\S*\s*")
+PREREQUISITE_HINT = "與本課程銜接的重要概念、原理、技能"
 DEFAULT_OUTPUT = ROOT / "data/planning/past_syllabi.json"
+CURRENT_OUTPUT = ROOT / "data/planning/current_syllabi.json"
 
 
 def page_lines(page: str) -> list[str]:
     text = re.sub(r"(?is)<(script|style).*?</\1>", "", page)
     text = re.sub(r"(?i)<br\s*/?>|</(td|tr|p|div|li|th)>", "\n", text)
     text = html.unescape(re.sub(r"<[^>]+>", "", text)).replace("\xa0", " ")
+    text = MEETING_LINK.sub("", text)  # A class meeting room is not course content.
     return [re.sub(r"\s+", " ", line).strip() for line in text.splitlines() if line.strip()]
 
 
@@ -62,7 +68,8 @@ def parse_syllabus(page: str) -> dict:
              if line not in {"館藏書名 Library Books", "備註 Remarks"}]
     return {
         "objectives": " ".join(_section(lines, "課程目標", "先修")),
-        "prerequisites": " ".join(_section(lines, "先修", "彈性教學規劃")),
+        "prerequisites": " ".join(line for line in _section(lines, "先修", "彈性教學規劃")
+                                  if line != PREREQUISITE_HINT),
         "units": units,
         "textbooks": books,
         "grading": grading,
@@ -76,13 +83,30 @@ def fetch(url: str) -> str:
         return response.read().decode("utf-8", errors="replace")
 
 
+def current_courses() -> list[dict]:
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    return [{"title": row["course_title"], "credits": row["credits"], "term": row["term"],
+             "url": row["original_url"]} for row in registry["sources"]]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--current", action="store_true", help="this term's courses instead of past ones")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--refresh", action="store_true", help="read every page again")
     args = parser.parse_args()
+    args.output = args.output or (CURRENT_OUTPUT if args.current else DEFAULT_OUTPUT)
+    saved = {}
+    if args.output.exists() and not args.refresh:
+        saved = {(row["title"], row["term"]): row
+                 for row in json.loads(args.output.read_text(encoding="utf-8"))["courses"] if not row.get("error")}
     courses = []
-    for course in past_elective_candidates():
-        record = {"title": course["title"], "credits": course["credits"], "term": course["term"],
+    for course in current_courses() if args.current else past_courses():
+        if (course["title"], course["term"]) in saved:
+            courses.append(saved[course["title"], course["term"]])
+            continue
+        record = {"title": course["title"],
+                  "credits": course.get("offered_credits", course["credits"]), "term": course["term"],
                   "url": course["url"]}
         try:
             record.update(parse_syllabus(fetch(course["url"])))
@@ -93,7 +117,7 @@ def main() -> None:
               f"{len(record.get('grading', []))} grading items")
         time.sleep(1)
     args.output.write_text(json.dumps({
-        "source": "國立臺南大學 eCourse 公開課程大綱（每門課最近一次開課）",
+        "source": "國立臺南大學 eCourse 公開課程大綱" + ("（本學期）" if args.current else "（每門課最近一次開課）"),
         "retrieved_at": date.today().isoformat(),
         "validity": "只代表列出的那個學期；之後開課的內容與評分可能不同",
         "courses": courses,

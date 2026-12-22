@@ -42,6 +42,7 @@ const categoryNames: Record<string, string> = {
   field_programs: "領域學程",
   noncredit_conditions: "非學分條件",
   unknown_status: "通過狀態待確認",
+  other_credits: "學分和課程表不同",
   unmapped_records: "尚未對照的修課紀錄",
   reported_failed: "使用者標示未通過",
 };
@@ -50,7 +51,14 @@ function matchingCourse(title: string, credits: number) {
   return props.courses.find((course) => course.title === title && course.credits === credits);
 }
 
-function statusText(status: string) {
+function statusText({
+  status,
+  taken,
+}: {
+  status: string;
+  taken?: { term: string; credits: number };
+}) {
+  if (taken) return `${taken.term} 修過 ${taken.credits} 學分版，能否採計請先問系辦`;
   return (
     (
       {
@@ -179,10 +187,12 @@ onMounted(async () => {
                 >
                   <div class="gap-course-copy">
                     <strong>{{ item.code ? `${item.code} ` : "" }}{{ item.title }}</strong>
-                    <span>{{ item.credits }} 學分 · {{ statusText(item.status) }}</span>
+                    <span>{{ item.credits }} 學分 · {{ statusText(item) }}</span>
                   </div>
                   <!-- Only courses still ahead go to the plan; one being taken now needs no action. -->
-                  <template v-if="!['reported_passed', 'in_progress'].includes(item.status)">
+                  <template
+                    v-if="!item.taken && !['reported_passed', 'in_progress'].includes(item.status)"
+                  >
                     <Button
                       data-variant="secondary"
                       v-if="matchingCourse(item.title, item.credits)"

@@ -183,6 +183,8 @@ uv run --locked python scripts/verify_dev_browser.py --channel msedge --live
 ```
 
 > Gemini API 由後端透過 Google Cloud/ADC 呼叫。複製 `.env.example` 為未追蹤的 `.env`，填入 `GOOGLE_CLOUD_PROJECT`，並依環境設定 `GOOGLE_CLOUD_LOCATION`、`GEMINI_MODEL`；預設模型為 `gemini-3.8-flash`。
+>
+> 也可改用 Google AI Studio 的 API key：在 `.env` 設定 `GEMINI_BACKEND=api_key`、`GEMINI_API_KEY`，模型由 `GEMINI_API_MODEL` 指定（預設 `gemini-helium`），思考程度由 `GEMINI_THINKING_LEVEL` 指定（預設 `minimal`）。請使用已開通付費的專案：免費層每天次數很少，內容也可能被 Google 用來改善產品。
 
 ## 📦 Resources
 

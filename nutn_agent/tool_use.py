@@ -25,7 +25,7 @@ def _past_ids() -> tuple[str, ...]:
     return tuple(card["course_id"] for card in past_sources()[0])
 
 
-# Reading also covers electives with no syllabus this term, answered from their latest earlier syllabus.
+# Reading also covers courses with no syllabus this term, answered from their latest earlier syllabus.
 READ_COURSE_IDS = COURSE_IDS + _past_ids()
 
 
@@ -382,6 +382,6 @@ def load_tool_host(root: Path | None = None, *, store_path: Path | str = DEFAULT
     root = root or Path(__file__).resolve().parents[1]
     corpus = json.loads((root / "data/corpus.json").read_text(encoding="utf-8"))
     registry = json.loads((root / "data/source_registry.json").read_text(encoding="utf-8"))
-    from .past_corpus import with_past
-    corpus, registry = with_past(corpus, registry)
+    from .past_corpus import with_current, with_past
+    corpus, registry = with_past(with_current(corpus, registry), registry)
     return ToolHost(corpus, registry, store_path=store_path)

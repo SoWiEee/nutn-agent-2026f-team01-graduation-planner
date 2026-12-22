@@ -75,7 +75,7 @@ test("chat answers remain visible while memory waits; sorting, exclusion and con
             answer:
               chatCalls.length === 1 ? "先比較實作成果與先備知識。" : "第二輪可優先看圖學課綱。",
             matches,
-            skill_version: "1.1",
+            skill_version: "1.2",
             instruction_sha256: "fixture",
             intent: "courses",
           }),

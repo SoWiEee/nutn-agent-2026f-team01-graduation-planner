@@ -67,10 +67,43 @@ class GateTests(GatewayCase):
 
     def test_settings_are_read_on_every_call(self):
         with patch.dict(os.environ, {"GOOGLE_CLOUD_PROJECT": "first", "GOOGLE_CLOUD_LOCATION": "here",
-                                     "GEMINI_MODEL": "model-a"}):
+                                     "GEMINI_MODEL": "model-a", "GEMINI_BACKEND": "cloud"}):
             self.assertEqual(("first", "here", "model-a"), gemini_gateway.settings())
             os.environ["GEMINI_MODEL"] = "model-b"
             self.assertEqual("model-b", gemini_gateway.settings().model)
+
+
+    def test_api_key_backend_is_opt_in_and_never_exposes_the_key(self):
+        environment = {"GEMINI_BACKEND": "api_key", "GEMINI_API_KEY": "synthetic-key", "GEMINI_API_MODEL": "model-c",
+                       "GEMINI_THINKING_LEVEL": "low"}
+        with patch.dict(os.environ, environment), patch("google.genai.Client") as constructor:
+            self.assertNotIn("synthetic-key", str(gemini_gateway.settings()))
+            self.assertEqual("model-c", gemini_gateway.settings().model)
+            client = gemini_gateway.open_client("api-key", "")
+            self.assertEqual("synthetic-key", constructor.call_args.kwargs["api_key"])
+            client.models.generate_content(model="model-c", contents="學號 S11159001", config={"temperature": 0})
+            sent = constructor.return_value.models.generate_content.call_args.kwargs
+            self.assertEqual("LOW", sent["config"].thinking_config.thinking_level.value)
+            self.assertNotIn("S11159001", sent["contents"])
+        with patch.dict(os.environ, {**environment, "GEMINI_BACKEND": "cloud", "GOOGLE_CLOUD_PROJECT": "first"}), \
+                patch("google.genai.Client") as constructor:
+            gemini_gateway.open_client(*gemini_gateway.settings()[:2])
+            self.assertNotIn("api_key", constructor.call_args.kwargs)
+
+
+    def test_provider_errors_never_carry_the_key(self):
+        from google.genai import errors
+        from nutn_agent.agent import run_gemini_flow
+        from nutn_agent.tool_use import load_tool_host
+        denied = errors.ClientError(403, {"error": {"code": 403, "status": "PERMISSION_DENIED",
+                                                    "message": "Consumer 'api_key:synthetic-key' has been suspended."}})
+        with patch.dict(os.environ, {"GEMINI_BACKEND": "api_key", "GEMINI_API_KEY": "synthetic-key"}), \
+                patch("google.genai.models.Models.generate_content", side_effect=denied):
+            result = run_gemini_flow("計算機圖學會學到哪些內容？", load_tool_host(
+                Path(web.__file__).resolve().parents[1], store_path=self.root / "drafts.json"))
+            self.assertIn("API key", gemini_gateway.access_denied_message())
+        self.assertIn("403", result["error"]["detail"])
+        self.assertNotIn("synthetic-key", json.dumps(result, ensure_ascii=False, default=str))
 
 
 class ConsentRouteTests(GatewayCase):

@@ -5,6 +5,7 @@ import { createPinia } from "pinia";
 import { expect, test, vi } from "vite-plus/test";
 import CourseComparison from "./CourseComparison.vue";
 import { compareCourses } from "../api";
+import { setComparisonContext } from "../stores/comparisonContext";
 import type { Course, CourseComparisonResponse } from "../types";
 
 vi.mock("../api", () => ({ compareCourses: vi.fn() }));
@@ -33,7 +34,7 @@ function comparison(ids: string[]): CourseComparisonResponse {
     aspects: ["final_outcome"],
     history_source: { title: "歷年課表", url: "https://example.test/history" },
     history_terms: ["114-1"],
-    history_basis: "exact title and credit; course codes remain distinct",
+    history_basis: "exact title; other credits are marked; course codes remain distinct",
     courses: ids.map((id) => {
       const course = catalog.find((item) => item.course_id === id)!;
       return {
@@ -108,7 +109,7 @@ test("course comparison offers public offerings and bounds selection instruction
     }).use(createPinia()),
   );
   expect(html).toContain("並排比較官方課綱");
-  expect(html).toContain("選取 2–4 門課");
+  expect(html).toContain("選 2–4 門課");
   expect(html).toContain("計算機圖學");
   expect(html).toContain("資料探勘");
   expect(html).toContain("已選 2 / 4 門");
@@ -154,7 +155,7 @@ test("comparison limits checkbox selection to four and keeps long names and sour
         ".comparison-table-scroll a[href^='https://example.test/course-']",
       ),
     ).toHaveLength(8);
-    expect(host.textContent).toContain("涵蓋學期內沒有精確課名與學分紀錄");
+    expect(host.textContent).toContain("涵蓋學期內沒有同名課程的紀錄");
     const trigger = host.querySelector(".comparison-toggle");
     expect(trigger?.getAttribute("aria-expanded")).toBe("false");
     const panel = host.querySelector(".comparison-picker");
@@ -177,5 +178,55 @@ test("comparison renders an empty response without inventing a course or source"
     expect(host.textContent).not.toContain(longEvidence);
   } finally {
     dispose();
+  }
+});
+
+test("earlier courses can be picked and say which term's syllabus is compared", async () => {
+  setComparisonContext([], "", []);
+  const [current, earlier] = courses().slice(1, 3);
+  Object.assign(earlier!, { term: "114-2", past_terms: ["113-2", "114-2"], credits: 2 });
+  const data = comparison([current!.course_id, earlier!.course_id]);
+  Object.assign(data.courses[1]!, {
+    past: true,
+    term: "114-2",
+    credits: 2,
+    offered_credits: 3,
+    historical_offerings: [
+      { term: "113-2", credits: 2, course_code: "1", detail_url: "#", same_code_as_current: false },
+      { term: "114-2", credits: 3, course_code: "2", detail_url: "#", same_code_as_current: false },
+    ],
+  });
+  vi.mocked(compareCourses).mockResolvedValue(data);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(CourseComparison, {
+    courses: [current!, earlier!],
+    initialCourseIds: [current!.course_id, earlier!.course_id],
+  }).use(createPinia());
+  app.mount(host);
+  try {
+    const groups = [...host.querySelectorAll('.comparison-options [role="group"]')];
+    expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual([
+      "本學期的課",
+      "本學期未開，用最近一次的課綱",
+    ]);
+    expect(groups[1]!.querySelector('[role="checkbox"]')?.getAttribute("aria-checked")).toBe(
+      "true",
+    );
+    const search = host.querySelector<HTMLInputElement>(".comparison-search")!;
+    search.value = "沒有這門課";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+    await nextTick();
+    // Chosen courses stay listed, so a search never hides what will be compared.
+    expect(host.querySelectorAll('.comparison-options [role="checkbox"]')).toHaveLength(2);
+    host.querySelector<HTMLButtonElement>(".comparison-submit")!.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("114-2（本學期未開）"));
+    expect(host.textContent).toContain("114-2 開成 3 學分，和課程表不同");
+    expect(host.textContent).toContain("當時 3 學分");
+    expect(host.textContent).not.toContain("課程代碼不同");
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
   }
 });

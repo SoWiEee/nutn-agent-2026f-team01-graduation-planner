@@ -121,6 +121,7 @@ test("provider and format failures have distinct user explanations", () => {
   for (const [category, phrase] of [
     ["temporary_service", "服務暫時"],
     ["configuration", "設定或存取權限"],
+    ["out_of_credit", "預付額度用完"],
     ["format_invalid", "格式或引用"],
   ]) {
     const response: AskResponse = {

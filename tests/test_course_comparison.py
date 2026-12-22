@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from nutn_agent.course_comparison import compare_courses
+from nutn_agent.past_corpus import with_current
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -35,11 +36,12 @@ class CourseComparisonTests(unittest.TestCase):
         self.assertTrue(result["history_source"]["url"].startswith("https://ecourse.nutn.edu.tw/"))
         self.assertTrue(graphics["historical_offerings"])
         self.assertTrue(all("same_code_as_current" in item for item in graphics["historical_offerings"]))
-        corpus = json.loads((DATA / "corpus.json").read_text(encoding="utf-8"))["chunks"]
-        chunks = {item["chunk_id"]: item for item in corpus}
+        corpus, registry = (json.loads((DATA / name).read_text(encoding="utf-8"))
+                            for name in ("corpus.json", "source_registry.json"))
+        chunks = {item["chunk_id"]: item for item in with_current(corpus, registry)["chunks"]}
 
         self.assertTrue(graphics["aspect_coverage"]["assessment"])
-        self.assertFalse(calculus["aspect_coverage"]["assessment"])
+        self.assertTrue(calculus["aspect_coverage"]["assessment"])
         self.assertEqual(set(result["aspects"]), set(graphics["aspect_coverage"]))
         self.assertEqual(set(result["aspects"]), set(calculus["aspect_coverage"]))
         for item in result["courses"]:
@@ -52,6 +54,30 @@ class CourseComparisonTests(unittest.TestCase):
                 self.assertTrue(evidence["locator"])
             self.assertTrue(item["source"]["url"].startswith("https://ecourse.nutn.edu.tw/"))
             self.assertTrue(item["rule_mapping"]["citation"]["url"].startswith("https://academic.nutn.edu.tw/"))
+
+    def test_every_earlier_course_is_compared_by_its_own_syllabus(self):
+        from nutn_agent.past_corpus import past_sources
+        cards, chunks = past_sources()
+        for card in cards:
+            with self.subTest(title=card["course_title"]):
+                past, current = compare_courses([card["course_id"], "computer-graphics"])["courses"]
+                self.assertEqual((True, False), (past["past"], current["past"]))
+                self.assertEqual((card["term"], card["original_url"]), (past["term"], past["source"]["url"]))
+                self.assertEqual({chunk["chunk_id"] for chunk in chunks if chunk["source_id"] == card["source_id"]},
+                                 {item["chunk_id"] for item in past["evidence"]})
+                self.assertIn(card["term"], {row["term"] for row in past["historical_offerings"]})
+
+    def test_a_run_with_other_credits_is_shown(self):
+        lab = compare_courses(["past:NN1067", "past:NN1024"])["courses"][0]
+        self.assertEqual((2, 3), (lab["credits"], lab["offered_credits"]))
+        self.assertEqual("professional_required", lab["rule_mapping"]["requirement"])
+        self.assertEqual({"112-2": 2, "113-2": 2, "114-2": 3},
+                         {row["term"]: row["credits"] for row in lab["historical_offerings"]})
+
+    def test_a_course_the_table_does_not_list_stays_unresolved(self):
+        from nutn_agent.past_offerings import past_courses
+        course_id = next(row["course_id"] for row in past_courses() if row["title"] == "量子計算")
+        self.assertEqual("unresolved", compare_courses([course_id, "past:NN1024"])["courses"][0]["rule_mapping"]["status"])
 
     def test_requires_two_to_four_distinct_indexed_courses(self):
         for ids in ([], ["computer-graphics"], ["computer-graphics"] * 5,

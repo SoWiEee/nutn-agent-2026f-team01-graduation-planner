@@ -40,15 +40,32 @@ def _official_term(curriculum_term: str, cohort: int) -> str:
     return f"{year}-{season_of(curriculum_term) or '1'}"
 
 
+def other_credits_text(row: dict) -> str:
+    """Why a required course the student took is still unconfirmed: it ran with other credits."""
+    return (f"「{row['title']}」你在 {row['taken']['term']} 修的是 {row['taken']['credits']} 學分，"
+            f"課程表列 {row['credits']} 學分，能否採計請先問系辦。")
+
+
 def record_reasons(records: dict) -> dict:
     labels = {"reported_passed": "已回報通過", "in_progress": "正在修習",
               "awaiting_confirmation": "修課狀態待確認"}
-    reasons = {(row["title"], row["credits"]): labels[row["status"]]
+    reasons = {(row["title"], row["credits"]): (
+                f"你修過的是 {row['taken']['credits']} 學分版，能否採計待確認" if row.get("taken") else labels[row["status"]])
             for row in records.get("requirement_checklist", []) if row.get("status") in labels}
     for row in records.get("records", []):
         if row.get("record_status") == "passed":
             reasons[row["title"], row["credits"]] = "已回報通過"
     return reasons
+
+
+def taken_reason(records: dict, course_id: str) -> str:
+    """Why the planner would leave this course out, or an empty string when it can be scheduled."""
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    if course_id.startswith("past:"):
+        registry = with_past({"chunks": []}, registry)[1]
+    reasons = record_reasons(records)
+    return next((reasons.get((row["course_title"], row["credits"]), "") for row in registry["sources"]
+                 if row["course_id"] == course_id and row.get("status") == "active_for_fixture"), "")
 
 
 def build_semester_plan_from_request(records: dict, data: dict) -> dict:
@@ -113,7 +130,7 @@ def build_semester_plan(
     checklist = student_records.get("requirement_checklist", [])
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     if selected_course_ids and any(course_id.startswith("past:") for course_id in selected_course_ids):
-        # Electives with no syllabus this term are chosen by their latest earlier syllabus.
+        # Courses with no syllabus this term are chosen by their latest earlier syllabus.
         registry = with_past({"chunks": []}, registry)[1]
     excluded_titles = {
         (row["course_title"], row["credits"])
@@ -283,6 +300,7 @@ def build_semester_plan(
     elif student_records.get("source") == "iSTU_student_page":
         warnings.append("iSTU 課程清單只確認課名與學分，無法判定已通過或仍在修。")
 
+    warnings.extend(f"{other_credits_text(row)}這次先不重排。" for row in checklist if row.get("taken"))
     if any(item["course_key"].startswith("professional_elective:") for item in pending_confirmation):
         warnings.append("已有專業選修紀錄待確認，暫未把它們算入 10 學分門檻；候選選修可能需要調整。")
     open_titles = {item["title"] for item in checklist if item.get("status") != "reported_passed"

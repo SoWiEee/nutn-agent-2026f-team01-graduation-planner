@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Iterable
 from types import SimpleNamespace
 
 from .generation import GenerationError
@@ -12,6 +13,7 @@ from . import gemini_gateway, safety_audit
 from .retrieval import retrieve
 from .semantic_rewrite import rewrite_course_query
 from .grounding import SupportError, verify_support
+from .past_corpus import exam_free, with_current
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,11 +34,7 @@ def interest_matches(query: object, mode: str = "offline") -> dict:
         raise ValueError("探索內容需為 1–1600 個字元。")
     if mode not in ("offline", "gemini_enterprise"):
         raise ValueError("不支援的課程比對模式。")
-    corpus = json.loads((ROOT / "data/corpus.json").read_text(encoding="utf-8"))
-    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
-    sources = {source["source_id"]: source for source in registry["sources"]
-               if source.get("status") == "active_for_fixture"}
-    chunks = [chunk for chunk in corpus["chunks"] if chunk["source_id"] in sources]
+    sources, chunks = _public_course_data(query)
     if mode == "offline":
         return _lexical_matches(query.strip(), mode, sources, chunks)
 
@@ -72,13 +70,15 @@ def interest_matches(query: object, mode: str = "offline") -> dict:
         expanded["model_requests"] = counter.count
         expanded["notice"] = "Gemini 只在本機候選內排序；理由經公開課綱支持檢查，不使用個人修課紀錄。"
         return expanded
-    except Exception:
+    except Exception as error:
         lexical["semantic_rewrite"] = {"status": "failed" if stage == "rewrite" else "validated",
                                        "phrases": phrases}
         lexical["ranking_status"] = "fallback_lexical"
         lexical["fallback_stage"] = stage
         lexical["model_requests"] = counter.count if counter is not None else 0
-        lexical["notice"] = "Gemini 改寫、排序或證據檢查未完成；只顯示原始文字的本機詞彙結果，沒有模型理由。"
+        no_credit = gemini_gateway.out_of_credit(error) or str(error) == gemini_gateway.NO_CREDIT
+        lexical["notice"] = (gemini_gateway.NO_CREDIT + "現在只顯示原始文字的本機詞彙結果，沒有模型理由。" if no_credit else
+                             "Gemini 改寫、排序或證據檢查未完成；只顯示原始文字的本機詞彙結果，沒有模型理由。")
         return lexical
     finally:
         if client is not None:
@@ -94,6 +94,74 @@ def _split_interest_context(query: str) -> tuple[str, str]:
     return current.strip(), saved.strip() if separator else ""
 
 
+# 「沒有期中考」「不想考試」 / "instead of exams"; 考研究所 is not an exam of a course, 沒有期末專題 is not about exams.
+_AVOIDS_EXAMS = re.compile(
+    r"(?:沒有|沒|不用|不要|不想|不必|不需要|避開|免|別)[^，。,；;！？!?]{0,4}(?:期[中末](?!專題|報告|作業)|考試|筆試|小考)|不考(?!研|慮|量)"
+    r"|\b(?:no|without|instead of|avoid|rather than|not|don['’]?t|doesn['’]?t)\b[^.?!]{0,16}\b(?:exams?|midterms?|tests?)\b",
+    re.IGNORECASE)
+# 「哪些課」「給我三門…的課」「這些課有沒有…」, but not 「一直上課」 or 「每門課都要考試」.
+_WANTS_COURSES = re.compile(
+    r"(?:哪些|哪幾門|哪門|哪一門|有(?:什麼|哪些)|有沒有|推薦|給我|(?:想|幫我|要)找|想修|想選)[^，。；！？!?]{0,18}(?:課|選修|通識)"
+    r"|課[^，。；！？!?]{0,6}(?:哪些|哪幾門|哪門|有沒有|推薦)"
+    r"|\b(?:which|any|recommend|suggest|want|find)\b[^.?!]{0,40}\b(?:class(?:es)?|courses?)\b", re.IGNORECASE)
+_WORKLOAD = re.compile(
+    r"考試|期中|期末|小考|筆試|評分|評量|作業|報告|專題|實作|交東西|負擔|輕鬆|排輕|輕一點|涼|好過|甜"
+    r"|\b(?:exams?|midterms?|homework|assignments?|projects?|hands-on|grad(?:ed|ing)|workload|easy)\b", re.IGNORECASE)
+
+
+def wants_courses(text: str) -> bool:
+    return bool(_WANTS_COURSES.search(text))
+
+
+def _avoids(pattern: re.Pattern, text: str, titles: Iterable[str]) -> bool:
+    """A wish for such courses; 「演算法沒有期中考嗎」 names one course and only asks about it."""
+    plain = text.replace("有沒有", "有")  # 「有沒有期中考」 asks, it does not refuse.
+    return bool(pattern.search(plain)) and (wants_courses(text) or not any(title in text for title in titles))
+
+
+def avoids_exams(text: str, titles: Iterable[str] = ()) -> bool:
+    return _avoids(_AVOIDS_EXAMS, text, titles)
+
+
+_AVOIDS_HOMEWORK = re.compile(
+    r"(?:不會|不用|不要|不想|不必|沒有|沒什麼|少|別)[^，。,；;！？!?]{0,6}(?:交東西|作業)|(?:作業|交東西)[^，。,；;！？!?]{0,3}(?:少|不多)"
+    r"|\b(?:no|without|less|little|few(?:er)?)\b[^.?!]{0,12}\b(?:homework|assignments?)\b", re.IGNORECASE)
+
+
+def avoids_homework(text: str, titles: Iterable[str] = ()) -> bool:
+    return _avoids(_AVOIDS_HOMEWORK, text, titles)
+
+
+def grading_candidates(text: str) -> list[dict]:
+    """This term's courses with their full grading, for a request about exams, homework or workload."""
+    if not _WORKLOAD.search(text) and not avoids_exams(text):
+        return []
+    sources, chunks = _public_course_data(text)
+    return [_match(sources[chunk["source_id"]], [chunk]) for chunk in chunks if _is_grading(chunk)]
+
+
+def _is_grading(chunk: dict) -> bool:
+    return chunk["locator"].endswith("成績評量方式")
+
+
+def _public_course_data(query: str) -> tuple[dict, list[dict]]:
+    corpus = json.loads((ROOT / "data/corpus.json").read_text(encoding="utf-8"))
+    registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
+    corpus = with_current(corpus, registry)
+    sources = {source["source_id"]: source for source in registry["sources"]
+               if source.get("status") == "active_for_fixture"}
+    if avoids_exams(query, [source["course_title"] for source in sources.values()]):
+        sources = {key: source for key, source in sources.items() if exam_free(source["course_title"])}
+    return sources, [chunk for chunk in corpus["chunks"] if chunk["source_id"] in sources]
+
+
+def _match(source: dict, evidence: list[dict]) -> dict:
+    return {"course_id": source["course_id"], "title": source["course_title"], "credits": source["credits"],
+            "term": source["term"], "category": source["category"], "url": source["original_url"],
+            "evidence": [{"text": chunk["text"], "locator": chunk["locator"],
+                          "supported_aspects": chunk["supported_aspects"]} for chunk in evidence]}
+
+
 def _lexical_matches(query: str, mode: str, sources: dict, chunks: list[dict]) -> dict:
     by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
     ranked = retrieve(query, chunks, top_k=len(chunks))
@@ -104,20 +172,10 @@ def _lexical_matches(query: str, mode: str, sources: dict, chunks: list[dict]) -
 
     ranked_matches = []
     for source_id, evidence in grouped.items():
-        source = sources[source_id]
-        ranked_matches.append((max(item["rrf_score"] for item in evidence), {
-            "course_id": source["course_id"],
-            "title": source["course_title"],
-            "credits": source["credits"],
-            "term": source["term"],
-            "category": source["category"],
-            "url": source["original_url"],
-            "evidence": [
-                {"text": chunk["text"], "locator": chunk["locator"],
-                 "supported_aspects": chunk["supported_aspects"]}
-                for chunk in evidence[:2]
-            ],
-        }))
+        # Always with the full grading: a reply must not guess that a course has no exam.
+        shown = [chunk for chunk in evidence if not _is_grading(chunk)][:2]
+        shown += [chunk for chunk in chunks if chunk["source_id"] == source_id and _is_grading(chunk)]
+        ranked_matches.append((max(item["rrf_score"] for item in evidence), _match(sources[source_id], shown)))
     ranked_matches.sort(key=lambda row: (-row[0], row[1]["course_id"]))
     result = {
         "mode": mode,
@@ -201,7 +259,7 @@ def _gemini_rank(query: str, candidates: list[dict], *, client, model: str) -> d
             verification = {"status": "supported", "claim_count": 0, "scope": "raw_model_output"}
         usage = getattr(response, "usage_metadata", None)
         return {
-            "method": "Gemini Enterprise ranked local lexical candidates",
+            "method": "Gemini ranked local lexical candidates",
             "matches": ranked,
             "semantic_verification": verification,
             "usage": {
@@ -218,11 +276,13 @@ def _gemini_rank(query: str, candidates: list[dict], *, client, model: str) -> d
         code = getattr(error, "code", None)
         detail = str(error).casefold()
         if "default credentials" in detail or "application default" in detail:
-            message = "找不到 Google Cloud ADC。請先設定本機 Gemini Enterprise 身分。"
+            message = "找不到 Google Cloud ADC。請先設定本機 Gemini 身分。"
         elif code in (401, 403) or "permission_denied" in detail or "permission denied" in detail:
-            message = "Google Cloud 拒絕存取 Gemini Enterprise。"
+            message = gemini_gateway.access_denied_message()
+        elif gemini_gateway.out_of_credit(error):
+            message = gemini_gateway.NO_CREDIT
         elif code == 429 or "resource_exhausted" in detail:
-            message = "Gemini Enterprise 額度或速率已達上限。"
+            message = "Gemini 額度或速率已達上限。"
         else:
-            message = "Gemini Enterprise 呼叫失敗；本機詞彙比對仍可使用。"
+            message = "Gemini 呼叫失敗；本機詞彙比對仍可使用。"
         raise GenerationError(message, request_sent=True) from None

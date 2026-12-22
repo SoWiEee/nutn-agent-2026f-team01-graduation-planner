@@ -58,6 +58,8 @@ export function generationFailureMessage(response: AskResponse): string {
       return "Gemini 回答格式或引用未通過核對，未顯示未驗證內容。";
     case "temporary_service":
       return "Gemini 服務暫時無法完成回答或核對，請稍後重試。";
+    case "out_of_credit":
+      return "Gemini 的預付額度用完了，重試沒有用；請到 Google AI Studio 的帳單頁加值。";
     case "configuration":
       return "Gemini 連線設定或存取權限有問題，目前沒有可用回答。";
     default:

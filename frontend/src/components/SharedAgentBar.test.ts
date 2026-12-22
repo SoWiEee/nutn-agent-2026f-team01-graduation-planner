@@ -553,6 +553,218 @@ test("a course the router names for planning is previewed at once", async () => 
   }
 });
 
+test("scheduling without a course name asks between the suggestions and the course asked about", async () => {
+  const onPreviewCourse = vi.fn();
+  const onRouteAgent = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(SharedAgentBar, { primary: true, onPreviewCourse, onRouteAgent }).use(
+    createPinia(),
+  );
+  app.mount(host);
+  const matches = ["深度學習", "計算機圖學"].map((title, i) => ({
+    title,
+    course_id: "id-" + i,
+    term: "115-1",
+    category: "選修",
+    credits: 3,
+    url: "https://example.test",
+    evidence: [],
+  }));
+  const blockchain = { course_id: "blockchain", title: "區塊鏈原理與應用" };
+  const handoff = (intent: "course_question" | "semester_plan"): CentralAgentResponse => ({
+    ...integratedResponse(),
+    status: "handoff",
+    route: {
+      ...route,
+      status: "routed",
+      choice: { intent, label: "前往", destination: "/plan", description: "前往" },
+      course: blockchain,
+      ...(intent === "semester_plan" ? { course_basis: "context" as const } : {}),
+    },
+  });
+  vi.mocked(coordinateAgentTeam)
+    .mockResolvedValueOnce(integratedResponse(matches))
+    .mockResolvedValueOnce({ ...integratedResponse(), intent: "explore" })
+    .mockResolvedValueOnce(handoff("course_question"))
+    .mockResolvedValue(handoff("semester_plan"));
+  const idle = () =>
+    vi.waitFor(() =>
+      expect(host.querySelector('.shared-agent-form button[type="submit"]')).not.toBeNull(),
+    );
+  const options = () =>
+    [...host.querySelectorAll('[aria-label="選擇要試排的課"] button')].map((button) =>
+      button.textContent?.trim(),
+    );
+  try {
+    submit(host, "推薦沒有考試的課");
+    await nextTick();
+    host.querySelector<HTMLButtonElement>(".advisor-consent button")!.click();
+    await vi.waitFor(() => expect(host.textContent).toContain("試排深度學習"));
+    submit(host, "好累");
+    await vi.waitFor(() => expect(coordinateAgentTeam).toHaveBeenCalledTimes(2));
+    await nextTick();
+    submit(host, "區塊鏈有期中考嗎");
+    await vi.waitFor(() => expect(coordinateAgentTeam).toHaveBeenCalledTimes(3));
+    await nextTick();
+    submit(host, "那就直接排進下學期，快");
+    await vi.waitFor(() =>
+      expect(options()).toEqual(["試排深度學習", "試排計算機圖學", "試排區塊鏈原理與應用"]),
+    );
+    expect(onPreviewCourse).not.toHaveBeenCalled();
+    host.querySelector<HTMLButtonElement>('[aria-label="選擇要試排的課"] button')!.click();
+    await nextTick();
+    expect(onPreviewCourse).toHaveBeenCalledWith("id-0", expect.any(String));
+    expect(options()).toEqual([]);
+    submit(host, "這門課不錯，排進下學期");
+    await vi.waitFor(() =>
+      expect(onPreviewCourse).toHaveBeenLastCalledWith("blockchain", expect.any(String)),
+    );
+    // There is no fifth suggestion, so the router's guess is not previewed either.
+    submit(host, "第五門排進去");
+    await vi.waitFor(() => expect(host.textContent).toContain("我找不到你指的是哪一門"));
+    expect(onPreviewCourse).toHaveBeenCalledTimes(2);
+    // The router left the course open: the earlier ones are still what 「排進去」 means.
+    const open = handoff("semester_plan");
+    vi.mocked(coordinateAgentTeam).mockResolvedValue({
+      ...open,
+      route: { ...open.route, course: null, course_basis: undefined },
+    });
+    submit(host, "那就直接排進下學期");
+    await vi.waitFor(() => expect(options()).toHaveLength(3));
+    await idle();
+    submit(host, "這兩門課都排進去");
+    await nextTick();
+    expect(options()).toEqual([]);
+    await vi.waitFor(() => expect(options()).toHaveLength(3));
+    // A request for a whole plan is not about the earlier suggestions.
+    for (const text of [
+      "幫我把課排到畢業",
+      "幫我一路排到大四",
+      "幫我把大三的課排到計畫裡",
+      "幫我把剩下的必修排進下學期",
+      "幫我排下學期",
+    ]) {
+      vi.mocked(coordinateAgentTeam).mockResolvedValueOnce(integratedResponse(matches));
+      await idle();
+      submit(host, "推薦兩門課");
+      await nextTick();
+      await idle();
+      onRouteAgent.mockClear();
+      submit(host, text);
+      await vi.waitFor(() => expect(onRouteAgent).toHaveBeenCalledOnce());
+      expect(options()).toEqual([]);
+    }
+    expect(onPreviewCourse).toHaveBeenCalledTimes(2);
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});
+
+test("a course already taken is explained in the chat instead of opening the planner", async () => {
+  const onPreviewCourse = vi.fn();
+  const onRouteAgent = vi.fn();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(SharedAgentBar, { primary: true, onPreviewCourse, onRouteAgent }).use(
+    createPinia(),
+  );
+  app.mount(host);
+  const handoff = (
+    intent: "course_question" | "semester_plan",
+    basis: "message" | "context" = "context",
+  ): CentralAgentResponse => ({
+    ...integratedResponse(),
+    status: "handoff",
+    route: {
+      ...route,
+      status: "routed",
+      choice: { intent, label: "前往", destination: "/plan", description: "前往" },
+      course: { course_id: "deep-learning", title: "深度學習", taken: "已回報通過" },
+      ...(intent === "semester_plan" ? { course_basis: basis } : {}),
+    },
+  });
+  const open = handoff("semester_plan");
+  const suggestion = {
+    title: "計算機圖學",
+    course_id: "computer-graphics",
+    term: "115-1",
+    category: "選修",
+    credits: 3,
+    url: "https://example.test",
+    evidence: [],
+  };
+  vi.mocked(coordinateAgentTeam)
+    .mockResolvedValueOnce(handoff("course_question"))
+    .mockResolvedValueOnce(handoff("semester_plan"))
+    .mockResolvedValueOnce({ ...open, route: { ...open.route, course: null } })
+    .mockResolvedValueOnce(handoff("semester_plan", "message"))
+    .mockResolvedValueOnce(integratedResponse([suggestion]))
+    .mockResolvedValueOnce(handoff("course_question"))
+    .mockResolvedValueOnce(handoff("semester_plan"));
+  const say = async (text: string) => {
+    await vi.waitFor(() =>
+      expect(host.querySelector('.shared-agent-form button[type="submit"]')).not.toBeNull(),
+    );
+    submit(host, text);
+    await nextTick();
+    host.querySelector<HTMLButtonElement>(".advisor-consent button")?.click();
+    await vi.waitFor(() =>
+      expect([...host.querySelectorAll(".shared-agent-turns > li")].at(-1)?.className).toContain(
+        "is-agent",
+      ),
+    );
+    return [...host.querySelectorAll(".shared-agent-turns > li")].at(-1)?.textContent;
+  };
+  try {
+    await say("深度學習有期中考嗎");
+    onRouteAgent.mockClear();
+    for (const text of ["把它排進去", "那門排進下學期", "把深度學習排進下學期"])
+      expect(await say(text)).toContain("你已經修過「深度學習」，不重複排入。");
+    expect(onRouteAgent).not.toHaveBeenCalled();
+    await say("推薦一門課");
+    await say("深度學習有期中考嗎");
+    onRouteAgent.mockClear();
+    expect(await say("那就直接排進下學期")).toContain("你已經修過「深度學習」");
+    expect(
+      [...host.querySelectorAll('[aria-label="選擇要試排的課"] button')].map((button) =>
+        button.textContent?.trim(),
+      ),
+    ).toEqual(["試排計算機圖學"]);
+    expect(onRouteAgent).not.toHaveBeenCalled();
+    expect(onPreviewCourse).not.toHaveBeenCalled();
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});
+
+test("a turn answered outside the advisor keeps the same conversation", async () => {
+  const session_id = "d".repeat(32);
+  vi.mocked(coordinateAgentTeam).mockResolvedValue({
+    ...integratedResponse(),
+    status: "handoff",
+    answer: undefined,
+    session_id,
+    route: { ...route, status: "replied", choice: undefined, message: "先休息一下。" },
+  });
+  const { host, dispose } = mountBar();
+  try {
+    host.querySelector<HTMLButtonElement>("#shared-agent-gemini")!.click();
+    await nextTick();
+    submit(host, "今天好累");
+    await vi.waitFor(() => expect(host.textContent).toContain("先休息一下。"));
+    submit(host, "那我先做什麼");
+    await vi.waitFor(() => expect(coordinateAgentTeam).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(coordinateAgentTeam).mock.calls[1]).toContain(session_id);
+  } finally {
+    dispose();
+  }
+});
+
 test("a stated preference in chat is offered for saving and written only after approval", async () => {
   vi.mocked(coordinateAgentTeam).mockResolvedValue({ ...integratedResponse(), status: "handoff" });
   vi.mocked(proposeAgentMemory).mockResolvedValue({

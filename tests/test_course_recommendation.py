@@ -1,13 +1,36 @@
 import unittest
 import json
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from nutn_agent.gemini_gateway import Settings
 from nutn_agent.course_recommendation import interest_matches
 
 
 class CourseRecommendationTests(unittest.TestCase):
+    def test_used_up_credits_reach_the_notice_from_both_stages(self):
+        depleted = type("ClientError", (Exception,), {"code": 402})("depleted")
+        rewritten = SimpleNamespace(text='{"phrases": []}', function_calls=[])
+        for answers in ([depleted], [rewritten, depleted]):
+            client = SimpleNamespace(close=lambda: None, generate_content=Mock(side_effect=answers))
+            client.models = client
+            with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                    patch("nutn_agent.gemini_gateway.open_client", return_value=client):
+                self.assertIn("預付額度用完", interest_matches("OpenGL", "gemini_enterprise")["notice"])
+            self.assertEqual(len(answers), client.generate_content.call_count)
+
+    def test_used_up_credits_are_not_reported_as_an_unsupported_question(self):
+        depleted = type("ClientError", (Exception,), {"code": 402})("depleted")
+        client = SimpleNamespace(close=lambda: None, generate_content=Mock(side_effect=depleted))
+        client.models = client
+        from nutn_agent import web
+        with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("fixture", "fixture", "fixture")), \
+                patch("nutn_agent.gemini_gateway.open_client", return_value=client):
+            result = web.answer_question("這門課會很硬嗎適合新手嗎", mode="gemini_enterprise", course_id="computer-graphics")
+        self.assertEqual("generation_failed", result["status"])
+        self.assertEqual("out_of_credit", result["generation"]["diagnostics"]["category"])
+        self.assertEqual(1, result["generation"]["model_requests"])
+
     def test_validated_rewrite_expands_public_candidates_once(self):
         match = interest_matches("幾何轉換")["matches"][0]
         responses = [SimpleNamespace(text='{"phrases":["幾何轉換"]}'),

@@ -438,10 +438,13 @@ function toggleDirectoryCourse(id: string, checked: boolean) {
     ? [...new Set([...directorySelection.value, id])].slice(0, 4)
     : directorySelection.value.filter((value) => value !== id);
 }
-// Terms of this semester's syllabi; past-term electives say their own term on the card.
+// Terms of this semester's syllabi; past-term courses say their own term on the card.
 const currentTerms = computed(() => [
   ...new Set(courses.value.filter((course) => !course.past_terms).map((course) => course.term)),
 ]);
+const earlierCount = computed(
+  () => filteredCourses.value.filter((course) => course.past_terms).length,
+);
 const filteredCourses = computed(() => {
   const query = courseSearch.value.trim().toLocaleLowerCase();
   return courses.value.filter(
@@ -602,7 +605,7 @@ const generationSummary = computed(() => {
     usage?.total_tokens != null
       ? ` · Token ${usage.input_tokens ?? "—"} / ${usage.output_tokens ?? "—"} / ${usage.total_tokens}`
       : "";
-  const provider = generation.mode === "gemini_enterprise" ? "Gemini · Google Cloud" : "證據摘要";
+  const provider = generation.mode === "gemini_enterprise" ? "Gemini · Google" : "證據摘要";
   return `生成：${provider}${generation.model ? ` · ${generation.model}` : ""} · LLM ${generation.llm_actually_called ? "已呼叫" : "未呼叫"}${generation.fact_coverage ? ` · 事實覆蓋 ${generation.fact_coverage}` : ""}${tokens}`;
 });
 const userGenerationSummary = computed(() => summarizeUserGeneration(answerData.value));
@@ -1305,8 +1308,8 @@ onUnmounted(() => {
                   />
                 </label>
                 <span id="course-search-count" role="status" aria-live="polite"
-                  >{{ filteredCourses.length }} 門課<template v-if="currentTerms.length === 1">
-                    · 課綱 {{ currentTerms[0] }}</template
+                  >{{ filteredCourses.length }} 門課<template v-if="earlierCount">
+                    · {{ earlierCount }} 門本學期未開，依過去課綱回答</template
                   ></span
                 >
               </div>
@@ -1330,11 +1333,9 @@ onUnmounted(() => {
                     :checked="directorySelection.includes(course.course_id)"
                     :disabled="
                       asking ||
-                      !!course.past_terms ||
                       (directorySelection.length >= 4 &&
                         !directorySelection.includes(course.course_id))
                     "
-                    :title="course.past_terms ? '本學期沒有課綱，無法比較' : undefined"
                     @change="
                       toggleDirectoryCourse(
                         course.course_id,
@@ -1366,7 +1367,7 @@ onUnmounted(() => {
                     >
                     <span class="course-meta"
                       >{{ course.credits }} 學分<template v-if="course.past_terms">
-                        · 本學期未開，依 {{ course.term }} 課綱回答</template
+                        · 依 {{ course.term }} 課綱</template
                       ><template v-else-if="currentTerms.length > 1">
                         · 課綱學期 {{ course.term }}</template
                       ></span
@@ -1605,7 +1606,7 @@ onUnmounted(() => {
               <p v-if="developerMode" id="mode-help" class="composer-note mode-help">
                 {{
                   mode === "gemini_enterprise"
-                    ? "Gemini 依課綱證據生成回答，使用 Google Cloud 專案額度。"
+                    ? "Gemini 依課綱證據生成回答，使用 Gemini 額度。"
                     : "目前直接整理課綱證據，不使用模型額度。"
                 }}
               </p>
@@ -2295,7 +2296,7 @@ onUnmounted(() => {
 }
 .course-choice {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px;
+  grid-template-columns: minmax(0, 1fr) 144px;
   align-items: center;
   min-height: 48px;
   padding: 4px 0;

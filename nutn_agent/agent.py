@@ -185,7 +185,7 @@ def run_gemini_flow(
         else:
             project, location, _ = gemini_gateway.settings()
             if not project:
-                raise RuntimeError("尚未設定 GOOGLE_CLOUD_PROJECT；live tool-use 未執行。")
+                raise RuntimeError("尚未設定 Gemini 連線；live tool-use 未執行。")
             client = gemini_gateway.open_client(project, location, timeout_ms=30000)
         tool = build_gemini_tool(allowed_tools)
         user_content = types.Content(role="user", parts=[types.Part.from_text(text=query)])
@@ -291,7 +291,7 @@ def run_gemini_flow(
     except Exception as exc:
         error_info = _classify_gemini_error(exc)
         trace["request_sent"] = request_sent
-        trace["error"] = {**error_info, "detail": str(exc)}
+        trace["error"] = {**error_info, "detail": gemini_gateway.error_text(exc)}
         trace["stop_layer"] = "gemini_provider"
         return _saved_status_fallback(host, saved_request_id, trace) or {
             "status": "failed", "trace": trace, "error": trace["error"]}

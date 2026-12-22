@@ -24,9 +24,9 @@ from .advisor_chat import AdvisorChat
 from .chat_replies import CRISIS_REPLY, is_crisis
 from .central_agent import coordinate as coordinate_agents
 from .agent_collaboration import plan_edit, discuss_task
-from .agent_routing import route_request
-from .past_corpus import with_past
-from .past_offerings import past_elective_candidates
+from .agent_routing import route_request, without_course_names
+from .past_corpus import with_current, with_past
+from .past_offerings import past_courses
 from .mcp import McpServer
 from .orchestration import execute
 from .course_comparison import compare_courses
@@ -36,7 +36,7 @@ from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import comparison_ids
-from .semester_planner import build_semester_plan_from_request, record_reasons
+from .semester_planner import build_semester_plan_from_request, record_reasons, taken_reason
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
@@ -149,7 +149,7 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
     for case in fixtures["queries"]:
         if question.strip() == case["query"]:
             return case
-    q = question.casefold()
+    q = without_course_names(question).casefold()
     if any(term in q for term in ("畢業", "已修", "還差", "未來開課", "下學期", "授課老師", "教授")):
         return None
     if any(term in q for term in ("unity", "3d 遊戲", "指定作品", "一定要做")):
@@ -158,7 +158,7 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
         aspects = []
         for aspect, terms in (
             ("course_approach", ("opengl", "怎麼學", "教學", "目標", "怎麼用")),
-            ("course_topics", ("學什麼", "學到", "內容", "主題", "技術", "知識", "單元", "會碰到", "教 java", "教java")),
+            ("course_topics", ("學什麼", "學到", "教什麼", "上什麼", "在幹嘛", "在做什麼", "內容", "主題", "技術", "知識", "單元", "會碰到", "教 java", "教java")),
             ("final_outcome", ("成果", "做出", "專題", "實作專案", "培養能力")),
             ("assessment", ("評分", "成績", "評量", "比例", "小考", "期中考", "期末考", "各占", "各佔")),
             ("course_identity", ("學分", "必修", "選修")),
@@ -204,6 +204,8 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         corpus, registry, fixtures = load_data()
         if course_id.startswith("past:"):
             corpus, registry = with_past(corpus, registry)
+        else:
+            corpus = with_current(corpus, registry)
         case = classify_question(question.strip(), fixtures)
         rewrite_requests = 0
         rewrite = None
@@ -214,6 +216,12 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
             if public_texts:
                 rewrite = rewrite_question(question.strip(), public_texts)
                 rewrite_requests = (rewrite or {}).get("model_requests", int(bool(rewrite)))
+                if rewrite and rewrite.get("out_of_credit"):
+                    return stopped("generation_failed", gemini_gateway.NO_CREDIT,
+                                   {**state, "rewrite_requests": rewrite_requests},
+                                   {"mode": mode, "llm_actually_called": True, "model_requests": 0, "retries": 0,
+                                    "diagnostics": {"stage": "generation", "category": "out_of_credit",
+                                                    "error_type": "ClientError", "provider_code": 402}})
                 if rewrite and rewrite.get("aspects"):
                     case = {"case_id": "web-semantic", "query": question.strip() + " " + " ".join(rewrite["phrases"]),
                             "required_aspects": rewrite["aspects"]}
@@ -260,7 +268,7 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         generated["llm_actually_called"] = bool(generated.get("llm_actually_called") or state.get("rewrite_requests"))
         return {"response": {
             "status": "answered",
-            "reason": "必要面向都有檢索證據。" + ("已完成 Gemini Enterprise 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
+            "reason": "必要面向都有檢索證據。" + ("已完成 Gemini 生成與事實覆蓋檢查。" if mode == "gemini_enterprise" else "目前顯示原始證據摘要，未呼叫 LLM。"),
             "answer": generated["answer"], "retrieval": state["retrieval"], "tool_use": state["read_tool"],
             "generation": {key: generated.get(key) for key in (
                 "mode", "provider", "model", "llm_actually_called", "usage", "provider_call_state",
@@ -805,12 +813,12 @@ async def get_meta():
         }
         for source in registry["sources"]
     ] + [
-        # Electives with no syllabus this term: asked from their latest earlier syllabus.
+        # Courses with no syllabus this term: asked from their latest earlier syllabus.
         {"course_id": course["course_id"], "title": course["title"], "title_en": course["title_en"],
          "course_code": course["course_id"].removeprefix("past:"), "credits": course["credits"],
-         "category": "系上選修", "term": course["term"], "url": course["url"],
+         "category": course["label"], "term": course["term"], "url": course["url"],
          "past_terms": course["past_terms"]}
-        for course in past_elective_candidates()
+        for course in past_courses()
     ]
     tool_descriptions = await run_in_threadpool(lambda: load_tool_host().list_tools())
     return {
@@ -867,8 +875,19 @@ async def post_agent_route(request: Request):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
     route = await run_in_threadpool(route_request, data["question"], data.get("context", ""),
                                     data.get("current_course"))
+    await _mark_taken(route)
     answer = await _graduation_answer(route, data["question"])
     return {**route, "answer": answer} if answer else route
+
+
+async def _mark_taken(route: dict) -> None:
+    """Say on this machine whether the course asked about or to schedule was already taken; Gemini never sees it."""
+    course = route.get("course")
+    if course and (route.get("choice") or {}).get("intent") in {"course_question", "semester_plan"}:
+        reason = await run_in_threadpool(taken_reason, await _records(), course["course_id"])
+        route["trace"]["private_data_read"] = True
+        if reason:
+            course["taken"] = reason
 
 
 async def _graduation_answer(route: dict, question: str) -> str | None:
@@ -956,6 +975,7 @@ async def post_agent_team(request: Request):
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
+    await _mark_taken(result.get("route") or {})
     answer = await _graduation_answer(result.get("route") or {}, data["message"])
     if answer:
         return {**result, "answer": answer}

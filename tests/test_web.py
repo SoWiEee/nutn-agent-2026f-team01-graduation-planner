@@ -63,7 +63,8 @@ class WebAnswerTests(unittest.TestCase):
         self.assertEqual("answered", result["status"])
         self.assertEqual("data-structures", result["tool_use"]["result"]["course"]["course_id"])
         self.assertEqual("nutn-csie-ds-1151", result["retrieval"]["citations"][0]["source_id"])
-        self.assertIn("樹", result["answer"])
+        self.assertIn("第 1 週 Data Structures Introduction", result["answer"])
+        self.assertIn("Trees", result["answer"])
 
     def test_rejects_long_question(self):
         with self.assertRaises(ValueError):

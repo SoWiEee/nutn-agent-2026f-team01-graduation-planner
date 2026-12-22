@@ -5,6 +5,7 @@ import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/vue/collapsible";
 import { Field, FieldLabel } from "@ui-sdk/vue/field";
+import { Input } from "@ui-sdk/vue/input";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { computed, ref, watch } from "vue";
 import { compareCourses } from "../api";
@@ -26,6 +27,23 @@ const error = ref("");
 const optionsOpen = ref(false);
 const goalDraft = ref(comparisonGoal.value || explorationGoal.value || "");
 const pendingCourseIds = ref<string[]>([]);
+// Earlier courses are compared by their own term's syllabus, so they are listed apart.
+const search = ref("");
+const courseGroups = computed(() => {
+  const term = search.value.trim().toLowerCase();
+  const shown = props.courses.filter(
+    (course) =>
+      `${course.title} ${course.title_en}`.toLowerCase().includes(term) ||
+      selected.value.includes(course.course_id),
+  );
+  return [
+    { label: "本學期的課", courses: shown.filter((course) => !course.past_terms) },
+    {
+      label: "本學期未開，用最近一次的課綱",
+      courses: shown.filter((course) => course.past_terms),
+    },
+  ].filter((group) => group.courses.length);
+});
 const canCompare = computed(() => selected.value.length >= 2 && selected.value.length <= 4);
 const selectedNames = computed(() =>
   selected.value.flatMap((id) => {
@@ -137,6 +155,11 @@ function evidenceFor(course: CourseComparisonResponse["courses"][number], aspect
   return course.evidence.find((item) => item.supported_aspects.includes(aspect));
 }
 
+/** A weekly plan is one long sentence; show each week on its own line. */
+function byWeek(text: string) {
+  return text.replace(/([：；])(?=第 \d+ 週)/g, "$1\n");
+}
+
 // One syllabus passage often supports several aspects; show it once under a merged label.
 const aspectRows = computed(() => {
   const rows = new Map<string, { aspect: string; labels: string[] }>();
@@ -151,6 +174,34 @@ const aspectRows = computed(() => {
   }
   return [...rows.values()];
 });
+
+type ComparedCourse = CourseComparisonResponse["courses"][number];
+/** The earlier row that already shows this course's passage, so a long plan is not repeated. */
+function shownIn(course: ComparedCourse, aspect: string) {
+  const passage = evidenceFor(course, aspect)?.chunk_id;
+  const first = aspectRows.value.find(
+    (row) => evidenceFor(course, row.aspect)?.chunk_id === passage,
+  );
+  return passage && first && first.aspect !== aspect ? first.labels.join("、") : "";
+}
+
+/** One line per term: a course taught in several classes that term is still one run. */
+function runs(course: ComparedCourse) {
+  const byTerm = new Map<
+    string,
+    ComparedCourse["historical_offerings"][number] & { classes: number }
+  >();
+  for (const offering of course.historical_offerings) {
+    const key = `${offering.term}-${offering.credits}`;
+    const run = byTerm.get(key);
+    if (!run) byTerm.set(key, { ...offering, classes: 1 });
+    else {
+      run.classes += 1;
+      if (offering.same_code_as_current) Object.assign(run, offering);
+    }
+  }
+  return [...byTerm.values()];
+}
 
 function exportComparison() {
   if (!result.value) return;
@@ -185,7 +236,9 @@ defineExpose({ result, goalDraft, loading });
 <template>
   <section class="course-comparison" aria-labelledby="course-comparison-heading">
     <h3 id="course-comparison-heading" tabindex="-1">並排比較官方課綱</h3>
-    <p class="comparison-intro">選取 2–4 門課，對照課綱、學分、112 規則與歷年開課。</p>
+    <p class="comparison-intro">
+      選 2–4 門課並排看：教什麼、怎麼評分、算不算必修，以及哪些學期開過。
+    </p>
     <div v-if="pendingCourseIds.length" class="comparison-handoff" role="status">
       <p>新帶入的課程</p>
       <Button data-variant="secondary" type="button" :disabled="loading" @click="usePendingCourses"
@@ -224,23 +277,43 @@ defineExpose({ result, goalDraft, loading });
       <CollapsiblePanel class="comparison-picker">
         <div class="comparison-picker-inner">
           <p class="comparison-hint">最多選 4 門，至少選 2 門即可比較。</p>
+          <Input
+            v-model="search"
+            class="comparison-search"
+            type="search"
+            maxlength="80"
+            autocomplete="off"
+            aria-label="搜尋要比較的課程"
+            placeholder="輸入課程名稱"
+          />
           <CheckboxGroup
             v-model:value="selected"
             class="comparison-options"
             aria-label="比較課程"
             @value-change="selectionChanged"
           >
-            <label v-for="course in courses" :key="course.course_id">
-              <Checkbox
-                :value="course.course_id"
-                :disabled="
-                  loading || (!selected.includes(course.course_id) && selected.length >= 4)
-                "
-              >
-                <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
-              </Checkbox>
-              <span>{{ course.title }}</span>
-            </label>
+            <div
+              v-for="group in courseGroups"
+              :key="group.label"
+              class="comparison-group"
+              role="group"
+              :aria-label="group.label"
+            >
+              <p aria-hidden="true">{{ group.label }}</p>
+              <label v-for="course in group.courses" :key="course.course_id">
+                <Checkbox
+                  :value="course.course_id"
+                  :disabled="
+                    loading || (!selected.includes(course.course_id) && selected.length >= 4)
+                  "
+                >
+                  <CheckboxIndicator aria-hidden="true">✓</CheckboxIndicator>
+                </Checkbox>
+                <span
+                  >{{ course.title }}<small v-if="course.past_terms">{{ course.term }}</small></span
+                >
+              </label>
+            </div>
           </CheckboxGroup>
         </div>
       </CollapsiblePanel>
@@ -321,7 +394,11 @@ defineExpose({ result, goalDraft, loading });
           <tr>
             <th scope="row">學分、屬性與資料學期</th>
             <td v-for="course in result.courses" :key="course.course_id">
-              {{ course.credits }} 學分 · {{ course.category }} · {{ course.term }}
+              {{ course.credits }} 學分 · {{ course.category }} · {{ course.term
+              }}{{ course.past ? "（本學期未開）" : "" }}
+              <p v-if="course.offered_credits && course.offered_credits !== course.credits">
+                {{ course.term }} 開成 {{ course.offered_credits }} 學分，和課程表不同
+              </p>
               <p>
                 <a :href="course.source.url" target="_blank" rel="noopener noreferrer">官方課綱</a>
               </p>
@@ -353,31 +430,35 @@ defineExpose({ result, goalDraft, loading });
             <th scope="row">歷年開課紀錄</th>
             <td v-for="course in result.courses" :key="course.course_id">
               <ul v-if="course.historical_offerings.length">
-                <li
-                  v-for="offering in course.historical_offerings"
-                  :key="`${offering.term}-${offering.course_code}`"
-                >
+                <li v-for="offering in runs(course)" :key="`${offering.term}-${offering.credits}`">
                   <a :href="offering.detail_url" target="_blank" rel="noopener noreferrer">
                     {{ offering.term
                     }}<template v-if="displayMode.developerMode">
                       · {{ offering.course_code }}</template
                     >
                   </a>
-                  <span>{{
+                  <span v-if="offering.classes > 1">{{ offering.classes }} 班</span>
+                  <span v-if="offering.credits && offering.credits !== course.credits"
+                    >當時 {{ offering.credits }} 學分</span
+                  >
+                  <span v-else-if="!course.past">{{
                     offering.same_code_as_current
                       ? "與目前課程代碼相同"
                       : "名稱與學分相同，課程代碼不同"
                   }}</span>
                 </li>
               </ul>
-              <span v-else>涵蓋學期內沒有精確課名與學分紀錄</span>
+              <span v-else>涵蓋學期內沒有同名課程的紀錄</span>
             </td>
           </tr>
           <tr v-for="{ aspect, labels } in aspectRows" :key="aspect">
             <th scope="row">{{ labels.join("、") }}</th>
             <td v-for="course in result.courses" :key="course.course_id">
-              <template v-if="evidenceFor(course, aspect)">
-                <p>{{ evidenceFor(course, aspect)?.text }}</p>
+              <span v-if="shownIn(course, aspect)">同「{{ shownIn(course, aspect) }}」</span>
+              <template v-else-if="evidenceFor(course, aspect)">
+                <p class="comparison-evidence">
+                  {{ byWeek(evidenceFor(course, aspect)!.text) }}
+                </p>
                 <small>{{ evidenceFor(course, aspect)?.locator }}</small>
                 <p>
                   <a :href="course.source.url" target="_blank" rel="noopener noreferrer"
@@ -395,8 +476,9 @@ defineExpose({ result, goalDraft, loading });
           result.history_source.title
         }}</a
         >，涵蓋 {{ result.history_terms.join("、") }}。{{
-          result.history_basis === "exact title and credit; course codes remain distinct"
-            ? "依精確課名與學分比對，課程代碼分開保留"
+          result.history_basis ===
+          "exact title; other credits are marked; course codes remain distinct"
+            ? "依課名比對，學分不同的會標出，課程代碼分開保留"
             : result.history_basis
         }}；歷史開課不代表未來確定開課或等同 112 規則採計。
       </p>
@@ -499,9 +581,33 @@ defineExpose({ result, goalDraft, loading });
 }
 .comparison-options {
   display: grid;
+  gap: 20px;
+  padding-bottom: 12px;
+}
+.comparison-search {
+  width: min(100% - 8px, 320px);
+  margin: 4px 4px 16px;
+}
+.comparison-search:focus-within {
+  outline-offset: 0;
+}
+.comparison-evidence {
+  white-space: pre-line;
+}
+.comparison-group {
+  display: grid;
+  width: 100%;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  padding-bottom: 12px;
+}
+.comparison-group > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+.comparison-group small {
+  margin-left: 8px;
+  font-weight: 400;
 }
 .comparison-options label {
   display: flex;
@@ -638,7 +744,7 @@ defineExpose({ result, goalDraft, loading });
   text-underline-offset: 3px;
 }
 @media (max-width: 900px) {
-  .comparison-options {
+  .comparison-group {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -646,7 +752,7 @@ defineExpose({ result, goalDraft, loading });
   .course-comparison {
     padding: 16px;
   }
-  .comparison-options {
+  .comparison-group {
     grid-template-columns: minmax(0, 1fr);
   }
   .course-comparison table {

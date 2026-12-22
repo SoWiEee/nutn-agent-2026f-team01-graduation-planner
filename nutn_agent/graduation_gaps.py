@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from .course_facts import next_chance_text, required_courses
+from .semester_planner import other_credits_text
 
 KNOWN = ("professional_required", "professional_elective", "college_core", "general_education_core",
          "general_education_elective", "free_elective")
@@ -35,7 +36,8 @@ def gaps_payload(records: dict, entry_year: int = 112) -> dict:
             "remaining_credits": max(0, required - passed),
             "to_free_elective": totals.get("to_free_elective", 0),
             "items": [
-                {"title": row["title"], "credits": row["credits"], "status": row["status"], "code": row["code"]}
+                {"title": row["title"], "credits": row["credits"], "status": row["status"], "code": row["code"],
+                 **({"taken": row["taken"]} if row.get("taken") else {})}
                 for row in checklist if row["category"] == category and row["status"] != "reported_passed"
                 and not (optional and row["status"] == "no_matching_record")
             ],
@@ -43,8 +45,17 @@ def gaps_payload(records: dict, entry_year: int = 112) -> dict:
     unresolved = list(records.get("unresolved_requirements", []))
     mapped_unknown = sum(row.get("record_status") == "unknown" and row.get("curriculum_match") is not None
                          for row in records.get("records", []))
-    unmapped = sum(row.get("curriculum_match") is None for row in records.get("records", []))
+    retitled = [row for row in checklist if row.get("taken")]
+    explained = {row["code"] for row in retitled}
+    unmapped = sum(row.get("curriculum_match") is None and not (
+        row.get("record_status") != "failed"
+        and explained & {course["code"] for course in row.get("credit_mismatch_candidates", [])})
+        for row in records.get("records", []))
     failed = sum(row.get("record_status") == "failed" for row in records.get("records", []))
+    if retitled:
+        # First, so the chat answer mentions it too.
+        unresolved.insert(0, {"category": "other_credits", "status": "awaiting_confirmation",
+                              "reason": "".join(map(other_credits_text, retitled)) + "確認前先不計入學分。"})
     if mapped_unknown:
         unresolved.append({"category": "unknown_status", "status": "awaiting_confirmation",
                            "reason": f"{mapped_unknown} 筆課程狀態未確認，不能計入通過學分。"})
@@ -58,6 +69,8 @@ def gaps_payload(records: dict, entry_year: int = 112) -> dict:
         next_action = "先匯入或確認本機修課紀錄，再檢視 112 入學年度的條件式缺口。"
     elif mapped_unknown:
         next_action = "先確認課程的通過狀態；未知狀態不能計入通過學分。"
+    elif retitled:
+        next_action = f"先問系辦「{'」「'.join(row['title'] for row in retitled)}」能否採計。"
     elif unmapped:
         next_action = "核對無法對應的課程與官方採計規則。"
     elif failed:
@@ -79,8 +92,10 @@ LABELS = {"professional_required": "專業必修", "professional_elective": "專
 
 
 TOTAL_CREDITS = 132
-_WORRY = re.compile(r"壓力|焦慮|擔心|害怕|好怕|睡不|崩潰|好累|慌|完蛋|來不及|stress|worried", re.IGNORECASE)
+_WORRY = re.compile(r"壓力|焦慮|擔心|害怕|好怕|我(?:很|好)?怕|睡不|崩潰|好累|慌|完蛋|來不及|stress|worried", re.IGNORECASE)
 _HOW = re.compile(r"怎麼算|如何算|算出來|確定|準嗎|準確|可信|根據什麼|依據|how.{0,20}calculat", re.IGNORECASE)
+# A worry the credit figures answer first; asked again, the student wants the next step instead.
+ASKS_ENOUGH = re.compile(r"延畢|畢不了業|(?:學分|畢業).{0,8}(?:不(?:太)?夠|來不及|夠不夠)|(?:能不能|可不可以|會不會).{0,4}畢業")
 _DELAY = re.compile(r"延畢|來得及|來不及|畢得了|畢不了|準時畢業|(?:能|可)(?:不能|不可以|以)?.{0,4}畢業|on time", re.IGNORECASE)
 _TRANSFER = re.compile(r"抵免|轉學|轉系|外校|transfer", re.IGNORECASE)
 _COHORT = re.compile(r"(?<!\d)(1\d\d)\s*(?:學年度?|年度?|級)?\s*(?:入學|進來|新生|的學生)|(?:入學|新生|我是)\D{0,4}(1\d\d)(?!\d|-|\s*學分)")

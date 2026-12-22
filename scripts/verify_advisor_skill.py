@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from nutn_agent import gemini_gateway
+from nutn_agent.advisor_chat import SKILL_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/nutn-study-advisor"
@@ -104,7 +105,7 @@ def main() -> None:
                for name, digest in hashes.items()), "Inputs changed during run"
     report = {
         "executed_at": datetime.now(timezone(timedelta(hours=8))).isoformat(),
-        "skill_version": "1.1", "model": model,
+        "skill_version": SKILL_VERSION, "model": model,
         "generation_config": {"temperature": TEMPERATURE, "automatic_function_calling": "disabled"},
         "scope": "Real ADC Gemini prompts; synthetic host fixtures; no actual tool execution, storage or website integration",
         "files_sha256": hashes,

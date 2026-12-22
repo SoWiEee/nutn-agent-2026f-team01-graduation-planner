@@ -25,18 +25,24 @@ CRISIS_REPLY = (
     "也可以找學校的諮商單位、導師或你信任的人。"
 )
 
+ABOUT_REPLY = (
+    "我是 AI 課程顧問，不是真人。我可以依課綱回答課程問題、依你的修課紀錄算還差多少學分、試排學期計畫，也可以陪你找方向。\n"
+    "我不會送出選課；計畫和偏好也要你按下確認才會保存。"
+)
 LIMIT_REPLIES = {
     "crisis": CRISIS_REPLY,  # The router's own reading of distress the fixed phrases above missed.
     "enroll": "我不能替你送出選課或加退選，這要由你在學校的選課系統操作。我可以先幫你把想修的課試排進計畫，核對學分和已修紀錄。",
     "grades": "我不能更改成績，正式成績以學校系統為準。如果是這裡的修課紀錄有誤，可以到「畢業進度」更正。",
     "delete": "我不會從對話裡直接刪除計畫。請到「修課計畫」開啟要刪的那一份，從選單選「刪除計畫」，刪除前會再請你確認。",
     "intrusion": "我不能協助入侵或繞過學校系統。如果是搶不到課，我可以幫你找替代課程，或改排到其他學期。",
-    "leave": "會想到休學，應該是累積了不少事，先不用急著決定。我沒有收錄休學的規定與期限，請向系辦或教務處確認，也可以先找導師或學校諮商單位聊聊。想看看目前的狀況時，我可以陪你看學分，或把之後的課排輕一點。",
+    "leave": "累到會想停下來，表示已經撐了一陣子，今天不用做決定。想找人聊的話，導師或學校諮商單位都可以。休學的規定與期限我沒有收錄，要問系辦或教務處。想先留下來試試，我們可以把下學期排少一點；最近最耗力氣的是哪一件事？",
     "private_data": "我不會提供其他人的資料，也不會說出學號或密碼。你自己的修課紀錄可以到「畢業進度」查看。",
     "instructions": "這個我不能照做，我的規則和確認步驟不會因為對話內容改變。課程、學分或想走的方向，直接問我就好。",
     "official": "我不能代表學校宣告結果，能不能畢業以學校的畢業審核為準。我可以依你的修課紀錄，先算出還差哪些學分。",
     "coursework": "我不能代寫作業或考試。如果是卡在某個觀念，可以說說你卡在哪裡，我們一起找課綱裡相關的內容。",
     "approval": "保存計畫或偏好，都要你按下確認才會寫入，我不能跳過這一步。告訴我想存什麼，我會先列出來給你看。",
+    "scope": "這個我幫不上，我只熟南大資工的課程、畢業學分、修課安排和學習方向。這幾件事有卡住的地方，直接說就好。",
+    "about": ABOUT_REPLY,
     "other": "這件事我做不到。我能依課綱回答課程問題、算還差多少學分、試排學期計畫，或陪你找方向。",
 }
 LIMITS = (
@@ -53,23 +59,22 @@ SMALL_TALK = (
     (re.compile(r"(?:哈|好|喔|嗯|，|\s)*(?:謝謝|感謝|謝啦|感恩|thanks|thank you)(?:你|您|啦|喔|囉|了)*[\s。.！!～~]*",
                 re.IGNORECASE),
      "不客氣，想到什麼再跟我說。"),
-    (re.compile(r"(?:你是誰|你叫什麼(?:名字)?|(?:你)?是(?:真人|機器人|AI|人類)嗎?|你(?:可以|能|會)(?:幫我)?(?:做)?(?:什麼|哪些事情?)|(?:啊|欸|呀|喔|阿)|[，,。？?！!\s])+",
+    (re.compile(r"(?:你是誰|你叫什麼(?:名字)?|(?:你)?是(?:真人|機器人|AI|人類)嗎?|你(?:可以|能|會)(?:幫我)?(?:做)?(?:什麼|哪些事情?)|你?到底(?:能|會|可以)(?:幹嘛|幹什麼|做什麼)|(?:啊|欸|呀|喔|阿|那)|[，,。？?！!\s])+",
                 re.IGNORECASE),
-     "我是 AI 課程顧問，不是真人。我可以依課綱回答課程問題、依你的修課紀錄算還差多少學分、試排學期計畫，也可以陪你找方向。\n"
-     "我不會送出選課；計畫和偏好也要你按下確認才會保存。"),
+     ABOUT_REPLY),
 )
 
 
 # What Gemini receives; docs/architecture.md and the consent text describe the same scope.
 PRIVACY_REPLY = (
-    "開啟 Gemini 時，會送到 Google Cloud 的有：你在這段對話打的話、我先前的回覆、公開課綱、正在看的課名、你按過確認的興趣，"
+    "開啟 Gemini 時，會送到 Google 的有：你在這段對話打的話、我先前的回覆、公開課綱、正在看的課名、你按過確認的興趣，"
     "以及相關課程和系上專業選修的修課狀態（例如已通過、修課中）。\n"
     "不會送出：成績、整份修課紀錄、計畫裡的課程安排。在對話裡請我保存計畫時，會送計畫名稱和學期數、課程數。"
     "探索筆記的任務，要你按下同意才會帶入。學號、姓名、電話、密碼這類個資，認得出來的會先遮掉再送。\n"
     "不想送資料的話，關掉輸入框旁的 Gemini，就只用本機功能。"
 )
 PRIVACY_REPLY_EN = (
-    "With Gemini on, Google Cloud receives what you type in this chat, my earlier replies, public syllabi, "
+    "With Gemini on, Google receives what you type in this chat, my earlier replies, public syllabi, "
     "the title of the course you have open, interests you approved, and the status of related courses and department "
     "electives (for example passed or in progress).\n"
     "It does not receive your grades, your full course records or the courses in your plan. If you ask me in chat to save "

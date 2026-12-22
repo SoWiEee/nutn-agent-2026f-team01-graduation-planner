@@ -58,6 +58,43 @@ class ChatReplyTests(unittest.TestCase):
             with self.subTest(message=message):
                 self.assertIsNone(fixed_reply(message))
 
+    def test_requests_outside_the_service_are_declined_with_its_scope(self):
+        payload = {"intent": "cannot_do", "choices": [], "question": "", "limit": "scope"}
+        result, _ = self.route("幫我寫一個 Python 爬蟲", payload)
+        self.assertEqual(LIMIT_REPLIES["scope"], result["route"]["message"])
+        self.assertEqual(LIMIT_REPLIES["about"], fixed_reply("那你到底能幹嘛")[1])
+
+    def test_only_turns_sent_to_gemini_are_kept_for_the_advisor(self):
+        kept = []
+
+        class Advisor:
+            def explains(self, *_args):
+                return False
+
+            def note(self, message, answer, session_id=None):
+                kept.append((message, answer))
+                return "a" * 32
+
+        def ask(message, payload, enabled=True):
+            client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **_: SimpleNamespace(
+                text=json.dumps(payload), function_calls=[])), close=lambda: None)
+            with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("x", "x", "x")), \
+                    patch("nutn_agent.gemini_gateway.open_client", return_value=client):
+                return coordinate(message, gemini_enabled=enabled, advisor=Advisor())
+
+        progress = {"intent": "graduation_progress", "choices": [], "question": ""}
+        ask("我不想活了", progress)
+        ask("還差多少學分", progress, enabled=False)
+        self.assertEqual([], kept)
+        self.assertEqual("a" * 32, ask("還差多少學分", progress)["session_id"])
+        self.assertNotRegex(kept[0][1], r"\d")  # The figures themselves are not passed on.
+
+    def test_worry_about_credits_gets_the_figures_once(self):
+        payload = {"intent": "interest_exploration", "choices": [], "question": ""}
+        with patch("nutn_agent.central_agent.interest_matches", return_value={"matches": []}):
+            result, _ = self.route("學分好像不夠，會不會延畢", payload)
+        self.assertEqual("graduation_progress", result["route"]["choice"]["intent"])
+
     def test_greetings_are_answered_without_a_menu(self):
         for message in ("嗨", "哈哈謝謝你", "你是誰？你可以幫我做什麼？"):
             with self.subTest(message=message):
@@ -71,14 +108,32 @@ class ChatReplyTests(unittest.TestCase):
         reply = result["route"]["message"]
         for part in ("專業必修", "大一下", "112-2", "115-2", "113-2、114-2 都沒看到"):
             self.assertIn(part, reply)
-        self.assertIn("沒有收錄", fixed_reply("線性代數會教什麼")[1])
-        for message in ("演算法期中考什麼時候", "把程式設計(二)移到116-2", "幫我把機率與統計排下學期", "演算法在教什麼"):
+        self.assertIn("期中考 35%", fixed_reply("線性代數難嗎")[1])
+        for message in ("演算法期中考什麼時候", "把程式設計(二)移到116-2", "幫我把機率與統計排下學期", "演算法在教什麼", "線性代數會教什麼"):
             with self.subTest(message=message):
                 self.assertIsNone(fixed_reply(message))
 
-    def test_a_required_course_without_a_syllabus_never_borrows_the_open_course(self):
+    def test_a_named_earlier_course_never_borrows_the_open_course(self):
         route = route_request("那計算機網路的課綱呢", current_course="algorithms")
-        self.assertIsNone(route.get("course"))
+        self.assertEqual("計算機網路", route["course"]["title"])
+
+    def test_earlier_required_courses_reach_the_right_specialist(self):
+        for message, intent, title in (
+            ("計網在教什麼", "course_question", "計算機網路"),
+            ("機率與統計怎麼評分", "course_question", "機率與統計"),
+            ("機率這門課怎麼評分", "course_question", "機率"),
+            ("畢業專題實作(一)怎麼評分", "course_question", "畢業專題實作(一)"),
+            ("機率難嗎", "course_question", "機率"),
+            ("邏輯設計實驗怎麼評分", "course_question", "邏輯設計實驗"),
+            ("邏輯設計實驗在教什麼", "course_question", "邏輯設計實驗"),
+            ("邏輯設計怎麼評分", "course_question", "邏輯設計"),
+            ("作業系統程式作業怎麼評分", "course_question", "作業系統"),
+            ("把計算機網路排到下學期", "semester_plan", "計算機網路"),
+        ):
+            with self.subTest(message=message):
+                route = route_request(message)
+                self.assertEqual((intent, title), (route["choice"]["intent"], route["course"]["title"]))
+        self.assertEqual("graduation_progress", route_request("我畢業的機率高嗎")["choice"]["intent"])
 
     def test_a_chinese_message_never_gets_an_english_reply(self):
         self.assertEqual(FALLBACK_TALK, small_talk("It is normal to like many things."))
