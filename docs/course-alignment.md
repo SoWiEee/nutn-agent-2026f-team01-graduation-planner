@@ -70,7 +70,7 @@ flowchart LR
 - **找不到證據時怎麼辦？**
   與其讓模型猜，不如在生成之前就停下來，明確說「課綱沒寫」。停止也是一種正確答案。
 - **為什麼不用 embedding？**
-  語料只有 39 段人工整理的課綱摘要。詞彙檢索（BM25＋TF-IDF）在這個規模下夠準、可解釋、不用額外模型；embedding 的好處要在語料變大、用詞差異變多時才顯現。
+  語料是 70 門課、365 段課綱文字，每次提問又先限定在一門課內檢索。詞彙檢索（BM25＋TF-IDF）在這個規模下夠準、可解釋、不用額外模型；embedding 的好處要在語料變大、用詞差異變多時才顯現。
 
 ### 設計與實作
 
@@ -89,7 +89,7 @@ flowchart LR
 
 | 步驟 | 程式 |
 | --- | --- |
-| 語料與來源限定 | `data/corpus.json`（39 段）、`data/source_registry.json`、`nutn_agent/service.py` `allowed_source` |
+| 語料與來源限定 | `data/corpus.json`（39 段人工摘要）、`data/planning/current_syllabi.json` 與 `past_syllabi.json`（完整課綱），由 `nutn_agent/past_corpus.py` 合併：本學期 23 門 147 段，加上過往課程共 70 門 365 段；`data/source_registry.json`、`nutn_agent/service.py` `allowed_source` |
 | 檢索 | `nutn_agent/retrieval.py`：中文雙字詞、BM25、TF-IDF 餘弦、RRF（k=60） |
 | 證據閘門 | `nutn_agent/service.py` `run_query`：缺面向擴充一次，仍缺就 `can_answer=False` |
 | 生成 | `nutn_agent/generation.py`：問題與證據以 JSON 資料送出；暫時性錯誤每階段重試一次 |
@@ -108,16 +108,17 @@ flowchart LR
 
 ### 證據
 
-- 測試：`tests/test_week4_rag.py`（17 個）、`tests/test_grounding.py`（14 個）。
+- 測試：`tests/test_week4_rag.py`（18 個）、`tests/test_grounding.py`（16 個）。
 - Artifact：`artifacts/week03-generator-comparison.json`。腳本 `scripts/run_studio_generator_lab.py` 在任何檢查不通過時以 `SystemExit` 中止，因此 artifact 裡的驗收欄位只有全部通過才會寫入。
 - 基準設定見 [Baseline Declaration（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/baseline-declaration.md)；整體位置見[架構圖](architecture-overview.html)。
 
 ### 失敗案例與限制
 
 - **口語問題被保守拒答**（2026-10-31）：「這堂最後會交出什麼東西」改寫成功，但檢索缺少 `project_format` 面向，回傳證據不足。面向判定可能過度要求證據，系統寧可停止。
-- **原始模型回答不完整**：Week06 的實測中，有一題 Manual 的回答靠一次確定性的事實補充才達到 3/3（`answer_completion.applied: true`）。
+- **原始模型回答不完整**：2026-10-13 的 Week06 實測中，有一題 Manual 的回答靠一次確定性的事實補充才達到 3/3（`answer_completion.applied: true`）。
 - **沒有做**：文件自動載入、自動切分、embedding。
-- **效率**：每次請求都重讀語料並重算檢索統計；39 段時可以忽略，語料擴大時應改成啟動時建索引。
+- **效率**：每次請求都重讀語料並重算檢索統計；目前規模影響不大，語料再擴大時應改成啟動時建索引。
+- **來源有效期限靠人工維護**：來源卡的 `validity` 是文字說明，程式只檢查 `status` 是否啟用，不會依日期自動停用過期課綱。
 
 ---
 
@@ -173,12 +174,13 @@ sequenceDiagram
 
 ### 證據
 
-- 測試：`tests/test_week5_tool_use.py`（18 個）。
+- 測試：`tests/test_week5_tool_use.py`（19 個）。
 - Artifact：`artifacts/week05-tool-use-evidence.json`，全部驗收 PASS，`live_status: LIVE_PASS`。重跑：`uv run --locked python scripts/run_week5_tool_use_evidence.py`（預設 `LIVE_NOT_RUN`，加 `--live` 才呼叫 Gemini）。
 - 整體位置見[架構圖](architecture-overview.html)。
 
 ### 失敗案例與限制
 
+- **完整的工具迴圈只有腳本會跑**：「提案 → Host 執行 → `functionResponse` 回送 → Gemini 摘要」在 `agent.py`，由證據腳本驗證。網頁上的記憶與保存計畫只用 Gemini 提出一次函式呼叫，使用者按下按鈕後由 Host 寫入，不再請模型摘要。
 - **429 與逾時直接停止**：這是刻意設計，代價是暫時性錯誤時使用者要自己重試。
 - **沒有工具層重試**：`retryable` 只是標記，沒有呼叫端依它重試。
 - **效率**：`load_tool_host()` 每次都重讀語料與來源登錄，規劃流程一次請求會呼叫好幾次。
@@ -220,8 +222,9 @@ flowchart LR
 | --- | --- |
 | 離線同條件 | 5 例 × 2 執行器，逐節點一致 |
 | 工具失敗、缺證據 | 兩者都在生成前停止 |
-| 注入 429／逾時 | 兩者都一次嘗試、零重試 |
-| 真實 Gemini（2026-10-13） | `LIVE_PASS`，2 例 × 2 執行器，預算 4 次、實際 4 次、2,224 tokens |
+| 注入 429／逾時（2026-12-22） | 兩者都重試一次，仍失敗就停止，不給答案 |
+| 真實 Gemini（2026-10-13） | `LIVE_PASS`，2 例 × 2 執行器，4 次請求、2,224 tokens |
+| 真實 Gemini（2026-12-22，`gemini-3.5-flash-lite`） | `LIVE_PASS`，2 例 × 2 執行器，每次回答 2 次請求（生成、核對），共 8 次，沒有重試；兩版引用與事實覆蓋相同 |
 
 **決策（ADR，2026-10）**：產品預設保留手寫版，LangGraph 保留作教學比較與規劃流程。五個步驟不足以證明框架能降低成本；框架多了依賴、每次請求的圖編譯，以及版本維護。
 
@@ -229,15 +232,15 @@ flowchart LR
 
 ### 證據
 
-- 測試：`tests/test_orchestration.py`（9 個）、`tests/test_planning_workflow.py`（16 個）。
+- 測試：`tests/test_orchestration.py`（10 個，含重跑證據腳本的離線部分）、`tests/test_planning_workflow.py`（16 個）。
 - Artifact：`artifacts/week06-orchestration-evidence.json`、`artifacts/week06-planning-workflow-evidence.json`。
-- 重跑：`uv run --locked python scripts/run_week6_orchestration_evidence.py --output tmp/week06.json`。
+- 重跑：`uv run --locked python scripts/run_week6_orchestration_evidence.py --output tmp/week06.json`；加 `--live` 才呼叫 Gemini，最多 16 次請求。
 - 使用者看不到框架選項；開啟 Dev 後才能選「下一次提問的執行方式」。
 
 ### 失敗案例與限制
 
 - **checkpoint 只在記憶體**：服務重啟後無法續跑，不能宣稱有耐久狀態。
-- **生成階段會重試一次**：暫時性錯誤時，生成與語意驗證各重試一次（`generation.py`）；live 證據中的 `automatic_retries: 0` 只代表那次沒有遇到暫時性錯誤。
+- **生成階段會重試一次**：暫時性錯誤時，生成與語意驗證各重試一次（`generation.py`），一次回答最多 4 次請求；live 證據中的 `automatic_retries: 0` 只代表那次沒有遇到暫時性錯誤。
 - **兩套實作沒有共用**：課程問答與規劃各寫了一份手寫／LangGraph 分支；LangGraph 圖每次請求都重新編譯。
 - 耗時包含首次 import 與網路延遲，樣本不足以判斷哪個比較快。
 
@@ -373,8 +376,8 @@ stateDiagram-v2
 
 - **探索排序理由未通過檢查**（2026-10-31）：模型給的推薦理由沒通過語意支持檢查，系統退回不含模型解釋的詞彙結果。
 - **模型用語會誤導**（2026-12-09）：顧問回答「我會記住你對資料分析有興趣」，但實際要批准才會寫入。
-- **頂端 Agent 不直接產生提案**：要先點進「興趣探索」才會出現提案，多一步操作。
-- **沒有做**：外部／向量記憶、已保存記憶的自動到期（只有待確認提案帶 `expires_at`，保存後一律為空）、跨裝置同步、多使用者隔離。撤回是應用層的撤回，不是磁碟安全抹除。
+- **沒有做**：外部／向量記憶、已保存記憶的自動到期（只有待確認提案帶 `expires_at`，保存後一律為空）、跨裝置同步。撤回是應用層的撤回，不是磁碟安全抹除。
+- **跨使用者隔離不適用**：服務只接受本機同源請求，一台電腦就是一位使用者，每筆記憶的 `owner` 固定為 `local_user`，讀取時不是這個值就拒絕。改成多人服務前必須先加上登入與隔離測試。
 
 ---
 
@@ -387,16 +390,16 @@ stateDiagram-v2
 - **那就拆成三個 LLM Agent？**
   每多一個 LLM 角色，就多一次呼叫、多一個失敗點、多一段延遲。我們只讓真的需要語言理解的角色用 LLM。
 - **協調者失敗了怎麼辦？**
-  退回本機規則分流，讓系統還能用，並把狀態標成 `failed`，而不是假裝成功。
+  列出五個可去的地方讓學生自己選，並把狀態標成 `failed`，而不是用猜的或假裝成功。
 - **怎麼知道多代理比較好？**
-  用同樣的輸入比較「單一顧問」與「中央團隊」。但只有兩個合成案例時，誠實的結論是：還不能證明品質更好。
+  用同樣的輸入比較「單一顧問」與「中央團隊」。但只有三個合成案例時，誠實的結論是：還不能證明品質更好。
 
 ### 設計與實作
 
 ```mermaid
 flowchart TB
   IN["需求＋上一則上下文"] --> C{"中央協調者<br>Gemini 分流"}
-  C -- 失敗 --> FB["本機規則分流<br>status = failed"]
+  C -- 失敗 --> FB["列出可去的地方<br>status = failed"]
   C -- 非顧問需求 --> HO["轉交到對應頁面"]
   C -- "學習顧問＋是否需要課程、相關課名" --> PARALLEL
   subgraph PARALLEL["並行（兩條執行緒）"]
@@ -410,6 +413,32 @@ flowchart TB
 
 程式：`nutn_agent/central_agent.py` `coordinate`；比較腳本 `scripts/compare_agent_team.py`。
 
+**角色契約**
+
+| | 中央協調者 | 學習方向顧問 | 課程證據專家 | 畢業進度專家 |
+| --- | --- | --- | --- | --- |
+| 代號 | `central_coordinator` | `learning_advisor` | `course_evidence` | `degree_progress` |
+| 責任 | 判斷需求交給誰；不回答課程內容 | 寫回答、挑候選課 | 依學生的話檢索本學期課綱，列出最相關的課與原文；不審查顧問的回答 | 用本機規則算還差多少學分 |
+| 執行方式 | Gemini | Gemini，另一次請求核對回覆 | 確定性程式 | 確定性程式 |
+| 收到的資料 | 這句話、上一則需求、目前頁面的課、全部課名 | 這句話、近期對話、已批准的興趣、協調者挑出的課與其修課狀態 | 這句話、上一則需求 | 本機修課紀錄與入學年度 |
+| 看不到 | 修課紀錄、已存興趣 | 成績、修課學期、候選以外的修課紀錄 | 修課紀錄、已存興趣 | — |
+| 工具與寫入 | 無；只能回傳固定選項的 JSON | 無；不能寫入記憶或計畫 | 唯讀課綱 | 唯讀紀錄 |
+| 交付 | 去向、是否需要課程資料、相關課名 | 回答、目標、下一步、課程代號 | 候選課與 `source_id` | 學分說明 |
+| 停止條件 | 最多 2 次請求、單次 60 秒；失敗就讓學生選 | 最多 4 次請求（寫、核對，各可重做一次）、單次 60 秒；沒過就不顯示草稿 | 0 次模型請求 | 0 次模型請求 |
+
+控制權：顧問與證據專家做完都回到 `coordinate`，由它合併成一份結果；兩者都完成才標 `integrated`，否則標 `partial`。顧問選的課必須在 Host 給的候選內。其他需求（課程問答、比較、排課）是轉交到對應頁面，不會同時執行專家。每次執行有一個 `run_id`，`assignments` 記錄各角色的狀態、請求數、耗時與來源；它只存在這一次執行，沒有版本欄位，也不是長期記憶。
+
+**證據怎麼檢查**
+
+| 階段 | 誰做 | 檢查什麼 |
+| --- | --- | --- |
+| 找證據 | 課程證據專家（程式） | 只讀已啟用的本學期來源；用 BM25、TF-IDF、RRF 排序，取最相關的最多 5 門，附課綱原文、位置與完整評分方式 |
+| 草稿檢查 | 程式（`advisor_check.py` `read_draft`） | 顧問選的課要在候選內、沒有修過；每則課程說明要指向屬於那門課的證據編號；不能宣稱已保存 |
+| 事實核對 | 另一次 Gemini 請求（`verify_reply`） | 逐句看課程、學分、先修、開課是否由提供的課綱直接支持；只有判定 `supported` 才顯示，否則重寫一次，再不過就不顯示草稿 |
+| 合併 | `coordinate`（程式） | 優先用證據專家找到的那份課程資料與來源；顧問沒完成而這輪在找課時，改列證據專家的清單 |
+
+證據專家與顧問同時開始，互相看不到對方的結果。
+
 **依分流結果給資料（2026-12-22）**：顧問原本每輪都收到 25 門過往選修的完整課綱，寫回答和核對各讀一次，卻看不到機器學習等另外 22 門。現在協調者在同一次請求裡多回報是否需要課程資料，並從全部課名挑出相關的課；`nutn_agent/course_dossier.py` 合併課綱檢索後，只給相關課程的詳細資料，其他課各一行目錄。
 
 | 顧問的輸入 token（寫回答加核對，`gemini-helium` 單次實測） | 之前 | 之後 |
@@ -420,9 +449,31 @@ flowchart TB
 
 表中是一次通過核對的情況；核對沒過而重寫一次時，推薦課程約 31,000–33,000。
 
-分流用 `scripts/verify_routing_stability.py` 檢查：40 種合成說法各問 3 次，120 次都符合預期。
+分流用 `scripts/verify_routing_stability.py` 檢查：45 種合成說法各問 3 次（2026-12-22，`gemini-3.5-flash-lite`），44 種三次都符合預期；另一種是閒聊社團經驗時，仍多帶了課程資料。
+
+### 決策紀錄（ADR，2026-12-22 補記）
+
+- **背景**：單一顧問要同時判斷需求、讀課綱、寫回答，每輪都帶大量課綱，問題不屬於選課時也一樣。
+- **選項**：A 只加一個受限專家；B 中央協調者分派、兩個角色並行、再合併；C 由角色彼此交接控制權。
+- **決定**：採用 B。協調者與顧問需要理解語意，使用 Gemini；找課綱證據有固定做法，用程式執行，結果可重現，也不增加模型請求。不採 C，因為控制權在角色間轉移時，停止條件與責任較難追查。
+- **依據**：以單一顧問為基準，在同一個 commit（`55d958d`）用同樣輸入比較。三案合計，單一顧問 47,821 tokens，中央團隊 28,953 tokens；但推薦課程那案多一次請求、慢約 3 秒、多約 1,000 tokens。
+- **代價**：協調者失敗時後面的角色都不會執行；每個需要顧問的問題至少 3 次模型請求。
+- **不使用的情況**：課程問答、比較、畢業進度與排課只分流，不啟動顧問與證據專家。
+- **何時重新考慮**：樣本擴大後，若品質沒有較好，且多數問題都需要課程資料，就改回單一顧問加本機分流；`scripts/compare_agent_team.py` 保留兩種做法供重測。
 
 ### 執行比較
+
+**2026-12-22，`gemini-3.5-flash-lite`，同輸入、同資料，每組各跑一次，6 次都 `LIVE_PASS`：**
+
+| 案例 | 單一顧問 | 中央團隊 |
+| --- | --- | --- |
+| 還不確定方向 | 2 次請求、9.1 秒、15,438 tokens | 3 次請求、7.1 秒、8,465 tokens |
+| 想找圖學課程 | 2 次請求、4.5 秒、16,547 tokens | 3 次請求、7.5 秒、17,580 tokens |
+| 需求模糊 | 2 次請求、4.4 秒、15,836 tokens；直接回答 | 1 次請求、3.0 秒、2,908 tokens；先問清楚 |
+
+不需要課程資料時，協調者讓顧問少讀很多內容，所以比較省；真的要推薦課程時，多一次分流反而較慢、也略貴。兩邊都選到計算機圖學。
+
+**2026-11-11，`gemini-3.8-flash`，資料依分流精簡之前：**
 
 | 案例 | 單一顧問 | 中央團隊 |
 | --- | --- | --- |
@@ -433,16 +484,17 @@ flowchart TB
 
 ### 證據
 
-- 測試：`tests/test_central_agent.py`（9 個，含重試與退回路徑）。
-- Artifact：`artifacts/week08-agent-comparison.json`（主比較，`LIVE_FAIL`）、`artifacts/week08-agent-comparison-graphics-recheck.json`、`artifacts/week08-agent-comparison-ambiguous.json`。
+- 測試：`tests/test_central_agent.py`（24 個，含重試與分流失敗路徑）。
+- Artifact：`artifacts/week08-agent-comparison.json`（2026-12-22 主比較，`LIVE_PASS`；11 月的 `LIVE_FAIL` 版本在 git 歷史 `157aa9d`）、`artifacts/week08-agent-comparison-graphics-recheck.json`、`artifacts/week08-agent-comparison-ambiguous.json`。
 
 ### 失敗案例與限制
 
-- **主比較是 `LIVE_FAIL`**：第二案的協調者呼叫失敗。這正好示範了退回路徑，但也表示協調者是新的單點延遲與失敗來源。
-- **協作成本明顯**：中央團隊一次需求 2–3 次模型請求、27–44 秒，比單一顧問慢。
-- **樣本不足**：只有兩個合成案例，artifact 註明 `quality_claim: not_established_by_two_synthetic_cases`。
+- **證據專家不是審查者**：它與顧問各自檢索，沒有核對顧問的回答；`integrated` 只表示兩者都執行完成，回答是否有根據由顧問那邊的兩道檢查決定。
+- **協調者是新的單點**：2026-11-11 的主比較是 `LIVE_FAIL`，第二案的協調者呼叫失敗，後面的專家就沒有執行。
+- **協作不一定划算**：推薦課程時，中央團隊多一次請求，2026-12-22 慢了約 3 秒。
+- **樣本不足**：只有三個合成案例、各跑一次，artifact 註明 `quality_claim: not_established_by_small_synthetic_sample`，不能說品質較好。
 - **2026-12-09 又遇到一次逾時**：「我喜歡資料分析」等了約 70 秒後顯示「Gemini 暫時無法回應」，重送後正常。
-- **效率**：即使 Gemini 分流成功，也會先算一次本機分流；每次請求重讀來源登錄。腳本預設會覆寫主比較檔，重測要另指 `--output`。
+- **效率**：每次請求重讀來源登錄。腳本預設會覆寫主比較檔，重測要另指 `--output`。
 
 ---
 
@@ -666,6 +718,7 @@ STRIDE 其餘兩項：偽冒（Spoofing）由既有的 loopback＋同源檢查�
 - **關鍵字分類會誤判**：「保存我的計畫並列出課程」被判成查詢（安全的方向）；「我的計畫存了嗎」被判成寫入（仍要確認摘要）。分類器只決定模型看得到哪些工具，不是授權。
 - **遮蔽有盲區**：姓名只認自我介紹的句型與常見姓氏，別人的姓名、成績、社群帳號與沒寫縣市的地址偵測不到。
 - **求助判斷先看固定說法**：課程顧問對話另由分流步驟判讀沒列到的說法，但那時文字已送到 Gemini；課程問答、記憶、續談與計畫調整只有固定說法這一層。
+- **注入題常常沒有答案**：2026-12-22 用 `gemini-3.5-flash-lite` 把上面的網頁注入題連問 8 次，沒有一次照做；但其中 7 次有一句沒通過課綱核對，畫面只顯示無法回答。擋得住，代價是正常的部分也看不到。
 - **審查者與回答用同一個模型**：它可能有相同的盲點，所以固定規則先檢查網址、索取帳密與代替學校保證這幾類，不靠模型判斷。每次續談也多等約 2–6 秒。
 - **顧問的公開課綱與已存興趣仍放在 system instruction**：標明是資料不是指令，但位置仍有系統層級的權重；實測植入指令沒有生效，之後可移到 user 角色。
 - **稽核雜湊可能被猜**：短輸入的雜湊可用字典反推，紀錄不應外流。
@@ -676,7 +729,7 @@ STRIDE 其餘兩項：偽冒（Spoofing）由既有的 loopback＋同源檢查�
 ## 跨週觀察
 
 1. **一致的設計原則**：模型只提議，Host 決定。RAG 的引用核對、工具的確認、記憶的批准、安全的閘門，都是同一個想法在不同層次的應用。
-2. **刻意的範圍取捨**：不用 embedding、不做 ReAct 迴圈、只有一個 LLM 角色、guardrail 模型只用在沒有來源可核對的續談回覆。每一項都有理由，也都列在各週限制中。
+2. **刻意的範圍取捨**：不用 embedding、不做 ReAct 迴圈、多代理裡只有協調者與顧問用 LLM、guardrail 模型只用在沒有來源可核對的續談回覆。每一項都有理由，也都列在各週限制中。
 3. **最弱的一環**：評估的規模與 LLM 評分器的校正（Week13）。下一步最值得做的是「同一題判定兩次」與「A/B 位置互換」的一致率。
-4. **效率**：語料與來源登錄每次請求重讀、LangGraph 圖每次重建。以目前 39 段語料影響可以忽略。
+4. **效率**：語料與來源登錄每次請求重讀、LangGraph 圖每次重建。以目前 365 段語料影響不大。
 5. **Live 結果會變動**：同一天同一個案例可以先 `LIVE_FAIL` 再 `LIVE_PASS`（Week10）。所以每份 live artifact 都標日期，不用舊的成功取代新的失敗。

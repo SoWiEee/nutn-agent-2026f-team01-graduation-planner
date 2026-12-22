@@ -1,4 +1,4 @@
-"""Compare the same entrypoint; live mode spends at most four model requests."""
+"""Compare the same entrypoint; live mode asks two questions through each executor, once."""
 
 import argparse
 import hashlib
@@ -13,6 +13,9 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from nutn_agent.web import answer_question, load_data
+
+REQUESTS_PER_ANSWER = 4  # The limit in generation.py: an answer and a check, each retried once at most.
+LIVE_BUDGET = 2 * 2 * REQUESTS_PER_ANSWER
 
 
 def signature(response):
@@ -56,21 +59,23 @@ def main():
             with patch("nutn_agent.gemini_gateway.load_setting", return_value="fixture"), patch(
                     "nutn_agent.gemini_gateway.open_client", return_value=client):
                 result = answer_question(cases[0][1], "gemini_enterprise", executor=executor)
-            assert result["status"] == "generation_failed" and models.generate_content.call_count == 1
-            assert result["orchestration"]["retries"] == 0
+            # A temporary error is retried once, then the run stops without an answer.
+            assert result["status"] == "generation_failed" and models.generate_content.call_count == 2
+            assert result["orchestration"]["retries"] == 1
             failures.append({"case_id": label, "test_kind": "injected_provider_failure",
                              "live_status": "LIVE_NOT_RUN", "comparison": "PASS", "result": result})
 
     live = []
-    used = 0
+    used = retried = 0
     if args.live:
-        # Stop the entire batch on first failed provider/quality check; never retry.
+        # Stop the entire batch on the first failed provider or quality check; never ask again.
         for name, question, course in cases[:2]:
             results = []
             for executor in ("manual", "langgraph"):
-                assert used < 4
+                assert used + REQUESTS_PER_ANSWER <= LIVE_BUDGET
                 result = answer_question(question, "gemini_enterprise", course, executor)
                 used += result["orchestration"]["model_requests"]
+                retried += result["orchestration"]["retries"]
                 passed = live_pass(result)
                 results.append({"live_status": "LIVE_PASS" if passed else "LIVE_FAIL" if result["orchestration"]["model_requests"] else "LIVE_NOT_RUN",
                                 "result": result})
@@ -85,7 +90,7 @@ def main():
                 "tested_base_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                 "tested_uncommitted_files_sha256": {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in paths},
                 "live_status": "LIVE_NOT_RUN" if not args.live or not used else "LIVE_PASS" if len(live) == 2 and all(r["comparison"] == "PASS" for r in live) else "LIVE_FAIL",
-                "model_request_budget": 4, "model_requests_used": used, "automatic_retries": 0,
+                "model_request_budget": LIVE_BUDGET, "model_requests_used": used, "automatic_retries": retried,
                 "offline": offline, "reproducible_failures": failures, "live": live,
                 "scope": "Host-directed course read/RAG answer generation; not a Gemini function-calling test",
                 "limitations": ["Live natural-language answers may differ; compare evidence and validated facts.",

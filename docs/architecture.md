@@ -249,7 +249,7 @@ flowchart LR
 
 `/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 LangGraph。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
 
-先前 Week 6 比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。當時 5 個離線案例比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。該次 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充。這是歷史教學比較紀錄，不是本輪評估的數字。
+先前 Week 6 比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。當時 5 個離線案例比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。該次 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充。這是 2026-10-13 的歷史紀錄；2026-12-22 用目前程式重跑，5 個離線案例仍一致，2 題 × 2 執行器共 8 次 Gemini 請求都通過，注入的 429／timeout 會重試一次後停止。
 
 本輪[固定案例評估](../artifacts/domain-evaluation-live.json)另以 10 題公開課程問題跑兩種離線執行器，20 次符合預期；5 個合成領域檢查通過。兩門不同課程各跑 Manual／LangGraph 的 Gemini 回答，共 4 次、1,954 tokens、0 次重試，最終回答都通過必要事實、引用與數字檢查；其中 2 次 Manual 回答由程式補足來源已有的必要事實。樣本只支持這些固定輸入的事實與引用核對，不能判斷哪個執行器品質、速度較佳，也不是學生任務效益評估。
 

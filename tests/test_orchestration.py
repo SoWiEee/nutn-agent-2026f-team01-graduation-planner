@@ -1,5 +1,10 @@
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from nutn_agent import web
@@ -25,6 +30,16 @@ def comparable(response):
 
 
 class OrchestrationTests(unittest.TestCase):
+    def test_the_evidence_script_still_runs_offline(self):
+        from scripts.run_week6_orchestration_evidence import main
+        with TemporaryDirectory() as directory, redirect_stdout(StringIO()):
+            output = Path(directory) / "week06.json"
+            with patch("sys.argv", ["week06", "--output", str(output)]):
+                self.assertEqual(main(), 0)
+            evidence = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(evidence["live_status"], "LIVE_NOT_RUN")
+        self.assertEqual([case["comparison"] for case in evidence["offline"]], ["PASS"] * 5)
+
     def test_http_entrypoint_and_invalid_executor(self):
         from fastapi.testclient import TestClient
         from nutn_agent.web import app
