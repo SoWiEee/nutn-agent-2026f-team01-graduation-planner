@@ -2,215 +2,414 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "整體架構：Agent 工作流程、RAG、Tool Calling、Memory 與安全防護",
+    "title": "系統架構：Orchestrator、Multi-Agent、RAG、Tool Call、Memory 與 Safety",
     "locale": "zh-TW",
     "output": "docs/architecture-overview.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner.git",
-      "revision": "1d987e74b7f4ab66b9a0cd97c9705c401e1a4746",
+      "revision": "e2e11a5fa9038994a41c48f2b457db0d4ea835c8",
       "provider": "github",
       "link_mode": "local-only"
     }
   },
-  "layout": {
-    "mode": "auto"
-  },
   "components": [
     {
-      "id": "student",
-      "type": "external",
-      "label": "學生",
-      "sublabel": "瀏覽器",
-      "icon": "person",
+      "id": "ui",
+      "type": "frontend",
+      "label": "學生工作台",
+      "sublabel": "Vue・聊天＋頁面",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        120,
+        370
+      ],
       "sources": [
         {
-          "path": "frontend/src/router.ts",
-          "line": 4,
-          "end_line": 13
+          "path": "frontend/src/components/SharedAgentBar.vue",
+          "line": 289,
+          "end_line": 313
+        },
+        {
+          "path": "frontend/src/components/SharedAgentBar.vue",
+          "line": 400,
+          "end_line": 409
+        }
+      ],
+      "explanation": "聊天列先在瀏覽器判斷：保存計畫與記住興趣直接送到提案端點，其餘需求交給中央協調者。協調者選好分支後，由頁面帶學生過去並呼叫對應的 API。"
+    },
+    {
+      "id": "proposal",
+      "type": "backend",
+      "label": "寫入提案",
+      "sublabel": "Gemini 選工具・不寫入",
+      "pos": [
+        262,
+        60
+      ],
+      "size": [
+        150,
+        78
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/plan_save_agent.py",
+          "line": 17,
+          "end_line": 24
+        },
+        {
+          "path": "nutn_agent/plan_save_agent.py",
+          "line": 119,
+          "end_line": 128
+        },
+        {
+          "path": "nutn_agent/agent_memory.py",
+          "line": 238,
+          "end_line": 249
+        }
+      ],
+      "tag": "Tool Call・Demo 6 7",
+      "explanation": "兩個提案流程：save_semester_plan 保存計畫，另一組工具新增、修改或撤回興趣。Host 只接受一次呼叫、白名單內的工具與正確欄位，結果是待批准的提案。"
+    },
+    {
+      "id": "confirm",
+      "type": "security",
+      "label": "學生確認",
+      "sublabel": "按下按鈕才寫入",
+      "pos": [
+        262,
+        190
+      ],
+      "size": [
+        150,
+        66
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/agent_memory.py",
+          "line": 399,
+          "end_line": 421
+        },
+        {
+          "path": "frontend/src/components/AgentPlanSave.vue",
+          "line": 35,
+          "end_line": 45
+        },
+        {
+          "path": "nutn_agent/plan_store.py",
+          "line": 388,
+          "end_line": 412
+        }
+      ],
+      "explanation": "計畫由頁面的保存按鈕寫入，興趣由批准按鈕寫入。計畫以 id 防止重送重複寫入，並核對規劃依據版本；興趣提案會逾期，也核對版本。"
+    },
+    {
+      "id": "memory",
+      "type": "database",
+      "label": "興趣記憶 Memory",
+      "sublabel": "批准後跨對話保留",
+      "pos": [
+        494,
+        190
+      ],
+      "size": [
+        150,
+        66
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/preferences.py",
+          "line": 231,
+          "end_line": 251
+        },
+        {
+          "path": "nutn_agent/preferences.py",
+          "line": 133,
+          "end_line": 146
         }
       ]
     },
     {
-      "id": "vue",
-      "type": "frontend",
-      "label": "Vue 學生介面",
-      "sublabel": "總覽・畢業・計畫・課程・方向",
+      "id": "plans",
+      "type": "database",
+      "label": "已保存計畫",
+      "sublabel": "可下載・可比較",
+      "pos": [
+        726,
+        190
+      ],
+      "size": [
+        150,
+        66
+      ],
       "sources": [
         {
-          "path": "frontend/src/router.ts",
-          "line": 1,
-          "end_line": 13
+          "path": "nutn_agent/plan_store.py",
+          "line": 330,
+          "end_line": 357
+        }
+      ]
+    },
+    {
+      "id": "orch",
+      "type": "backend",
+      "label": "中央協調者",
+      "sublabel": "Orchestrator 分流",
+      "pos": [
+        262,
+        352
+      ],
+      "size": [
+        150,
+        78
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/central_agent.py",
+          "line": 101,
+          "end_line": 123
         },
         {
-          "path": "frontend/src/api.ts",
-          "line": 91,
+          "path": "nutn_agent/central_agent.py",
+          "line": 153,
+          "end_line": 163
+        },
+        {
+          "path": "nutn_agent/chat_replies.py",
+          "line": 107,
           "end_line": 121
         }
-      ]
+      ],
+      "tag": "Demo 1 2 8",
+      "explanation": "固定規則先處理代送選課等做不到的事，其餘交給 Gemini 從固定分支中選一條，模型不能呼叫工具。分流失敗時由學生自己選頁面。需要顧問時，同時派工給兩個角色並整合結果。"
     },
     {
-      "id": "handoff",
-      "type": "frontend",
-      "label": "選課交接 store",
-      "sublabel": "上限 23 門・目標 500 字",
+      "id": "advisor",
+      "type": "backend",
+      "label": "學習顧問 Agent",
+      "sublabel": "多輪對話・回覆前核對",
+      "pos": [
+        494,
+        482
+      ],
+      "size": [
+        150,
+        78
+      ],
       "sources": [
         {
-          "path": "frontend/src/stores/planSelection.ts",
-          "line": 1,
-          "end_line": 20
+          "path": "nutn_agent/advisor_chat.py",
+          "line": 287,
+          "end_line": 300
+        },
+        {
+          "path": "nutn_agent/advisor_chat.py",
+          "line": 383,
+          "end_line": 393
+        },
+        {
+          "path": "nutn_agent/advisor_chat.py",
+          "line": 518,
+          "end_line": 562
+        }
+      ],
+      "tag": "Skill・Demo 3",
+      "explanation": "讀已批准的興趣與相關課程資料。只有候選課程的修課狀態會提供給 Gemini，成績與其他紀錄不送。回覆要通過固定規則、候選範圍與課綱證據核對，最多修正一次。"
+    },
+    {
+      "id": "evidence",
+      "type": "backend",
+      "label": "課程證據專家",
+      "sublabel": "本機比對・不呼叫模型",
+      "pos": [
+        494,
+        622
+      ],
+      "size": [
+        150,
+        66
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/central_agent.py",
+          "line": 165,
+          "end_line": 171
+        },
+        {
+          "path": "nutn_agent/course_recommendation.py",
+          "line": 32,
+          "end_line": 40
         }
       ]
     },
     {
-      "id": "fastapi",
-      "type": "backend",
-      "label": "FastAPI 本機入口",
-      "sublabel": "同源檢查・錯誤對應",
+      "id": "public",
+      "type": "database",
+      "label": "公開課綱與規則",
+      "sublabel": "課綱・歷年開課・112",
+      "pos": [
+        726,
+        622
+      ],
+      "size": [
+        150,
+        66
+      ],
       "sources": [
         {
           "path": "nutn_agent/web.py",
-          "line": 297,
-          "end_line": 299
+          "line": 70,
+          "end_line": 76
         },
         {
-          "path": "nutn_agent/web.py",
-          "line": 322,
-          "end_line": 352
-        },
-        {
-          "path": "nutn_agent/web.py",
-          "line": 441,
-          "end_line": 449
+          "path": "nutn_agent/course_recommendation.py",
+          "line": 147,
+          "end_line": 157
         }
       ]
     },
     {
-      "id": "course-qa",
+      "id": "retrieve",
       "type": "backend",
-      "label": "課程問答（RAG）",
-      "sublabel": "混合檢索・引用與數字核對",
+      "label": "讀課綱與檢索",
+      "sublabel": "BM25＋TF-IDF・RRF",
+      "pos": [
+        726,
+        764
+      ],
+      "size": [
+        150,
+        78
+      ],
       "sources": [
         {
           "path": "nutn_agent/web.py",
-          "line": 166,
-          "end_line": 200
+          "line": 237,
+          "end_line": 251
+        },
+        {
+          "path": "nutn_agent/tool_use.py",
+          "line": 241,
+          "end_line": 266
         },
         {
           "path": "nutn_agent/retrieval.py",
           "line": 88,
-          "end_line": 90
-        },
+          "end_line": 109
+        }
+      ],
+      "tag": "唯讀工具・Demo 4",
+      "explanation": "read_course 節點透過 ToolHost 的 read_course_data 唯讀工具取得課綱，retrieve 節點再融合兩種排名。外部 MCP 呼叫端使用同一個 ToolHost，也只看得到唯讀工具。"
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "證據 Gate",
+      "sublabel": "不足就停止",
+      "pos": [
+        950,
+        764
+      ],
+      "size": [
+        130,
+        78
+      ],
+      "sources": [
         {
           "path": "nutn_agent/web.py",
-          "line": 972,
-          "end_line": 987
+          "line": 253,
+          "end_line": 257
+        },
+        {
+          "path": "nutn_agent/orchestration.py",
+          "line": 53,
+          "end_line": 57
         }
-      ]
+      ],
+      "tag": "Demo 5",
+      "explanation": "必要面向沒有證據時，LangGraph 的條件邊直接走到 END，不會執行生成節點。"
     },
     {
-      "id": "agents",
+      "id": "generate",
       "type": "backend",
-      "label": "中央協調與方向顧問",
-      "sublabel": "Routing・Chaining・顧問對話",
+      "label": "生成與核對",
+      "sublabel": "引用・數字・逐項支持",
+      "pos": [
+        1150,
+        764
+      ],
+      "size": [
+        150,
+        78
+      ],
       "sources": [
         {
-          "path": "nutn_agent/central_agent.py",
-          "line": 40,
-          "end_line": 45
+          "path": "nutn_agent/generation.py",
+          "line": 164,
+          "end_line": 194
         },
         {
-          "path": "nutn_agent/advisor_chat.py",
-          "line": 195,
-          "end_line": 203
-        },
-        {
-          "path": "nutn_agent/agent_memory.py",
-          "line": 293,
-          "end_line": 294
+          "path": "nutn_agent/generation.py",
+          "line": 308,
+          "end_line": 318
         }
-      ]
+      ],
+      "tag": "輸出防護"
     },
     {
-      "id": "tools",
-      "type": "security",
-      "label": "工具層（Tool Calling）",
-      "sublabel": "白名單・寫入需確認摘要",
-      "icon": "security",
-      "sources": [
-        {
-          "path": "nutn_agent/tool_use.py",
-          "line": 167,
-          "end_line": 200
-        },
-        {
-          "path": "nutn_agent/tool_use.py",
-          "line": 288,
-          "end_line": 295
-        },
-        {
-          "path": "nutn_agent/mcp.py",
-          "line": 11,
-          "end_line": 20
-        }
-      ]
-    },
-    {
-      "id": "memory",
-      "type": "security",
-      "label": "興趣記憶（Memory）",
-      "sublabel": "Agent 提案・學生批准才寫入",
-      "sources": [
-        {
-          "path": "nutn_agent/agent_memory.py",
-          "line": 102,
-          "end_line": 160
-        },
-        {
-          "path": "nutn_agent/agent_memory.py",
-          "line": 300,
-          "end_line": 310
-        }
-      ]
-    },
-    {
-      "id": "planning",
+      "id": "rules",
       "type": "backend",
-      "label": "候選計畫",
-      "sublabel": "建立・保存・比較",
+      "label": "畢業與修課規則",
+      "sublabel": "程式計算・不靠模型",
+      "pos": [
+        494,
+        902
+      ],
+      "size": [
+        150,
+        78
+      ],
       "sources": [
         {
-          "path": "nutn_agent/semester_planner.py",
-          "line": 31,
-          "end_line": 44
-        },
-        {
-          "path": "nutn_agent/plan_store.py",
-          "line": 270,
-          "end_line": 276
-        },
-        {
-          "path": "nutn_agent/plan_store.py",
-          "line": 410,
-          "end_line": 411
-        }
-      ]
-    },
-    {
-      "id": "records",
-      "type": "backend",
-      "label": "修課紀錄與畢業缺口",
-      "sublabel": "匯入・對照 112 規則",
-      "sources": [
-        {
-          "path": "nutn_agent/student_records.py",
-          "line": 340,
-          "end_line": 341
+          "path": "nutn_agent/web.py",
+          "line": 893,
+          "end_line": 898
         },
         {
           "path": "nutn_agent/graduation_gaps.py",
-          "line": 9,
-          "end_line": 9
+          "line": 15,
+          "end_line": 30
+        },
+        {
+          "path": "nutn_agent/semester_planner.py",
+          "line": 84,
+          "end_line": 100
+        }
+      ],
+      "tag": "Demo 1 6",
+      "explanation": "畢業進度與候選學期都由程式依本機紀錄、公開規則與歷年開課計算。"
+    },
+    {
+      "id": "records",
+      "type": "database",
+      "label": "修課紀錄",
+      "sublabel": "iSTU 匯入・手動編輯",
+      "pos": [
+        726,
+        908
+      ],
+      "size": [
+        150,
+        66
+      ],
+      "sources": [
+        {
+          "path": "nutn_agent/student_records.py",
+          "line": 424,
+          "end_line": 440
         }
       ]
     },
@@ -218,111 +417,69 @@
       "id": "gateway",
       "type": "security",
       "label": "Gemini 閘道",
-      "sublabel": "同意閘門・個資遮蔽・稽核",
-      "tag": "只有 true 放行",
+      "sublabel": "同意・個資遮蔽",
+      "pos": [
+        1372,
+        60
+      ],
+      "size": [
+        130,
+        782
+      ],
       "sources": [
         {
           "path": "nutn_agent/gemini_gateway.py",
-          "line": 45,
-          "end_line": 64
+          "line": 98,
+          "end_line": 132
         },
         {
-          "path": "nutn_agent/safety_audit.py",
-          "line": 37,
-          "end_line": 40
-        },
-        {
-          "path": "nutn_agent/privacy.py",
-          "line": 13,
-          "end_line": 14
+          "path": "nutn_agent/gemini_gateway.py",
+          "line": 155,
+          "end_line": 160
         }
-      ]
-    },
-    {
-      "id": "storage",
-      "type": "security",
-      "label": "私人資料位置",
-      "sublabel": "NUTN_PRIVATE_DIR 或 .local",
-      "sources": [
-        {
-          "path": "nutn_agent/private_storage.py",
-          "line": 11,
-          "end_line": 29
-        }
-      ]
-    },
-    {
-      "id": "private-data",
-      "type": "database",
-      "label": "本機私人資料",
-      "sublabel": "紀錄・計畫・偏好・稽核",
-      "sources": [
-        {
-          "path": "nutn_agent/plan_store.py",
-          "line": 276,
-          "end_line": 276
-        },
-        {
-          "path": "nutn_agent/preferences.py",
-          "line": 116,
-          "end_line": 118
-        },
-        {
-          "path": "nutn_agent/safety_audit.py",
-          "line": 29,
-          "end_line": 29
-        }
-      ]
-    },
-    {
-      "id": "public-data",
-      "type": "database",
-      "label": "公開課綱與規則",
-      "sublabel": "corpus・來源登錄",
-      "sources": [
-        {
-          "path": "nutn_agent/web.py",
-          "line": 59,
-          "end_line": 63
-        }
-      ]
+      ],
+      "tag": "Safety・Demo 9",
+      "explanation": "所有模型呼叫共用這個出口。各流程先確認學生已開啟 Gemini；送出前再把學號、email、電話等個資換成標記。"
     },
     {
       "id": "gemini",
       "type": "cloud",
-      "label": "Gemini",
-      "sublabel": "Google Cloud",
+      "label": "Gemini API",
+      "sublabel": "Google 雲端",
+      "pos": [
+        1592,
+        482
+      ],
+      "size": [
+        120,
+        78
+      ],
       "sources": [
         {
           "path": "nutn_agent/gemini_gateway.py",
-          "line": 52,
-          "end_line": 64
+          "line": 138,
+          "end_line": 152
         }
       ]
     },
     {
-      "id": "istu",
-      "type": "external",
-      "label": "iSTU",
-      "sublabel": "學校修課系統",
+      "id": "audit",
+      "type": "database",
+      "label": "安全稽核",
+      "sublabel": "只存雜湊與原因碼",
+      "pos": [
+        1372,
+        908
+      ],
+      "size": [
+        130,
+        66
+      ],
       "sources": [
         {
-          "path": "nutn_agent/istu_import.py",
-          "line": 17,
-          "end_line": 17
-        }
-      ]
-    },
-    {
-      "id": "mcp",
-      "type": "external",
-      "label": "MCP 呼叫端",
-      "sublabel": "外部工具客戶端",
-      "sources": [
-        {
-          "path": "nutn_agent/web.py",
-          "line": 944,
-          "end_line": 949
+          "path": "nutn_agent/safety_audit.py",
+          "line": 25,
+          "end_line": 45
         }
       ]
     }
@@ -330,184 +487,240 @@
   "boundaries": [
     {
       "kind": "region",
-      "label": "瀏覽器",
+      "label": "Multi-Agent System",
       "wraps": [
-        "vue",
-        "handoff"
+        "orch",
+        "advisor",
+        "evidence"
       ]
     },
     {
       "kind": "region",
-      "label": "本機 FastAPI 程序",
+      "label": "課程問答 RAG（LangGraph）：證據不足就提前結束",
       "wraps": [
-        "fastapi",
-        "course-qa",
-        "agents",
-        "planning",
-        "records",
-        "gateway",
-        "storage",
-        "tools",
-        "memory"
+        "retrieve",
+        "gate",
+        "generate"
       ]
     }
   ],
   "connections": [
     {
-      "id": "student-vue",
-      "from": "student",
-      "to": "vue",
-      "label": "操作頁面",
-      "variant": "emphasis"
+      "id": "ui-proposal",
+      "from": "ui",
+      "to": "proposal",
+      "label": "存計畫・記興趣",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "vue-handoff",
-      "from": "vue",
-      "to": "handoff",
-      "label": "帶到計畫"
+      "id": "ui-confirm",
+      "from": "ui",
+      "to": "confirm",
+      "label": "批准",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "vue-api",
-      "from": "vue",
-      "to": "fastapi",
-      "label": "同源 JSON",
-      "variant": "emphasis"
+      "id": "ui-orch",
+      "from": "ui",
+      "to": "orch",
+      "label": "一句話需求",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "api-qa",
-      "from": "fastapi",
-      "to": "course-qa",
-      "label": "/api/ask"
+      "id": "proposal-confirm",
+      "from": "proposal",
+      "to": "confirm",
+      "label": "待批准",
+      "fromSide": "bottom",
+      "toSide": "top"
     },
     {
-      "id": "api-agents",
-      "from": "fastapi",
-      "to": "agents",
-      "label": "agent・advisor"
+      "id": "confirm-memory",
+      "from": "confirm",
+      "to": "memory",
+      "label": "寫入興趣",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "api-plan",
-      "from": "fastapi",
-      "to": "planning",
-      "label": "計畫路由"
+      "id": "confirm-plans",
+      "from": "confirm",
+      "to": "plans",
+      "label": "寫入計畫",
+      "fromSide": "bottom",
+      "toSide": "bottom"
     },
     {
-      "id": "api-records",
-      "from": "fastapi",
+      "id": "memory-advisor",
+      "from": "memory",
+      "to": "advisor",
+      "label": "讀取",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "orch-advisor",
+      "from": "orch",
+      "to": "advisor",
+      "label": "同時派工",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "orch-evidence",
+      "from": "orch",
+      "to": "evidence",
+      "label": "同時派工",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "orch-retrieve",
+      "from": "orch",
+      "to": "retrieve",
+      "label": "課程問題",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "orch-rules",
+      "from": "orch",
+      "to": "rules",
+      "label": "學分・排課",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "evidence-public",
+      "from": "evidence",
+      "to": "public",
+      "label": "找候選",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "retrieve-public",
+      "from": "retrieve",
+      "to": "public",
+      "label": "讀課綱",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "retrieve-gate",
+      "from": "retrieve",
+      "to": "gate",
+      "label": "片段",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "gate-generate",
+      "from": "gate",
+      "to": "generate",
+      "label": "足夠",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "rules-records",
+      "from": "rules",
       "to": "records",
-      "label": "紀錄・缺口"
+      "label": "讀取",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "qa-public",
-      "from": "course-qa",
-      "to": "public-data",
-      "label": "檢索課綱"
-    },
-    {
-      "id": "qa-gateway",
-      "from": "course-qa",
+      "id": "proposal-gateway",
+      "from": "proposal",
       "to": "gateway",
-      "label": "改寫・生成"
+      "label": "選工具",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "agents-gateway",
-      "from": "agents",
+      "id": "orch-gateway",
+      "from": "orch",
       "to": "gateway",
-      "label": "需使用者同意",
-      "variant": "security"
+      "label": "選分支",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "advisor-gateway",
+      "from": "advisor",
+      "to": "gateway",
+      "label": "對話與自我核對",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "generate-gateway",
+      "from": "generate",
+      "to": "gateway",
+      "label": "生成",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
       "id": "gateway-gemini",
       "from": "gateway",
       "to": "gemini",
-      "label": "HTTPS 30 秒",
-      "variant": "security"
+      "label": "遮蔽後送出",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left"
     },
     {
-      "id": "records-istu",
-      "from": "records",
-      "to": "istu",
-      "label": "選用登入",
-      "variant": "dashed"
-    },
-    {
-      "id": "plan-storage",
-      "from": "planning",
-      "to": "storage",
-      "label": "取路徑"
-    },
-    {
-      "id": "records-storage",
-      "from": "records",
-      "to": "storage",
-      "label": "取路徑"
-    },
-    {
-      "id": "storage-private",
-      "from": "storage",
-      "to": "private-data",
-      "label": "讀寫"
-    },
-    {
-      "id": "agents-tools",
-      "from": "agents",
-      "to": "tools",
-      "label": "function call"
-    },
-    {
-      "id": "mcp-tools",
-      "from": "mcp",
-      "to": "tools",
-      "label": "/mcp 唯讀工具",
-      "variant": "dashed"
-    },
-    {
-      "id": "tools-plan",
-      "from": "tools",
-      "to": "planning",
-      "label": "確認後保存"
-    },
-    {
-      "id": "agents-memory",
-      "from": "agents",
-      "to": "memory",
-      "label": "記憶提案"
-    },
-    {
-      "id": "memory-storage",
-      "from": "memory",
-      "to": "storage",
-      "label": "批准後寫入"
+      "id": "gateway-audit",
+      "from": "gateway",
+      "to": "audit",
+      "label": "記錄",
+      "fromSide": "bottom",
+      "toSide": "top"
     }
   ],
   "cards": [
     {
       "dot": "cyan",
-      "title": "課程技術對應",
+      "title": "Demo 步驟對照",
       "items": [
-        "RAG：課程問答先檢索課綱再回答",
-        "Tool Calling／MCP：工具層執行，寫入要確認",
-        "Memory：興趣經學生批准才保存",
-        "Routing／Chaining：中央協調分流與串接"
+        "1 畢業學分：協調者 → 規則",
+        "2 飲料、8 代送選課：協調者直接回覆",
+        "3 機器人課程：顧問與證據專家並行",
+        "4 評分標準、5 證據不足：LangGraph RAG",
+        "6 排課並保存、7 記住興趣：提案 → 學生確認",
+        "9 學號：閘道換成 [學號] 再送出"
       ]
     },
     {
       "dot": "rose",
-      "title": "安全防護（Week14）",
+      "title": "Safety 三道防線",
       "items": [
-        "Gemini 只在學生開啟時呼叫",
-        "送出前遮蔽學號、email、手機",
-        "修課紀錄與計畫不送模型",
-        "被擋下的請求只記雜湊與原因碼"
+        "送出前：學生同意、個資遮蔽",
+        "寫入前：學生按下確認",
+        "顯示前：引用、數字與課綱證據核對",
+        "稽核只留雜湊與原因碼"
       ]
     },
     {
       "dot": "emerald",
-      "title": "閱讀方式",
+      "title": "讀圖說明",
       "items": [
-        "粗線是主要使用路徑",
-        "虛線是選用功能",
-        "紅線跨越本機與雲端"
+        "協調者只選分支，頁面再呼叫對應功能",
+        "除了 Gemini 與 iSTU 匯入，都在本機執行",
+        "回覆由各功能核對後顯示，圖中省略回程箭頭"
       ]
     }
   ]

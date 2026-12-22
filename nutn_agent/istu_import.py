@@ -9,9 +9,9 @@ from threading import Event, Lock, Thread, Timer
 from time import monotonic
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from .gemini_gateway import _load_setting
+from .env_settings import load_setting
 from .record_manager import preview_import
-from .student_records import validate_istu_records
+from .record_snapshots import validate_istu_records
 
 
 ORIGIN = "https://academics.nutn.edu.tw"
@@ -408,8 +408,8 @@ class ImportManager:
         stage = "login"
         diagnostic = None
         try:
-            username = _load_setting("STUDENT_ID")
-            password = _load_setting("STUDENT_PASSWD")
+            username = load_setting("STUDENT_ID")
+            password = load_setting("STUDENT_PASSWD")
             if not username or not password:
                 self._set(session, "failed", "尚未設定 iSTU 登入資訊。",
                           failure_stage=stage, failure_code="missing_credentials")

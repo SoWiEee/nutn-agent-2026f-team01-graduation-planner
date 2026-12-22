@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
+from nutn_agent.plan_comparison import compare_stored_plans
 from nutn_agent.plan_store import PlanStore
 from nutn_agent.semester_planner import build_semester_plan
 from nutn_agent.student_records import _map_records
@@ -99,9 +100,9 @@ class PlanRouteTests(unittest.TestCase):
         from nutn_agent.semester_planner import build_semester_plan_from_request
         store = PlanStore(self.storage)
         saved = store.create(self.payload, self.records)
-        self.assertIsInstance(store.compare(saved["id"], saved["id"], self.records), dict)
+        self.assertIsInstance(compare_stored_plans(store, saved["id"], saved["id"], self.records), dict)
         with self.assertRaisesRegex(LookupError, "找不到要比較的計畫。"):
-            store.compare(saved["id"], str(uuid4()), self.records)
+            compare_stored_plans(store, saved["id"], str(uuid4()), self.records)
         self.assertEqual(self.preview, build_semester_plan_from_request(self.records, {}))
         with self.assertRaisesRegex(ValueError, "規劃參數包含不支援的欄位。"):
             build_semester_plan_from_request(self.records, {"x": 1})

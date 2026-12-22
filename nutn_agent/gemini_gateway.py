@@ -5,16 +5,26 @@ Callers use module attributes (``gemini_gateway.open_client(...)``) so one patch
 
 from __future__ import annotations
 
-import os
-from pathlib import Path
 from typing import NamedTuple
 
 from . import safety_audit
+from .env_settings import load_setting
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_GEMINI_ENTERPRISE_LOCATION = "global"
 DEFAULT_API_KEY_MODEL = "gemini-helium"
 THINKING_LEVELS = ("minimal", "low", "medium", "high", "xhigh")
+
+
+class GenerationError(RuntimeError):
+    def __init__(self, message: str, *, request_sent: bool = False, model_requests: int | None = None,
+                 retries: int = 0, diagnostics: dict | None = None, category: str | None = None):
+        super().__init__(message)
+        self.request_sent = request_sent
+        self.model_requests = int(request_sent) if model_requests is None else model_requests
+        self.retries = retries
+        self.diagnostics = diagnostics
+        self.category = category
 
 
 class Settings(NamedTuple):
@@ -23,30 +33,9 @@ class Settings(NamedTuple):
     model: str
 
 
-def _load_setting(name: str, default: str = "") -> str:
-    value = os.environ.get(name, "").strip()
-    if value:
-        return value
-
-    dotenv_path = Path(__file__).resolve().parents[1] / ".env"
-    if dotenv_path.is_file():
-        for raw_line in dotenv_path.read_text(encoding="utf-8-sig").splitlines():
-            line = raw_line.strip()
-            if line.startswith("export "):
-                line = line[len("export ") :].lstrip()
-            key, separator, setting = line.partition("=")
-            if separator and key.strip() == name:
-                setting = setting.strip()
-                if len(setting) >= 2 and setting[0] == setting[-1] and setting[0] in "\"'":
-                    setting = setting[1:-1]
-                if setting:
-                    return setting
-    return default
-
-
 def uses_api_key() -> bool:
     """GEMINI_BACKEND=api_key calls the Gemini Developer API; anything else stays on Google Cloud."""
-    return _load_setting("GEMINI_BACKEND").lower() == "api_key"
+    return load_setting("GEMINI_BACKEND").lower() == "api_key"
 
 
 def provider_name() -> str:
@@ -67,7 +56,7 @@ def token_usage(responses: list) -> dict[str, int | None]:
 
 def error_text(error: BaseException) -> str:
     """Provider error text for a result or trace. Google may quote the key back, for example in a 403."""
-    text, key = str(error), _load_setting("GEMINI_API_KEY")
+    text, key = str(error), load_setting("GEMINI_API_KEY")
     return text.replace(key, "[已移除 API key]") if key else text
 
 
@@ -88,11 +77,11 @@ def settings() -> Settings:
     """Read on every call so environment and .env changes apply without a restart."""
     if uses_api_key():
         # Callers treat an empty project as "not configured"; the key itself never leaves this module.
-        return Settings("api-key" if _load_setting("GEMINI_API_KEY") else "", "",
-                        _load_setting("GEMINI_API_MODEL", DEFAULT_API_KEY_MODEL))
-    return Settings(_load_setting("GOOGLE_CLOUD_PROJECT"),
-                    _load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
-                    _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL))
+        return Settings("api-key" if load_setting("GEMINI_API_KEY") else "", "",
+                        load_setting("GEMINI_API_MODEL", DEFAULT_API_KEY_MODEL))
+    return Settings(load_setting("GOOGLE_CLOUD_PROJECT"),
+                    load_setting("GOOGLE_CLOUD_LOCATION", DEFAULT_GEMINI_ENTERPRISE_LOCATION),
+                    load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL))
 
 
 def _clean(value):
@@ -139,15 +128,14 @@ def open_client(project: str, location: str, *, timeout_ms: int = 30000):
     try:
         from google import genai
     except ImportError:
-        from .generation import GenerationError  # Lazy: generation imports this module.
         raise GenerationError(
             "尚未安裝 Google Gen AI SDK，請在專案根目錄執行 `uv sync`。"
         ) from None
     from google.genai import types
     options = types.HttpOptions(timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=1))
     if uses_api_key():
-        level = _load_setting("GEMINI_THINKING_LEVEL", "minimal").lower()
-        return RedactingClient(genai.Client(enterprise=False, api_key=_load_setting("GEMINI_API_KEY"), http_options=options),
+        level = load_setting("GEMINI_THINKING_LEVEL", "minimal").lower()
+        return RedactingClient(genai.Client(enterprise=False, api_key=load_setting("GEMINI_API_KEY"), http_options=options),
                                level if level in THINKING_LEVELS else "minimal")
     return RedactingClient(genai.Client(enterprise=True, project=project, location=location, http_options=options))
 

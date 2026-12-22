@@ -243,7 +243,7 @@ class Week5ToolUseTests(unittest.TestCase):
             "semester": "116-1",
             "plan_note": "",
         }
-        with patch("nutn_agent.tool_use._atomic_json", side_effect=OSError("disk full")) as write:
+        with patch("nutn_agent.tool_use.atomic_json", side_effect=OSError("disk full")) as write:
             with self.assertRaises(ToolError) as caught:
                 self.host.call("save_plan_draft", arguments, confirmed=True,
                                confirmation_digest=arguments_digest(arguments))

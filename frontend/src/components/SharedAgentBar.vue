@@ -22,14 +22,14 @@ import { Textarea } from "@ui-sdk/vue/textarea";
 import { Switch } from "@ui-sdk/vue/switch";
 import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
 import { assessmentComparisonSummary, practicalComparisonSummary } from "../comparisonPresentation";
+import { CREDIT_LIMITS, creditLimitReply, planReply, requestedCreditLimit } from "../planReply";
 import {
-  coursePlacement,
-  CREDIT_LIMITS,
-  creditLimitReply,
-  namedPlanCourse,
-  planReply,
-  requestedCreditLimit,
-} from "../planReply";
+  decideSchedule,
+  recommendedIn,
+  scheduleCourse,
+  type Schedulable,
+  type ScheduleDecision,
+} from "../scheduleRequest";
 import { asksToRemember } from "../stores/planSelection";
 import { asksToDownloadPlan, asksToSavePlan, planSaveTarget } from "../stores/planSave";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
@@ -145,11 +145,9 @@ onUnmounted(() => {
   pendingRequest?.abort();
 });
 
-// Resolve only the last recommendation list. Never infer an ID from generated prose.
 type Choice = NonNullable<CentralAgentResponse["matches"]>[number];
 const recent = ref<Choice[]>([]);
 
-type Schedulable = { course_id: string; title: string; taken?: string };
 // What 「幫我排進去」 can mean: the last suggestions, plus a course asked about since then.
 const suggested = ref<Schedulable[]>([]);
 const discussed = ref<Schedulable>();
@@ -161,68 +159,10 @@ function previewCourse(course: { course_id: string }) {
   followed.value = true;
 }
 
-// 「剛剛推薦的」「這兩門」「第二門」 point at something said earlier.
-const POINTS_BACK =
-  /剛剛|剛才|推薦的|[這那](?:一|幾|兩|三|些)?[門堂些]|第[一二三四五六七八九十\d]+(?:門|堂|個(?!學期))|\b(?:schedule|add|put|take) (?:it|them|this|that)\b/i;
-// 「那就排進下學期」 leaves the course out, but 「把課排到畢業」 and 「剩下的必修排進去」 ask for a whole plan.
-const LEAVES_COURSE_OUT = /試排|[排放加]進|排入|[排放]到/;
-const ASKS_FOR_PLAN = /課(?!計畫|表)|必修|選修|學分|畢業|一路|到大[一二三四]/;
-const meansEarlier = (text: string) =>
-  POINTS_BACK.test(text) || (LEAVES_COURSE_OUT.test(text) && !ASKS_FOR_PLAN.test(text));
-
-/** One course when the request is clear, several when the student has to pick, none when it fits nothing. */
-function coursesToSchedule(text: string, guess?: Schedulable | null): Schedulable[] {
-  const named = suggested.value.filter((item) => text.includes(item.title));
-  if (named.length) return named;
-  const ordinal = text.match(/第([一二三四五六七八九十\d]+)(?:門|堂|個(?!學期))/u)?.[1];
-  if (ordinal) {
-    const index = Number(ordinal) || "一二三四五六七八九十".indexOf(ordinal) + 1;
-    return index ? suggested.value.slice(index - 1, index) : [];
-  }
-  if (discussed.value && /[這那](?:一)?[門堂個]|它|\b(?:it|this|that)\b/i.test(text))
-    return [discussed.value];
-  const options = [
-    ...suggested.value,
-    ...(discussed.value ? [discussed.value] : []),
-    // The router's reading stays one of the choices, in case the course was named in a way not recognised.
-    ...(guess ? [guess] : []),
-  ];
-  return options.filter(
-    (item, at) => options.findIndex((other) => other.course_id === item.course_id) === at,
-  );
-}
-
-const TAKEN_TEXT: Record<string, string> = {
-  已回報通過: "你已經修過",
-  正在修習: "你這學期正在修",
-};
-const takenText = (title: string, reason: string) =>
-  TAKEN_TEXT[reason]
-    ? `${TAKEN_TEXT[reason]}「${title}」，不重複排入。`
-    : `「${title}」${reason}，不重複排入。`;
-
-/** The preview is never saved; a course already taken is not scheduled again. */
-function schedule(course: Schedulable) {
-  scheduleOptions.value = [];
-  const taken = course.taken ?? blocked.value.find((item) => item.title === course.title)?.reason;
-  addAgentTurn(
-    taken
-      ? `${takenText(course.title, taken)}想找其他選修，還是先試做一個作品？`
-      : `試排「${course.title}」，先核對修課紀錄與歷年開課。預覽不會保存，確認後可在修課計畫保存。`,
-  );
-  if (!taken) previewCourse(course);
-}
-
-function resolveRecommended(text: string) {
-  const named = recent.value.filter((item) => text.includes(item.title));
-  if (named.length) return named;
-  if (catalog.courses.some((course) => text.includes(course.title))) return [];
-  const ordinal = text.match(/第([一二三四五1-5])(?:門|個|堂)/u)?.[1];
-  if (ordinal) {
-    const index = Number(ordinal) || "一二三四五".indexOf(ordinal) + 1;
-    return recent.value.slice(index - 1, index);
-  }
-  return meansEarlier(text) ? recent.value : [];
+function applySchedule(decision: ScheduleDecision) {
+  scheduleOptions.value = decision.options ?? [];
+  addAgentTurn(decision.text);
+  if (decision.preview) previewCourse(decision.preview);
 }
 
 const starters = [
@@ -329,6 +269,22 @@ function handleHere(text: string): (() => void | Promise<void>) | null {
   return reply ? () => addAgentTurn(reply) : null;
 }
 
+/** The chat's own words about a comparison; empty when the comparison page says it all. */
+async function comparisonReply(text: string, courseIds: string[]) {
+  if (/你(?:比較|最)?(?:喜歡|推薦|會選)/.test(text))
+    return "我沒有自己的偏好，不過可以幫你對照。你比較在意哪一點：有沒有實作、怎麼評量，還是跟你想做的東西近不近？";
+  const practical = /實作|實驗|專題|動手/.test(text);
+  if (!practical && !/涼|甜|好過|輕鬆|硬|評量|評分|考試/.test(text)) return "";
+  try {
+    const comparison = await compareCourses(courseIds);
+    return practical
+      ? practicalComparisonSummary(comparison)
+      : assessmentComparisonSummary(comparison);
+  } catch {
+    return "暫時無法取得課綱比較資料，請到比較頁重試。";
+  }
+}
+
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || working.value || planBusy.value) return;
@@ -373,7 +329,7 @@ async function submit() {
   const routedText = refersToSelection
     ? `比較 ${comparisonTitles.value.join("、")}：${text}`.slice(0, 500)
     : text;
-  const references = resolveRecommended(text);
+  const references = recommendedIn(text, recent.value, catalog.courses);
   const context = refersToSelection
     ? ""
     : [
@@ -408,24 +364,13 @@ async function submit() {
           )
         : await routeAgentRequest(routedText, context, options);
     const route = "route" in response ? response.route : response;
+    const compared =
+      route.status === "routed" && route.choice?.intent === "course_compare"
+        ? (route.courses ?? []).map((course) => course.course_id)
+        : [];
     let comparisonAnswer = "";
-    const comparing =
-      route.status === "routed" &&
-      route.choice?.intent === "course_compare" &&
-      (route.courses?.length ?? 0) >= 2;
-    const practical = /實作|實驗|專題|動手/.test(text);
-    if (comparing && /你(?:比較|最)?(?:喜歡|推薦|會選)/.test(text)) {
-      comparisonAnswer =
-        "我沒有自己的偏好，不過可以幫你對照。你比較在意哪一點：有沒有實作、怎麼評量，還是跟你想做的東西近不近？";
-    } else if (comparing && (practical || /涼|甜|好過|輕鬆|硬|評量|評分|考試/.test(text))) {
-      try {
-        const comparison = await compareCourses(route.courses!.map((course) => course.course_id));
-        comparisonAnswer = practical
-          ? practicalComparisonSummary(comparison)
-          : assessmentComparisonSummary(comparison);
-      } catch {
-        comparisonAnswer = "暫時無法取得課綱比較資料，請到比較頁重試。";
-      }
+    if (compared.length >= 2) {
+      comparisonAnswer = await comparisonReply(text, compared);
       if (pendingRequest.signal.aborted) throw new DOMException("aborted", "AbortError");
     }
     if ("route" in response) {
@@ -448,78 +393,22 @@ async function submit() {
       }
     }
     if (route.choice?.intent === "course_question" && route.course) discussed.value = route.course;
-    let scheduled = route.choice?.intent === "semester_plan" ? route.course : null;
-    // The router either picked a course from the conversation or left it open: settle it here.
-    const unsettled =
-      route.choice?.intent === "semester_plan" &&
-      (scheduled
-        ? route.course_basis === "context"
-        : geminiEnabled.value &&
-          (suggested.value.length > 0 || !!discussed.value) &&
-          meansEarlier(text) &&
-          ![...catalog.courses, ...blocked.value].some((item) => text.includes(item.title)));
-    const possible = unsettled ? coursesToSchedule(text, scheduled) : [];
-    // With other courses to choose from, one already taken is explained instead of offered.
-    const open = possible.filter((course) => !course.taken);
-    const taken = open.length ? possible.filter((course) => course.taken) : [];
-    const candidates = open.length ? open : possible;
-    if (unsettled) scheduled = candidates.length === 1 ? candidates[0] : null;
-    if (!displayMode.developerMode && route.choice?.intent === "semester_plan") {
-      // Already in the plan on screen: say where it is instead of previewing it again.
-      const view = planSaveTarget.value?.view?.() ?? null;
-      const placed =
-        candidates.length < 2 && view && namedPlanCourse(scheduled?.title ?? text, view);
-      const reply = planReply(text, view) ?? (placed ? coursePlacement(placed, view) : null);
-      if (reply) {
-        addAgentTurn(reply);
-        return;
-      }
-    }
-    if (unsettled && !candidates.length) {
-      addAgentTurn("我找不到你指的是哪一門，請告訴我想試排的課名。");
+    const decision = decideSchedule({
+      text,
+      route,
+      gemini: geminiEnabled.value,
+      developerMode: displayMode.developerMode,
+      suggested: suggested.value,
+      discussed: discussed.value,
+      recent: recent.value,
+      blocked: blocked.value,
+      references,
+      catalog: catalog.courses,
+      view: () => planSaveTarget.value?.view?.() ?? null,
+    });
+    if (decision) {
+      applySchedule(decision);
       return;
-    }
-    if (candidates.length > 1 || taken.length) {
-      addAgentTurn(
-        taken.map((course) => takenText(course.title, course.taken!)).join("") +
-          (taken.length
-            ? "剛剛談到的其他課，想試排哪一門？"
-            : "剛剛談到不只一門課，想試排哪一門？"),
-      );
-      scheduleOptions.value = candidates;
-      return;
-    }
-    if (scheduled) {
-      schedule(scheduled);
-      return;
-    }
-    if (
-      !displayMode.developerMode &&
-      route.choice?.intent === "semester_plan" &&
-      geminiEnabled.value
-    ) {
-      const excluded =
-        blocked.value.find((item) => text.includes(item.title)) ??
-        (blocked.value.length === 1 &&
-        !recent.value.length &&
-        /剛剛|那門|這門|推薦的/.test(text) &&
-        !catalog.courses.some((course) => text.includes(course.title))
-          ? blocked.value[0]
-          : undefined);
-      if (references.length || excluded || /第[一二三四五1-5]門|剛剛推薦的/.test(text)) {
-        const chosen = references.length === 1 ? references[0] : undefined;
-        const reply = excluded
-          ? `${takenText(excluded.title, excluded.reason)}想找其他選修，還是先試做一個作品？`
-          : chosen
-            ? `試排「${chosen.title}」，先核對修課紀錄與歷年開課。預覽不會保存。`
-            : references.length
-              ? "想試排哪一門？" + references.map((item) => item.title).join("、")
-              : "請告訴我想試排的課名，我還無法確認你指的是哪一門。";
-        turns.value = [...turns.value, { role: "agent" as const, text: reply }].slice(-MAX_TURNS);
-        if (chosen && !excluded) previewCourse(chosen);
-        else if (!excluded) scheduleOptions.value = references;
-        return;
-      }
     }
     pendingQuestion.value = route.handoff_question ?? text;
     result.value = route;
@@ -894,7 +783,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             data-variant="secondary"
             type="button"
             :disabled="loading || working || planBusy"
-            @click="schedule(course)"
+            @click="applySchedule(scheduleCourse(course, blocked))"
             >試排{{ course.title }}</Button
           >
         </div>

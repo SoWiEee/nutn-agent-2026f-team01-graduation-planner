@@ -2,13 +2,15 @@
 
 ## 給評閱者：先看目前系統，再看模組概念
 
-本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。整體架構見[互動架構圖](architecture-overview.html)（2026-12-19，依目前程式碼繪製）。圖中標出課程問答（RAG）、工具層（Tool Calling／MCP）、興趣記憶（Memory）、中央協調（Routing／Chaining）與 Gemini 閘道的安全防護。以下各節說明 RAG、Tool Call 與 Memory 的分工；Week 8 記憶驗收見[設計與驗收說明](course-alignment.md#week08---agent-memory)。
+本專題整合課程理解、部分畢業要求對照、方向探索與候選修課規劃。整體架構見[互動架構圖](architecture-overview.html)（2026-12-22，依目前程式碼繪製）。圖中標出中央協調者（Orchestrator）、Multi-Agent 分工、以 LangGraph 執行的課程問答（RAG）、寫入提案（Tool Call）、興趣記憶（Memory）與各道安全防護，並註明期末簡報 9 個示範步驟各走到哪一塊。以下各節說明 RAG、Tool Call 與 Memory 的分工；Week 8 記憶驗收見[設計與驗收說明](course-alignment.md#week08---agent-memory)。
 
 學生啟用 Gemini 後，一般對話先由中央協調器在固定任務中分流。模型無法判斷時，顯示可選去處讓學生決定。只有明確選擇本機導覽，才使用本機分流。筆記與既有計畫的明確操作仍由專用流程檢查，保存前需要批准。
 
 顧問可使用近期對話、公開課綱與已批准興趣，整理成可修改的學習目標。模型回答後，Host 在本機依課名和學分比對修課紀錄，列出不宜重排的原因。候選課程會附上修課狀態（已通過、修課中、待確認），讓 Gemini 改推其他課；成績、其他修課紀錄與計畫內容不送模型。協調器分流時會一併回報這輪需不需要課程資料、哪些課名相關；`course_dossier.prepare` 再合併課綱檢索，只給顧問相關課程的詳細資料，其他課各列一行目錄，核對回覆時也只讀回答提到的課。說「試排剛剛那門」時，工作區依上一輪候選 ID 建立預覽。多門課未指定時先詢問，歷年開課只能作為安排依據。回訪可以把已保存的目標、行動與回顧帶回輸入框，學生編輯後自行送出。
 
-HTML 架構圖請下載後用瀏覽器開啟；GitHub 頁面只會顯示原始碼，無法呈現互動圖。圖的規格見 `architecture-overview.candidate.json`。
+![系統架構圖：學生工作台、Multi-Agent、LangGraph 課程問答、寫入提案與 Gemini 閘道](architecture-overview.svg)
+
+HTML 架構圖請下載後用瀏覽器開啟，可點選各區塊看說明；GitHub 頁面只會顯示原始碼，無法呈現互動圖。圖的規格見 `architecture-overview.candidate.json`。
 
 ### RAG 負責「回答有沒有根據」
 
@@ -34,7 +36,7 @@ MCP 是外部應用探索與呼叫工具的共同介面。目前只開放唯讀�
 
 ## 技術補充與驗證入口
 
-Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGraph `StateGraph`：框架負責安排步驟與停止路徑，兩者共用資料讀取、檢索、證據 gate 和生成驗證。預設為 Manual；只有 Dev 介面提供下一次提問的執行器選項，切換不立即執行，也不自動送出兩份模型請求。關閉 Dev 不重設選擇。保存草稿與 MCP 的權限不變；詳見 [編排方式與 Architecture／Framework Decision Record](course-alignment.md#week06---orchestration)。
+Week 6 在同一個 `/api/ask` 問答入口比較手寫 Manual 與實際 LangGraph `StateGraph`：框架負責安排步驟與停止路徑，兩者共用資料讀取、檢索、證據 gate 和生成驗證。預設為 LangGraph；只有 Dev 介面提供下一次提問的執行器選項，切換不立即執行，也不自動送出兩份模型請求。關閉 Dev 不重設選擇。保存草稿與 MCP 的權限不變；詳見 [編排方式與 Architecture／Framework Decision Record](course-alignment.md#week06---orchestration)。
 
 這份文件回答三個問題：系統現在由哪些部分組成、RAG 問答怎麼從課綱證據產生回答，以及 Tool Use／Function Calling／MCP 如何把「讀取」與「寫入」控制在可驗證的邊界內。
 
@@ -88,7 +90,7 @@ flowchart TB
 | --- | --- | --- |
 | 跨頁 Agent 需求分派 | 共用浮動對話列 → `/api/agent/route` 或 `/api/agent/team` → Gemini／本機路由 → 確認後交接既有工作頁 | Gemini 選用時只在固定任務清單內分流或追問；其他任務不會由共用入口直接執行寫入。 |
 | 方向探索專家團隊 | `/api/agent/team` → 方向顧問＋本機公開課綱證據專家並行 → Host 整合回答與來源 | 使用已批准興趣和短期對話；修課紀錄與已存計畫未讀取；課程候選只在顧問判定需要課程時顯示。 |
-| 課程問答 | `/api/ask` → Manual 或 LangGraph → 讀課綱 → 最多一次擴充檢索 → 證據檢查 → 可選 Gemini／離線摘要 | 缺證據即停止；生成後再查必要事實、引用與數字，只使用本輪公開證據。 |
+| 課程問答 | `/api/ask` → LangGraph（Dev 可改用 Manual）→ 讀課綱 → 最多一次擴充檢索 → 證據檢查 → 可選 Gemini／離線摘要 | 缺證據即停止；生成後再查必要事實、引用與數字，只使用本輪公開證據。 |
 | 比較課程 | `/api/course-comparison` → `course_comparison.compare_courses` | 比較 2–4 門已收錄課程、規則映射、歷史列及證據涵蓋；缺內容就標缺口。 |
 | 方向探索 | `/api/interest-matches` → `course_recommendation.interest_matches` | 預設詞彙匹配；明確開啟 Gemini 才傳探索文字及最多五個公開候選供排序，不傳修課紀錄。不等同適性測驗。 |
 | 畢業進度與來源 | `/api/student-records` → `student_records`；`/api/sources` 僅提供來源與筆數摘要 | 精確課名／學分作初步映射；僅標準化匯入的自填 `passed` 列入自述小計。iSTU 最小快照沒有通過狀態，不增加通過學分。 |
@@ -245,13 +247,13 @@ flowchart LR
 
 ### 課程 QA 的編排比較
 
-`/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 Manual。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
+`/api/ask` 的 `executor` 接受 `manual` 或 `langgraph`，省略時使用 LangGraph。Manual 以迴圈依序執行節點；LangGraph 以 `StateGraph` 編譯相同節點，透過條件路徑在產生回應時結束。兩者都留下本次執行器、run ID、節點耗時與停止原因；這些是單次執行紀錄，不是持久化對話記憶。
 
 先前 Week 6 比較保留相同課綱、問題分類、工具、檢索、Gemini prompt 與驗證規則。當時 5 個離線案例比較兩個執行器；429／timeout 是注入測試，標為 `LIVE_NOT_RUN`。該次 Gemini 比較為 2 題 × 2 執行器，共 4 次成功請求、2,224 tokens；其中 Q01 Manual 需要一次確定性事實補充。這是歷史教學比較紀錄，不是本輪評估的數字。
 
 本輪[固定案例評估](../artifacts/domain-evaluation-live.json)另以 10 題公開課程問題跑兩種離線執行器，20 次符合預期；5 個合成領域檢查通過。兩門不同課程各跑 Manual／LangGraph 的 Gemini 回答，共 4 次、1,954 tokens、0 次重試，最終回答都通過必要事實、引用與數字檢查；其中 2 次 Manual 回答由程式補足來源已有的必要事實。樣本只支持這些固定輸入的事實與引用核對，不能判斷哪個執行器品質、速度較佳，也不是學生任務效益評估。
 
-目前保留 Manual 為預設，LangGraph 供教學比較：五個固定步驟尚不足以證明引入框架能降低成本，少量 Live 樣本也不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](course-alignment.md#week06---orchestration)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
+課程問答自 2026-12-22 起預設使用 LangGraph，Manual 保留在 Dev 介面供比較；補資料規劃流程仍預設 Manual。兩者步驟與結果相同，少量 Live 樣本不能支持速度或費用排名。完整取捨、重跑方式與限制見 [Week 6 決策紀錄](course-alignment.md#week06---orchestration)，逐次結果見 [Week 6 比較證據](../artifacts/week06-orchestration-evidence.json)。
 
 ### 可中斷的規劃流程
 

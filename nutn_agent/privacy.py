@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 
+from .env_settings import load_setting
+
 # Patterns read a plain copy: full-width letters, digits and ＠．－＿＋（）／： become ASCII and
 # zero-width characters disappear. Only the matched part of the original text is ever replaced.
 _WIDE = {code: chr(code - 0xFEE0) for span in ((0xFF10, 0xFF19), (0xFF21, 0xFF3A), (0xFF41, 0xFF5A))
@@ -71,15 +73,13 @@ def _plain(text: str) -> tuple[str, list[int]]:
 
 def _secret_patterns() -> list[tuple[re.Pattern[str], str]]:
     """The configured password and student ID, as typed, JSON-escaped, or (ID only) with separators."""
-    from .gemini_gateway import _load_setting  # Lazy: the gateway imports the audit log, which imports this module.
-
     patterns = []
     # shortcut: secrets under 4 characters are skipped to avoid shredding ordinary text.
-    password = _plain(_load_setting("STUDENT_PASSWD"))[0]
+    password = _plain(load_setting("STUDENT_PASSWD"))[0]
     if len(password) >= 4:
         escaped = json.dumps(password, ensure_ascii=False)[1:-1]
         patterns.append((re.compile("|".join(re.escape(form) for form in dict.fromkeys((escaped, password)))), "[密碼]"))
-    student_id = _plain(_load_setting("STUDENT_ID"))[0]
+    student_id = _plain(load_setting("STUDENT_ID"))[0]
     if len(student_id) >= 4:
         patterns.append((re.compile(r"[-_.–\s]?".join(re.escape(char) for char in student_id), re.IGNORECASE), "[學號]"))
     return patterns

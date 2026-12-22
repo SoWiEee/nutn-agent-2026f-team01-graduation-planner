@@ -2,6 +2,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
+from nutn_agent import web
 from nutn_agent.generation import GenerationError
 from nutn_agent.web import answer_question
 
@@ -29,8 +30,9 @@ class OrchestrationTests(unittest.TestCase):
         from nutn_agent.web import app
 
         with TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 50100)) as client:
-            for executor in ("manual", "langgraph", "invalid"):
-                response = client.post("/api/ask", json={"question": CASES[0][0], "executor": executor},
+            for executor in (None, "manual", "langgraph", "invalid"):
+                body = {"question": CASES[0][0]} | ({"executor": executor} if executor else {})
+                response = client.post("/api/ask", json=body,
                                        headers={"Origin": "http://127.0.0.1:8765"})
                 if executor == "invalid":
                     self.assertEqual(response.status_code, 400)
@@ -38,13 +40,13 @@ class OrchestrationTests(unittest.TestCase):
                     payload = response.json()
                     self.assertEqual(response.status_code, 200)
                     self.assertEqual(payload["status"], "answered")
-                    self.assertEqual(payload["orchestration"]["executor"], executor)
+                    self.assertEqual(payload["orchestration"]["executor"], executor or "langgraph")
 
     def test_five_cases_have_equal_contract_and_stop_path(self):
         for question, course, status in CASES:
             with self.subTest(question=question):
-                manual = answer_question(question, course_id=course)
-                graph = answer_question(question, course_id=course, executor="langgraph")
+                manual = answer_question(question, course_id=course, executor="manual")
+                graph = answer_question(question, course_id=course)
                 self.assertEqual(manual["status"], status)
                 self.assertEqual(comparable(manual), comparable(graph))
                 self.assertEqual([n["name"] for n in manual["orchestration"]["nodes"]],
@@ -93,6 +95,18 @@ class OrchestrationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     answer_question(CASES[0][0], executor=executor)  # ty: ignore[invalid-argument-type]  # Deliberately invalid input.
                 load.assert_not_called()
+
+    def test_langgraph_never_traces_to_langsmith(self):
+        from langsmith.utils import tracing_is_enabled
+        seen = []
+        real = web.run_query
+        def spy(*args, **kwargs):
+            seen.append(bool(tracing_is_enabled()))
+            return real(*args, **kwargs)
+        with patch.dict("os.environ", {"LANGSMITH_TRACING": "true", "LANGSMITH_API_KEY": "fixture"}), \
+                patch("nutn_agent.web.run_query", side_effect=spy):
+            answer_question(CASES[0][0])
+        self.assertEqual(seen, [False])
 
     def test_request_state_is_not_shared(self):
         def ask(index):

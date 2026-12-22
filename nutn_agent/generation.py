@@ -8,19 +8,9 @@ from time import perf_counter, sleep
 from types import SimpleNamespace
 
 from . import gemini_gateway, safety_audit
+from .gemini_gateway import GenerationError
 from .grounding import SupportError, claims_with_citations, settle_gaps, verify_exact_support, verify_support
 from .semantic_rewrite import rewrite_course_question
-
-
-class GenerationError(RuntimeError):
-    def __init__(self, message: str, *, request_sent: bool = False, model_requests: int | None = None,
-                 retries: int = 0, diagnostics: dict | None = None, category: str | None = None):
-        super().__init__(message)
-        self.request_sent = request_sent
-        self.model_requests = int(request_sent) if model_requests is None else model_requests
-        self.retries = retries
-        self.diagnostics = diagnostics
-        self.category = category
 
 
 def _provider_failure(error: Exception) -> tuple[str, int | None]:

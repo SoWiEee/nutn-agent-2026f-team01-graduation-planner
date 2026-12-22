@@ -9,7 +9,7 @@
 建議先用 5–10 分鐘看下列四項，再視問題讀細節：
 
 1. [Week08 - Agent Memory](course-alignment.md#week08---agent-memory)：Agent 提出興趣記憶的新增、修改、撤回，使用者批准後才寫入，以及方向探索下方的記憶檢視。
-2. [系統架構圖](architecture-overview.html)：學生介面、本機 FastAPI、課程問答、中央協調、候選計畫、Gemini 閘道與本機私人資料的整體分工。
+2. [系統架構圖](architecture-overview.html)：Orchestrator、Multi-Agent、LangGraph 課程問答、Tool Call 提案、Memory 與 Safety 的整體分工，附期末示範步驟對照。
 3. [資料與功能狀態（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/data-readiness.md)：五個產品情境做到哪裡，哪些仍需官方資料或學生驗證；下一步見[產品待辦（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/next-weeks-backlog.md)。
 4. [固定案例評估結果](../artifacts/domain-evaluation-live.json)：10 題課程問答、5 個合成檢查與 4 次公開資料 Gemini 呼叫的實際結果。
 

@@ -4,20 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
-import tempfile
-from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import RLock
 
-from .private_storage import private_path
-from .student_records import (ISTU_SOURCE, MAX_BYTES, SOURCE, STATUSES, _json_bytes,
-                              _read_import_snapshot, read_istu_snapshot,
-                              validate_istu_records, validate_records)
-
-MAX_STORED_BYTES = 524_288
-_LOCAL_LOCK = RLock()
+from .private_storage import (LOCAL_LOCK, MAX_BYTES, MAX_STORED_BYTES, atomic_json, json_bytes, locked,
+                              private_path, refuse_symlinks)
+from .record_snapshots import (ISTU_SOURCE, SOURCE, STATUSES, read_import_snapshot, read_istu_snapshot,
+                               validate_istu_records, validate_records)
 
 # How the student counts a course the rules cannot place.
 CATEGORIES = {"general_education_elective", "professional_elective", "free_elective", "not_counted"}
@@ -25,70 +18,6 @@ CATEGORIES = {"general_education_elective", "professional_elective", "free_elect
 
 class RecordConflict(ValueError):
     """The saved record revision changed before this mutation."""
-
-
-def _safe(path: Path) -> None:
-    if any(part.is_symlink() for part in (path, *path.parents)):
-        raise ValueError("Private storage cannot be a symlink.")
-
-
-@contextmanager
-def _locked(storage: Path):
-    """Serialize threads before acquiring the shared cross-process file lock."""
-    with _LOCAL_LOCK:
-        with _file_locked(storage):
-            yield
-
-
-@contextmanager
-def _file_locked(storage: Path):
-    """Coordinate managed writes and legacy CLI imports across processes."""
-    _safe(storage)
-    storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    if os.name != "nt":
-        os.chmod(storage.parent, 0o700)
-    lock_path = storage.parent / ".planner.lock"
-    _safe(lock_path)
-    with lock_path.open("a+b") as stream:
-        if os.name == "nt":
-            import msvcrt
-            if os.fstat(stream.fileno()).st_size == 0:
-                stream.write(b"0")
-                stream.flush()
-            stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
-            try:
-                yield
-            finally:
-                stream.seek(0)
-                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
-
-
-def _atomic_json(path: Path, data: dict, *, limit: int = MAX_STORED_BYTES) -> None:
-    _safe(path)
-    serialized = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
-    if len(serialized) > limit:
-        raise ValueError("Private data is too large.")
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".planner-", delete=False) as stream:
-            temporary = Path(stream.name)
-            os.chmod(temporary, 0o600)
-            stream.write(serialized)
-            stream.flush()
-            os.fsync(stream.fileno())
-        _safe(path)
-        os.replace(temporary, path)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
 
 
 def _row_id(source: str, row: dict) -> str:
@@ -99,7 +28,7 @@ def _row_id(source: str, row: dict) -> str:
 def _parse(data: bytes) -> tuple[str, list[dict]]:
     if len(data) > MAX_BYTES:
         raise ValueError("JSON file is too large.")
-    payload = _json_bytes(data)
+    payload = json_bytes(data)
     if not isinstance(payload, dict) or set(payload) != {"records"}:
         raise ValueError("Expected only a records array.")
     rows = payload["records"]
@@ -116,14 +45,14 @@ def _document(source: str, rows: list[dict], version: int, captured_at: str) -> 
 
 
 def _read_control(storage: Path) -> dict | None:
-    _safe(storage)
+    refuse_symlinks(storage)
     if not storage.exists():
         return None
     with storage.open("rb") as stream:
         raw = stream.read(MAX_STORED_BYTES + 1)
     if len(raw) > MAX_STORED_BYTES:
         raise ValueError("Private data is too large.")
-    data = _json_bytes(raw)
+    data = json_bytes(raw)
     base = {"version", "state", "source", "captured_at", "records", "corrections"}
     if not isinstance(data, dict) or set(data) not in (base, base | {"categories"}):
         raise ValueError("Invalid managed records.")
@@ -154,7 +83,7 @@ def _read_control(storage: Path) -> dict | None:
 
 
 def _legacy(storage: Path) -> dict | None:
-    imported = _read_import_snapshot(storage.with_name("student_records.json"))
+    imported = read_import_snapshot(storage.with_name("student_records.json"))
     if imported["status"] == "invalid":
         raise ValueError("Invalid legacy records.")
     if imported["status"] == "imported":
@@ -173,11 +102,11 @@ def _current(storage: Path) -> dict | None:
         return current
     current = _legacy(storage)
     if current is not None:
-        _atomic_json(storage, current)
+        atomic_json(storage, current)
     return current
 
 
-def _editor(current: dict | None, *, partial_failure: bool = False) -> dict:
+def editor_payload(current: dict | None, *, partial_failure: bool = False) -> dict:
     if current is None or current["state"] == "cleared":
         result = {"status": "not_imported", "source": None, "captured_at": None,
                   "version": current["version"] if current else 0, "records": []}
@@ -199,9 +128,9 @@ def _editor(current: dict | None, *, partial_failure: bool = False) -> dict:
 def get_editor(*, storage: Path | None = None) -> dict:
     if storage is None:
         storage = private_path("managed_records.json")
-    with _locked(storage):
+    with locked(storage):
         try:
-            return _editor(_current(storage))
+            return editor_payload(_current(storage))
         except (ValueError, OSError, TypeError, KeyError, AttributeError):
             return {"status": "invalid", "source": None, "captured_at": None,
                     "version": 0, "records": []}
@@ -209,7 +138,7 @@ def get_editor(*, storage: Path | None = None) -> dict:
 
 def preview_import(data: bytes) -> dict:
     source, rows = _parse(data)
-    preview = _editor(_document(source, rows, 0, datetime.now(timezone.utc).isoformat()))
+    preview = editor_payload(_document(source, rows, 0, datetime.now(timezone.utc).isoformat()))
     return {"preview_digest": hashlib.sha256(data).hexdigest(), "source": source,
             "record_count": len(rows), "records": preview["records"]}
 
@@ -230,7 +159,7 @@ def replace_import(data: bytes, *, preview_digest: str, expected_version: int,
     source, rows = _parse(data)
     if not isinstance(preview_digest, str) or hashlib.sha256(data).hexdigest() != preview_digest:
         raise ValueError("Preview digest does not match the import.")
-    with _locked(storage):
+    with locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
         updated = _document(source, rows, version + 1, datetime.now(timezone.utc).isoformat())
@@ -239,8 +168,8 @@ def replace_import(data: bytes, *, preview_digest: str, expected_version: int,
         kept = {key: value for key, value in (current or {}).get("categories", {}).items() if key in ids}
         if kept:
             updated["categories"] = kept
-        _atomic_json(storage, updated)
-        return _editor(updated)
+        atomic_json(storage, updated)
+        return editor_payload(updated)
 
 
 def set_category(record_id: str, category: str | None, *, expected_version: int,
@@ -250,7 +179,7 @@ def set_category(record_id: str, category: str | None, *, expected_version: int,
         storage = private_path("managed_records.json")
     if type(record_id) is not str or (category is not None and category not in CATEGORIES):
         raise ValueError("Invalid record category update.")
-    with _locked(storage):
+    with locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
         if current is None or current["state"] != "imported" or record_id not in {
@@ -261,8 +190,8 @@ def set_category(record_id: str, category: str | None, *, expected_version: int,
         if category is not None:
             categories[record_id] = category
         updated = {**current, "version": version + 1, "categories": categories}
-        _atomic_json(storage, updated)
-        return _editor(updated)
+        atomic_json(storage, updated)
+        return editor_payload(updated)
 
 
 def set_status(record_id: str, status: str, *, expected_version: int,
@@ -271,7 +200,7 @@ def set_status(record_id: str, status: str, *, expected_version: int,
         storage = private_path("managed_records.json")
     if type(record_id) is not str or type(status) is not str or status not in STATUSES:
         raise ValueError("Invalid record status update.")
-    with _locked(storage):
+    with locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
         if current is None or current["state"] != "imported" or record_id not in {
@@ -279,8 +208,8 @@ def set_status(record_id: str, status: str, *, expected_version: int,
         }:
             raise ValueError("Unknown record id.")
         updated = {**current, "version": version + 1, "corrections": {**current["corrections"], record_id: status}}
-        _atomic_json(storage, updated)
-        return _editor(updated)
+        atomic_json(storage, updated)
+        return editor_payload(updated)
 
 
 def remove_record(record_id: str, *, expected_version: int, storage: Path | None = None) -> dict:
@@ -289,7 +218,7 @@ def remove_record(record_id: str, *, expected_version: int, storage: Path | None
         storage = private_path("managed_records.json")
     if type(record_id) is not str:
         raise ValueError("Invalid record id.")
-    with _locked(storage):
+    with locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
         if current is None or current["state"] != "imported":
@@ -301,30 +230,30 @@ def remove_record(record_id: str, *, expected_version: int, storage: Path | None
         updated = {**current, "version": version + 1, "records": kept, "corrections": corrections}
         if "categories" in current:
             updated["categories"] = {key: value for key, value in current["categories"].items() if key != record_id}
-        _atomic_json(storage, updated)
-        return _editor(updated)
+        atomic_json(storage, updated)
+        return editor_payload(updated)
 
 
 def clear_records(*, expected_version: int, storage: Path | None = None) -> dict:
     if storage is None:
         storage = private_path("managed_records.json")
-    with _locked(storage):
+    with locked(storage):
         current = _current(storage)
         version = _expected(current, expected_version)
         updated = {"version": version + 1, "state": "cleared", "source": None,
                    "captured_at": None, "records": [], "corrections": {}}
-        _atomic_json(storage, updated)
+        atomic_json(storage, updated)
         partial = False
         for path in (storage.with_name("student_records.json"), storage.with_name("istu_records.json")):
             try:
-                _safe(path)
+                refuse_symlinks(path)
                 path.unlink(missing_ok=True)
             except (OSError, ValueError):
                 partial = True
-        return _editor(updated, partial_failure=partial)
+        return editor_payload(updated, partial_failure=partial)
 
 
-def _legacy_changed(source: str, rows: list[dict], captured_at: str, *, storage: Path) -> None:
+def legacy_changed(source: str, rows: list[dict], captured_at: str, *, storage: Path) -> None:
     """Called inside the shared lock after a successful CLI import."""
     try:
         current = _read_control(storage)
@@ -334,18 +263,18 @@ def _legacy_changed(source: str, rows: list[dict], captured_at: str, *, storage:
         version = secrets.randbits(62) + 1
     else:
         version = current["version"] if current else 0
-    _atomic_json(storage, _document(source, rows, version + 1, captured_at))
+    atomic_json(storage, _document(source, rows, version + 1, captured_at))
 
 
 def managed_snapshot(*, storage: Path | None = None) -> dict | None:
     """Read only the managed authority; None allows the older legacy reader."""
     if storage is None:
         storage = private_path("managed_records.json")
-    with _LOCAL_LOCK:
-        _safe(storage)
+    with LOCAL_LOCK:
+        refuse_symlinks(storage)
         if not storage.parent.exists():
             return None
-        with _locked(storage):
+        with locked(storage):
             try:
                 return _read_control(storage)
             except (ValueError, OSError, TypeError, KeyError, AttributeError):

@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, SKILL_VERSION, AdvisorChat, _safe_error_metadata, _verify_reply
+from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, SKILL_VERSION, AdvisorChat, _safe_error_metadata
+from nutn_agent.advisor_check import verify_reply
 from nutn_agent.course_dossier import Dossier
 from nutn_agent.course_recommendation import interest_matches
 from nutn_agent import gemini_gateway
@@ -31,7 +32,7 @@ def verify_guarantee_rejection(model: str) -> dict:
     public = [file.row(graphics["course_id"])]
     row = {"case": "unsupported_guarantee_fault_injection", "status": "LIVE_FAIL",
            "scope": "real_judge_only_synthetic_fault_injection; advisor_generation_skipped",
-           "source_sha256": hashlib.sha256((ROOT / "nutn_agent/advisor_chat.py").read_bytes()).hexdigest(),
+           "source_sha256": hashlib.sha256((ROOT / "nutn_agent/advisor_prompt.py").read_bytes()).hexdigest(),
            "message": message, "injected_answer": answer,
            "checks": {"real_judge_called": False, "semantic_rejection": False}}
     project, location, _ = gemini_gateway.settings()
@@ -43,7 +44,7 @@ def verify_guarantee_rejection(model: str) -> dict:
         client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
         row["checks"]["real_judge_called"] = True
         try:
-            _verify_reply(client, model, answer, [], [], message, [], public)
+            verify_reply(client, model, answer, [], [], message, [], public)
             row["verdict"] = "supported"
         except SupportError as error:
             row["verdict"] = error.verification.get("verdict")
@@ -64,7 +65,8 @@ def verify_guarantee_rejection(model: str) -> dict:
 
 
 def main():
-    sources = ["nutn_agent/advisor_chat.py", "nutn_agent/generation.py", "nutn_agent/web.py",
+    sources = ["nutn_agent/advisor_chat.py", "nutn_agent/advisor_prompt.py", "nutn_agent/advisor_check.py",
+               "nutn_agent/generation.py", "nutn_agent/web.py",
                "skills/nutn-study-advisor/SKILL.md", "skills/nutn-study-advisor/references/exploration.md",
                "skills/nutn-study-advisor/references/learning-choices.md", "scripts/verify_advisor_runtime.py"]
     source_hashes = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in sources}

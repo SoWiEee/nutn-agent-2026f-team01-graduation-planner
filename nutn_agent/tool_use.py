@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from .record_manager import _atomic_json, _locked
+from .private_storage import atomic_json, locked
 from . import safety_audit
 
 
@@ -229,7 +229,7 @@ class ToolHost:
     @contextmanager
     def _locked_store(self):
         try:
-            with _locked(self.store_path):
+            with locked(self.store_path):
                 yield
         except OSError as exc:
             raise ToolError(
@@ -379,7 +379,7 @@ class ToolHost:
 
     def _write_records(self, records: dict[str, Any]) -> None:
         try:
-            _atomic_json(self.store_path, records)
+            atomic_json(self.store_path, records)
         except OSError as exc:
             raise ToolError(
                 "WRITE_FAILED_UNKNOWN",

@@ -27,12 +27,12 @@ function changeExecutor(value: string | null) {
         @value-change="changeExecutor"
       >
         <label>
-          <Radio value="manual"><RadioIndicator /></Radio>
-          Manual
+          <Radio value="langgraph"><RadioIndicator /></Radio>
+          LangGraph（預設）
         </label>
         <label>
-          <Radio value="langgraph"><RadioIndicator /></Radio>
-          LangGraph
+          <Radio value="manual"><RadioIndicator /></Radio>
+          Manual
         </label>
       </RadioGroup>
     </fieldset>

@@ -3,90 +3,19 @@
 from __future__ import annotations
 
 import json
-import math
 import os
-import re
 import tempfile
-import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
-from .private_storage import private_path
+from .private_storage import MAX_BYTES, json_bytes, locked, private_path, read_limited
+from .record_manager import editor_payload, legacy_changed, managed_snapshot
+from .record_snapshots import (ISTU_SOURCE, SOURCE, read_import_snapshot, read_istu_snapshot,
+                               validate_istu_records, validate_records)
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = "iSTU_user_export"
-ISTU_SOURCE = "iSTU_student_page"
-MAX_BYTES = 262_144
-MAX_RECORDS = 500
-FIELDS = {"term", "course_code", "title", "credits", "status"}
-ISTU_FIELDS = {"term", "title", "credits"}
-STATUSES = {"passed", "failed", "in_progress", "unknown"}
-TERM = re.compile(r"[0-9]{3}-[12]\Z")
-
-
-def _pairs(items: list[tuple[str, object]]) -> dict:
-    result = {}
-    for key, value in items:
-        if key in result:
-            raise ValueError("JSON contains duplicate fields.")
-        result[key] = value
-    return result
-
-
-def _json_bytes(data: bytes) -> object:
-    try:
-        return json.loads(data.decode("utf-8"), object_pairs_hook=_pairs,
-                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError("Invalid number.")))
-    except (UnicodeError, json.JSONDecodeError, RecursionError):
-        raise ValueError("Invalid UTF-8 JSON.") from None
-
-
-def _text(value: object, limit: int) -> bool:
-    return isinstance(value, str) and 0 < len(value) <= limit and value == value.strip() and all(
-        unicodedata.category(char)[0] != "C" for char in value
-    )
-
-
-def validate_records(payload: object) -> list[dict]:
-    if not isinstance(payload, dict) or set(payload) != {"records"}:
-        raise ValueError("Expected only a records array.")
-    rows = payload["records"]
-    if not isinstance(rows, list) or len(rows) > MAX_RECORDS:
-        raise ValueError("Invalid record count.")
-    seen = set()
-    for row in rows:
-        if not isinstance(row, dict) or set(row) != FIELDS:
-            raise ValueError("Record fields are invalid.")
-        code = row["course_code"]
-        if not (_text(row["term"], 5) and TERM.fullmatch(row["term"])):
-            raise ValueError("Invalid term.")
-        if not (_text(code, 32) and all(
-            unicodedata.category(char)[0] in {"L", "N"} or char in "-_./"
-            for char in code
-        )):
-            raise ValueError("Invalid course code.")
-        if not _text(row["title"], 120):
-            raise ValueError("Invalid course title.")
-        credits = row["credits"]
-        if type(credits) not in (int, float) or not 0 <= credits <= 30 or not math.isfinite(credits):
-            raise ValueError("Invalid credits.")
-        if not isinstance(row["status"], str) or row["status"] not in STATUSES:
-            raise ValueError("Invalid status.")
-        identity = (row["term"], code)
-        if identity in seen:
-            raise ValueError("Duplicate record.")
-        seen.add(identity)
-    return rows
-
-
-def _read_limited(path: Path) -> bytes:
-    with path.open("rb") as stream:
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("JSON file is too large.")
-    return data
 
 
 def _write_private(payload: dict, storage: Path, *, replace: bool) -> None:
@@ -119,34 +48,12 @@ def import_records(input_path: Path, *, replace: bool = False, storage: Path | N
     """Import a normalized user-provided file, atomically preserving an existing import on error."""
     if storage is None:
         storage = private_path("student_records.json")
-    records = validate_records(_json_bytes(_read_limited(input_path)))
-    from .record_manager import _legacy_changed, _locked
+    records = validate_records(json_bytes(read_limited(input_path)))
     payload = {"source": SOURCE, "imported_at": datetime.now(timezone.utc).isoformat(), "records": records}
-    with _locked(storage.with_name("managed_records.json")):
+    with locked(storage.with_name("managed_records.json")):
         _write_private(payload, storage, replace=replace)
-        _legacy_changed(SOURCE, records, payload["imported_at"], storage=storage.with_name("managed_records.json"))
+        legacy_changed(SOURCE, records, payload["imported_at"], storage=storage.with_name("managed_records.json"))
     return len(records)
-
-
-def validate_istu_records(records: object) -> list[dict]:
-    if not isinstance(records, list) or len(records) > MAX_RECORDS:
-        raise ValueError("Invalid record count.")
-    seen = set()
-    for row in records:
-        if not isinstance(row, dict) or set(row) != ISTU_FIELDS:
-            raise ValueError("Record fields are invalid.")
-        if not (_text(row["term"], 5) and TERM.fullmatch(row["term"])):
-            raise ValueError("Invalid term.")
-        if not _text(row["title"], 120):
-            raise ValueError("Invalid course title.")
-        credits = row["credits"]
-        if type(credits) not in (int, float) or not 0 <= credits <= 30 or not math.isfinite(credits):
-            raise ValueError("Invalid credits.")
-        identity = (row["term"], row["title"])
-        if identity in seen:
-            raise ValueError("Duplicate record.")
-        seen.add(identity)
-    return records
 
 
 def store_istu_snapshot(
@@ -158,54 +65,11 @@ def store_istu_snapshot(
     if storage is None:
         storage = private_path("istu_records.json")
     rows = validate_istu_records(records)
-    from .record_manager import _legacy_changed, _locked
     payload = {"source": ISTU_SOURCE, "captured_at": datetime.now(timezone.utc).isoformat(), "records": rows}
-    with _locked(storage.with_name("managed_records.json")):
+    with locked(storage.with_name("managed_records.json")):
         _write_private(payload, storage, replace=replace)
-        _legacy_changed(ISTU_SOURCE, rows, payload["captured_at"], storage=storage.with_name("managed_records.json"))
+        legacy_changed(ISTU_SOURCE, rows, payload["captured_at"], storage=storage.with_name("managed_records.json"))
     return len(rows)
-
-
-def read_istu_snapshot(*, storage: Path | None = None) -> dict[str, Any]:
-    if storage is None:
-        storage = private_path("istu_records.json")
-    result: dict[str, Any] = {"status": "not_imported", "captured_at": None, "records": []}
-    if not storage.exists() and not storage.is_symlink():
-        return result
-    result["status"] = "invalid"
-    try:
-        if storage.parent.parent.is_symlink() or storage.parent.is_symlink() or storage.is_symlink():
-            return result
-        data = _json_bytes(_read_limited(storage))
-        if not isinstance(data, dict) or set(data) != {"source", "captured_at", "records"} or data["source"] != ISTU_SOURCE:
-            return result
-        if not _text(data["captured_at"], 40) or datetime.fromisoformat(data["captured_at"]).tzinfo is None:
-            return result
-        rows = validate_istu_records(data["records"])
-        return {"status": "imported", "captured_at": data["captured_at"], "records": rows}
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return result
-
-
-def _read_import_snapshot(storage: Path) -> dict[str, Any]:
-    result: dict[str, Any] = {"status": "not_imported", "imported_at": None, "records": []}
-    if not storage.exists() and not storage.is_symlink():
-        return result
-    result["status"] = "invalid"
-    try:
-        if storage.parent.parent.is_symlink() or storage.parent.is_symlink() or storage.is_symlink():
-            return result
-        data = _json_bytes(_read_limited(storage))
-        if not isinstance(data, dict) or set(data) != {"source", "imported_at", "records"} or data["source"] != SOURCE:
-            return result
-        if not _text(data["imported_at"], 40):
-            return result
-        if datetime.fromisoformat(data["imported_at"]).tzinfo is None:
-            return result
-        rows = validate_records({"records": data["records"]})
-        return {"status": "imported", "imported_at": data["imported_at"], "records": rows}
-    except (OSError, ValueError, TypeError, KeyError, AttributeError):
-        return result
 
 
 def _map_records(rows: list[dict], *, has_status: bool) -> tuple[list[dict], dict]:
@@ -427,11 +291,10 @@ def student_records_payload(
     if storage is None:
         storage = private_path("istu_records.json")
     normalized_storage = normalized_storage or storage.with_name("student_records.json")
-    from .record_manager import managed_snapshot, _editor
     managed = managed_snapshot(storage=normalized_storage.with_name("managed_records.json"))
     if managed is not None:
         if managed["state"] == "imported":
-            editor = _editor(managed)
+            editor = editor_payload(managed)
             rows = [
                 {**raw, "status": shown["status"], "category": shown["category"]}
                 for raw, shown in zip(managed["records"], editor["records"])
@@ -446,7 +309,7 @@ def student_records_payload(
         mapped, details = _map_records([], has_status=False)
         return {"status": state, "source": None, "captured_at": None,
                 "version": managed.get("version", 0), "records": mapped, **details, "storage": "local_only"}
-    imported = _read_import_snapshot(normalized_storage)
+    imported = read_import_snapshot(normalized_storage)
     if imported["status"] == "imported":
         records, details = _map_records(imported["records"], has_status=True)
         return {

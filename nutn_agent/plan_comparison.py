@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from math import fsum, sqrt
 
-from .plan_store import plan_id, validate_saved_plan
+from .plan_store import PlanNotFound, PlanStore, plan_id, validate_saved_plan
 
 
 def comparison_ids(payload: object) -> tuple[str, str]:
@@ -100,3 +100,11 @@ def compare_saved_plans(plan_a: dict, plan_b: dict) -> dict:
         "difference_count": sum(1 for row in rows if row["type"] != "unchanged" or row["metadata_changed"]),
         "notice": "學分分布不等於課程難度、學習效果或正式開課可行性；本比較不判定哪份較好，也不是畢業資格認定。",
     }
+
+
+def compare_stored_plans(store: PlanStore, plan_a_id: str, plan_b_id: str, records: dict) -> dict:
+    try:
+        plans = store.get(plan_a_id, records), store.get(plan_b_id, records)
+    except PlanNotFound:
+        raise PlanNotFound("找不到要比較的計畫。") from None
+    return compare_saved_plans(*plans)

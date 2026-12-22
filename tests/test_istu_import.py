@@ -268,7 +268,7 @@ class ImportManagerTests(unittest.TestCase):
                 pass
 
         manager = istu_import.ImportManager()
-        with patch.object(istu_import, "_load_setting", return_value="secret"), \
+        with patch.object(istu_import, "load_setting", return_value="secret"), \
              patch.object(manager, "_capture_challenge", return_value=b"image"), \
              patch.object(manager, "_submit_verification", return_value=True), \
              patch.object(manager, "_read_courses", return_value=[
@@ -628,7 +628,7 @@ class ImportManagerTests(unittest.TestCase):
         manager = istu_import.ImportManager()
         browser = FakeBrowser()
         with patch.object(istu_import, "Thread", FakeWorker), \
-             patch.object(istu_import, "_load_setting", return_value="secret"), \
+             patch.object(istu_import, "load_setting", return_value="secret"), \
              patch.object(manager, "_capture_challenge", return_value=b"png"), \
              patch("playwright.sync_api.sync_playwright", return_value=FakePlaywright(browser)), \
              patch("nutn_agent.record_manager.replace_import") as replace:
@@ -687,7 +687,7 @@ class ImportManagerTests(unittest.TestCase):
         manager = istu_import.ImportManager()
         browser = FakeBrowser()
         with patch.object(istu_import, "Thread", FakeWorker), \
-             patch.object(istu_import, "_load_setting", return_value="secret"), \
+             patch.object(istu_import, "load_setting", return_value="secret"), \
              patch.object(manager, "_capture_challenge", return_value=b"png"), \
              patch.object(manager, "_take_action", return_value=("verify", "1234")), \
              patch.object(manager, "_submit_verification", return_value=True), \

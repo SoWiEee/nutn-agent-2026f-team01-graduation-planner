@@ -461,13 +461,13 @@ const filteredCourses = computed(() => {
 const theme = ref<"light" | "dark">("light");
 const question = ref("");
 const mode = computed(() => (displayMode.geminiFor("courseQa") ? "gemini_enterprise" : "offline"));
-const executor = ref<AskExecutor>("manual");
+const executor = ref<AskExecutor>("langgraph");
 const asking = ref(false);
 const askError = ref("");
 const answerData = ref<AskResponse | null>(null);
 const submittedQuestion = ref("");
 const submittedMode = ref("");
-const submittedExecutor = ref<AskExecutor>("manual");
+const submittedExecutor = ref<AskExecutor>("langgraph");
 const queryState = computed(() =>
   asking.value ||
   (question.value.trim() === submittedQuestion.value &&

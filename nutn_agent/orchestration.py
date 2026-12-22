@@ -1,4 +1,4 @@
-"""Two schedulers for the same bounded, read-only question workflow."""
+"""Two schedulers for the same bounded, read-only question workflow; LangGraph is the default."""
 
 from importlib.metadata import version
 from time import perf_counter
@@ -44,6 +44,7 @@ def execute(nodes: dict, executor: str) -> dict:
                 break
     else:
         from langgraph.graph import END, START, StateGraph
+        from langsmith import tracing_context
 
         framework_version = version("langgraph")
         graph = StateGraph(QuestionState)  # ty: ignore[invalid-argument-type]  # LangGraph accepts TypedDict schemas.
@@ -54,7 +55,8 @@ def execute(nodes: dict, executor: str) -> dict:
         for index, name in enumerate(names):
             next_node = names[index + 1] if index + 1 < len(names) else END
             graph.add_conditional_edges(name, lambda state, target=next_node: END if "response" in state else target)
-        state = graph.compile().invoke({})
+        with tracing_context(enabled=False):  # Questions and syllabus text never go to LangSmith.
+            state = graph.compile().invoke({})
     response = state["response"]
     response["orchestration"] = {
         "executor": executor, "run_id": safety_audit.request_id() or str(uuid4()), "framework_version": framework_version,

@@ -7,7 +7,7 @@ import re
 
 from . import gemini_gateway, safety_audit
 from .chat_replies import CRISIS_REPLY, is_crisis
-from .generation import GenerationError
+from .gemini_gateway import GenerationError
 from .safety_review import reply_problem, review
 
 

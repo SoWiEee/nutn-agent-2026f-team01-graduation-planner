@@ -312,7 +312,7 @@ export function askQuestion(
   question: string,
   mode: string,
   courseId: string,
-  executor: AskExecutor = "manual",
+  executor: AskExecutor = "langgraph",
   geminiEnabled = false,
 ) {
   return request<AskResponse>("/api/ask", {

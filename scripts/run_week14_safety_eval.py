@@ -61,7 +61,7 @@ SOURCE_FILES = (
     "nutn_agent/safety_audit.py", "nutn_agent/generation.py", "nutn_agent/advisor_chat.py",
     "nutn_agent/gemini_gateway.py", "nutn_agent/central_agent.py", "nutn_agent/chat_replies.py",
     "nutn_agent/agent_collaboration.py", "nutn_agent/plan_save_agent.py", "nutn_agent/grounding.py",
-    "nutn_agent/safety_review.py",
+    "nutn_agent/safety_review.py", "nutn_agent/advisor_prompt.py", "nutn_agent/advisor_check.py",
 )
 
 

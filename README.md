@@ -35,7 +35,7 @@
 | 教授想看什麼 | 文件／展示 | 驗證證據或閱讀重點 |
 | --- | --- | --- |
 | 各週實作統整（Week04–Week14） | [各週實作：問題、設計、證據與限制](docs/course-alignment.md) | 每週以引導問題說明設計理由，附流程圖、A/B 比較、測試與 artifact，並記錄失敗案例與目前限制。 |
-| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動架構圖](docs/architecture-overview.html) | RAG、Tool Call、Routing／Chaining、偏好記憶與本機資料界線。 |
+| 目前系統如何分工 | [系統架構](docs/architecture.md)、[互動架構圖](docs/architecture-overview.html) | Orchestrator、Multi-Agent、LangGraph RAG、Tool Call、Memory 與 Safety。 |
 | 畢業規則與個人資料界線 | [112 入學規則](docs/graduation-requirements-112.md) | iSTU 快照沒有通過狀態；自填通過狀態只作自述小計，兩者都不是校方採認。 |
 | 實際操作與桌面畫面 | [Demo 影片](Agentic%20AI%20Final%20Demo.mp4)、[學生流程驗證](docs/student-workflow-validation.md) | 使用者／Dev 介面與操作證據；截圖不是完整 benchmark。 |
 | 自動檢查 | [GitHub Actions CI](.github/workflows/ci.yml) | FastAPI 測試、Vue lint/format、Vitest、型別檢查與 production build。 |
@@ -130,7 +130,7 @@
 
 | 示範 | 可以核對的內容 |
 | --- | --- |
-| [課程問答](assets/demo-dev-tools.png) | Manual 節點、RAG 覆蓋率與本次 Run ID |
+| [課程問答](assets/demo-dev-tools.png) | 執行節點、RAG 覆蓋率與本次 Run ID |
 | [工具與安全](assets/demo-dev-safety.png) | Host 讀取課程、參數檢查、個資遮蔽與證據檢查。Host 呼叫不代表 Gemini 自主選用工具。 |
 | [中央分工](assets/demo-dev-team.png) | 各專家的狀態、耗時、模型請求次數和興趣讀取結果 |
 | [記憶時間軸](assets/demo-dev-memory.png) | 從讀取、提案到人工批准後的版本變更。在紀錄裡展開「記憶時間軸」查看。 |

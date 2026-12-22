@@ -122,24 +122,24 @@ test("semester planner sends only term and credit preferences", async () => {
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ max_credits: 15, term_count: 6 });
 });
 
-test("askQuestion posts the selected executor and defaults to manual", async () => {
+test("askQuestion posts the selected executor and defaults to LangGraph", async () => {
   const fetchMock = vi
     .fn()
     .mockResolvedValue({ ok: true, json: async () => ({ status: "answered" }) });
   vi.stubGlobal("fetch", fetchMock);
 
   await askQuestion("課程內容？", "offline", "course-1");
-  await askQuestion("課程內容？", "gemini_enterprise", "course-1", "langgraph", true);
+  await askQuestion("課程內容？", "gemini_enterprise", "course-1", "manual", true);
 
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
     question: "課程內容？",
     mode: "offline",
     course_id: "course-1",
-    executor: "manual",
+    executor: "langgraph",
     gemini_enabled: false,
   });
   expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
-    executor: "langgraph",
+    executor: "manual",
     gemini_enabled: true,
   });
 });

@@ -37,7 +37,7 @@ vp build
 - 使用者介面：保留課程問答、來源、證據不足的說明、操作進度與草稿保存結果。
 - 開發展示：另外顯示檢索分數、生成診斷，以及讀取／保存工具的執行紀錄與 `functionResponse`，供課堂 Demo 查閱。
 
-Week 6 的課程提問區另有 Manual／LangGraph 選項與本次節點紀錄。選項只影響下一次按下提問，不立即執行，也不自動送出兩次 Gemini 請求；關閉 Dev 後保留選擇，重新整理回到 Manual。已完成紀錄始終標示該次實際執行器。詳細比較與已知限制見 [Frameworks & Orchestration](../docs/course-alignment.md#week06---orchestration)。
+Week 6 的課程提問區另有 Manual／LangGraph 選項與本次節點紀錄。選項只影響下一次按下提問，不立即執行，也不自動送出兩次 Gemini 請求；關閉 Dev 後保留選擇，重新整理回到預設的 LangGraph。已完成紀錄始終標示該次實際執行器。詳細比較與已知限制見 [Frameworks & Orchestration](../docs/course-alignment.md#week06---orchestration)。
 
 兩種介面使用同一套 API 與工具流程；切換不送出查詢或保存，也不清除本次答案、輸入或已保存的草稿摘要。顯示偏好保留在目前分頁的 sessionStorage；重新整理後執行紀錄不保留。這不是累積操作歷史或持久化稽核日誌。
 

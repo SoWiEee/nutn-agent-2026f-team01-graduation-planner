@@ -6,9 +6,11 @@ import re
 import json
 from uuid import uuid4
 from contextlib import asynccontextmanager
+from importlib import import_module
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
+from threading import Thread
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -35,7 +37,7 @@ from .planning_workflow import planning_workflow
 from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
-from .plan_comparison import comparison_ids
+from .plan_comparison import compare_stored_plans, comparison_ids
 from .semester_planner import build_semester_plan_from_request, record_reasons, taken_reason
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
@@ -174,7 +176,7 @@ def classify_question(question: str, fixtures: dict) -> dict | None:
     return {"case_id": "web-custom", "query": question, "required_aspects": aspects}
 
 
-def answer_question(question: str, mode: str = "offline", course_id: str = "computer-graphics", executor: str = "manual") -> dict:
+def answer_question(question: str, mode: str = "offline", course_id: str = "computer-graphics", executor: str = "langgraph") -> dict:
     if not isinstance(question, str) or not question.strip() or len(question) > 500:
         raise ValueError("問題需為 1–500 個字元。")
     if mode not in ("offline", "gemini_enterprise"):
@@ -312,6 +314,8 @@ def _retrieval_details(state: dict, result: dict) -> dict:
 
 @asynccontextmanager
 async def lifespan(_app):
+    # Importing LangGraph takes about two seconds; load it now so the first question does not wait.
+    Thread(target=import_module, args=("langgraph.graph",), daemon=True).start()
     try:
         yield
     finally:
@@ -1072,7 +1076,7 @@ async def create_semester_plan(request: Request):
 async def compare_saved_semester_plans(request: Request):
     _private_plan_request(request)
     plan_a_id, plan_b_id = comparison_ids(await _read_plan_json(request))
-    return await run_in_threadpool(PlanStore().compare, plan_a_id, plan_b_id, await _records())
+    return await run_in_threadpool(compare_stored_plans, PlanStore(), plan_a_id, plan_b_id, await _records())
 
 
 @app.get("/api/semester-plans/{plan_id}")
@@ -1145,7 +1149,7 @@ async def post_ask(request: Request):
         data["question"],
         mode,
         data.get("course_id", "computer-graphics"),
-        data.get("executor", "manual"),
+        data.get("executor", "langgraph"),
     )
 
 

@@ -223,11 +223,13 @@ flowchart LR
 | 注入 429／逾時 | 兩者都一次嘗試、零重試 |
 | 真實 Gemini（2026-10-13） | `LIVE_PASS`，2 例 × 2 執行器，預算 4 次、實際 4 次、2,224 tokens |
 
-**決策（ADR）**：產品預設保留手寫版，LangGraph 保留作教學比較與規劃流程。五個步驟不足以證明框架能降低成本；框架多了依賴、每次請求的圖編譯，以及版本維護。
+**決策（ADR，2026-10）**：產品預設保留手寫版，LangGraph 保留作教學比較與規劃流程。五個步驟不足以證明框架能降低成本；框架多了依賴、每次請求的圖編譯，以及版本維護。
+
+**更新（2026-12-22）**：課程問答的預設改為 LangGraph，手寫版保留在 Dev 介面供比較；補資料規劃流程仍預設手寫版。兩版步驟與結果相同。離線單次量測約 20 ms 對 14–21 ms；首次載入 LangGraph 約 2 秒，改在服務啟動時先載入。執行時關閉 LangSmith 追蹤，問題與課綱不會送到第三方。
 
 ### 證據
 
-- 測試：`tests/test_orchestration.py`（8 個）、`tests/test_planning_workflow.py`（16 個）。
+- 測試：`tests/test_orchestration.py`（9 個）、`tests/test_planning_workflow.py`（16 個）。
 - Artifact：`artifacts/week06-orchestration-evidence.json`、`artifacts/week06-planning-workflow-evidence.json`。
 - 重跑：`uv run --locked python scripts/run_week6_orchestration_evidence.py --output tmp/week06.json`。
 - 使用者看不到框架選項；開啟 Dev 後才能選「下一次提問的執行方式」。

@@ -13,8 +13,7 @@ from threading import RLock
 from typing import cast
 from uuid import UUID, uuid4
 
-from .private_storage import private_path
-from .student_records import _json_bytes, _read_limited, _text
+from .private_storage import clean_text, json_bytes, private_path, read_limited
 from .tool_use import READ_COURSE_IDS
 from .semester_planner import validate_priority_policy
 
@@ -44,7 +43,7 @@ def _id(value: object) -> str:
 
 
 def _text_field(value: object, field: str, limit: int) -> str:
-    if type(value) is not str or not _text(value.replace("\n", " "), limit):
+    if type(value) is not str or not clean_text(value.replace("\n", " "), limit):
         raise ValueError(f"{field} 須為 1 至 {limit} 個字且不含控制字元。")
     return value.strip()
 
@@ -80,7 +79,7 @@ class StudyTaskStore:
         if not self.storage.exists():
             return []
         try:
-            data = _json_bytes(_read_limited(self.storage))
+            data = json_bytes(read_limited(self.storage))
             if not isinstance(data, dict) or set(data) != {"version", "tasks"} or data["version"] != 1:
                 raise ValueError
             tasks = data["tasks"]
@@ -111,9 +110,9 @@ class StudyTaskStore:
                 if type(item["revision"]) is not int or item["revision"] < 1:
                     raise ValueError
                 for key in ("created_at", "updated_at"):
-                    if not _text(item[key], 40):
+                    if not clean_text(item[key], 40):
                         raise ValueError
-                if item["confirmed_at"] is not None and not _text(item["confirmed_at"], 40):
+                if item["confirmed_at"] is not None and not clean_text(item["confirmed_at"], 40):
                     raise ValueError
             return tasks
         except (OSError, ValueError, TypeError, KeyError) as exc:

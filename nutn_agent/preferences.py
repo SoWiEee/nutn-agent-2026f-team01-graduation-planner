@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
-from .private_storage import private_path
-from .record_manager import RecordConflict, _atomic_json, _locked, _safe
-from .student_records import TERM, _json_bytes
+from .private_storage import atomic_json, json_bytes, locked, private_path, refuse_symlinks
+from .record_manager import RecordConflict
+from .record_snapshots import TERM
 
 DEFAULTS = {"entry_year": 112, "interest": "", "max_credits": 18,
             "term_count": 4, "start_term": None}
@@ -81,14 +81,14 @@ def _validated(value: object) -> dict:
 
 
 def _read(storage: Path) -> dict | None:
-    _safe(storage)
+    refuse_symlinks(storage)
     if not storage.exists():
         return None
     with storage.open("rb") as stream:
         data = stream.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
         raise ValueError("Preferences are too large.")
-    parsed = _json_bytes(data)
+    parsed = json_bytes(data)
     if (not isinstance(parsed, dict) or not {"version", "preferences"} <= set(parsed)
             or not set(parsed) <= {"version", "preferences", "interest_memory", "interest_items"}
             or type(parsed["version"]) is not int or parsed["version"] < 1):
@@ -116,7 +116,7 @@ def _read(storage: Path) -> dict | None:
 def get_preferences(*, storage: Path | None = None) -> dict:
     if storage is None:
         storage = private_path("preferences.json")
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         return {"version": saved["version"] if saved else 0,
                 **(saved["preferences"] if saved and saved["preferences"] is not None else DEFAULTS)}
@@ -125,7 +125,7 @@ def get_preferences(*, storage: Path | None = None) -> dict:
 def get_saved_preferences(*, storage: Path | None = None) -> dict | None:
     if storage is None:
         storage = private_path("preferences.json")
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         return dict(saved["preferences"]) if saved and saved["preferences"] is not None else None
 
@@ -133,7 +133,7 @@ def get_saved_preferences(*, storage: Path | None = None) -> dict | None:
 def read_interest(*, storage: Path | None = None) -> dict:
     if storage is None:
         storage = private_path("preferences.json")
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         value = saved["preferences"]["interest"] if saved and saved["preferences"] is not None else ""
         version = saved["version"] if saved else 0
@@ -159,7 +159,7 @@ def save_preferences(payload: dict, *, expected_version: int,
     if storage is None:
         storage = private_path("preferences.json")
     values = _validated(payload)
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         version = _version(saved, expected_version) + 1
         updated = {"version": version, "preferences": values}
@@ -169,7 +169,7 @@ def save_preferences(payload: dict, *, expected_version: int,
             updated["interest_items"] = saved["interest_items"]
             if "interest_memory" in saved:
                 updated["interest_memory"] = {**saved["interest_memory"], "version": version}
-        _atomic_json(storage, updated, limit=MAX_BYTES)
+        atomic_json(storage, updated, limit=MAX_BYTES)
         return {"version": version, **values}
 
 
@@ -177,7 +177,7 @@ def _change_planning_preferences(changes: dict, *, expected_version: int,
                                  storage: Path) -> dict:
     if not isinstance(changes, dict) or set(changes) != set(PLANNING_DEFAULTS):
         raise ValueError("Invalid planning preference fields.")
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         version = _version(saved, expected_version)
         values = dict(saved["preferences"] if saved and saved["preferences"] is not None else DEFAULTS)
@@ -189,7 +189,7 @@ def _change_planning_preferences(changes: dict, *, expected_version: int,
             updated["interest_memory"] = {**saved["interest_memory"], "version": updated_version}
         if saved and "interest_items" in saved:
             updated["interest_items"] = saved["interest_items"]
-        _atomic_json(storage, updated, limit=MAX_BYTES)
+        atomic_json(storage, updated, limit=MAX_BYTES)
         return {"version": updated_version, **values}
 
 
@@ -215,7 +215,7 @@ def update_interest(interest: str | None, *, expected_version: int,
     if interest is not None and (type(interest) is not str or not interest.strip()):
         raise ValueError("Interest must be nonempty text or null for revocation.")
     interest = interest.strip() if interest is not None else None
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         version = _version(saved, expected_version)
         items = _legacy_items(saved)
@@ -244,7 +244,7 @@ def change_interest(operation: str, *, target_id: str | None, value: str | None,
             (new_id is not None and (type(new_id) is not str or len(new_id) != 32 or
              any(char not in "0123456789abcdef" for char in new_id)))):
         raise ValueError("Invalid new interest ID.")
-    with _locked(storage):
+    with locked(storage):
         saved = _read(storage)
         version = _version(saved, expected_version)
         return _change_interest_locked(saved, version, operation, target_id, value, storage,
@@ -285,7 +285,7 @@ def _change_interest_locked(saved: dict | None, version: int, operation: str,
                "interest_memory": {"type": "interest", "source": "agent_confirmed",
                                    "owner": "local_user", "version": version + 1,
                                    "expires_at": None}}
-    _atomic_json(storage, updated, limit=MAX_BYTES)
+    atomic_json(storage, updated, limit=MAX_BYTES)
     return {"version": version + 1, "interest": aggregate or None,
             "interests": items, "changed": True}
 
@@ -293,7 +293,7 @@ def _change_interest_locked(saved: dict | None, version: int, operation: str,
 def clear_preferences(*, expected_version: int, storage: Path | None = None) -> dict:
     if storage is None:
         storage = private_path("preferences.json")
-    with _locked(storage):
+    with locked(storage):
         version = _version(_read(storage), expected_version) + 1
-        _atomic_json(storage, {"version": version, "preferences": None}, limit=MAX_BYTES)
+        atomic_json(storage, {"version": version, "preferences": None}, limit=MAX_BYTES)
         return {"version": version, **DEFAULTS}

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterable
 from types import SimpleNamespace
 
-from .generation import GenerationError
+from .gemini_gateway import GenerationError
 from . import gemini_gateway, safety_audit
 from .retrieval import retrieve
 from .semantic_rewrite import rewrite_course_query

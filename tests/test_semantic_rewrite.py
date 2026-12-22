@@ -77,14 +77,14 @@ class SemanticRewriteTests(unittest.TestCase):
     def test_wrapper_closes_client_and_provider_error_returns_none(self):
         client = self.client({"out_of_scope": False, "phrases": ["OpenGL"],
                               "aspects": ["course_topics"]})
-        with patch("nutn_agent.gemini_gateway._load_setting", return_value="fixture"), \
+        with patch("nutn_agent.gemini_gateway.load_setting", return_value="fixture"), \
                 patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             self.assertEqual(rewrite_question("怎麼做圖形變化？", PUBLIC),
                              {"phrases": ["OpenGL"], "aspects": ["course_topics"], "model_requests": 1})
         client.close.assert_called_once()
         failed = Mock()
         failed.models.generate_content.side_effect = RuntimeError("synthetic failure")
-        with patch("nutn_agent.gemini_gateway._load_setting", return_value="fixture"), \
+        with patch("nutn_agent.gemini_gateway.load_setting", return_value="fixture"), \
                 patch("nutn_agent.gemini_gateway.open_client", return_value=failed):
             self.assertEqual(rewrite_question("怎麼做圖形變化？", PUBLIC),
                              {"phrases": [], "aspects": [], "model_requests": 1})
@@ -93,11 +93,11 @@ class SemanticRewriteTests(unittest.TestCase):
     def test_wrapper_prefilter_and_missing_project_cost_zero_calls(self):
         client = self.client({"out_of_scope": False, "phrases": ["OpenGL"],
                               "aspects": ["course_topics"]})
-        with patch("nutn_agent.gemini_gateway._load_setting", return_value="fixture"), \
+        with patch("nutn_agent.gemini_gateway.load_setting", return_value="fixture"), \
                 patch("nutn_agent.gemini_gateway.open_client", return_value=client):
             self.assertEqual(rewrite_question("畢業還差什麼？", PUBLIC)["model_requests"], 0)
         client.models.generate_content.assert_not_called()
-        with patch("nutn_agent.gemini_gateway._load_setting", return_value=""), \
+        with patch("nutn_agent.gemini_gateway.load_setting", return_value=""), \
                 patch("nutn_agent.gemini_gateway.open_client") as create_client:
             self.assertEqual(rewrite_question("怎麼做圖形變化？", PUBLIC),
                              {"phrases": [], "aspects": [], "model_requests": 0})

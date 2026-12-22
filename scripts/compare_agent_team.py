@@ -50,6 +50,8 @@ SOURCE_PATHS = (
     "nutn_agent/central_agent.py",
     "nutn_agent/agent_routing.py",
     "nutn_agent/advisor_chat.py",
+    "nutn_agent/advisor_prompt.py",
+    "nutn_agent/advisor_check.py",
     "nutn_agent/course_recommendation.py",
     "data/corpus.json",
     "data/source_registry.json",
