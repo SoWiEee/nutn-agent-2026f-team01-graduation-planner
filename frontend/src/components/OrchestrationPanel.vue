@@ -102,8 +102,8 @@ function changeExecutor(value: string | null) {
 
 <style scoped>
 .orchestration-panel {
-  margin-top: 18px;
-  padding: 16px 18px;
+  margin-top: 16px;
+  padding: 16px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   corner-shape: superellipse(1.5);
@@ -130,7 +130,7 @@ legend {
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);

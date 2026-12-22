@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "../formatDate";
 import { createFileInputController } from "@ui-sdk/core/file-input";
 import { Button } from "@ui-sdk/vue/button";
 import { FileInput, FileInputTrigger } from "@ui-sdk/vue/file-input";
@@ -87,12 +88,7 @@ defineExpose({ showPendingRecords });
 function displayTime(value: string | null) {
   if (!value) return "未提供";
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "未提供"
-    : new Intl.DateTimeFormat("zh-TW", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date);
+  return Number.isNaN(date.getTime()) ? "未提供" : formatDate(value);
 }
 
 function sourceName(source: string | null) {
@@ -609,7 +605,7 @@ onMounted(reload);
 .record-manager button,
 .record-manager select {
   min-height: 42px;
-  padding: 7px 18px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -642,7 +638,7 @@ onMounted(reload);
 }
 .table-scroll th,
 .table-scroll td {
-  padding: 9px 10px;
+  padding: 8px 10px;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
@@ -662,7 +658,7 @@ onMounted(reload);
 }
 .clear-actions {
   border-top: 1px solid var(--rule);
-  padding-top: 18px;
+  padding-top: 16px;
   margin-top: 20px;
 }
 .clear-actions p {
@@ -698,7 +694,7 @@ onMounted(reload);
 }
 .record-import :deep([data-slot="file-input-trigger"]) {
   min-height: 42px;
-  padding: 7px 18px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);

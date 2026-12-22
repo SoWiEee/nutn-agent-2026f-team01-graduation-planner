@@ -29,6 +29,17 @@ def _next_term(term: str) -> str:
     return f"{year}-2" if semester == 1 else f"{year + 1}-1"
 
 
+def season_of(curriculum_term: str) -> str | None:
+    """The semester a 112 course table entry such as 「大一上」 names; 「大三」 names none."""
+    return {"上": "1", "下": "2"}.get(curriculum_term[-1:])
+
+
+def _official_term(curriculum_term: str, cohort: int) -> str:
+    """The academic term 「大二下」 falls in for one cohort; a bare year starts in its first semester."""
+    year = cohort + "一二三四".index(curriculum_term[1])
+    return f"{year}-{season_of(curriculum_term) or '1'}"
+
+
 def record_reasons(records: dict) -> dict:
     labels = {"reported_passed": "已回報通過", "in_progress": "正在修習",
               "awaiting_confirmation": "修課狀態待確認"}
@@ -194,37 +205,77 @@ def build_semester_plan(
                 "source": source,
             }
 
+    # The 112 course table fixes when each required course is taught, so classmates share one order.
+    taught = {row["code"]: row["term"] for row in
+              [*rules["required_professional_courses"]["courses"], *rules["professional_elective_courses"]]}
+    for course in by_rule.values():
+        curriculum_term = taught.get(course["code"]) if course["basis"] != "public_catalog" else None
+        if curriculum_term:
+            course["curriculum_term"] = curriculum_term
+            season = season_of(curriculum_term)
+            course["eligible_semesters"] = sorted({*course["eligible_semesters"], *([season] if season else [])})
+    cohort = rules["entry_academic_year"]
+    official = {key: _official_term(course["curriculum_term"], cohort)
+                for key, course in by_rule.items() if "curriculum_term" in course}
+    key_by_title = {course["title"]: key for key, course in by_rule.items()}
+    earlier_part = {key: key_by_title.get(course["title"].replace("(二)", "(一)"))
+                    for key, course in by_rule.items() if course["title"].endswith("(二)")}
+    asked_for = {(row["course_title"], row["credits"])
+                 for row in registry["sources"] if row["course_id"] in (selected_course_ids or ())}
+
     remaining = list(by_rule.values())
     if priority_policy == "selected_first" and selected_course_ids:
-        selected_pairs = {
-            (row["course_title"], row["credits"])
-            for row in registry["sources"] if row["course_id"] in selected_course_ids
-        }
-        remaining.sort(key=lambda course: (course["title"], course["credits"]) not in selected_pairs)
+        remaining.sort(key=lambda course: (course["title"], course["credits"]) not in asked_for)
+    selected_first = priority_policy == "selected_first"
     plan_terms = []
+    planned_earlier: set[str] = set()
     for term in semesters:
         semester_number = term.split("-")[1]
         selected = []
         total: int | float = 0
-        for course in remaining[:]:
+        # Courses taught this term come first; overdue ones fill the credits that are left.
+        for course in sorted(remaining, key=lambda item: (
+            selected_first and (item["title"], item["credits"]) not in asked_for,
+            official.get(item["course_key"]) != term,
+        )):
             credits = cast(int | float, course["credits"])
-            if semester_number not in course["eligible_semesters"] or total + credits > max_credits:
+            key = course["course_key"]
+            # Choosing a course may bring an elective forward; a required one only under selected_first.
+            may_come_early = (course["title"], course["credits"]) in asked_for and (
+                selected_first or course["category"] != "professional_required")
+            if official.get(key, term) > term and not may_come_early:
+                continue
+            if earlier_part.get(key) and earlier_part[key] not in planned_earlier:
+                continue
+            # A one-off extra section (線性代數 in 114-2) is a manual choice, not the default season.
+            season = season_of(course.get("curriculum_term", ""))
+            if semester_number not in ([season] if season else course["eligible_semesters"]) or total + credits > max_credits:
                 continue
             selected.append(course)
             total += credits
             remaining.remove(course)
+        planned_earlier.update(course["course_key"] for course in selected)
         plan_terms.append({"term": term, "status": "conditional", "total_credits": total, "courses": selected})
 
     unresolved = student_records.get("unresolved_requirements", [])
     unscheduled = []
     for course in remaining:
-        reason = "未在可用學期找到精確課名與學分的歷史開課紀錄。" if not course["offerings"] else f"{term_count} 學期範圍或每學期學分上限不足。"
+        key = course["course_key"]
+        if official.get(key, "") > semesters[-1]:
+            reason = f"官方課程表排在{course['curriculum_term']}（{official[key]}），不在這次規劃的學期內。"
+        elif earlier_part.get(key) and earlier_part[key] not in planned_earlier:
+            reason = f"要先修完{by_rule[earlier_part[key]]['title']}，這次規劃的學期排不下。"
+        elif not course["eligible_semesters"]:
+            reason = "未在可用學期找到精確課名與學分的歷史開課紀錄。"
+        else:
+            reason = f"{term_count} 學期範圍或每學期學分上限不足。"
         unscheduled.append({**course, "reason": reason})
 
     warnings = [
         "歷年開課只作為未來候選依據，不保證未來學期開課。",
         "同名同學分只用於找出歷史候選，課程代碼可能不同；不等同學分採認。",
-        "未取得可驗證的先修關係、時段衝突及未來正式課表，排課需再人工核對。",
+        "必修依 112 課程表的授課學期排入；已錯過的必修補在之後最早的同一個上或下學期，兩門都在候選時，(二) 一定排在 (一) 之後。",
+        "除了 (一)(二) 的先後，未取得其他可驗證的先修關係、時段衝突及未來正式課表，排課需再人工核對。",
         "沒有匹配紀錄不代表未修；請先確認本機修課資料完整，尤其 iSTU 清單不含通過狀態。",
     ]
     if student_records.get("status") != "imported":
@@ -234,6 +285,14 @@ def build_semester_plan(
 
     if any(item["course_key"].startswith("professional_elective:") for item in pending_confirmation):
         warnings.append("已有專業選修紀錄待確認，暫未把它們算入 10 學分門檻；候選選修可能需要調整。")
+    open_titles = {item["title"] for item in checklist if item.get("status") != "reported_passed"
+                   and (item.get("title"), item.get("credits")) not in excluded_titles}
+    for key, first in earlier_part.items():
+        title = by_rule[key]["title"]
+        if first is None and title.replace("(二)", "(一)") in open_titles:
+            warnings.append(f"已選{title}，但{title.replace('(二)', '(一)')}還沒確認通過，也不在這次候選內；請先確認修課順序。")
+    if selected_first and selected_course_ids:
+        warnings.append("你選擇先排挑選的課程，所以挑選的必修可能提早，其他必修可能延後，和 112 課程表的學期不同。")
     if selected_course_ids:
         warnings.append("公開課綱所選課程僅是排課候選；未對應規則的課程不計入畢業學分或畢業資格。")
 
@@ -295,7 +354,7 @@ def verify_semester_plan(plan: dict) -> dict:
         {"name": "duplicate_courses", "status": "failed" if duplicate else "passed", "message": "候選課程不可重複。"},
         {"name": "credit_limit", "status": "failed" if over_limit else "passed", "message": "每學期學分不得超過上限。"},
         {"name": "already_passed", "status": "failed" if passed else "passed", "message": "已通過或待確認課程不可排入。"},
-        {"name": "historical_season", "status": "failed" if wrong_season else "passed", "message": "排入學期須符合精確課名與學分的歷史開課學期。"},
+        {"name": "historical_season", "status": "failed" if wrong_season else "passed", "message": "排入學期須符合歷年開課學期或 112 課程表的授課學期。"},
         {"name": "prerequisite", "status": "unknown", "message": "未取得可驗證的先修關係。"},
         {"name": "timetable", "status": "unknown", "message": "未取得未來正式課表與時段。"},
         {"name": "future_offering", "status": "unknown", "message": "歷史開課不保證未來開課。"},
@@ -318,7 +377,7 @@ def apply_plan_assignments(preview: dict, assignments: dict) -> dict:
         if term is not None and (type(term) is not str or term not in terms):
             raise ValueError("assignments 包含無效的規劃學期。")
         if term is not None and term.split("-")[1] not in courses[key]["eligible_semesters"]:
-            raise ValueError("所選學期沒有精確課名與學分的歷史開課依據。")
+            raise ValueError("所選學期沒有歷年開課或 112 課程表的依據。")
         locations[key] = term
     result = {**preview, "terms": [], "unscheduled": []}
     for key, course in courses.items():

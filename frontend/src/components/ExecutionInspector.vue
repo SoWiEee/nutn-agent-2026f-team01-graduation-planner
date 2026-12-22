@@ -383,7 +383,7 @@ h3 {
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
 }
 code,
 pre {
@@ -521,7 +521,7 @@ ol {
   font-variant-numeric: tabular-nums;
 }
 .run-memory [aria-current] {
-  font-weight: 600;
+  font-weight: 700;
 }
 .run-empty {
   display: grid;

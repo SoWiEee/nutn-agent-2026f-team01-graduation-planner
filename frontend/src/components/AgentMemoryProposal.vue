@@ -107,7 +107,7 @@ defineExpose({ consider, reset, busy, proposal });
   display: flex;
   gap: 8px;
   margin: 0 0 8px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .agent-memory-status svg {
   color: var(--accent);

@@ -35,7 +35,7 @@ const props = defineProps<{
 .ui-meter-track {
   position: relative;
   height: var(--meter-height, 6px);
-  background: var(--meter-track, var(--surface-subtle));
+  background: var(--meter-track, color-mix(in srgb, var(--accent) 18%, var(--surface)));
   box-shadow: none;
 }
 .ui-meter-fill {

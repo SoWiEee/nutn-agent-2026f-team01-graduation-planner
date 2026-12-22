@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "../formatDate";
 import { Button } from "@ui-sdk/vue/button";
 import { computed, onMounted, ref } from "vue";
 import { getSources } from "../api";
@@ -34,9 +35,7 @@ const publicAllUnverified = computed(
 function displayTime(value: string | null | undefined) {
   if (!value) return "未提供";
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  return Number.isNaN(date.getTime()) ? value : formatDate(value);
 }
 
 function recordSourceLabel(source: SourcesResponse["private_record"]["source"]) {
@@ -347,7 +346,7 @@ onMounted(load);
   }
 }
 .sources-panel section {
-  padding: 26px 0;
+  padding: 24px 0;
   border-top: 1px solid var(--rule);
 }
 .sources-panel h2 {
@@ -394,7 +393,7 @@ onMounted(load);
   margin-top: 20px;
 }
 .sources-gaps ul {
-  padding-left: 22px;
+  padding-left: 24px;
   margin: 0;
 }
 .sources-gaps li + li {
@@ -441,7 +440,7 @@ onMounted(load);
 }
 @media (max-width: 680px) {
   .sources-panel section {
-    padding: 22px 0;
+    padding: 24px 0;
   }
 }
 

@@ -19,13 +19,15 @@ export function categoryLabel(category: string) {
 }
 
 const DISCLAIMER =
-  "這是候選規劃，不是正式選課或畢業資格認定；排課依歷年開課推估，實際開課與採計以學校公告為準。";
+  "這是候選計畫，不是正式選課或畢業資格認定；排課依歷年開課推估，實際開課與採計以學校公告為準。";
 
 type Section = { heading: string; items: string[] };
 
 function courseLine(course: PlannedCourseCandidate) {
   const code = course.code ? `（${course.code}）` : "";
-  return `${course.title}${code} · ${course.credits} 學分 · ${categoryLabel(course.category)}`;
+  return `${course.title}${code} · ${course.credits} 學分 · ${categoryLabel(course.category)}${
+    course.curriculum_term ? ` · ${course.curriculum_term}` : ""
+  }`;
 }
 
 function formatDate(value: string) {

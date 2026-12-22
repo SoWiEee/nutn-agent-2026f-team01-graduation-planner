@@ -371,7 +371,7 @@ function location(present: boolean, term: string | null) {
 .plan-comparison button,
 .plan-comparison [data-slot="select-trigger"] {
   min-height: 42px;
-  padding: 7px 18px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);

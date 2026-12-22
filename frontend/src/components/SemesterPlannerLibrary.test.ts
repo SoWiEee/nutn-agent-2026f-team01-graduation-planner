@@ -387,3 +387,79 @@ test.each(["success", "failure"])(
     expect(reads).toBe(3);
   },
 );
+
+test("a saved plan with (二) before (一) gets a notice, and each course shows its official term", async () => {
+  const original = savedPlan();
+  const calculus = (part: "一" | "二", curriculum_term: string): PlannedCourseCandidate => ({
+    course_key: `professional_required:${part}`,
+    code: part,
+    title: `微積分(${part})`,
+    credits: 3,
+    category: "professional_required",
+    basis: "exact_title_and_credits",
+    record_status: "no_matching_record",
+    curriculum_term,
+    eligible_semesters: ["1", "2"],
+    offerings: [],
+  });
+  const first = calculus("一", "大一上");
+  const second = calculus("二", "大一下");
+  const inOrder = [first, second];
+  const plan = (id: string, courses: PlannedCourseCandidate[]): SavedSemesterPlan => ({
+    ...original,
+    id,
+    snapshot: {
+      ...original.snapshot,
+      terms: courses.map((course, index) => ({
+        term: `115-${index + 1}`,
+        status: "conditional",
+        total_credits: 3,
+        courses: [course],
+      })),
+      unscheduled: [],
+    },
+  });
+  const plans = [plan("a", inOrder), plan("b", [second, first])];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path === "/api/sources")
+        return Response.json({ offering_history: { covered_terms: ["114-1", "114-2"] } });
+      if (path === "/api/preferences")
+        return Response.json({
+          version: 0,
+          entry_year: 112,
+          max_credits: 15,
+          term_count: 2,
+          start_term: "115-1",
+        });
+      if (path === "/api/semester-plans") return Response.json({ plans });
+      const saved = plans.find((item) => path === `/api/semester-plans/${item.id}`);
+      if (saved) return Response.json(saved);
+      throw new Error(`Unexpected request: ${path}`);
+    }),
+  );
+  for (const [id, warned] of [
+    ["b", true],
+    ["a", false],
+  ] as const) {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: "/:pathMatch(.*)*", component: { render: () => null } }],
+    });
+    await router.push(`/plan?plan_id=${id}`);
+    const root = document.createElement("div");
+    document.body.append(root);
+    const app = createApp(SemesterPlanner, { courses: [] }).use(createPinia()).use(router);
+    app.mount(root);
+    cleanups.push(() => {
+      app.unmount();
+      root.remove();
+    });
+    await vi.waitFor(() => expect(root.querySelector(".planned-term")).not.toBeNull());
+    expect(root.querySelector(".planned-terms")!.textContent).toContain("專業必修 · 大一下");
+    expect(root.querySelector(".order-notice")?.textContent?.includes("微積分(二)") ?? false).toBe(
+      warned,
+    );
+  }
+});

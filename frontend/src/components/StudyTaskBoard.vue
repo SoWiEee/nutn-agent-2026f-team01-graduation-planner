@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDay } from "../formatDate";
 import { downloadNotes } from "../download";
 import { taskUpdate } from "../stores/taskUpdates";
 import { Button } from "@ui-sdk/vue/button";
@@ -249,7 +250,7 @@ function openPlan() {
 <template>
   <section class="study-task-board" aria-label="持續學習任務">
     <header>
-      <h2 id="study-task-heading">我的學習目標</h2>
+      <h2 id="study-task-heading">我的學習任務</h2>
       <Button
         v-if="!creating"
         type="button"
@@ -357,16 +358,15 @@ function openPlan() {
         </div>
       </form>
       <div v-if="tasks.length || !creating" class="study-task-resume">
-        <h3 v-if="tasks.length">接續任務</h3>
         <p v-if="!tasks.length" data-slot="empty">
           <span data-slot="empty-title">尚未建立任務</span>
           <span data-slot="empty-description">記下一個想試試看的目標，之後可以回來接續。</span>
         </p>
         <label v-if="tasks.length > 1" class="journal-search"
-          >搜尋筆記<Input v-model="searchNotes" type="search" placeholder="目標、行動或回顧"
+          >搜尋任務<Input v-model="searchNotes" type="search" placeholder="目標、行動或回顧"
         /></label>
         <p v-if="tasks.length && !visibleTasks.length" role="status" data-slot="empty">
-          沒有符合的筆記
+          沒有符合的任務
         </p>
         <ul v-if="visibleTasks.length" class="journal-history">
           <li v-for="task in visibleTasks" :key="task.id">
@@ -378,18 +378,18 @@ function openPlan() {
               @click="selectTask(task)"
             >
               <span class="entry-summary"
-                ><strong>{{ task.title }}</strong>
-                <time :datetime="task.updated_at">{{ task.updated_at.slice(0, 10) }}</time>
+                ><strong :title="task.title">{{ task.title }}</strong>
+                <time :datetime="task.updated_at">{{ formatDay(task.updated_at) }}</time>
                 <span>{{
                   task.review
                     ? "已回顧"
                     : task.actions.length
                       ? "已保存行動"
                       : task.confirmed_priority
-                        ? "優先順序已確認"
+                        ? "順序已確認"
                         : task.kind === "exploratory"
                           ? "探索中"
-                          : "待確認優先順序"
+                          : "順序待確認"
                 }}</span></span
               >
             </Button>
@@ -638,21 +638,31 @@ function openPlan() {
 }
 .study-task-board .journal-history button {
   width: 100%;
-  height: auto;
+  height: 100%;
+  align-items: start;
   white-space: normal;
   text-align: start;
   min-width: 0;
+}
+.study-task-board .journal-history [data-variant]:not(#v) {
+  align-items: start;
 }
 .entry-summary {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
   width: 100%;
-  gap: 6px 12px;
+  gap: 4px 8px;
+  white-space: nowrap;
 }
 .entry-summary strong {
+  display: -webkit-box;
   grid-column: 1/-1;
+  overflow: hidden;
   overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .entry-summary span {
   font-size: var(--text-xs);

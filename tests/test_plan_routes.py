@@ -89,7 +89,7 @@ class PlanRouteTests(unittest.TestCase):
         response = c.post("/api/semester-plans/compare", json={"plan_a_id": missing, "plan_b_id": str(uuid4())}, headers=h)
         self.assertEqual((404, {"error": "找不到要比較的計畫。"}), (response.status_code, response.json()))
         response = c.post("/api/semester-plans", json={**self.payload, "basis_version": "0" * 64}, headers=h)
-        self.assertEqual((409, {"error": "規劃依據已變更，請重新產生候選規劃。"}), (response.status_code, response.json()))
+        self.assertEqual((409, {"error": "規劃依據已變更，請重新產生候選計畫。"}), (response.status_code, response.json()))
         saved = c.post("/api/semester-plans", json=self.payload, headers=h).json()
         stale = {"title": "x", "basis_version": saved["basis_version"], "expected_revision": 9, "assignments": {}}
         response = c.put(f"/api/semester-plans/{saved['id']}", json=stale, headers=h)

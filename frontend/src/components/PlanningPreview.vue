@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "../formatDate";
 import { Button } from "@ui-sdk/vue/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/vue/field";
 import { Textarea } from "@ui-sdk/vue/textarea";
@@ -207,7 +208,7 @@ async function refreshAgentMemory() {
 function formatProposalExpiry(value: number | string | null | undefined) {
   if (value === null || value === undefined) return "";
   const date = new Date(typeof value === "number" ? value * 1000 : value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString("zh-TW");
+  return Number.isNaN(date.getTime()) ? "" : formatDate(date.toISOString());
 }
 
 const topics = [
@@ -646,7 +647,7 @@ async function decideMemoryProposal(approved: boolean) {
         </div>
 
         <div v-if="pendingExploration" class="overview-agent-result" role="status">
-          <p>總覽帶入了新的探索需求；目前的探索結果先保留。</p>
+          <p>我的首頁帶入了新的探索需求；目前的探索結果先保留。</p>
           <Button
             data-variant="secondary"
             type="button"
@@ -1064,7 +1065,7 @@ async function decideMemoryProposal(approved: boolean) {
           </Button>
         </div>
         <p class="field-hint">
-          已確認的興趣只影響課程排序，保存在本機且不會自動到期。開啟 Gemini 即可提出更正或撤回。
+          顧問會依這些興趣推薦和排序課程。想更正或撤回，直接在對話裡告訴顧問。
         </p>
         <p
           v-if="agentMemoryError"
@@ -1240,8 +1241,8 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .credit-areas {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 12px 28px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 16px 24px;
   margin: 20px 0 0;
   padding: 16px 0;
   border-block: 1px solid var(--rule);
@@ -1269,7 +1270,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .credit-areas .credit-left {
   margin-left: auto;
-  color: var(--warning);
+  color: var(--muted);
 }
 .credit-areas .credit-left[data-done] {
   color: var(--success);
@@ -1302,7 +1303,7 @@ async function decideMemoryProposal(approved: boolean) {
   margin-top: 24px;
 }
 .student-record-group h4 {
-  margin: 18px 0 8px;
+  margin: 16px 0 8px;
   font-size: var(--text-md);
 }
 .student-record-table-scroll {
@@ -1338,7 +1339,7 @@ async function decideMemoryProposal(approved: boolean) {
   word-break: keep-all;
   text-wrap: balance;
   font-family: var(--font-editorial);
-  font-weight: 600;
+  font-weight: 700;
 }
 .planning-preview h3 {
   font-size: var(--text-lg);
@@ -1408,7 +1409,7 @@ async function decideMemoryProposal(approved: boolean) {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 18px 24px;
+  padding: 16px 24px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -1419,7 +1420,7 @@ async function decideMemoryProposal(approved: boolean) {
 .planning-preview .overview-hero h2 {
   margin: 0 0 6px;
   font-family: var(--font-editorial);
-  font-weight: 600;
+  font-weight: 700;
   font-size: clamp(1.375rem, 2vw, 1.75rem);
   line-height: var(--leading-tight);
   letter-spacing: -0.02em;
@@ -1460,7 +1461,7 @@ async function decideMemoryProposal(approved: boolean) {
   background: var(--surface);
 }
 .metric-strip div {
-  padding: 15px 18px;
+  padding: 16px 16px;
 }
 .metric-strip div + div {
   border-left: 1px solid var(--rule);
@@ -1476,7 +1477,7 @@ async function decideMemoryProposal(approved: boolean) {
   font-size: var(--text-sm);
 }
 .metric-strip dd {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1489,7 +1490,7 @@ async function decideMemoryProposal(approved: boolean) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
 }
 .advisor-waiting,
 .advisor-follow-up {
@@ -1547,7 +1548,7 @@ async function decideMemoryProposal(approved: boolean) {
   color: var(--muted);
 }
 .preview-form .field-hint {
-  margin: -3px 0 12px;
+  margin: -4px 0 12px;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -1575,7 +1576,7 @@ async function decideMemoryProposal(approved: boolean) {
   display: block;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  margin-top: 5px;
+  margin-top: 4px;
 }
 .readiness ul {
   list-style: none;
@@ -1614,7 +1615,8 @@ async function decideMemoryProposal(approved: boolean) {
 .record-readiness[role="status"] {
   min-height: 5.625rem;
 }
-.record-readiness p {
+.record-readiness p,
+.record-readiness [data-variant]:not(#v) {
   margin: 0;
 }
 .record-readiness[data-state="pending"] strong {
@@ -1721,7 +1723,7 @@ async function decideMemoryProposal(approved: boolean) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .advisor-result-controls p {
   flex-basis: 100%;
@@ -1734,9 +1736,24 @@ async function decideMemoryProposal(approved: boolean) {
 .advisor-excluded [data-variant="secondary"] {
   margin: 8px 8px 0 0;
 }
+.advisor-agent-link [data-variant="quiet"]:not(#v) {
+  margin-inline-start: -8px;
+}
 .memory-interest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+.memory-interest-list li {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--text-sm);
 }
 .advisor-form {
   max-width: 72ch;
@@ -1827,7 +1844,7 @@ async function decideMemoryProposal(approved: boolean) {
   margin-bottom: 16px;
 }
 .advisor-dev-details {
-  margin: 18px 0;
+  margin: 16px 0;
   padding: 14px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -1893,7 +1910,7 @@ async function decideMemoryProposal(approved: boolean) {
 }
 .memory-proposal {
   margin-top: 20px;
-  padding: 18px;
+  padding: 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--warning-soft);
@@ -1937,7 +1954,7 @@ async function decideMemoryProposal(approved: boolean) {
 .interest-evidence :deep(.ui-disclosure-trigger) {
   width: fit-content;
   min-height: 44px;
-  padding: 11px 0;
+  padding: 12px 0;
   cursor: pointer;
 }
 .exploration-input-summary :deep(.ui-disclosure-trigger):focus-visible,
@@ -1980,7 +1997,7 @@ async function decideMemoryProposal(approved: boolean) {
 .interest-evidence ul {
   max-width: 72ch;
   margin: 0;
-  padding: 0 0 0 18px;
+  padding: 0 0 0 16px;
   line-height: var(--leading-body);
 }
 .interest-evidence li + li {
@@ -2112,9 +2129,6 @@ async function decideMemoryProposal(approved: boolean) {
   }
   .preview-overview section + section {
     margin-top: 28px;
-  }
-  .advisor-memory {
-    padding: 18px;
   }
   .advisor-memory-header {
     align-items: flex-start;

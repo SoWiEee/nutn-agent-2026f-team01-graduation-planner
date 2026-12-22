@@ -58,6 +58,7 @@ import type {
   SemesterPlanResponse,
   SemesterPlanDiff,
 } from "../types";
+import { formatDate } from "../formatDate";
 import UiDisclosure from "./UiDisclosure.vue";
 import UiMeter from "./UiMeter.vue";
 import UiTooltip from "./UiTooltip.vue";
@@ -311,8 +312,25 @@ const editError = computed(() => {
         !course.eligible_semesters.includes(assignments.value[course.course_key]!.split("-")[1]!),
     )
   )
-    return "部分安排沒有相同學期的歷年開課依據，請調整後再保存。";
+    return "有課程放在沒有開課的上或下學期，請調整後再保存。";
   return "";
+});
+
+// The planner never does this itself, but a manual move or an older saved plan can.
+const orderNotice = computed(() => {
+  const termByTitle = new Map(
+    candidates.value.map((course) => [course.title, assignments.value[course.course_key]]),
+  );
+  const early = candidates.value.filter((course) => {
+    const term = assignments.value[course.course_key];
+    const first = course.title.replace("(二)", "(一)");
+    if (!term || first === course.title || !termByTitle.has(first)) return false;
+    const firstTerm = termByTitle.get(first);
+    return !firstTerm || term <= firstTerm;
+  });
+  return early.length
+    ? `${early.map((course) => course.title).join("、")} 排在 (一) 之前或同一學期，請移到 (一) 之後，或先向系辦確認。`
+    : "";
 });
 
 function proposeAgentEdit(intent: PlanIntent): PlanProposal {
@@ -429,7 +447,8 @@ async function refreshSaved() {
   libraryError.value = "";
   try {
     const result = await listSemesterPlans();
-    if (requestId === libraryRequestId) savedPlans.value = result.plans;
+    if (requestId === libraryRequestId)
+      savedPlans.value = [...result.plans].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
   } catch (cause) {
     if (requestId !== libraryRequestId) return;
     libraryError.value = cause instanceof Error ? cause.message : "無法讀取已保存計畫。";
@@ -667,7 +686,7 @@ async function loadTask(id: string) {
   try {
     const task = await getStudyTask(id);
     if (requestedTaskId.value !== id || requestedPlanId.value) return;
-    if (!task.confirmed_priority) throw new Error("請先在總覽確認學習任務的優先順序。");
+    if (!task.confirmed_priority) throw new Error("請先在探索筆記確認學習任務的優先順序。");
     loadStudyTaskSelection(task.selected_course_ids, task.goal);
     taskPriority.value = task.confirmed_priority;
     activeTaskTitle.value = task.title;
@@ -765,7 +784,7 @@ async function createPlan() {
     reviewingSaved.value = false;
     dirty.value = true;
     deletePending.value = false;
-    if (!preserveMoves) notice.value = "候選尚未保存。";
+    if (!preserveMoves) notice.value = "";
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "候選計畫暫時無法建立。";
   } finally {
@@ -870,7 +889,13 @@ defineExpose({
       </li>
     </ol>
     <Transition name="planner-stage">
-      <div :key="stage" class="planner-stage" :data-stage="stage" role="status">
+      <div
+        :key="stage"
+        class="planner-stage"
+        :data-stage="stage"
+        :data-plain="(stage === 'setup' && !needsRecords) || undefined"
+        role="status"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowRight" /></svg>
         <div>
           <strong>{{
@@ -978,7 +1003,7 @@ defineExpose({
         type="submit"
         :disabled="loading || preferencesStore.preferences?.entry_year !== 112"
       >
-        {{ loading ? "正在建立候選規劃…" : "建立候選規劃" }}
+        {{ loading ? "正在建立候選計畫…" : "建立候選計畫" }}
       </Button>
       <p v-if="editingSetup && plan" class="planner-privacy">
         重建會建立新候選；已保存的原計畫會保留。
@@ -1039,13 +1064,21 @@ defineExpose({
         <Button data-variant="secondary" type="button" @click="reviewingSaved = true"
           >查看與調整計畫</Button
         >
-        <RouterLink to="/overview">返回總覽</RouterLink>
-        <RouterLink to="/courses">繼續探索課程</RouterLink>
+        <RouterLink data-variant="quiet" to="/overview">返回我的首頁</RouterLink>
+        <RouterLink data-variant="quiet" to="/courses">繼續探索課程</RouterLink>
       </div>
     </section>
+    <p v-if="plan && stage !== 'setup' && orderNotice" class="order-notice" role="status">
+      {{ orderNotice }}
+    </p>
     <div v-if="plan && stage !== 'setup' && !planProposal" class="move-toolbar">
       <span role="status">{{
-        dragHint || (saved?.stale ? "請先更新計畫" : "拖曳課程到其他學期，或用選單調整")
+        dragHint ||
+        (saved?.stale
+          ? "請先更新計畫"
+          : dirty
+            ? "候選尚未保存。"
+            : "拖曳課程到其他學期，或用選單調整")
       }}</span>
       <Button
         v-if="canDrag"
@@ -1127,10 +1160,15 @@ defineExpose({
               >課程代碼 {{ course.code }}</small
             >
             <span class="course-meta"
-              >{{ course.credits }} 學分 · {{ categoryLabel(course.category) }} ·
-              {{ recordStatusLabel(course.record_status) }}</span
+              >{{ course.credits }} 學分 · {{ categoryLabel(course.category)
+              }}{{ course.curriculum_term ? ` · ${course.curriculum_term}` : ""
+              }}{{
+                course.record_status === "no_matching_record"
+                  ? ""
+                  : ` · ${recordStatusLabel(course.record_status)}`
+              }}</span
             >
-            <UiDisclosure class="offering-disclosure">
+            <UiDisclosure v-if="course.offerings.length" class="offering-disclosure">
               <template #summary>歷年開課來源 · {{ course.offerings.length }} 筆</template>
               <ul class="offering-evidence">
                 <li
@@ -1159,7 +1197,8 @@ defineExpose({
         每學期最多 {{ plan.max_credits }} 學分
       </p>
       <p class="planner-privacy planner-result-note">
-        依 112 部分規則、修課紀錄與歷年開課整理；歷史學期不保證未來開課，未對照規則仍須核對。
+        必修依 112
+        課程表的授課學期，其餘依修課紀錄與歷年開課整理；歷史學期不保證未來開課，未對照規則仍須核對。
       </p>
       <div class="planner-result-summary" aria-label="候選結果摘要">
         <p>
@@ -1503,20 +1542,21 @@ defineExpose({
       <ul v-else>
         <li v-for="item in savedPlans" :key="item.id">
           <Button
-            data-variant="secondary"
+            data-variant="row"
             type="button"
             :disabled="loading"
             :aria-current="saved?.id === item.id ? 'true' : undefined"
             @click="loadPlan(item.id)"
           >
-            {{ item.title }}
+            <strong>{{ item.title }}</strong>
+            <span
+              ><em v-if="item.stale">需要重新核對</em>
+              <time :datetime="item.updated_at">{{ formatDate(item.updated_at) }}</time
+              ><template v-if="displayMode.developerMode">
+                · 第 {{ item.revision }} 版</template
+              ></span
+            >
           </Button>
-          <span
-            >{{ item.stale ? "需要重新核對" : "已保存"
-            }}<template v-if="displayMode.developerMode">
-              · 第 {{ item.revision }} 版</template
-            ></span
-          >
         </li>
       </ul>
     </section>
@@ -1592,7 +1632,7 @@ defineExpose({
   box-sizing: border-box;
   width: 100%;
   min-height: 42px;
-  padding: 7px 16px;
+  padding: 8px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1620,7 +1660,7 @@ defineExpose({
 .saved-plans {
   margin-top: 28px;
   border-top: 1px solid var(--rule);
-  padding-top: 18px;
+  padding-top: 16px;
 }
 .saved-plans h3 {
   margin: 0 0 8px;
@@ -1657,9 +1697,12 @@ defineExpose({
   margin: 0 0 16px;
   font: 700 var(--text-lg)/var(--leading-tight) var(--font-title);
 }
+/* 前往保存 moves focus here for screen readers; it is not a control, so it shows no ring. */
 .plan-editor > h4:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline: none;
+}
+.plan-editor-field + .plan-editor-field {
+  margin-top: 16px;
 }
 .plan-editor-field label {
   display: block;
@@ -1672,7 +1715,7 @@ defineExpose({
   box-sizing: border-box;
   min-height: 44px;
   max-width: 100%;
-  padding: 9px 12px;
+  padding: 8px 12px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--rule);
@@ -1739,13 +1782,13 @@ defineExpose({
 .plan-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin: 12px 0;
 }
-.saved-plans button,
-.plan-actions button {
+.saved-plans button {
   min-height: 42px;
-  padding: 8px 18px;
+  padding: 8px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -1754,8 +1797,7 @@ defineExpose({
   cursor: pointer;
 }
 @media (hover: hover) and (pointer: fine) {
-  .saved-plans button:hover,
-  .plan-actions button:hover {
+  .saved-plans button:hover {
     border-color: var(--ink);
   }
 }
@@ -1764,7 +1806,7 @@ defineExpose({
   border-color: var(--ink);
 }
 .plan-editor .ui-disclosure {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .plan-editor :deep(.ui-disclosure-trigger) {
   min-height: 44px;
@@ -1813,7 +1855,7 @@ defineExpose({
   margin-top: 4px;
 }
 .planner-key-gaps {
-  margin-top: 18px;
+  margin-top: 16px;
   padding: 16px 20px;
   background: var(--warning-soft);
   border-radius: var(--radius-md);
@@ -1836,7 +1878,7 @@ defineExpose({
 }
 .planner-caution {
   max-width: 72ch;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   color: var(--warning);
   font-size: var(--text-md);
   line-height: var(--leading-body);
@@ -1846,6 +1888,13 @@ defineExpose({
   color: var(--muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+.order-notice {
+  margin-block: 16px 0;
+  padding: 12px 16px;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: var(--radius-sm);
 }
 .move-toolbar {
   display: flex;
@@ -1873,8 +1922,10 @@ defineExpose({
 .planned-term.can-drop.over-term {
   background: var(--accent-soft);
 }
+/* Shown only while dragging: it uses the space under the meter instead of adding its own. */
 .drop-hint {
   display: block;
+  margin-top: -16px;
   font-size: var(--text-sm);
   color: var(--muted);
   opacity: 0;
@@ -1910,6 +1961,7 @@ defineExpose({
 }
 .planned-term h4 {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
   margin: 0 0 10px;
@@ -1958,10 +2010,10 @@ defineExpose({
   color: var(--muted);
   font-size: var(--text-md);
 }
-.planned-term ul,
+.offering-evidence,
 .planner-gaps ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
 }
 .planned-term > ul > li + li {
   margin-top: 12px;
@@ -1981,7 +2033,7 @@ defineExpose({
   line-height: var(--leading-body);
 }
 .offering-evidence {
-  margin: 5px 0 0 !important;
+  margin: 4px 0 0 !important;
   font-size: var(--text-xs);
 }
 .offering-evidence a,
@@ -1990,8 +2042,8 @@ defineExpose({
   text-underline-offset: 3px;
 }
 .planner-warnings {
-  margin: 18px 0 0;
-  padding: 14px 18px 14px 32px;
+  margin: 16px 0 0;
+  padding: 14px 16px 14px 32px;
   border-radius: var(--radius-sm);
   background: var(--warning-soft);
   color: var(--warning);
@@ -2020,10 +2072,10 @@ defineExpose({
   line-height: var(--leading-body);
 }
 .planner-gaps li + li {
-  margin-top: 7px;
+  margin-top: 8px;
 }
 .planner-source {
-  margin: 22px 0 0;
+  margin: 24px 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -2105,11 +2157,19 @@ defineExpose({
   border-radius: var(--radius-sm);
   color: var(--ink);
 }
+/* The first step needs no notice box: its question sits right on top of the form. */
+.planner-stage[data-plain] {
+  padding: 0;
+  border: 0;
+}
+.planner-stage[data-plain] svg {
+  display: none;
+}
 .planner-stage svg {
   flex: none;
   width: 20px;
   height: 20px;
-  margin-top: 3px;
+  margin-top: 4px;
   fill: none;
   stroke: var(--muted);
 }
@@ -2151,7 +2211,7 @@ defineExpose({
   font-weight: 700;
 }
 .planner-selected-outcomes {
-  margin-top: 18px;
+  margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
 }
@@ -2189,7 +2249,7 @@ defineExpose({
 }
 .planner-options {
   padding: 16px 24px;
-  margin-top: 18px;
+  margin-top: 16px;
   background: var(--surface);
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
@@ -2234,11 +2294,36 @@ defineExpose({
   border-bottom: 1px solid var(--rule);
   justify-content: space-between;
 }
-.saved-plans li button {
-  text-align: left;
+/* Saved plans often share a name, so each row shows when it was saved. */
+.saved-plans ul:has([data-variant="row"]) li {
+  padding: 4px 0;
 }
-.saved-plans li button[aria-current="true"] {
+.saved-plans [data-variant="row"]:not(#v) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  width: 100%;
+  min-height: 44px;
+  white-space: normal;
+  text-align: start;
+}
+.saved-plans [data-variant="row"] strong {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.saved-plans [data-variant="row"] em {
+  margin-inline-end: 8px;
+  color: var(--warning);
+  font-style: normal;
+}
+.saved-plans [data-variant="row"][aria-current="true"]:not(#v) {
   background: var(--accent-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .saved-plans [data-variant="row"]:not(#v):not([aria-current]):hover {
+    background: var(--surface);
+  }
 }
 .plan-diff {
   padding: 20px;

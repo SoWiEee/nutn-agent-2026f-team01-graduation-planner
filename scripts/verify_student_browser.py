@@ -74,7 +74,7 @@ def verify(page, base_url: str):
     expect(page).to_have_url(re.compile(r"/plan\?task_id="))
     expect(page.get_by_text("已接續「圖學規劃」", exact=False)).to_be_visible()
     with page.expect_response(lambda response: response.url == f"{base_url}/api/semester-plan") as pending:
-        page.get_by_role("button", name="建立候選規劃", exact=True).click()
+        page.get_by_role("button", name="建立候選計畫", exact=True).click()
     response = pending.value
     assert response.ok, f"Plan preview returned HTTP {response.status}"
     request = response.request.post_data_json
@@ -119,7 +119,7 @@ def verify_navigation(page, base_url: str):
     page.get_by_role("menuitem", name="資料來源").click()
     expect(page).to_have_url(re.compile(r"/sources"))
     page.keyboard.press("Control+Backslash")
-    expect(page.get_by_role("button", name="開啟 Agent")).to_be_visible()
+    expect(page.get_by_role("button", name="開啟顧問")).to_be_visible()
     page.keyboard.press("Control+Backslash")
     expect(page.locator("#shared-agent-question")).to_be_focused()
     print("PASS navigation: four tabs, notes, sources and focus mode")
@@ -132,6 +132,7 @@ def verify_chat_plan(page, base_url: str):
     expect(page).to_have_url(re.compile(r"/courses#course-comparison-heading"))
     page.get_by_role("button", name="新對話", exact=True).click()
     expect(page.locator(".shared-agent-turns")).to_have_count(0)
+    page.get_by_role("link", name="選一門課提問").click()
     for title in ("計算機圖學", "資料探勘"):
         page.get_by_placeholder("輸入課程名稱").fill(title)
         page.get_by_label("加入比較" + title, exact=True).first.check()

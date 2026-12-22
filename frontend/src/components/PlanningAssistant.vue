@@ -193,7 +193,7 @@ async function focusNextQuestion() {
       </Button>
     </div>
     <div v-if="pendingInitialQuestion" class="assistant-handoff" role="status">
-      <p>總覽帶入了新需求；目前顯示的規劃結果先保留。</p>
+      <p>我的首頁帶入了新需求；目前顯示的規劃結果先保留。</p>
       <Button data-variant="secondary" type="button" :disabled="busy" @click="usePendingQuestion">
         改用新需求重新開始
       </Button>
@@ -588,7 +588,7 @@ button {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-right: 18px;
+  margin-right: 16px;
 }
 .course-choices label {
   display: flex;
@@ -663,7 +663,7 @@ button {
 .warnings ul,
 .sources ul {
   margin: 12px 0 0;
-  padding-left: 22px;
+  padding-left: 24px;
   line-height: var(--leading-body);
 }
 .table-wrap {
@@ -706,14 +706,14 @@ td small {
   margin-top: 20px;
 }
 .memory-note {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .error-message {
   margin-top: 16px;
   color: var(--query-error);
 }
 .workflow-trace {
-  margin-top: 22px;
+  margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--rule);
   font-size: var(--text-sm);

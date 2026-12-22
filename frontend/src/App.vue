@@ -160,9 +160,11 @@ const clearAdvisorHandoff = clearAgentHandoff;
 const planningHelpOpen = ref(false);
 const courseCatalogDetails = ref<InstanceType<typeof UiDisclosure> | null>(null);
 // The catalog starts open until a course is chosen, and folds away whenever one is.
-const courseCatalogOpen = ref(!selectedCourse.value);
-watch(selectedCourse, (course) => {
-  courseCatalogOpen.value = !course;
+// Comparing is its own mode: the 48-row catalog would push the result far below the fold.
+const comparingCourses = computed(() => route.hash === "#course-comparison-heading");
+const courseCatalogOpen = ref(!selectedCourse.value && !comparingCourses.value);
+watch([selectedCourse, comparingCourses], ([course, comparing]) => {
+  courseCatalogOpen.value = !course && !comparing;
 });
 function canAutoCompare(ids: string[]) {
   const uniqueIds = [...new Set(ids)];
@@ -185,7 +187,7 @@ async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   setAgentComparisonCourseIds(ids);
   setAgentHandoff(
     canAutoCompare(ids)
-      ? `已帶入 ${ids.length} 門課程，將整理課程比較。`
+      ? `已帶入 ${ids.length} 門課程，比較結果在下方。`
       : `已帶入 ${ids.length} 門課程。請確認選擇後建立比較。`,
     "courses",
   );
@@ -225,7 +227,7 @@ async function followAgentRoute(handoff: {
           : choice.intent === "course_compare"
             ? handoff.courses?.length
               ? canAutoCompare(handoff.courses)
-                ? "正在整理需求中提到的課程比較。"
+                ? "比較結果在下方。"
                 : "已預選需求中提到的課程，請確認比較清單。"
               : "請選擇要比較的課程。"
             : "可在此查看本機修課紀錄與已整理規則的對照。"
@@ -981,7 +983,7 @@ onUnmounted(() => {
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.menu" /></svg>
         </Button>
-        <RouterLink class="workspace-brand" to="/overview" aria-label="NUTN 畢業規劃總覽"
+        <RouterLink class="workspace-brand" to="/overview" aria-label="NUTN 畢業規劃，我的首頁"
           ><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
             <path :d="icons.studyMark" /></svg
           ><strong>NUTN</strong><span>畢業規劃</span></RouterLink
@@ -1006,7 +1008,7 @@ onUnmounted(() => {
           :aria-expanded="mobileAgentOpen"
           @click="openMobileAgent"
         >
-          開啟 Agent
+          開啟顧問
         </button>
         <ExecutionInspector v-if="developerMode" />
         <SettingsMenu
@@ -1042,7 +1044,7 @@ onUnmounted(() => {
         class="mobile-agent-backdrop"
         type="button"
         tabindex="-1"
-        aria-label="關閉 Agent"
+        aria-label="關閉顧問"
         @click="closeMobileAgent()"
       ></button>
       <aside
@@ -1062,7 +1064,7 @@ onUnmounted(() => {
           type="button"
           @click="closeMobileAgent()"
         >
-          關閉 Agent
+          關閉顧問
         </button>
         <UiTooltip
           v-if="!isMobile && agentCollapsed"
@@ -1074,7 +1076,7 @@ onUnmounted(() => {
             v-bind="trigger"
             class="agent-reopen"
             data-variant="icon"
-            aria-label="開啟 Agent"
+            aria-label="開啟顧問"
             type="button"
             @click="setAgentCollapsed(false)"
           >
@@ -1179,8 +1181,10 @@ onUnmounted(() => {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path :d="navigationIcons[currentPage]" />
           </svg>
-          <RouterLink v-if="currentPage === 'advisor'" to="/overview">返回我的首頁</RouterLink>
           <h1>{{ pageInfo.title }}</h1>
+          <RouterLink v-if="currentPage === 'advisor'" class="page-back" to="/overview"
+            >返回我的首頁</RouterLink
+          >
         </div>
         <p class="sr-only">{{ pageInfo.description }}</p>
         <p
@@ -1455,7 +1459,7 @@ onUnmounted(() => {
             </Button>
           </div>
 
-          <div id="course-workspace" class="course-workspace">
+          <div v-show="!comparingCourses" id="course-workspace" class="course-workspace">
             <section class="qa-panel" aria-labelledby="qa-heading">
               <div
                 class="qa-header"
@@ -1509,7 +1513,7 @@ onUnmounted(() => {
                 type="button"
                 @click="focusAgent(`「${selectedCourse.title}」的`)"
               >
-                到 Agent 追問這門課
+                向顧問追問這門課
               </Button>
               <form v-if="developerMode" id="ask-form" @submit.prevent="submitQuestion()">
                 <div class="composer" :data-state="queryState || undefined" :aria-busy="asking">
@@ -1985,6 +1989,7 @@ onUnmounted(() => {
             </section>
           </div>
           <CourseComparison
+            v-show="comparingCourses"
             ref="comparisonPanel"
             :courses="courses"
             :initial-course-ids="agentComparisonCourseIds"
@@ -2289,7 +2294,8 @@ onUnmounted(() => {
   align-items: center;
 }
 .course-title-line strong {
-  font-size: var(--text-base);
+  color: var(--ink);
+  font-size: var(--text-md);
   font-weight: 700;
 }
 .course-selection {
@@ -2310,6 +2316,15 @@ onUnmounted(() => {
   width: 18px;
   height: 18px;
   stroke-linejoin: round;
+}
+.course-favorite:not(#v) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+.course-favorite[aria-pressed="true"]:not(#v) {
+  color: var(--accent);
 }
 .course-favorite[aria-pressed="true"] svg {
   fill: currentColor;
@@ -2346,6 +2361,12 @@ onUnmounted(() => {
   }
   .course-meta {
     text-align: left;
+  }
+  .course-search {
+    flex-basis: 100%;
+  }
+  .course-search :deep(input) {
+    width: 100%;
   }
 }
 .chat-step {

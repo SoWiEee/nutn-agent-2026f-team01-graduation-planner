@@ -135,7 +135,7 @@ test("uses API summary counts, sorts the newest three plans, and only reads priv
   vi.stubGlobal("localStorage", localStorage);
   const { root } = await mountDashboard();
   await settle();
-  expect(find(root, "dd").map(text)).toEqual(["12 筆", "7 筆", "3 筆", "4 份", "1 份"]);
+  expect(find(root, "dd").map(text)).toEqual(["12 筆", "7 筆", "3 筆"]);
   const recent = find(root, "ul").find((n) => n.getAttribute("class") === "dashboard-recent")!;
   expect(find(recent, "strong").map(text)).toEqual(["計畫 newest", "計畫 second", "計畫 third"]);
   expect(find(recent, "a").map((n) => n.getAttribute("href"))).toEqual([
@@ -145,7 +145,9 @@ test("uses API summary counts, sorts the newest three plans, and only reads priv
   ]);
   expect(find(recent, "time")[0]!.getAttribute("datetime")).toBe("2026-11-02T04:00:00Z");
   expect(text(recent)).toContain("需要重新核對");
-  expect(text(recent)).toContain("與目前資料版本一致");
+  expect(text(recent).match(/需要重新核對/g)).toHaveLength(1);
+  expect(text(root)).toContain("1 份需要重新核對");
+  expect(text(root)).toContain("查看全部 4 份計畫");
   expect(JSON.stringify(plans)).toBe(original);
   expect(fetch.mock.calls).toEqual([
     ["/api/student-records", { cache: "no-store" }],
@@ -197,7 +199,8 @@ test("API failure stays distinct from zero, preserves the successful source, and
   expect(text(root)).toContain("修課紀錄載入失敗：暫時無法使用");
   expect(text(root)).not.toContain("尚未匯入");
   expect(text(root)).not.toContain("調整下一學期候選安排");
-  expect(find(root, "dd").map(text)).toEqual(["1 份", "0 份"]);
+  expect(find(root, "dd")).toHaveLength(0);
+  expect(text(root)).toContain("修課計畫 1 份");
   respond(recordData({ record_count: 8, reported_passed_count: 6 }));
   click(root, "重試修課紀錄");
   await settle();

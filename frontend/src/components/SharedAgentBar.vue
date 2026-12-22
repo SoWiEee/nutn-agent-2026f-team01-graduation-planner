@@ -142,7 +142,6 @@ function resolveRecommended(text: string) {
   return /剛剛|剛才|那門|這門|推薦的|那堂|這堂|試排|排進|排入/.test(text) ? recent.value : [];
 }
 
-
 const starters = [
   { icon: icons.compass, label: "我還不確定方向", text: "我還不確定要往哪個方向" },
   { icon: icons.graduationCap, label: "還差哪些畢業要求？", text: "我還差哪些畢業要求？" },
@@ -574,7 +573,7 @@ function toggleComparison(courseId: string, checked: boolean) {
           aria-relevant="additions"
         >
           <li v-for="(turn, index) in turns" :key="index" :class="`is-${turn.role}`">
-            <strong>{{ turn.role === "user" ? "你" : "Agent" }}</strong>
+            <strong>{{ turn.role === "user" ? "你" : "顧問" }}</strong>
             <p>{{ turn.text }}</p>
           </li>
         </ol>
@@ -1003,7 +1002,7 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-heading {
   min-height: 62px;
   justify-content: space-between;
-  padding: 8px 22px;
+  padding: 8px 24px;
 }
 .shared-agent-heading > div:first-child {
   display: flex;
@@ -1024,7 +1023,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   flex-shrink: 0;
 }
 .shared-agent-conversation {
-  padding: 0 20px 18px;
+  padding: 0 20px 16px;
   border-top: 1px solid var(--rule);
   min-height: 0;
   flex: 1 1 auto;
@@ -1229,7 +1228,7 @@ function toggleComparison(courseId: string, checked: boolean) {
   border-radius: var(--radius-sm);
   background: var(--action);
   color: var(--action-ink);
-  padding: 7px 18px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
 }
 .shared-agent-compare button:disabled {
   opacity: 0.6;

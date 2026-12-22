@@ -42,7 +42,7 @@ const emit = defineEmits<{ toggle: [] }>();
   justify-content: center;
   gap: 8px;
   min-height: 40px;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-pill);
   background: var(--surface);

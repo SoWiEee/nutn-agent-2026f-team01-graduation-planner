@@ -79,7 +79,7 @@ test("graduation presents the scoped rule, local record, and preference sections
   expect(html).toContain("只會送出和提問相關課程的修課狀態");
   expect(html).toContain("預覽後再確認是否取代");
   expect(html).toContain("這些預設值用於建立計畫");
-  expect(html).toContain("課程興趣請至「方向探索」提出變更");
+  expect(html).toContain("想更改課程興趣，直接告訴顧問");
   expect(html).toContain("保存規劃預設值");
   expect(html).toContain("恢復規劃預設值");
   expect(html).not.toContain("興趣與方向");

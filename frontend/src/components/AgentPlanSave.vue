@@ -20,7 +20,7 @@ async function handle(text: string, gemini: boolean): Promise<boolean> {
   if (busy.value) return true;
   const summary = planSaveTarget.value?.summary();
   if (!summary) {
-    emit("reply", "目前沒有可以保存的試排。先到「修課計畫」產生候選規劃，再跟我說保存。");
+    emit("reply", "目前沒有可以保存的試排。先到「修課計畫」產生候選計畫，再跟我說保存。");
     return true;
   }
   busy.value = true;
@@ -105,7 +105,7 @@ defineExpose({ handle, reset, busy, proposal });
   display: flex;
   gap: 8px;
   margin: 0 0 8px;
-  font-weight: 600;
+  font-weight: 700;
 }
 .agent-plan-save-status svg {
   color: var(--accent);

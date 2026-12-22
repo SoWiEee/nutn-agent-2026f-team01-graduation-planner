@@ -314,6 +314,8 @@ export interface PlannedCourseCandidate {
   basis: "exact_title_and_credits" | "public_catalog";
   source?: { title: string; url: string; version: string };
   record_status: string;
+  /** 授課學期 in the 112 course table, such as 大一上. Plans saved earlier have none. */
+  curriculum_term?: string;
   eligible_semesters: string[];
   offerings: {
     term: string;

@@ -10,6 +10,8 @@ import UiDisclosure from "./UiDisclosure.vue";
 const emit = defineEmits<{ changed: [] }>();
 const props = defineProps<{ reveal?: boolean }>();
 const store = usePreferencesStore();
+// This is the only thing on its tab, so it starts open.
+const open = ref(true);
 const panel = ref<InstanceType<typeof UiDisclosure> | null>(null);
 const form = reactive({
   entry_year: 112 as number | null,
@@ -105,7 +107,7 @@ onMounted(reload);
 
 <template>
   <section class="preferences" aria-labelledby="preferences-heading">
-    <UiDisclosure ref="panel" class="preferences-panel">
+    <UiDisclosure ref="panel" v-model:open="open" class="preferences-panel">
       <template #summary>
         <h3 id="preferences-heading">規劃偏好</h3>
         <span v-if="store.preferences"
@@ -116,7 +118,7 @@ onMounted(reload);
       <div class="preferences-content">
         <p>
           這些預設值用於建立計畫，不會傳送到
-          Gemini。課程興趣請至「方向探索」提出變更，經你批准後才會更新。
+          Gemini。想更改課程興趣，直接告訴顧問，經你批准後才會更新。
         </p>
         <p v-if="store.loading && !store.preferences" role="status">
           <span data-slot="spinner" data-size="sm" aria-hidden="true"
@@ -196,7 +198,7 @@ onMounted(reload);
             >
           </div>
           <p v-if="clearPending">
-            只會恢復入學年度、學分上限、規劃學期數與起始學期；不會更動 Agent 保存的課程興趣。
+            只會恢復入學年度、學分上限、規劃學期數與起始學期；不會更動已保存的課程興趣。
           </p>
         </form>
         <p v-if="notice" role="status" class="preferences-notice">{{ notice }}</p>
@@ -221,12 +223,13 @@ onMounted(reload);
 .preferences-form {
   display: grid;
   gap: 14px;
-  margin-top: 18px;
+  margin-top: 16px;
   max-width: 720px;
 }
 .preferences-form [data-slot="field"] {
   display: grid;
-  gap: 5px;
+  align-content: start;
+  gap: 4px;
   font-size: var(--text-sm);
   font-weight: 700;
 }
@@ -242,7 +245,7 @@ onMounted(reload);
   box-sizing: border-box;
   width: 100%;
   min-height: 44px;
-  padding: 9px 11px;
+  padding: 8px 12px;
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--rule);
@@ -251,13 +254,17 @@ onMounted(reload);
 }
 .preferences-actions {
   display: flex;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: 8px;
 }
+.preferences-actions button {
+  margin-inline-start: 0;
+}
 .preferences-actions button,
 .error button {
-  min-height: 42px;
-  padding: 7px 18px;
+  min-height: var(--control-height);
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   color: var(--ink);

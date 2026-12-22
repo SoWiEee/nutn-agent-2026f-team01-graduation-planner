@@ -16,7 +16,7 @@ test("semester planner offers explicit local saving and a clear empty library", 
   expect(html).toContain("尚未保存計畫");
   // Data scope lives on the Sources page now, not repeated on every page.
   expect(html).not.toContain("不送至 Gemini");
-  expect(html).toContain("建立候選規劃");
+  expect(html).toContain("建立候選計畫");
   expect(html).toContain("想安排幾個學期？");
   expect(html).toContain("留空時依最新歷年開課推算；未來實際開課待確認");
   expect(html).toMatch(/aria-describedby="[^"]*\bdefault-start-term\b[^"]*"/);

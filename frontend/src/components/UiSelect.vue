@@ -38,7 +38,7 @@ function change(value: unknown) {
   justify-content: space-between;
   gap: 8px;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--control-height);
   padding: 4px 8px 4px 12px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);

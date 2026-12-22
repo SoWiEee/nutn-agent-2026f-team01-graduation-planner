@@ -1,6 +1,11 @@
+import json
 import unittest
+from pathlib import Path
 
 from nutn_agent.semester_planner import apply_plan_assignments, build_semester_plan
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class SemesterPlannerTests(unittest.TestCase):
@@ -40,6 +45,49 @@ class SemesterPlannerTests(unittest.TestCase):
         self.assertFalse(any(item["title"] == "計算機概論" for term in result["terms"] for item in term["courses"]))
         self.assertTrue(any(item["title"] == "科技法律" for item in result["unscheduled"]))
         self.assertTrue(any("不保證未來學期開課" in warning for warning in result["warnings"]))
+
+    def test_required_courses_follow_the_official_course_table(self):
+        rules = json.loads((ROOT / "data/planning/graduation_rules_112.json").read_text(encoding="utf-8"))
+        table = [row for row in rules["required_professional_courses"]["courses"] if row["code"] != "NN1099"]
+
+        def plan(passed=(), failed=(), **options):
+            checklist = [{"code": row["code"], "title": row["title_zh"], "credits": row["credits"],
+                          "category": "professional_required",
+                          "status": ("reported_failed" if row["title_zh"] in failed else
+                                     "reported_passed" if row["term"] in passed else "no_matching_record")}
+                         for row in table]
+            result = build_semester_plan({**self.records, "requirement_checklist": checklist}, max_credits=18, **options)
+            placed = {course["title"]: term["term"] for term in result["terms"] for course in term["courses"]}
+            return result, placed
+
+        # On schedule: every required course sits in exactly the term the table names.
+        years = {"大一上": "112-1", "大一下": "112-2", "大二上": "113-1", "大二下": "113-2",
+                 "大三上": "114-1", "大三下": "114-2", "大四上": "115-1"}
+        result, placed = plan(start_term="112-1", term_count=8)
+        self.assertEqual({row["title_zh"]: years[row["term"]] for row in table}, placed)
+        self.assertEqual([], result["unscheduled"])
+        # A failed (一) is retaken in the next first semester, and (二) waits for it.
+        result, placed = plan(passed=("大一上",), failed=("微積分(一)",), start_term="112-2", term_count=6)
+        self.assertEqual(("113-1", "113-2"), (placed["微積分(一)"], placed["微積分(二)"]))
+        self.assertEqual("113-1", placed["資料結構"])
+        # Starting late: still never (二) before (一), and never in the other semester.
+        result, placed = plan(start_term="115-2", term_count=6)
+        for name in ("微積分", "程式設計", "程式設計實習", "畢業專題實作"):
+            self.assertLess(placed[f"{name}(一)"], placed[f"{name}(二)"])
+        self.assertTrue(all(placed[row["title_zh"]][-1] == {"上": "1", "下": "2"}[row["term"][-1]] for row in table))
+        # Choosing a required course does not move it, unless the student puts chosen courses first.
+        chosen: dict = {"start_term": "112-1", "term_count": 4, "selected_course_ids": ["data-structures"]}
+        self.assertEqual("113-1", plan(**chosen)[1]["資料結構"])
+        result, placed = plan(**chosen, priority_policy="selected_first")
+        self.assertEqual("112-1", placed["資料結構"])
+        self.assertTrue(any("可能提早" in warning for warning in result["warnings"]))
+        # What cannot fit says why.
+        result, placed = plan(start_term="115-2", term_count=1)
+        reasons = {course["title"]: course["reason"] for course in result["unscheduled"]}
+        self.assertIn("要先修完微積分(一)", reasons["微積分(二)"])
+        result, placed = plan(start_term="112-1", term_count=2)
+        reasons = {course["title"]: course["reason"] for course in result["unscheduled"]}
+        self.assertIn("大二上（113-1）", reasons["資料結構"])
 
     def test_rejects_out_of_range_planning_parameters(self):
         for kwargs in ({"max_credits": 25}, {"term_count": 9}, {"start_term": "bad"}):

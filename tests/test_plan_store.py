@@ -65,6 +65,40 @@ class PlanStoreTests(unittest.TestCase):
         with self.assertRaises(PlanNotFound):
             self.store.get(first["id"], self.records)
 
+    def test_a_plan_with_an_already_passed_choice_can_be_read_back(self):
+        first = self.store.create(self.payload, self.records)
+        options = {**self.options, "selected_course_ids": ["discrete-mathematics"]}
+        records = copy.deepcopy(self.records)
+        records["requirement_checklist"].append({"code": "NN1010", "title": "離散數學", "credits": 3,
+                                                 "category": "professional_required", "status": "reported_passed"})
+        preview = build_semester_plan(records, history=self.history, **options)
+        self.assertEqual(["discrete-mathematics"], list(preview["excluded_reasons"]))
+        second = self.store.create({**self.payload, "id": str(uuid4()), "options": options,
+                                    "basis_version": preview["basis_version"]}, records)
+        self.assertEqual(second, self.store.get(second["id"], records))
+        self.assertEqual({first["id"], second["id"]}, {item["id"] for item in self.store.list(records)})
+
+    def test_every_kind_of_course_in_progress_can_still_be_saved(self):
+        for index, category in enumerate(("professional_required", "professional_elective", "college_core",
+                                          "general_education_core", "free_elective")):
+            for status in ("in_progress", "awaiting_confirmation"):
+                with self.subTest(category=category, status=status):
+                    records = copy.deepcopy(self.records)
+                    records["requirement_checklist"].append({"code": None, "title": f"課程{index}", "credits": 3,
+                                                             "category": category, "status": status})
+                    preview = build_semester_plan(records, history=self.history, **self.options)
+                    saved = self.store.create({**self.payload, "id": str(uuid4()),
+                                               "basis_version": preview["basis_version"]}, records)
+                    self.assertEqual(saved, self.store.get(saved["id"], records))
+
+    def test_a_plan_that_could_not_be_read_back_is_never_written(self):
+        self.store.create(self.payload, self.records)
+        before = self.storage.read_bytes()
+        broken = {**build_semester_plan(self.records, history=self.history, **self.options), "surprise": 1}
+        with patch.object(PlanStore, "_preview", return_value=broken), self.assertRaisesRegex(ValueError, "保存前檢查"):
+            self.store.create({**self.payload, "id": str(uuid4())}, self.records)
+        self.assertEqual(before, self.storage.read_bytes())
+
     def test_learning_goal_persists_without_becoming_a_rule_or_memory(self):
         payload = {**self.payload, "learning_goal": "先嘗試圖學\n保留專題時間"}
         first = self.store.create(payload, self.records)

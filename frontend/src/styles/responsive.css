@@ -178,7 +178,7 @@
     flex-shrink: 0;
   }
   .conversation {
-    margin-top: 22px;
+    margin-top: 24px;
     padding-top: 20px;
   }
   .metrics {
@@ -201,10 +201,10 @@
   }
   .tool-trace-step {
     grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
+    gap: 4px;
   }
   .development-box {
-    padding: 28px 22px;
+    padding: 28px 24px;
   }
   .development-box h2 {
     font-size: var(--text-xl);

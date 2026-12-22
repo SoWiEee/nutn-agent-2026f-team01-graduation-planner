@@ -260,25 +260,27 @@ defineExpose({ result, goalDraft, loading });
       >正在讀取本機官方課程資料。
     </p>
     <div v-if="result" class="comparison-next">
-      <Button data-variant="quiet" type="button" :disabled="loading" @click="exportComparison"
-        >下載課綱比較</Button
-      >
       <p>目前比較：{{ result.courses.map((course) => course.title).join("、") }}</p>
-      <Button
-        class="comparison-add"
-        :disabled="loading"
-        type="button"
-        @click="
-          emit(
-            'addCourses',
-            result.courses.map((course) => course.course_id),
-            goalDraft.trim(),
-          )
-        "
-      >
-        {{ goalDraft || explorationGoal ? "確認目標並將" : "將" }}
-        {{ result.courses.length }} 門帶到修課計畫
-      </Button>
+      <div>
+        <Button
+          class="comparison-add"
+          :disabled="loading"
+          type="button"
+          @click="
+            emit(
+              'addCourses',
+              result.courses.map((course) => course.course_id),
+              goalDraft.trim(),
+            )
+          "
+        >
+          {{ goalDraft || explorationGoal ? "確認目標並將" : "將" }}
+          {{ result.courses.length }} 門帶到修課計畫
+        </Button>
+        <Button data-variant="quiet" type="button" :disabled="loading" @click="exportComparison"
+          >下載課綱比較</Button
+        >
+      </div>
     </div>
     <div
       v-if="result"
@@ -405,7 +407,7 @@ defineExpose({ result, goalDraft, loading });
 <style scoped>
 .course-comparison {
   margin: 36px 0 28px;
-  padding: 18px 28px;
+  padding: 16px 28px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--surface);
@@ -504,7 +506,7 @@ defineExpose({ result, goalDraft, loading });
 .comparison-options label {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   min-width: 0;
   min-height: 40px;
   padding: 6px 14px;
@@ -572,7 +574,7 @@ defineExpose({ result, goalDraft, loading });
 }
 .comparison-table-scroll {
   overflow-x: auto;
-  margin-top: 26px;
+  margin-top: 24px;
   border-top: 1px solid var(--rule);
 }
 .comparison-scroll-hint {
@@ -586,7 +588,7 @@ defineExpose({ result, goalDraft, loading });
   font-size: var(--text-sm);
 }
 .course-comparison caption {
-  padding: 18px 0 12px;
+  padding: 16px 0 12px;
   text-align: left;
   font: 700 var(--text-md)/1.5 var(--font-title);
 }
@@ -616,11 +618,11 @@ defineExpose({ result, goalDraft, loading });
   min-width: 170px;
 }
 .course-comparison p {
-  margin: 7px 0 0;
+  margin: 8px 0 0;
 }
 .course-comparison td ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
 }
 .course-comparison td li + li {
   margin-top: 8px;
@@ -641,7 +643,7 @@ defineExpose({ result, goalDraft, loading });
 }
 @media (max-width: 600px) {
   .course-comparison {
-    padding: 18px;
+    padding: 16px;
   }
   .comparison-options {
     grid-template-columns: minmax(0, 1fr);
@@ -694,6 +696,7 @@ defineExpose({ result, goalDraft, loading });
 .comparison-next > div {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 .comparison-next > .comparison-goal {

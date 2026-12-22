@@ -16,7 +16,7 @@ from typing import List, cast
 
 from .semester_planner import (
     DEFAULT_PRIORITY_POLICY, TERM, _next_term, apply_plan_assignments, build_semester_plan,
-    validate_priority_policy, verify_semester_plan,
+    season_of, validate_priority_policy, verify_semester_plan,
 )
 from .private_storage import private_path
 from .student_records import _json_bytes, _read_limited, _text
@@ -118,7 +118,7 @@ def _course(course: object, *, unscheduled: bool) -> None:
     fields = {"course_key", "code", "title", "credits", "category", "basis",
               "record_status", "offerings", "eligible_semesters"}
     expected = fields | ({"reason"} if unscheduled else set())
-    if not isinstance(course, dict) or set(course) not in (expected, expected | {"source"}):
+    if not isinstance(course, dict) or set(course) - {"source", "curriculum_term"} != expected:
         raise ValueError
     public = course["basis"] == "public_catalog"
     if (not _text(course["title"], 120) or not _credits(course["credits"])
@@ -154,7 +154,13 @@ def _course(course: object, *, unscheduled: bool) -> None:
                 or not _credits(row["credits"]) or row["credits"] != course["credits"]
                 or not _url(row["detail_url"])):
             raise ValueError
-    if seasons != sorted({row["term"].split("-")[1] for row in offerings}):
+    curriculum_term = course.get("curriculum_term", "")
+    if curriculum_term != "" and (type(curriculum_term) is not str
+                                  or not re.fullmatch(r"大[一二三四][上下]?", curriculum_term)):
+        raise ValueError
+    # Plans saved before the course table's terms were used have no curriculum_term.
+    taught = {season_of(curriculum_term)} - {None}
+    if seasons != sorted({row["term"].split("-")[1] for row in offerings} | taught):
         raise ValueError
 
 
@@ -163,9 +169,13 @@ def _snapshot(item: dict) -> None:
     required = {"status", "basis_version", "cohort", "start_term", "max_credits", "term_count",
                 "history_terms", "history_source", "terms", "pending_confirmation",
                 "unscheduled", "unresolved_requirements", "warnings", "verification"}
-    if not isinstance(plan, dict) or required - set(plan) or set(plan) - (required | {"selected_course_ids", "priority_policy"}):
+    if not isinstance(plan, dict) or required - set(plan) or set(plan) - (required | {"selected_course_ids", "priority_policy", "excluded_reasons"}):
         raise ValueError
     options = item["options"]
+    excluded = plan.get("excluded_reasons", {})
+    if (not isinstance(excluded, dict) or set(excluded) - set(options.get("selected_course_ids") or [])
+            or any(not _text(reason, 200) for reason in excluded.values())):
+        raise ValueError
     if ("selected_course_ids" in options) != ("selected_course_ids" in plan):
         raise ValueError
     if "selected_course_ids" in options and plan["selected_course_ids"] != options["selected_course_ids"]:
@@ -218,7 +228,8 @@ def _snapshot(item: dict) -> None:
     for row in plan["pending_confirmation"]:
         if (not isinstance(row, dict) or set(row) != {"course_key", "code", "title", "category", "status"}
                 or not _text(row["title"], 120)
-                or row["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core"}
+                or row["category"] not in {"professional_required", "professional_elective", "college_core", "general_education_core",
+                                           "free_elective"}
                 or row["status"] not in {"in_progress", "awaiting_confirmation"}
                 or (row["code"] is not None and not _text(row["code"], 32))
                 or row["course_key"] != f"{row['category']}:{row['code'] or row['title']}"):
@@ -320,6 +331,12 @@ class PlanStore:
         self._safe_path()
         if len(plans) > MAX_PLANS:
             raise ValueError("最多可儲存 20 份規劃。")
+        try:
+            for item in plans:
+                _snapshot(item)
+        except (ValueError, TypeError, KeyError, OverflowError):
+            # One plan that cannot be read back would lock every saved plan.
+            raise ValueError("這份計畫沒有通過保存前檢查，未寫入任何內容。請回到設定重新產生候選計畫再試。") from None
         data = json.dumps({"version": 1, "plans": plans}, ensure_ascii=False, allow_nan=False,
                           separators=(",", ":")).encode("utf-8")
         if len(data) > MAX_BYTES:
@@ -383,7 +400,7 @@ class PlanStore:
             preview = self._preview(options, records)
             options["start_term"] = preview["start_term"]
             if basis_version != preview["basis_version"]:
-                raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
+                raise PlanConflict("規劃依據已變更，請重新產生候選計畫。")
             snapshot = apply_plan_assignments(preview, assignments)
             request = {"id": plan_id, "title": title, "options": options,
                        "basis_version": preview["basis_version"], "assignments": assignments,
@@ -514,10 +531,10 @@ class PlanStore:
             try:
                 current = self._preview(item["options"], records)
             except (OSError, ValueError, KeyError, TypeError) as exc:
-                raise PlanConflict("規劃依據目前無法核對，請重新產生候選規劃。") from exc
+                raise PlanConflict("規劃依據目前無法核對，請重新產生候選計畫。") from exc
             if (item["basis_version"] != current["basis_version"]
                     or basis_version != item["basis_version"]):
-                raise PlanConflict("規劃依據已變更，請重新產生候選規劃。")
+                raise PlanConflict("規劃依據已變更，請重新產生候選計畫。")
             if revision != item["revision"]:
                 if (revision == item["revision"] - 1 and title == item["title"]
                         and assignments == item["assignments"]

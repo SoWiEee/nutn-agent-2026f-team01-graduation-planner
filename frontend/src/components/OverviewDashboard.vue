@@ -5,6 +5,7 @@ import { computed, onMounted, onUnmounted, ref } from "vue";
 import { getStudentRecords, listSemesterPlans } from "../api";
 import { icons } from "../icons";
 import type { SavedSemesterPlanSummary, StudentRecordsResponse } from "../types";
+import { formatDate } from "../formatDate";
 import UiMeter from "./UiMeter.vue";
 import UiTooltip from "./UiTooltip.vue";
 
@@ -38,16 +39,6 @@ const recentPlans = computed(() =>
 function timestamp(value: string) {
   const time = Date.parse(value);
   return Number.isNaN(time) ? 0 : time;
-}
-
-function formatDate(value: string) {
-  return Number.isNaN(Date.parse(value))
-    ? "更新日期待確認"
-    : new Intl.DateTimeFormat("zh-TW", {
-        dateStyle: "medium",
-        timeStyle: "short",
-        timeZone: "Asia/Taipei",
-      }).format(new Date(value));
 }
 
 // A refresh replaces the displayed snapshot. Late responses, including those from
@@ -248,7 +239,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
                 :value-text="`${value.completed_credits} / ${value.required_credits} 學分`"
               />
             </div>
-            <p>依已回報通過的紀錄計算，待確認課程不計入。</p>
+            <p>待確認課程不計入。</p>
           </div>
           <dl class="dashboard-metrics">
             <div>
@@ -288,7 +279,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
       </div>
 
       <div class="dashboard-plans">
-        <h3>修課計畫</h3>
+        <h3>修課計畫 <small v-if="plans?.length">{{ plans.length }} 份</small></h3>
         <p v-if="plansLoading" role="status">
           <span data-slot="spinner" data-size="sm" aria-hidden="true"
             ><span data-slot="spinner-ring"></span></span
@@ -308,30 +299,24 @@ const emit = defineEmits<{ focusAgent: [] }>();
           尚未保存計畫。<RouterLink to="/plan">建立候選計畫</RouterLink>
         </p>
         <template v-else-if="plans">
-          <dl class="dashboard-metrics">
-            <div>
-              <dt>已保存的修課計畫</dt>
-              <dd>{{ plans.length }} <small>份</small></dd>
-            </div>
-            <div :data-attention="staleCount > 0 || undefined">
-              <dt>需要重新核對</dt>
-              <dd>{{ staleCount }} <small>份</small></dd>
-            </div>
-          </dl>
-          <h3 class="dashboard-recent-heading">最近保存的計畫</h3>
-          <p class="dashboard-take-away">繼續上次的計畫，或開啟其他版本下載、列印。</p>
+          <p v-if="staleCount" class="dashboard-stale">
+            {{ staleCount }} 份需要重新核對：保存後修課資料或規則有變動。
+          </p>
           <ul class="dashboard-recent">
-            <li v-for="(plan, i) in recentPlans" :key="plan.id">
+            <li v-for="plan in recentPlans" :key="plan.id">
               <RouterLink :to="{ path: '/plan', query: { plan_id: plan.id } }">
-                <strong>{{ plan.title }}</strong
-                ><span v-if="i === 0" aria-hidden="true" class="resume-label">繼續 →</span>
+                <strong>{{ plan.title }}</strong>
                 <time :datetime="plan.updated_at">{{ formatDate(plan.updated_at) }}</time>
-                <span class="dashboard-plan-status" :class="{ 'is-stale': plan.stale }">
-                  {{ plan.stale ? "需要重新核對" : "與目前資料版本一致" }}
-                </span>
+                <span v-if="plan.stale" class="dashboard-plan-status">需要重新核對</span>
               </RouterLink>
             </li>
           </ul>
+          <RouterLink
+            v-if="plans.length > recentPlans.length"
+            class="dashboard-all-plans"
+            to="/plan"
+            >查看全部 {{ plans.length }} 份計畫</RouterLink
+          >
         </template>
       </div>
     </div>
@@ -344,7 +329,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-header {
   display: flex;
-  align-items: start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 12px;
@@ -371,7 +356,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
 }
 .dashboard-data > div {
   min-width: 0;
-  padding: clamp(16px, 2.2vw, 26px);
+  padding: clamp(16px, 2.2vw, 24px);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
@@ -418,36 +403,57 @@ const emit = defineEmits<{ focusAgent: [] }>();
 .dashboard-metrics small {
   font: 400 var(--text-sm) var(--font-body);
 }
-.overview-dashboard .dashboard-recent-heading {
-  margin-top: 24px;
+.overview-dashboard h3 small {
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font: 400 var(--text-sm) var(--font-body);
+}
+.dashboard-plans > .dashboard-stale {
+  margin: 0 0 8px;
+  color: var(--warning);
+}
+.dashboard-all-plans {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: var(--text-sm);
+}
+/* Quiet text lines up with the column, not with its own padding. */
+.dashboard-records > [data-variant="quiet"]:not(#v) {
+  margin: 12px 0 0 -8px;
 }
 .dashboard-recent {
-  margin: 12px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .dashboard-recent li + li {
   border-top: 1px solid var(--rule);
 }
+/* The whole row opens the plan; only its name carries the link line. */
 .dashboard-recent a {
   display: grid;
-  justify-items: start;
-  gap: 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 16px;
   padding: 12px 0;
   overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.dashboard-recent strong {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 .dashboard-recent time {
   color: var(--muted);
   font-size: var(--text-xs);
 }
 .dashboard-plan-status {
+  grid-column: 1 / -1;
+  justify-self: start;
   padding: 2px 8px;
   border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  color: var(--ink);
   font-size: var(--text-xs);
-}
-.dashboard-plan-status.is-stale {
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -520,11 +526,6 @@ const emit = defineEmits<{ focusAgent: [] }>();
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.dashboard-take-away {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
 .dashboard-start {
   margin: 8px 0 28px;
 }
@@ -545,7 +546,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
   grid-template-columns: 2rem minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 18px 0;
+  padding: 16px 0;
   counter-increment: step;
 }
 .dashboard-start li + li {
@@ -680,10 +681,5 @@ const emit = defineEmits<{ focusAgent: [] }>();
     padding-block: 12px;
     border-bottom: 1px solid var(--rule);
   }
-}
-
-.resume-label {
-  color: var(--accent);
-  font-weight: 600;
 }
 </style>

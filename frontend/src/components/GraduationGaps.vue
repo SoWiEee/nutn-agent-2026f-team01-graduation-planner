@@ -229,7 +229,8 @@ onMounted(async () => {
   margin: 0;
   font-size: var(--text-lg);
 }
-.graduation-gaps > p:first-of-type {
+.graduation-gaps > p:first-of-type,
+.gaps-pending-note {
   max-width: 72ch;
   color: var(--muted);
   font-size: var(--text-md);
@@ -311,7 +312,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: space-between;
   gap: 12px 20px;
-  padding: 9px 20px;
+  padding: 8px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   font-size: var(--text-md);
@@ -370,7 +371,7 @@ onMounted(async () => {
   flex: none;
   width: 20px;
   height: 20px;
-  margin-top: 3px;
+  margin-top: 4px;
   fill: none;
   stroke: var(--accent);
 }
@@ -386,7 +387,7 @@ onMounted(async () => {
 .graduation-gaps button {
   flex-shrink: 0;
   min-height: 42px;
-  padding: 7px 18px;
+  padding: var(--control-padding-block) var(--control-padding-inline);
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--surface);
