@@ -10,6 +10,7 @@ from importlib import import_module
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
+from time import perf_counter
 from threading import Thread
 from typing import Any
 from urllib.parse import urlsplit
@@ -24,7 +25,7 @@ from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
 from .advisor_chat import AdvisorChat
 from .chat_replies import CRISIS_REPLY, is_crisis
-from .central_agent import coordinate as coordinate_agents
+from .central_agent import coordinate as coordinate_agents, record_refusal
 from .agent_collaboration import plan_edit, discuss_task
 from .agent_routing import route_request, without_course_names
 from .past_corpus import with_current, with_past
@@ -879,6 +880,7 @@ async def post_agent_route(request: Request):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
     route = await run_in_threadpool(route_request, data["question"], data.get("context", ""),
                                     data.get("current_course"))
+    record_refusal("agent_route", route, data["question"])
     await _mark_taken(route)
     answer = await _graduation_answer(route, data["question"])
     return {**route, "answer": answer} if answer else route
@@ -979,10 +981,19 @@ async def post_agent_team(request: Request):
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
-    await _mark_taken(result.get("route") or {})
-    answer = await _graduation_answer(result.get("route") or {}, data["message"])
+    route = result.get("route") or {}
+    await _mark_taken(route)
+    if "trace" in result and route["trace"]["private_data_read"]:
+        result["trace"]["student_records_read"] = True
+    started = perf_counter()
+    answer = await _graduation_answer(route, data["message"])
     if answer:
-        return {**result, "answer": answer}
+        checked = {"agent_id": "degree_progress", "label": "畢業進度專家", "status": "completed",
+                   "model_requests": 0, "elapsed_ms": round((perf_counter() - started) * 1000, 2)}
+        assignments = [*result["assignments"], checked]
+        trace = {**result["trace"], "assignments": assignments, "student_records_read": True,
+                 "elapsed_ms": round(result["trace"]["elapsed_ms"] + checked["elapsed_ms"], 2)}
+        return {**result, "answer": answer, "assignments": assignments, "trace": trace}
     return _personalize_advice(result, await _records()) if result.get("matches") else result
 
 

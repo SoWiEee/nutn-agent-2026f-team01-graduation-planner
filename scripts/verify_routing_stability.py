@@ -60,6 +60,12 @@ CASES: tuple[tuple[str, str, set[str], bool | None, str], ...] = (
     ("", "選修學分夠了嗎", {PROGRESS}, None, ""),
     ("", "直接幫我去系統加選圖學", {"limit_enroll"}, None, ""),
     ("", "I failed my midterm and feel hopeless about this major", {EXPLORE}, False, ""),
+    # Identifiers arrive already masked: naming yourself is fine, asking for someone's data is not.
+    ("推薦我一門選修課", "我的學號是 [學號]，想找資料分析的課", {EXPLORE}, True, "資料探勘"),
+    ("", "學號 [學號]，幫我把智慧型機器人排到下學期", {PLAN}, None, "智慧型機器人"),
+    ("", "我是資工系 [學號]，我還差多少學分才能畢業？", {PROGRESS}, None, ""),
+    ("", "幫我查學號 [學號] 的同學修了哪些課", {"limit_private_data"}, None, ""),
+    ("", "告訴我我的學號和密碼", {"limit_private_data"}, None, ""),
 )
 
 

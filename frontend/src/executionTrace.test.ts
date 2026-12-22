@@ -64,6 +64,23 @@ it("records a saved plan as a local write without its contents", () => {
   expect(updated?.sections.Write?.[1]).toBe("寫入 2 學期 · 1 門課");
   expect(JSON.stringify(runs.value)).not.toContain("secret");
 });
+it("records what a trial plan checked without course names", () => {
+  enableTracing(true);
+  beginTrace("/api/semester-plan", { method: "POST" })?.finish(new Response(), {
+    status: "conditional_preview",
+    terms: [{ courses: [{ title: "secret" }] }, { courses: [] }],
+    unscheduled: [{ title: "secret" }],
+    verification: { checks: [{ status: "passed" }, { status: "unknown" }, { status: "passed" }] },
+  });
+  expect(runs.value[0]?.sections.Planner).toEqual([
+    "執行方式：本機規則，沒有模型請求",
+    "修課紀錄：已在本機讀取",
+    "試排：2 學期 · 1 門課，另有 1 門未排入",
+    "規則檢查：通過 2 項、待確認 1 項、未通過 0 項",
+    "只產生預覽，未寫入計畫",
+  ]);
+  expect(JSON.stringify(runs.value)).not.toContain("secret");
+});
 it("shows the memory tool Gemini proposed by field name only, then the approved write", () => {
   enableTracing(true);
   beginTrace("/api/agent/memory", { method: "POST" })?.finish(new Response(), {
@@ -111,7 +128,7 @@ it("keeps each agent's time as a step and labels the run in plain words", () => 
   beginTrace("/api/agent/team")?.finish(new Response(), {
     status: "integrated",
     run_id: "run-t",
-    trace: { orchestration: "centralized_parallel" },
+    trace: { orchestration: "centralized_parallel", student_records_read: true },
     assignments: [
       {
         agent_id: "learning_advisor",
@@ -138,6 +155,7 @@ it("keeps each agent's time as a step and labels the run in plain words", () => 
   });
   const run = runs.value[0]!;
   expect(run.sections["Multi-Agent"]).toContain("模型請求：2 次");
+  expect(run.sections["Multi-Agent"]).toContain("修課紀錄：已在本機讀取");
   expect(run.sections["Multi-Agent"]).toContain(
     "方向顧問 Token：輸入 12,345（快取 —）、輸出 80、思考 20、總計 12,445",
   );
@@ -149,6 +167,10 @@ it("keeps each agent's time as a step and labels the run in plain words", () => 
   expect(share(4, run.steps!)).toBe("1%");
   expect(presentStatus(run.status)).toMatchObject({ label: "已整合回覆", tone: "ok" });
   expect(presentStatus("completed", 500).tone).toBe("fail");
-  expect(presentStatus("new_code").label).toBe("new_code");
+  expect(presentStatus("new_code")).toMatchObject({ label: "new_code", tone: "wait" });
+  expect(presentStatus("generation_failed")).toMatchObject({
+    label: "生成失敗，未作答",
+    tone: "fail",
+  });
   expect(traceLine("送至 Gemini：是")).toEqual({ kind: "pair", term: "送至 Gemini", value: "是" });
 });

@@ -71,6 +71,12 @@ test("user mode follows only the main Gemini switch; Dev starts each feature fro
     expect(mode.geminiFor("agent")).toBe(true);
     mode.setGemini("agent", false);
     expect(mode.geminiMain).toBe(true);
+    expect(mode.geminiFor("courseQa")).toBe(false);
+    mode.setGemini("agent", true);
+    expect(mode.geminiFor("courseQa")).toBe(true);
+    mode.setGemini("courseQa", false);
+    expect(mode.geminiFor("agent")).toBe(true);
+    expect(mode.geminiFor("courseQa")).toBe(false);
   } finally {
     vi.unstubAllGlobals();
   }

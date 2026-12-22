@@ -507,6 +507,8 @@ export interface AgentRouteResponse {
   courses?: { course_id: string; title: string }[];
   /** Whether the course to schedule was named in this message or taken from the earlier conversation. */
   course_basis?: "message" | "context";
+  /** The request was turned down; it is left out of the next message's context. */
+  refused?: boolean;
   message: string;
   /** Progress questions are answered from local records before the page opens. */
   answer?: string;

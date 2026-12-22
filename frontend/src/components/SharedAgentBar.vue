@@ -111,7 +111,7 @@ const loading = ref(false);
 /** A request handled on this device; it has no cancel button, only a status line. */
 const working = ref(false);
 const error = ref("");
-const turns = ref<{ role: "user" | "agent"; text: string }[]>([]);
+const turns = ref<{ role: "user" | "agent"; text: string; refused?: boolean }[]>([]);
 const elapsedSeconds = ref(0);
 let waitingTimer: ReturnType<typeof setInterval> | undefined;
 let pendingRequest: AbortController | undefined;
@@ -320,7 +320,9 @@ async function submit() {
   teamResult.value = null;
   comparisonSelection.value = [];
   scheduleOptions.value = [];
-  const previous = [...turns.value].reverse().find((turn) => turn.role === "user")?.text ?? "";
+  // A refused request sent along as context makes the router refuse the next, harmless one too.
+  const previous =
+    [...turns.value].reverse().find((turn) => turn.role === "user" && !turn.refused)?.text ?? "";
   // Resolve references to the publicly selected courses before calling the existing router.
   const refersToSelection =
     comparisonTitles.value.length >= 2 &&
@@ -412,6 +414,7 @@ async function submit() {
     }
     pendingQuestion.value = route.handoff_question ?? text;
     result.value = route;
+    if (route.refused) turns.value.at(-1)!.refused = true;
     turns.value = [
       ...turns.value,
       {

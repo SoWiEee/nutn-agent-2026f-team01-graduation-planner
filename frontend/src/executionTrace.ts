@@ -4,6 +4,7 @@ import type {
   CentralAgentResponse,
   AgentMemoryResult,
   PlanSaveProposal,
+  SemesterPlanResponse,
   TokenUsage,
   ToolUseResult,
 } from "./types";
@@ -169,11 +170,41 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
           ms: a.elapsed_ms,
           requests: a.model_requests,
         }));
+        if (data.trace?.student_records_read)
+          sections["Multi-Agent"].push("修課紀錄：已在本機讀取");
         if (data.trace?.approved_interests_read)
           sections.Memory = [
             "讀取已批准興趣：" + (data.trace.approved_interest_count ?? "—") + " 筆",
             "送至 Gemini：" + (data.trace.approved_interests_sent_to_gemini ? "是" : "否"),
           ];
+      }
+      if (input === "/api/semester-plan" && response?.ok) {
+        const {
+          terms = [],
+          unscheduled = [],
+          verification,
+        } = body as Partial<SemesterPlanResponse>;
+        const checks = verification?.checks ?? [];
+        const total = (status: string) => checks.filter((c) => c.status === status).length;
+        sections.Planner = [
+          "執行方式：本機規則，沒有模型請求",
+          "修課紀錄：已在本機讀取",
+          "試排：" +
+            terms.length +
+            " 學期 · " +
+            terms.reduce((n, t) => n + t.courses.length, 0) +
+            " 門課，另有 " +
+            unscheduled.length +
+            " 門未排入",
+          "規則檢查：通過 " +
+            total("passed") +
+            " 項、待確認 " +
+            total("unknown") +
+            " 項、未通過 " +
+            total("failed") +
+            " 項",
+          "只產生預覽，未寫入計畫",
+        ];
       }
       if (name === "保存計畫" && response?.ok) {
         const plan = body as {

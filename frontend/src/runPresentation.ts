@@ -3,7 +3,7 @@ import type { Run } from "./executionTrace";
 
 type Tone = "ok" | "wait" | "fail";
 
-// Codes the tracked endpoints return. An unknown code is shown as it is.
+// Codes the tracked endpoints return. An unknown code is shown as it is, never as a success.
 const statuses: Record<string, [string, Tone]> = {
   completed: ["已完成", "ok"],
   passed: ["通過", "ok"],
@@ -30,13 +30,14 @@ const statuses: Record<string, [string, Tone]> = {
   failed: ["失敗", "fail"],
   tool_failed: ["工具失敗", "fail"],
   verification_failed: ["核對未通過", "fail"],
+  generation_failed: ["生成失敗，未作答", "fail"],
   source_unavailable: ["來源無法使用", "fail"],
 };
 const toneIcons = { ok: "circleCheck", wait: "circleAlert", fail: "circleX" } as const;
 
 export function presentStatus(code: string, http = 200) {
   const failed = !http || http >= 400;
-  const [label, tone] = statuses[code] ?? [code, failed ? "fail" : "ok"];
+  const [label, tone] = statuses[code] ?? [code, "wait"];
   const shown: Tone = failed ? "fail" : tone;
   return { label, tone: shown, icon: toneIcons[shown] };
 }
@@ -46,6 +47,7 @@ export const sectionIcons: Record<string, keyof typeof icons> = {
   "Multi-Agent": "users",
   RAG: "search",
   "Tool Calling": "wrench",
+  Planner: "calendar",
   Memory: "brain",
   Write: "save",
   Safety: "shieldCheck",

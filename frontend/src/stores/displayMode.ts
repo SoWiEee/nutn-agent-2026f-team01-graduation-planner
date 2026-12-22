@@ -40,13 +40,16 @@ export const useDisplayModeStore = defineStore("display-mode", () => {
     }
   }
 
-  // User mode has one consent: the main switch. Dev compares features one by one.
+  // User mode has one consent: the main switch. Dev can then switch single features to compare them.
   function geminiFor(feature: GeminiFeature) {
     return developerMode.value ? geminiOverrides.value[feature] : geminiMain.value;
   }
 
   function setGemini(feature: GeminiFeature, enabled: boolean) {
-    if (developerMode.value)
+    // The chat hands its questions to the other features, so its switch moves all of them.
+    if (developerMode.value && feature === "agent")
+      geminiOverrides.value = { agent: enabled, courseQa: enabled, advisor: enabled };
+    else if (developerMode.value)
       geminiOverrides.value = { ...geminiOverrides.value, [feature]: enabled };
     else geminiMain.value = enabled;
   }
