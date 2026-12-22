@@ -70,6 +70,12 @@ def grading_text(title: str) -> str:
                  if chunk["supported_aspects"] == ["assessment"]), "") if syllabus else ""
 
 
+def brief_grading(title: str) -> str:
+    """Only the graded items and their share, for comparing many courses at once."""
+    syllabus = _syllabi("current").get(title) or _syllabi().get(title)
+    return "、".join(f"{row['item']} {row['percent']}%" for row in syllabus["grading"]) if syllabus else ""
+
+
 def _one_sentence(text: str) -> str:
     """Full stops become semicolons: a passage is quoted and cited as one sentence."""
     return re.sub(r"\s*[。！？!?]+\s*", "；", text).strip("；")

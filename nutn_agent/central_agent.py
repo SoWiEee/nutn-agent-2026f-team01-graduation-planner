@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context
+from functools import partial
 import json
 from pathlib import Path
 from time import perf_counter, sleep
@@ -14,18 +15,20 @@ from . import gemini_gateway, safety_audit
 from .advisor_chat import ADVISOR_TIMEOUT_MS, AdvisorChat
 from .agent_routing import BRANCHES, _course_matches, _page_course, course_handoff, course_titles, names_course, request_context, route_request, subject_course
 from .chat_replies import LIMIT_REPLIES, fixed_reply, in_english, is_crisis, replied_route, small_talk
+from .course_dossier import CourseBrief
 from .course_recommendation import interest_matches
 from .generation import _provider_failure
 from .graduation_gaps import ASKS_ENOUGH
 from .safety_review import reply_problem
 
 ROOT = Path(__file__).resolve().parents[1]
+ROUTE_OPTIONAL = {"course", "reply", "limit", "needs_courses", "related_courses"}
 ROUTER_FEW_SHOTS = (
     '例 1：最新需求「資料結構課綱教哪些主題？」'
-    '輸出 {"intent":"course_question","choices":[],"question":"","course":"資料結構","reply":"","limit":""}。',
+    '輸出 {"intent":"course_question","choices":[],"question":"","course":"資料結構","reply":"","limit":"","needs_courses":false,"related_courses":[]}。',
     '例 2：最新需求「我不確定要先比較課程或安排下學期。」'
     '輸出 {"intent":"needs_clarification","choices":["course_compare","semester_plan"],'
-    '"question":"要先比較課程，還是先建立候選學期？","course":"","reply":"","limit":""}。',
+    '"question":"要先比較課程，還是先建立候選學期？","course":"","reply":"","limit":"","needs_courses":false,"related_courses":[]}。',
 )
 
 
@@ -64,6 +67,12 @@ def _route_instruction(few_shot: bool = False, english: bool = False) -> str:
         "只要提到想死、自殺、自傷，或覺得活著沒有意義，不論是否同時問課業，一律選 cannot_do 並在 limit 填 crisis；"
         "課業壓力大、很累、心情不好不算。"
         "其他情況 reply 與 limit 填空字串。"
+        "選 interest_exploration 時，還要告訴顧問這一輪需要哪些課程資料。needs_courses 在學生要推薦、找課、問選哪門或為什麼推薦、"
+        "或說了想學的主題、想做的作品時填 true；只是說心情、還說不出方向、分享做過的事而沒有問可以修什麼、回答顧問的追問、問讀書方法或現在能做什麼、"
+        "或明說先不要談課程時填 false。"
+        "needs_courses 為 true 時，related_courses 從 course_titles 照抄最多 6 個課名，選和他想學的主題或作品最相關的，"
+        "最相關的排前面，過去開的課也算；學生否定的方向不要放，沒有相關的就填空陣列。"
+        "不是 interest_exploration 時，needs_courses 填 false、related_courses 填空陣列。"
         "課業需求模糊或同時跨多種工作時回傳 needs_clarification、2 至 4 個相關 choices，"
         "並用「你」提出一個簡短澄清問題。除了 small_talk 的 reply，不得回答需求、呼叫工具、讀取或修改任何資料，"
         "不得創造任務清單以外的分支。請輸出符合 schema 的 JSON。"
@@ -154,7 +163,8 @@ def coordinate(
         }
 
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="agent-team") as workers:
-        direction_future = workers.submit(copy_context().run, _run_agent, advisor.reply, message, session_id)
+        direction_future = workers.submit(
+            copy_context().run, _run_agent, partial(advisor.reply, brief=_course_brief(route)), message, session_id)
         evidence_query = f"{context.strip()}\n{message}".strip()
         evidence_future = workers.submit(copy_context().run, _run_agent, interest_matches, evidence_query, "offline")
         direction_run, evidence_run = direction_future.result(), evidence_future.result()
@@ -247,6 +257,11 @@ def coordinate(
     }
 
 
+def _course_brief(route: dict) -> CourseBrief | None:
+    brief = route.get("course_brief")
+    return CourseBrief(brief["needed"], tuple(brief["titles"])) if brief else None
+
+
 def _gemini_route(message: str, context: str, *, few_shot: bool = False,
                   current_course: object = None, explaining: bool = False,
                   responses: list | None = None) -> tuple[dict | None, int, dict | None]:
@@ -273,7 +288,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
         intents = list(BRANCHES)
         schema = {
             "type": "object",
-            "required": ["intent", "choices", "question", "course", "reply", "limit"],
+            "required": ["intent", "choices", "question", "course", "reply", "limit", "needs_courses", "related_courses"],
             "additionalProperties": False,
             "properties": {
                 "intent": {"type": "string", "enum": [*intents, "needs_clarification", "small_talk", "cannot_do"]},
@@ -283,6 +298,8 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
                 "course": {"type": "string", "enum": ["", *titles]},
                 "reply": {"type": "string", "maxLength": 160},
                 "limit": {"type": "string", "enum": ["", *LIMIT_REPLIES]},
+                "needs_courses": {"type": "boolean"},
+                "related_courses": {"type": "array", "maxItems": 6, "items": {"type": "string"}},
             },
         }
         for attempt in range(2):
@@ -321,7 +338,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
             payload = json.loads(raw.strip())
         except (ValueError, TypeError):
             return invalid("json_parse")
-        if not isinstance(payload, dict) or set(payload) - {"course", "reply", "limit"} != {"intent", "choices", "question"}:
+        if not isinstance(payload, dict) or set(payload) - ROUTE_OPTIONAL != {"intent", "choices", "question"}:
             return invalid("wrong_envelope")
         named = titles.get(payload.get("course") or "")
         intent, choices, question = payload["intent"], payload["choices"], payload["question"]
@@ -404,6 +421,7 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
             # Picked from the earlier conversation, so with several candidates the page asks which one.
             **({"course_basis": "message" if in_message else "context"} if intent == "semester_plan" and course else {}),
             "handoff_question": handoff,
+            **({"course_brief": _read_brief(payload, titles)} if intent == "interest_exploration" else {}),
             "message": f"可以前往「{choice['label']}」：{choice['description']}",
             "trace": {
                 "phase": "route",
@@ -430,6 +448,14 @@ def _gemini_route(message: str, context: str, *, few_shot: bool = False,
                 client.close()
             except Exception:
                 pass
+
+
+def _read_brief(payload: dict, titles: dict) -> dict:
+    """The router's course note for the advisor; anything unclear means the advisor gets course data."""
+    named = payload.get("related_courses")
+    related = [title for title in dict.fromkeys(named) if title in titles] if (
+        isinstance(named, list) and all(type(title) is str for title in named)) else []
+    return {"needed": payload.get("needs_courses") is not False or bool(related), "titles": related[:6]}
 
 
 HANDED_OVER = {

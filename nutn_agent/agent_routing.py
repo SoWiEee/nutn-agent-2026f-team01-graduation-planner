@@ -159,6 +159,11 @@ def _course_matches(question: str, *, earlier: bool = False) -> list[dict]:
     return [course for course_id, course in named.items() if earlier or not course_id.startswith("past:")]
 
 
+def named_courses(text: str) -> list[str]:
+    """IDs of every course the text names, in order; 機率 as an everyday word is not one."""
+    return list(dict.fromkeys(course["course_id"] for _, _, course in _mentions(text)[1]))
+
+
 def subject_course(question: str) -> dict | None:
     """The one course a question asks about, including ones that only ran in earlier terms.
 

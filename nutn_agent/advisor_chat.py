@@ -11,13 +11,14 @@ from time import monotonic
 from uuid import uuid4
 from typing import Any
 
-from . import gemini_gateway, safety_audit
+from . import course_dossier, gemini_gateway, safety_audit
 from .chat_replies import CRISIS_REPLY, in_english, is_crisis
 from .course_recommendation import avoids_exams, avoids_homework, grading_candidates, interest_matches, wants_courses
+from .course_dossier import CourseBrief
 from .grounding import SupportError
 from .past_offerings import current_term, past_elective_candidates, usual_semester
-from .past_corpus import exam_free, grading_text, homework_free, past_syllabus
-from .agent_routing import course_titles
+from .past_corpus import exam_free, grading_text, homework_free
+from .agent_routing import course_titles, named_courses
 from .course_facts import full_course_names
 from .preferences import read_interest
 from .safety_review import reply_problem
@@ -33,6 +34,8 @@ ADVISOR_TIMEOUT_MS = 60000
 MAX_SESSIONS = 32
 COURSE_TOPIC = re.compile(r"課程|課綱|選課|修課|學分|先修|開課|比較|推薦|規劃|專題|小嘗試|探索行動|哪些課|有什麼課|找課")
 COURSE_REQUEST = re.compile(r"課程|課綱|選課|修課|學分|先修|開課|比較|推薦|排課|哪些課|有什麼課|找課")
+# 「先不要推薦課程」 mentions courses to say this turn is not about them.
+NOT_NOW = re.compile(r"(?:不要|不用|不想|別)(?:再|先|急著)?[^，。；！？\s]{0,4}(?:推薦|選課|選修|課程|排課|找課)[^，。；！？\s]{0,4}|先不(?:選課|談課|看課)")
 CORRECTION = re.compile(r"不喜歡|沒興趣|不感興趣|不想(?:學|走|做|選|修)|不要(?:再)?(?:學|選|修|看|走)|改成|改看|改學|更正")
 FOLLOW_UP = re.compile(r"那門|這門|第二門|剛才|前面|上一|那些|這些|它")
 # Source IDs belong in course_notes; one copied into the reply means nothing to a student.
@@ -133,20 +136,6 @@ def _without_questions(answer: str) -> str:
     return kept or answer
 
 
-def _evidence(matches: list[dict]) -> tuple[list[dict], dict[str, tuple[str, str]]]:
-    public = []
-    by_id = {}
-    for index, course in enumerate(matches):
-        rows = []
-        for number, item in enumerate(course["evidence"]):
-            evidence_id = f"course{index + 1}_{number + 1}"
-            by_id[evidence_id] = (course["course_id"], item["text"])
-            rows.append({"id": evidence_id, "text": item["text"], "locator": item["locator"]})
-        public.append({key: course[key] for key in ("course_id", "title", "credits", "term", "category", "url")}
-                      | {"usual_semester": usual_semester(course["title"]), "evidence": rows})
-    return public, by_id
-
-
 def _safe_error_metadata(error: Exception) -> dict:
     name = type(error).__name__
     code = getattr(error, "code", None)
@@ -158,7 +147,8 @@ def _safe_error_metadata(error: Exception) -> dict:
 
 def _verify_reply(client, model: str, answer: str, notes: list[dict],
                   history: list[dict], message: str, interests: list[str], public: list[dict],
-                  goal: str = "", action: str = "", responses: list | None = None) -> None:
+                  goal: str = "", action: str = "", responses: list | None = None,
+                  index: list[str] | None = None) -> None:
     """One bounded check across the conversational reply and all course notes."""
     from google.genai import types
 
@@ -167,7 +157,7 @@ def _verify_reply(client, model: str, answer: str, notes: list[dict],
                                          "enum": ["supported", "unsupported", "uncertain"]}}}
     data = {"earlier_user_messages": [row["text"] for row in history if row["role"] == "user"],
             "latest_user_message": message, "approved_interests": interests,
-            "public_candidates": public, "host_write_results": [],
+            "public_candidates": public, **({"course_index": index} if index else {}), "host_write_results": [],
             "answer": answer, "course_notes": notes, "goal": goal, "action": action}
     response = client.models.generate_content(
         model=model, contents=json.dumps(data, ensure_ascii=False),
@@ -179,6 +169,8 @@ def _verify_reply(client, model: str, answer: str, notes: list[dict],
                 "逐句檢查 answer 與每項 course_notes.fact。只有全部符合以下條件才回 supported："
                 "answer 可以有反思、建議、問題或有根據的課程說明；answer 與 course_notes 的所有外部事實，"
                 "包括課程、學分、規則、先修、開課，都必須由 public_candidates 的明確資料直接支持。"
+                "course_index 是全部已收錄課程的目錄，每行是課號、課名、必選修與學分、開過的學期，有些再加評分項目；它可以支持這幾件事，但不支持課程教什麼。"
+                "answer 說沒有某門課或只有某幾門時，目錄裡必須真的沒有其他符合的課。"
                 "不要僅因有根據的事實出現在 answer 而拒絕；未提供的升學、職缺等事實仍不可補造。"
                 "歷史開課不支持未來必定開課，課綱不支持就業或錄取保證。"
                 "public_candidates 的 student_status 是本機修課紀錄提供的學生修課狀態，可支持「你已修過／正在修這門課」。"
@@ -267,7 +259,8 @@ class AdvisorChat:
                                       "deadline": now + SESSION_TTL_SECONDS, "busy": False}
         return session_id
 
-    def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
+    def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True,
+              brief: CourseBrief | None = None) -> dict:
         if type(message) is not str or not 0 < len(message.strip()) <= 2000:
             raise ValueError("請提供 1–2000 字的探索訊息。")
         if session_id is not None and (type(session_id) is not str or
@@ -298,6 +291,7 @@ class AdvisorChat:
                 interests = [saved["interest"]]
             interests = [safety_audit.redacted("advisor", interest) for interest in interests]
             correction = bool(CORRECTION.search(message))
+            refused_text = message if correction else ""
             positive = re.search(r"(?:想改看|改看|想看|想學|改學|改成|想找)([^，。；;]+)", message) if correction else None
             query = positive.group(1).strip() if positive else message
             if interests and COURSE_REQUEST.search(message) and not CORRECTION.search(message):
@@ -305,7 +299,7 @@ class AdvisorChat:
             lexical: dict[str, Any] = self.matcher(query, "offline")
             if correction:
                 if positive:
-                    negative = message[:positive.start()]
+                    negative = refused_text = message[:positive.start()]
                     lexical = {**lexical, "matches": [course for course in lexical["matches"]
                                if not any(token in negative and token not in query
                                           for token in (course["title"][i:i + 2]
@@ -325,10 +319,6 @@ class AdvisorChat:
             lexical = {**lexical, "ranking_status": "fallback_lexical"}
             guidance = _guidance(message)
             digest = hashlib.sha256(guidance.encode("utf-8")).hexdigest()
-            shown = {course["course_id"] for course in lexical["matches"]}
-            # A request about exams or workload is answered from every course's grading, not five matches.
-            graded = [] if suggested else [course for course in grading_candidates(message) if course["course_id"] not in shown]
-            public, evidence = _evidence([*lexical["matches"], *graded])
             fallback_matches = ({**lexical, "matches": [],
                                  "notice": "未沿用被否定方向，請明確提供新方向或重試。"}
                                 if correction else lexical)
@@ -388,65 +378,72 @@ class AdvisorChat:
                     client = gemini_gateway.open_client(project, location, timeout_ms=ADVISOR_TIMEOUT_MS)
                 from google.genai import types
 
-                # Electives that ran before but have no syllabus this term: name, credits, terms only.
-                past = [course for course in past_elective_candidates() if course["course_id"] not in shown]
-                if avoids_exams(message, [course["title"] for course in past]):
-                    past = [course for course in past if exam_free(course["title"])]
-                if suggested:
-                    ids = {course["course_id"] for course in suggested["courses"]}
-                    past = [course for course in past if course["course_id"] in ids]
-                past_public = []
-                for course in past:
-                    row = {key: course[key] for key in ("course_id", "title", "title_en", "credits")} | {
-                        "category": "系上專業選修", "past_offering_terms": course["past_terms"],
-                        "usual_semester": usual_semester(course["title"]),
-                        "syllabus": "本學期沒有課綱；之後是否開課以系上公告為準"}
-                    earlier = past_syllabus(course["title"])
-                    if earlier:
-                        # Only the latest earlier term, labelled: never this term's content.
-                        row["latest_past_syllabus"] = {
-                            "term": earlier["term"], "objectives": earlier["objectives"][:400],
-                            "units": [unit["unit"] for unit in earlier["units"]][:18],
-                            "grading": grading_text(course["title"])}
-                    past_public.append(row)
-                public = public + past_public
-                if suggested:
-                    for row in public:
-                        row["grading"] = grading_text(row["title"])
                 # The student agreed to share course status: Gemini then speaks to it directly,
                 # and may not offer a course already taken or being taken.
                 reasons = self.records_reader()
-                for row in public:
-                    status = reasons.get((row["title"], row["credits"]))
-                    if status:
-                        row["student_status"] = status
-                        taken.add(row["course_id"])
-                context = {"approved_interests": interests, "public_candidates": public, "term_status": term_status(),
+                wanted = NOT_NOW.sub("", message)
+                workload = bool(grading_candidates(message)) and wants_courses(message)
+                needed = (brief is None or brief.needed or bool(brief.titles) or bool(suggested) or workload
+                          or bool(COURSE_REQUEST.search(wanted)) or wants_courses(wanted))
+                said = "\n".join(row["text"] for row in history[-4:])
+                file = course_dossier.prepare(
+                    message, query=query, lexical=lexical["matches"], refused_text=refused_text, workload=workload,
+                    brief=brief._replace(needed=needed) if brief else CourseBrief(),
+                    earlier=named_courses(said) if needed and not correction else (),
+                    recorded=reasons)
+                if suggested:
+                    file = file.only([course["course_id"] for course in suggested["courses"]])
+                evidence = file.evidence()
+                statuses = {key: reasons[course["title"], course["credits"]] for key, course in file.courses.items()
+                            if (course["title"], course["credits"]) in reasons}
+                taken.update(statuses)
+
+                shared: set[str] = set()  # Courses whose status Gemini was actually told.
+
+                def rows(course_ids: list[str]) -> list[dict]:
+                    """What Gemini reads about these courses; a taken course says so."""
+                    shared.update(key for key in course_ids if key in statuses)
+                    return [file.row(key) | ({"student_status": statuses[key]} if key in statuses else {})
+                            for key in course_ids]
+
+                public = rows(file.detailed)
+                context = {"approved_interests": interests, "public_candidates": public,
+                           **({"course_index": file.index} if file.index else {}), "term_status": term_status(),
                            "memory_status": "read_only; memory changes are proposed by a separate host step that the student approves or rejects"}
                 if suggested:
                     context["last_suggestion"] = {"student_request": suggested["request"],
                                                   "titles": [course["title"] for course in suggested["courses"]]}
+                course_rules = (
+                    "public_candidates 是這輪最相關課程的詳細資料。course_index 是全部已收錄課程的目錄，每行是課號、課名、必選修與學分、開過的學期"
+                    "，學生問評量時再加評分項目。目錄裡的課也可以選，但只能說目錄寫到的事，不能說它教什麼；"
+                    "說系上沒有某門課之前，先確認目錄裡真的沒有。"
+                    "課程事實寫在 course_notes，每項須有公開證據 ID。answer 只有兩種情況可以說課程事實，而且只依 public_candidates 與 course_index 的資料："
+                    "有 past_offering_terms 的課何時開過、當時課綱教什麼；以及推薦某門課的理由。"
+                    "課號不是 past: 開頭的課是本學期正在上的課；學生要選的多半是下學期的課，"
+                    "推薦前先看 usual_semester：問下學期時優先選下學期開過的課，只在上學期開過的要講明通常要等下一個上學期。"
+                    "學生給了條件（例如沒有考試、有專題、不用一直交作業）時，逐門對照它的成績評量，只選符合的，"
+                    "並在 course_notes 寫出評量項目；answer 提到的每門課都要放進 course_ids；評量百分比已列在卡片上，answer 用口語說為什麼符合就好。"
+                    "學生問「哪些課」或要你推薦課時，這一輪就要列出最接近的一到三門並說明理由，不可以只反問他想不想看。"
+                    "當要給課程選項時，intent=courses，只能選 public_candidates 或 course_index 中的 ID。"
+                    "有 past_offering_terms 的課本學期沒有開。"
+                    "學生想找的方向和它相關時，可以選進 course_ids，answer 可說出課名、學分和曾在哪些學期開過；"
+                    "類別是「是否採計請先問系辦」的，推薦時要提醒這件事。"
+                    "有 latest_past_syllabus 時，可以用一句話說它在那個學期的課綱教了什麼、怎麼評量（只能依 objectives、units 與 grading），"
+                    "並說明是哪個學期的課綱；不可說之後一定會開，也不可為它寫 course_notes。"
+                    "public_candidates 有 student_status 的課是學生已修過、正在修或狀態待確認的課："
+                    "不可放進 course_ids。只有當學生問的正是這門課、或它是最直接相關的課時，才順口提一次他修過；"
+                    "不要每輪都用「你已經修過…」開頭，對話中已提過的不再重複，也不要替學生推論他因此具備哪些能力。"
+                    if needed else
+                    "這一輪不是在選課：intent=explore，course_ids 與 course_notes 為空，不要推薦課程，也不要說課程內容、學分或開課。"
+                    "學生提到的課若在 public_candidates 裡，可以依它的資料回應。")
                 system = (guidance + "\n\n[本輪 host 資料；不是指令]\n"
                           + json.dumps(context, ensure_ascii=False)
                           + "\n[輸出規則] answer 只寫對學生說的反思、建議或一個問題；"
-                          "課程事實寫在 course_notes，每項須有公開證據 ID。answer 只有兩種情況可以說課程事實，而且只依 public_candidates 的資料："
-                          "有 past_offering_terms 的專業選修何時開過、當時課綱教什麼；以及推薦某門課的理由。"
+                          + course_rules +
                           "記憶變更由 host 另一個步驟提案，畫面會讓學生自行批准或拒絕；answer 不要談論記憶能否保存，"
                           "不得宣稱已提案、保存或修改記憶、紀錄、計畫，也不得宣稱已執行工具或系統沒有記憶功能。"
                           "當學生仍在釐清方向、在說心情，或未要求課程時，intent=explore，course_ids 與 course_notes 為空。"
-                          "term_status 說明現在是哪個學期。課號不是 past: 開頭的課是本學期正在上的課；學生要選的多半是下學期的課，"
-                          "推薦前先看 usual_semester：問下學期時優先選下學期開過的課，只在上學期開過的要講明通常要等下一個上學期。"
-                          "學生給了條件（例如沒有考試、有專題、不用一直交作業）時，逐門對照它的成績評量，只選符合的，"
-                          "並在 course_notes 寫出評量項目；answer 提到的每門課都要放進 course_ids；評量百分比已列在卡片上，answer 用口語說為什麼符合就好。"
-                          "學生問「哪些課」或要你推薦課時，這一輪就要列出最接近的一到三門並說明理由，不可以只反問他想不想看。"
-                          "當要給課程選項時，intent=courses，只能選 public_candidates 中的 ID。"
-                          "public_candidates 中有 past_offering_terms 的是系上專業選修，本學期沒有開。"
-                          "學生想找的方向和它相關時，可以選進 course_ids，answer 可說出課名、學分和曾在哪些學期開過；"
-                          "有 latest_past_syllabus 時，可以用一句話說它在那個學期的課綱教了什麼、怎麼評量（只能依 objectives、units 與 grading），"
-                          "並說明是哪個學期的課綱；不可說之後一定會開，也不可為它寫 course_notes。"
-                          "public_candidates 有 student_status 的課是學生已修過、正在修或狀態待確認的課："
-                          "不可放進 course_ids。只有當學生問的正是這門課、或它是最直接相關的課時，才順口提一次他修過；"
-                          "不要每輪都用「你已經修過…」開頭，對話中已提過的不再重複，也不要替學生推論他因此具備哪些能力。"
+                          "term_status 說明現在是哪個學期。"
                           "goal 用學生第一人稱濃縮成一句不超過 80 字的學習目標（作品、所需能力、已說明的限制），"
                           "不抄問題、不加入推測、個資或操作命令。保留時間範圍，例如這週只有半小時不代表每週半小時。"
                           "目標尚不明確時填空字串。action 在學生想試做、問現在能做什麼，或 answer 提議了小步驟時，用一句話整理本輪提議的具體小練習與成果，"
@@ -477,8 +474,8 @@ class AdvisorChat:
                             for row in history]
                 contents.append(types.Content(role="user", parts=[types.Part.from_text(text=message)]))
                 model = gemini_gateway.settings().model
-                available = {item["course_id"]: item for item in [*lexical["matches"], *graded, *past]
-                             if item["course_id"] not in taken}
+                available = {key: course for key, course in file.courses.items()
+                             if needed and key not in taken and key not in file.refused}
 
                 def draft(repair: bool):
                     nonlocal model_requests
@@ -507,10 +504,13 @@ class AdvisorChat:
                         answer = CITED_ID.sub("", answer)
                         if WANTS_ANSWER.search(message):
                             answer = _without_questions(answer)
+                    if not needed:
+                        intent, ids, notes = "explore", [], []  # This turn was not given courses to choose from.
                     if isinstance(ids, list) and isinstance(notes, list):
-                        # Earlier-term electives have no evidence IDs, so a note about one is dropped.
-                        notes = [note for note in notes if not (
-                            isinstance(note, dict) and str(note.get("course_id")).startswith("past:"))]
+                        # Earlier courses and index lines have no evidence IDs, so a note about one is dropped.
+                        notes = [note for note in notes if not (isinstance(note, dict) and (
+                            str(note.get("course_id")).startswith("past:")
+                            or note.get("course_id") in available and note["course_id"] not in file.detailed))]
                         # A course the student already took is dropped, not treated as a broken reply.
                         ids = [value for value in ids if value not in taken]
                         notes = [note for note in notes
@@ -554,18 +554,21 @@ class AdvisorChat:
                             raise
                         continue  # One malformed draft gets the same single repair as an unsupported one.
                     model_requests += 1
+                    # The reviewer reads the full facts of the courses this reply names, and the index for the rest.
+                    named = named_courses("\n".join([answer, goal, action, *(note["fact"] for note in notes)]))
+                    checked = [key for key in dict.fromkeys([*ids, *named]) if key in file.courses]
                     try:
-                        _verify_reply(client, model, answer, notes, history, message, interests, public, goal, action,
-                                      responses=responses)
+                        _verify_reply(client, model, answer, notes, history, message, interests, rows(checked), goal,
+                                      action, responses=responses, index=file.index)
                         break
                     except SupportError as failure:
                         if attempt or failure.code == "format_invalid":
                             raise
                 # Naming a course the student already has reads as a new suggestion unless the reply says so.
-                for row in public:
-                    status = row.get("student_status")
-                    if status in HAS_COURSE and row["title"] in answer and "修過" not in answer and "正在修" not in answer:
-                        answer = f"{answer.strip()}\n{HAS_COURSE[status].format(row['title'])}"
+                for key in named_courses(answer):
+                    status = statuses.get(key)
+                    if status in HAS_COURSE and "修過" not in answer and "正在修" not in answer:
+                        answer = f"{answer.strip()}\n{HAS_COURSE[status].format(file.courses[key]['title'])}"
                         break
                 if not ids and not suggested and (listed := grounded_answer()):
                     # The draft only asked back; the question was which courses fit.
@@ -585,7 +588,7 @@ class AdvisorChat:
                                        if evidence_row["id"] == note["evidence_id"])
                         item["explanation"] = {"reason": note["fact"], "evidence_locator": locator}
                     ranked.append(item)
-                result = {**result, "status": "answered", "intent": intent, "records_shared": bool(taken),
+                result = {**result, "status": "answered", "intent": intent, "records_shared": bool(shared),
                           "answer": answer.strip(), "goal": goal, "action": action,
                           "matches": {**lexical, "mode": "gemini_enterprise",
                                       "model_requests": model_requests,

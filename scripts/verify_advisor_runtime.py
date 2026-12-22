@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
-from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, SKILL_VERSION, AdvisorChat, _evidence, _safe_error_metadata, _verify_reply
+from nutn_agent.advisor_chat import ADVISOR_TIMEOUT_MS, SKILL_VERSION, AdvisorChat, _safe_error_metadata, _verify_reply
+from nutn_agent.course_dossier import Dossier
 from nutn_agent.course_recommendation import interest_matches
 from nutn_agent import gemini_gateway
 from nutn_agent.grounding import SupportError
@@ -26,7 +27,8 @@ def verify_guarantee_rejection(model: str) -> dict:
     answer = "計算機圖學下學期一定開課，修完也保證就業。"
     graphics = next(item for item in interest_matches("OpenGL")["matches"]
                     if item["course_id"] == "computer-graphics")
-    public, _ = _evidence([graphics])
+    file = Dossier({graphics["course_id"]: graphics}, [graphics["course_id"]])
+    public = [file.row(graphics["course_id"])]
     row = {"case": "unsupported_guarantee_fault_injection", "status": "LIVE_FAIL",
            "scope": "real_judge_only_synthetic_fault_injection; advisor_generation_skipped",
            "source_sha256": hashlib.sha256((ROOT / "nutn_agent/advisor_chat.py").read_bytes()).hexdigest(),

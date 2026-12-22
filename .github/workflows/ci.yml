@@ -28,6 +28,9 @@ jobs:
       - name: Install locked Python dependencies
         run: uv sync --locked --all-groups
 
+      - name: Type-check Python
+        run: uv run --locked ty check
+
       - name: Run backend tests
         run: uv run --locked python -m unittest discover -s tests -v
 

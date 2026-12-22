@@ -162,6 +162,23 @@ def _match(source: dict, evidence: list[dict]) -> dict:
                           "supported_aspects": chunk["supported_aspects"]} for chunk in evidence]}
 
 
+def current_courses(query: str) -> list[dict]:
+    """Every course with a syllabus this term, each with its objectives, the closest other passage and its grading."""
+    sources, chunks = _public_course_data(query)
+    order = {row["chunk_id"]: at for at, row in enumerate(retrieve(query, chunks, top_k=len(chunks)))}
+    grouped: dict[str, list[dict]] = {source_id: [] for source_id in sources}
+    for chunk in chunks:
+        grouped[chunk["source_id"]].append(chunk)
+    rows = []
+    for source_id, passages in grouped.items():
+        text = sorted((chunk for chunk in passages if not _is_grading(chunk)), key=lambda chunk: (
+            "course_approach" not in chunk["supported_aspects"], order.get(chunk["chunk_id"], len(order))))
+        text = [*text[:1], *sorted(text[1:], key=lambda chunk: (
+            "course_approach" in chunk["supported_aspects"], order.get(chunk["chunk_id"], len(order))))[:1]]
+        rows.append(_match(sources[source_id], [*text, *(chunk for chunk in passages if _is_grading(chunk))]))
+    return rows
+
+
 def _lexical_matches(query: str, mode: str, sources: dict, chunks: list[dict]) -> dict:
     by_id = {chunk["chunk_id"]: chunk for chunk in chunks}
     ranked = retrieve(query, chunks, top_k=len(chunks))

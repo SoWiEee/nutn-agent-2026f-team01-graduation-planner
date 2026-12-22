@@ -55,9 +55,14 @@ def _department_terms() -> dict[str, tuple[str, ...]]:
     return {title: tuple(sorted(values)) for title, values in terms.items()}
 
 
+def offered_terms(title: str) -> tuple[str, ...]:
+    """The terms the department ran this course in."""
+    return _department_terms().get(title, ())
+
+
 def usual_semester(title: str) -> str:
     """Which half of the year the department has run this course in; never a promise that it will."""
-    terms = _department_terms().get(title, ())
+    terms = offered_terms(title)
     halves = {term[-1] for term in terms}
     if not halves:
         return "沒有開課紀錄"

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from nutn_agent.gemini_gateway import Settings
 from nutn_agent.advisor_chat import AdvisorChat
+from nutn_agent.course_dossier import CourseBrief
 from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
 from nutn_agent.web import _personalize_advice, app
@@ -28,7 +29,8 @@ class CentralAgentTests(unittest.TestCase):
             def explains(self, *_args) -> bool:
                 return False
 
-            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
+            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True,
+                      brief: CourseBrief | None = None) -> dict:
                 return {"status": "answered", "intent": intent, "answer": "合成顧問回覆",
                         "session_id": "synthetic", "matches": {"matches": matches, "model_requests": 2}}
         return StubAdvisor()
@@ -40,7 +42,8 @@ class CentralAgentTests(unittest.TestCase):
 
     def test_gemini_opt_out_hands_off_without_running_advisor_or_evidence_worker(self):
         class UnexpectedAdvisor(AdvisorChat):
-            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True) -> dict:
+            def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True,
+                      brief: CourseBrief | None = None) -> dict:
                 raise AssertionError("advisor must not run without Gemini opt-in")
 
         with patch("nutn_agent.central_agent.interest_matches", side_effect=AssertionError("evidence worker ran")):
@@ -95,6 +98,26 @@ class CentralAgentTests(unittest.TestCase):
                           "thinking_tokens": 20, "total_tokens": 950}, rows[0]["usage"])
         self.assertEqual(spent, rows[1]["usage"])
         self.assertNotIn("usage", rows[2])  # The evidence worker is local and sends nothing.
+
+    def test_the_router_tells_the_advisor_which_courses_the_turn_needs(self):
+        def brief(**fields) -> CourseBrief | None:
+            payload = {"intent": "interest_exploration", "choices": [], "question": "", **fields}
+            client = SimpleNamespace(close=lambda: None, models=SimpleNamespace(
+                generate_content=lambda **_: SimpleNamespace(function_calls=[], text=json.dumps(payload))))
+            advisor, seen = self.advisor("explore", []), []
+            answer = advisor.reply
+            advisor.reply = lambda *args, **options: (seen.append(options["brief"]), answer(*args, **options))[1]
+            with patch("nutn_agent.gemini_gateway.settings", return_value=Settings("x", "x", "x")), \
+                    patch("nutn_agent.gemini_gateway.open_client", return_value=client):
+                coordinate(self.message, gemini_enabled=True, advisor=advisor)
+            return seen[0]
+
+        self.assertEqual(CourseBrief(True, ("平行計算",)),
+                         brief(needs_courses=True, related_courses=["平行計算", "平行計算", "不存在的課"]))
+        self.assertEqual(CourseBrief(False, ()), brief(needs_courses=False, related_courses=[]))
+        # An unclear note never costs the student the course data.
+        self.assertEqual(CourseBrief(True, ()), brief())
+        self.assertEqual(CourseBrief(True, ()), brief(needs_courses="no", related_courses="平行計算"))
 
     def test_advisor_selection_is_intersected_with_public_evidence(self):
         unsupported = {**self.graphics, "course_id": "not-in-public-evidence", "title": "未收錄"}

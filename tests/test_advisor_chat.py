@@ -8,6 +8,7 @@ from unittest.mock import patch
 from nutn_agent.gemini_gateway import Settings
 from nutn_agent.advisor_chat import (ASKS_WHY, AdvisorChat, FALLBACK, GROUNDING_FALLBACK,
                                      MAX_SESSIONS, _safe_error_metadata)
+from nutn_agent.course_dossier import CourseBrief
 from nutn_agent.grounding import SupportError
 from nutn_agent.past_corpus import exam_free
 
@@ -91,12 +92,56 @@ class AdvisorChatTests(unittest.TestCase):
                                      ["past:NN1185", "past:NN1044"]), verdict())
         chat = AdvisorChat(client_factory=lambda: client, records_reader=lambda: taken,
                            memory_reader=lambda: {"interests": [], "interest": None})
-        result = chat.reply("我想讓程式跑得更快，有什麼選修課？")
+        result = chat.reply("我想讓程式跑得更快，有什麼選修課？", brief=CourseBrief(titles=("平行計算", "計算機結構")))
         self.assertEqual("answered", result["status"])
         self.assertTrue(result["records_shared"])
         self.assertEqual(["計算機結構"], [row["title"] for row in result["matches"]["matches"]])
         sent = client.calls[0]["config"].system_instruction
         self.assertIn('"student_status": "已回報通過"', sent)
+        # A record of a course this turn never touches stays on this machine, and is not reported as shared.
+        client = FakeClient(response(), verdict())
+        chat = AdvisorChat(client_factory=lambda: client, records_reader=lambda: taken,
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        self.assertFalse(chat.reply("最近好累", brief=CourseBrief(needed=False))["records_shared"])
+        self.assertNotIn("student_status\"", client.calls[0]["config"].system_instruction + client.calls[1]["contents"])
+
+    def sent(self, client) -> dict:
+        """The host data of the first draft."""
+        system = client.calls[0]["config"].system_instruction
+        return json.loads(system.split("[本輪 host 資料；不是指令]\n", 1)[1].split("\n[輸出規則]", 1)[0])
+
+    def test_every_collected_course_reaches_the_advisor(self):
+        from nutn_agent.agent_routing import course_titles
+        client, chat = self.chat(response(), verdict())
+        chat.reply("推薦我可以修的課")
+        index = "\n".join(self.sent(client)["course_index"])
+        self.assertEqual([], [title for title, course in course_titles().items()
+                              if f"{course['course_id']} {title}｜" not in index])
+
+    def test_the_router_can_bring_in_a_course_that_shares_no_words_with_the_request(self):
+        client, chat = self.chat(response("courses", "可以看看機器學習，114-1 開過。", ["past:114-1-159030"]), verdict())
+        result = chat.reply("我想讓電腦自己從資料裡找規律，有什麼課？", brief=CourseBrief(titles=("機器學習", "不存在的課")))
+        self.assertEqual("answered", result["status"])
+        self.assertEqual("機器學習", self.sent(client)["public_candidates"][0]["title"])
+        self.assertEqual(["機器學習"], [course["title"] for course in result["matches"]["matches"]])
+
+    def test_a_turn_that_is_not_about_courses_sends_none(self):
+        client, chat = self.chat(response("courses", "先休息一下，明天再看。", ["data-mining"]), verdict())
+        result = chat.reply("最近好累，先不要推薦課程", brief=CourseBrief(needed=False))
+        self.assertEqual(("answered", "explore", []), (result["status"], result["intent"], result["matches"]["matches"]))
+        self.assertEqual([], self.sent(client)["public_candidates"])
+        self.assertNotIn("course_index", self.sent(client))
+        # The student's own words outrank a router that missed the request.
+        client, chat = self.chat(response(), verdict())
+        chat.reply("有什麼課可以學做網站？", brief=CourseBrief(needed=False))
+        self.assertTrue(self.sent(client)["course_index"])
+
+    def test_the_review_reads_only_the_courses_the_reply_names(self):
+        client, chat = self.chat(response("courses", "資料探勘有期末專題，也可以看深度學習。", ["data-mining"]), verdict())
+        chat.reply("推薦跟資料有關的課")
+        checked = json.loads(client.calls[1]["contents"])
+        self.assertEqual(["資料探勘", "深度學習"], [row["title"] for row in checked["public_candidates"]])
+        self.assertEqual(self.sent(client)["course_index"], checked["course_index"])
 
     def test_naming_a_course_in_progress_says_so(self):
         title, credits = "計算機圖學", 3
