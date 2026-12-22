@@ -196,15 +196,24 @@ async function compareCoursesFromAdvisor(ids: string[], goal: string) {
   document.getElementById("course-comparison-heading")?.focus({ preventScroll: true });
   document.getElementById("course-comparison-heading")?.scrollIntoView({ block: "start" });
 }
+/** Set while an answer that is already in the phone chat moves the page behind it. */
+let keepAgentOpen = false;
 async function followAgentRoute(handoff: {
   choice: AgentRouteChoice;
   question: string;
   course?: string;
   courses?: string[];
   team?: CentralAgentResponse;
+  answered?: boolean;
 }) {
-  if (isMobile.value) closeMobileAgent(false);
   const { choice, question: routedQuestion } = handoff;
+  // On a phone the chat covers the page, so it closes only when the result is on the page.
+  const answeredInChat =
+    choice.intent === "graduation_progress" ||
+    (choice.intent === "course_question" && !!handoff.course) ||
+    (choice.intent === "interest_exploration" && !!handoff.answered);
+  const staysInChat = isMobile.value && !developerMode.value && answeredInChat;
+  if (isMobile.value && !staysInChat) closeMobileAgent(false);
   const deliverAnswer = agentBar.value?.answerTarget(routedQuestion);
   // User mode answers through the top Agent; Dev keeps the old fill-then-submit flow for comparisons.
   const autoRun = !developerMode.value;
@@ -223,7 +232,9 @@ async function followAgentRoute(handoff: {
       : choice.intent === "semester_plan"
         ? "正在查詢；需要條件時會在下方詢問。"
         : choice.intent === "interest_exploration"
-          ? "候選課程會列在下方。"
+          ? handoff.team && !handoff.team.matches?.length
+            ? "這輪先整理方向，還沒有列出課程。"
+            : "候選課程會列在下方。"
           : choice.intent === "course_compare"
             ? handoff.courses?.length
               ? canAutoCompare(handoff.courses)
@@ -270,11 +281,13 @@ async function followAgentRoute(handoff: {
   } else if (choice.intent === "course_compare") {
     await import("./components/CourseComparison.vue");
   }
+  keepAgentOpen = staysInChat;
   await router.push({
     path: choice.destination,
     hash: choice.intent === "course_compare" ? "#course-comparison-heading" : "",
   });
   await nextTick();
+  keepAgentOpen = false;
   if (choice.intent === "semester_plan") planningHelpOpen.value = true;
   await nextTick();
   // Without a named course the question waits for the student to pick one.
@@ -298,6 +311,7 @@ async function followAgentRoute(handoff: {
                 : "#advisor-result-heading"
               : "#exploration-text"
             : "#graduation-heading";
+  if (staysInChat) return;
   document.querySelector<HTMLElement>(focusTarget)?.focus({ preventScroll: true });
   document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "start" });
 }
@@ -850,7 +864,7 @@ watch(
   () => route.path,
   () => {
     closeNavigation();
-    closeMobileAgent(false);
+    if (!keepAgentOpen) closeMobileAgent(false);
     void nextTick(() => {
       const main = document.getElementById("main-content");
       if (main) main.scrollTop = 0;

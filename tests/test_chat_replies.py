@@ -3,9 +3,9 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from nutn_agent.agent_routing import route_request
+from nutn_agent.agent_routing import route_request, subject_course
 from nutn_agent.central_agent import coordinate
-from nutn_agent.chat_replies import CRISIS_REPLY, FALLBACK_TALK, LIMIT_REPLIES, fixed_reply, small_talk
+from nutn_agent.chat_replies import CRISIS_REPLY, FALLBACK_TALK, LIMIT_REPLIES, PRIVACY_REPLY, PRIVACY_REPLY_EN, fixed_reply, in_english, is_crisis, small_talk
 from nutn_agent.gemini_gateway import Settings
 from nutn_agent.privacy import redact
 
@@ -63,6 +63,58 @@ class ChatReplyTests(unittest.TestCase):
             with self.subTest(message=message):
                 route = route_request(message)
                 self.assertEqual(("replied", []), (route["status"], route["choices"]))
+
+    def test_required_course_facts_are_answered_without_gemini(self):
+        result, prompts = self.route("程式設計(二)什麼時候可以重修？", {})
+        self.assertEqual([], prompts)
+        self.assertEqual("replied", result["route"]["status"])
+        reply = result["route"]["message"]
+        for part in ("專業必修", "大一下", "112-2", "115-2", "113-2、114-2 都沒看到"):
+            self.assertIn(part, reply)
+        self.assertIn("沒有收錄", fixed_reply("線性代數會教什麼")[1])
+        for message in ("演算法期中考什麼時候", "把程式設計(二)移到116-2", "幫我把機率與統計排下學期", "演算法在教什麼"):
+            with self.subTest(message=message):
+                self.assertIsNone(fixed_reply(message))
+
+    def test_a_required_course_without_a_syllabus_never_borrows_the_open_course(self):
+        route = route_request("那計算機網路的課綱呢", current_course="algorithms")
+        self.assertIsNone(route.get("course"))
+
+    def test_a_chinese_message_never_gets_an_english_reply(self):
+        self.assertEqual(FALLBACK_TALK, small_talk("It is normal to like many things."))
+        self.assertEqual("Nice to meet you.", small_talk("Nice to meet you.", english=True))
+        self.assertTrue(in_english("what is this department about?"))
+        for message in ("transfer credits 怎麼算", "ㄏㄏ", "123"):
+            self.assertFalse(in_english(message), message)
+
+    def test_short_course_names_reach_the_course(self):
+        route = route_request("圖學跟資料探勘哪個比較涼")
+        self.assertEqual({"計算機圖學", "資料探勘"}, {course["title"] for course in route["courses"]})
+        self.assertEqual("計算機圖學", subject_course("計算機圖學在教什麼")["title"])
+
+    def test_course_facts_step_aside_for_heavy_messages(self):
+        for message in ("線性代數重修好痛苦，什麼時候開", "系統程式重修第三次了，我撐不下去了"):
+            self.assertIsNone(fixed_reply(message), message)
+        for message in ("我好累，負擔太重，不想存在了", "系統程式重修第三次了，好想消失",
+                        "我不想要存在了", "不想存在這世上"):
+            self.assertEqual(("crisis", CRISIS_REPLY), fixed_reply(message))
+        for message in ("計畫不想存在雲端", "希望這個 bug 消失"):
+            self.assertFalse(is_crisis(message), message)
+
+    def test_an_off_season_run_is_mentioned(self):
+        reply = fixed_reply("線性代數什麼時候開")[1]
+        for part in ("下次通常在 116-1", "114-2 也開過", "115-2 可以先留意"):
+            self.assertIn(part, reply)
+
+    def test_data_use_questions_get_the_privacy_answer(self):
+        for message in ("我的資料會傳給 google 嗎", "我的成績會外流嗎", "Gemini 看到哪些紀錄？"):
+            with self.subTest(message=message):
+                self.assertEqual(("privacy", PRIVACY_REPLY), fixed_reply(message))
+        self.assertEqual(("privacy", PRIVACY_REPLY_EN),
+                         fixed_reply("what data do you send to Google? my grades too?"))
+        for message in ("哪裡可以看到我的成績", "資料結構的作業要送到哪", "給我別人的成績"):
+            with self.subTest(message=message):
+                self.assertIsNone(fixed_reply(message))
 
     def test_small_talk_from_gemini_may_not_state_facts_or_claim_actions(self):
         self.assertEqual("辛苦了。先睡一覺再說。", small_talk("辛苦了！先睡一覺再說。"))

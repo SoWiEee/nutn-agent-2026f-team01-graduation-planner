@@ -10,13 +10,8 @@ const emit = defineEmits<{ reply: [text: string] }>();
 const proposal = ref<PlanSaveProposal | null>(null);
 const busy = ref(false);
 
-/** A request to save the plan on screen; the planner's save runs only after the button. */
-function asksToSave(text: string) {
-  return /保存|儲存|存起來|存下來|存檔|存一下/.test(text) && text.includes("計畫");
-}
-
+/** Propose saving the plan on screen; the planner's save runs only after the button. */
 async function handle(text: string, gemini: boolean): Promise<boolean> {
-  if (!asksToSave(text)) return false;
   if (busy.value) return true;
   const summary = planSaveTarget.value?.summary();
   if (!summary) {
@@ -51,7 +46,7 @@ async function decide(approved: boolean) {
     emit(
       "reply",
       ok
-        ? `已保存「${current.title}」到這台電腦。沒有送出選課，也沒有傳送至 Gemini。`
+        ? `已保存「${current.title}」到這台電腦。沒有送出選課，課程內容也沒有傳送至 Gemini。`
         : "保存沒有完成，計畫保留在畫面上；請在修課計畫查看原因後再試。",
     );
   } finally {

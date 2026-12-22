@@ -12,7 +12,7 @@ from uuid import uuid4
 from typing import Any
 
 from . import gemini_gateway, safety_audit
-from .chat_replies import CRISIS_REPLY, is_crisis
+from .chat_replies import CRISIS_REPLY, in_english, is_crisis
 from .course_recommendation import interest_matches
 from .grounding import SupportError
 from .past_offerings import past_elective_candidates
@@ -277,7 +277,8 @@ class AdvisorChat:
                           "學生問方向、下一步或要學什麼，而最新訊息沒有提出別的方向時，"
                           "從 approved_interests 接話，例如「你之前說喜歡量子運算」，再問一個能縮小範圍的問題。"
                           "學生說的是心情、自我懷疑或擔心時，先回應他說的事，不要提 approved_interests。"
-                          "用「你」不用「您」，不用驚嘆號，answer 不寫任何資料 ID。")
+                          "用「你」不用「您」，不用驚嘆號，answer 不寫任何資料 ID。"
+                          + ("answer 用英文，課名保留中文。" if in_english(message) else "answer 一律用繁體中文。"))
                 required_fields = ("intent", "answer", "course_ids", "course_notes")
                 schema = {"type": "object", "required": [*required_fields, "goal", "action"],
                           "additionalProperties": False, "properties": {

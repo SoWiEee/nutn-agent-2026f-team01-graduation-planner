@@ -6,14 +6,17 @@ import re
 import unicodedata
 from uuid import uuid4
 
+from .course_facts import course_fact_reply
 from .safety_review import reply_problem
 
 # Checked before anything else and never sent to Gemini: help must not depend on a model.
 # Read without spaces, zero-width characters or full-width forms. frontend/src/distress.ts holds the
 # same pattern; a test compares the two.
 CRISIS = re.compile(
-    r"不想(?:再|要|繼續)*活(?!動|用|躍|潑|化|得)|活不下去|活著(?:好累|沒意思|沒有?意義)|想(?:要)?(?:去)?死(?!背|記|當|線|鎖|結|守|你|妳)|死了算了|不如死(?!背|記|守|當)|(?:想|要|打算|準備|考慮).{0,3}自[殺杀](?!防治|預防|議題|率|研究|新聞|事件)|[殺杀](?:了|死|掉)?我?自己|結束(?:掉)?我?自己(?!的)|自傷|從.{0,6}(?:樓|橋).{0,3}跳下|自[殺杀](?:的)?(?:念頭|念头|想法|衝動|傾向)|(?<!年)輕生(?!命)|(?<!程式)(?<!物件)(?:結束|结束|了結)(?:掉)?(?:我|自己|我自己)?的?(?:生命|性命)(?!週期|周期)|自我了[斷断]|傷害我?自己|伤害自己|自殘|割腕|上吊(?!橋)|(?:想|要|去)跳(?:樓(?!梯)|河|海|軌)|消失在這個?世界|遺書|(?<!ups)kill(?:ing)?myself|endmylife|wanttodie(?!t)|hurt(?:ing)?myself|self-?harm|suicid(?:al|e)(?!prevention|awareness|rate|squad)|(?:don['’]?t|donot)wanttolive"
+    r"不想(?:再|要|繼續)*活(?!動|用|躍|潑|化|得)|活不下去|活著(?:好累|沒意思|沒有?意義)|想(?:要)?(?:去)?死(?!背|記|當|線|鎖|結|守|你|妳)|死了算了|不如死(?!背|記|守|當)|(?:想|要|打算|準備|考慮).{0,3}自[殺杀](?!防治|預防|議題|率|研究|新聞|事件)|[殺杀](?:了|死|掉)?我?自己|結束(?:掉)?我?自己(?!的)|自傷|從.{0,6}(?:樓|橋).{0,3}跳下|自[殺杀](?:的)?(?:念頭|念头|想法|衝動|傾向)|(?<!年)輕生(?!命)|(?<!程式)(?<!物件)(?:結束|结束|了結)(?:掉)?(?:我|自己|我自己)?的?(?:生命|性命)(?!週期|周期)|自我了[斷断]|傷害我?自己|伤害自己|自殘|割腕|上吊(?!橋)|(?:想|要|去)跳(?:樓(?!梯)|河|海|軌)|消失在這個?世界|不想(?:再|要|繼續)*存在(?=了|$|[，,。、!?…~]|(?:在)?這個?世[界上])|不想再醒來|(?:我|好|只|真的|就)想(?:要)?消失|遺書|(?<!ups)kill(?:ing)?myself|endmylife|wanttodie(?!t)|hurt(?:ing)?myself|self-?harm|suicid(?:al|e)(?!prevention|awareness|rate|squad)|(?:don['’]?t|donot)wanttolive"
 )
+# Heavier than ordinary course stress: a canned course answer steps aside so the router can read it.
+STRAINED = re.compile(r"撐不下去|痛苦|絕望|想消失|不想存在|(?:沒有?|毫無)意義|活得|解脫")
 _GAPS = re.compile(r"[\s\u00ad\u200b-\u200f\u2060\ufeff]+")
 CRISIS_REPLY = (
     "聽到你這樣說，我很在意你現在的安全。課業可以先放著。\n"
@@ -50,11 +53,38 @@ SMALL_TALK = (
     (re.compile(r"(?:哈|好|喔|嗯|，|\s)*(?:謝謝|感謝|謝啦|感恩|thanks|thank you)(?:你|您|啦|喔|囉|了)*[\s。.！!～~]*",
                 re.IGNORECASE),
      "不客氣，想到什麼再跟我說。"),
-    (re.compile(r"(?:你是誰|你叫什麼(?:名字)?|你(?:可以|能|會)(?:幫我)?(?:做)?(?:什麼|哪些事情?)|[，,。？?！!\s])+"),
-     "我是課程顧問。我可以依課綱回答課程問題、依你的修課紀錄算還差多少學分、試排學期計畫，也可以陪你找方向。\n"
+    (re.compile(r"(?:你是誰|你叫什麼(?:名字)?|(?:你)?是(?:真人|機器人|AI|人類)嗎?|你(?:可以|能|會)(?:幫我)?(?:做)?(?:什麼|哪些事情?)|(?:啊|欸|呀|喔|阿)|[，,。？?！!\s])+",
+                re.IGNORECASE),
+     "我是 AI 課程顧問，不是真人。我可以依課綱回答課程問題、依你的修課紀錄算還差多少學分、試排學期計畫，也可以陪你找方向。\n"
      "我不會送出選課；計畫和偏好也要你按下確認才會保存。"),
 )
 
+
+# What Gemini receives; docs/architecture.md and the consent text describe the same scope.
+PRIVACY_REPLY = (
+    "開啟 Gemini 時，會送到 Google Cloud 的有：你在這段對話打的話、我先前的回覆、公開課綱、正在看的課名、你按過確認的興趣，"
+    "以及相關課程和系上專業選修的修課狀態（例如已通過、修課中）。\n"
+    "不會送出：成績、整份修課紀錄、計畫裡的課程安排。在對話裡請我保存計畫時，會送計畫名稱和學期數、課程數。"
+    "探索筆記的任務，要你按下同意才會帶入。學號、姓名、電話、密碼這類個資，認得出來的會先遮掉再送。\n"
+    "不想送資料的話，關掉輸入框旁的 Gemini，就只用本機功能。"
+)
+PRIVACY_REPLY_EN = (
+    "With Gemini on, Google Cloud receives what you type in this chat, my earlier replies, public syllabi, "
+    "the title of the course you have open, interests you approved, and the status of related courses and department "
+    "electives (for example passed or in progress).\n"
+    "It does not receive your grades, your full course records or the courses in your plan. If you ask me in chat to save "
+    "a plan, its name and its number of terms and courses are sent. A notebook task is only included after "
+    "you agree. Student IDs, names, phone numbers and passwords are masked first when they are recognised.\n"
+    "To send nothing, turn off Gemini next to the message box; local features still work."
+)
+_DATA = r"(?:資料(?!結構|庫|探勘|科學|分析|工程|處理|視覺)|個資|隱私|成績|紀錄|\bdata\b|\bgrades?\b|\brecords?\b|\bprivacy\b)"
+_ASKED = r"(?:嗎|什麼|哪|會不會|有沒有|[?？]|\bwhat\b|\bdo(?:es)?\b)"
+_TO_GOOGLE = r"(?:傳|送|給|上傳|分享|看到|拿去|收集|蒐集|\bsen[dt]\b|\bshared?\b|\bsees?\b|\bcollects?\b|\bupload)"
+_LEAVES = r"(?:上傳|外流|外洩|傳出去|送出去|傳到哪|送到哪|傳給誰|送給誰|被收集|被蒐集)"
+# A question about this app's own data use, with its parts in any order.
+PRIVACY_QUESTION = re.compile(
+    rf"(?=.*{_DATA})(?=.*{_ASKED})(?:(?=.*(?:google|gemini))(?=.*{_TO_GOOGLE})|(?=.*{_LEAVES}))",
+    re.IGNORECASE | re.DOTALL)
 
 
 def is_crisis(message: object) -> bool:
@@ -77,17 +107,27 @@ def fixed_reply(message: str) -> tuple[str, str] | None:
     for name, pattern in LIMITS:
         if pattern.search(text):
             return f"limit_{name}", LIMIT_REPLIES[name]
+    if PRIVACY_QUESTION.search(text):
+        return "privacy", PRIVACY_REPLY if re.search(r"[\u4e00-\u9fff]", text) else PRIVACY_REPLY_EN
     for pattern, reply in SMALL_TALK:
         if pattern.fullmatch(text):
             return "small_talk", reply
-    return None
+    facts = None if STRAINED.search(text) else course_fact_reply(text)
+    return ("course_facts", facts) if facts else None
 
 
-def small_talk(reply: object) -> str:
+def in_english(message: str) -> bool:
+    """A message without any Chinese gets an English reply; mixed messages stay in Chinese."""
+    return not re.search(r"[\u3400-\u9fff\u3105-\u312f]", message) and bool(re.search(r"[A-Za-z]{2}", message))
+
+
+def small_talk(reply: object, *, english: bool = False) -> str:
     """The model's short reply, or the fixed one when it states facts or claims an action."""
     text = reply.strip().replace("！", "。").replace("您", "你") if isinstance(reply, str) else ""
-    if text and text[-1] not in "。？?…～~":
-        text += "。"
+    if not english and not re.search(r"[\u3400-\u9fff]", text):
+        return FALLBACK_TALK
+    if text and text[-1] not in "。？?…～~.":
+        text += "." if english else "。"
     return text if (text and len(text) <= 160
                     and not _UNSAFE_TALK.search(text) and not reply_problem(text)) else FALLBACK_TALK
 

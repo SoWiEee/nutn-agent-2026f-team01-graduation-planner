@@ -320,7 +320,7 @@ onMounted(reload);
     <h3 id="record-manager-heading">個人修課紀錄</h3>
     <p class="supporting">
       修課明細保存在本機；開啟 Gemini
-      時，只會送出和提問相關課程的修課狀態。匯入前會先預覽後再確認是否取代。
+      時，只會送出相關課程與系上專業選修的修課狀態。匯入前會先預覽後再確認是否取代。
     </p>
     <p v-if="loading && !editor" role="status">
       <span data-slot="spinner" data-size="sm" aria-hidden="true"

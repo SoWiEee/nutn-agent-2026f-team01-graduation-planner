@@ -76,7 +76,7 @@ test("graduation presents the scoped rule, local record, and preference sections
   expect(tabs).toEqual(["修課紀錄", "要求對照", "規劃偏好"]);
   expect(html).toContain("僅支援 112 學年度入學的部分規則");
   expect(html).toContain("通過學分依你的回報計算");
-  expect(html).toContain("只會送出和提問相關課程的修課狀態");
+  expect(html).toContain("只會送出相關課程與系上專業選修的修課狀態");
   expect(html).toContain("預覽後再確認是否取代");
   expect(html).toContain("這些預設值用於建立計畫");
   expect(html).toContain("想更改課程興趣，直接告訴顧問");

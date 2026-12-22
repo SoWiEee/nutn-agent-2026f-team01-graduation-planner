@@ -113,6 +113,12 @@ const maxCredits = ref<number | null>(15);
 const termCount = ref<number | null>(6);
 const loading = ref(false);
 const error = ref("");
+/** A browser network failure has no useful wording of its own; other errors already say what to do. */
+const errorText = computed(() =>
+  /fetch|network|^請求失敗$/i.test(error.value)
+    ? "連不上本機服務，請確認它正在執行後重試。"
+    : error.value,
+);
 const plan = ref<SemesterPlanResponse | null>(null);
 const saved = ref<SavedSemesterPlan | null>(null);
 const savedPlans = ref<SavedSemesterPlanSummary[]>([]);
@@ -125,6 +131,8 @@ const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
 const dirty = ref(false);
+/** A course was placed by hand (or from the chat), so a rebuild keeps the placements. */
+const moved = ref(false);
 const confirmDiscard = createConfirm<{ action: string }>();
 const DiscardDialogContent = AlertDialogContent<{ action: string }>;
 const discardPromptOpen = ref(false);
@@ -237,6 +245,7 @@ function dropCourse(term: string) {
   }
   assignments.value[course.course_key] = term;
   dirty.value = true;
+  moved.value = true;
   dragHint.value = course.title + " 已移至 " + term + "，尚未保存。";
   finishMove();
 }
@@ -336,19 +345,22 @@ const orderNotice = computed(() => {
 function proposeAgentEdit(intent: PlanIntent): PlanProposal {
   const original = saved.value;
   const snapshot = plan.value;
-  if (
-    !original ||
-    !snapshot ||
-    editingSetup.value ||
-    dirty.value ||
-    original.stale ||
-    loading.value
-  )
-    throw new Error("請先開啟有效的已保存計畫，並完成目前尚未保存的調整。");
+  if (!snapshot || editingSetup.value || loading.value)
+    throw new Error("請先試排或開啟一份計畫，再告訴我要調整哪門課。");
+  if (original?.stale) throw new Error("這份計畫的資料已更新，請先比較資料變動，再調整課程。");
+  // An unsaved preview, or edits still pending on a saved plan, only change on screen.
+  const saves = !!original && !dirty.value;
   const matches = candidates.value.filter(
     (course) => course.title === intent.course || course.title.includes(intent.course),
   );
-  if (matches.length !== 1) throw new Error("無法唯一確認這門課，請使用計畫中的完整課名。");
+  const exact = matches.filter((course) => course.title === intent.course);
+  if (exact.length === 1) matches.splice(0, matches.length, ...exact);
+  if (!matches.length)
+    throw new Error(`這份計畫裡沒有「${intent.course}」，可能已經修過、正在修，或還沒加進來。`);
+  if (matches.length !== 1)
+    throw new Error(
+      `有好幾門課都像「${intent.course}」：${matches.map((course) => course.title).join("、")}。你要調整哪一門？`,
+    );
   const course = matches[0]!;
   const before = { ...assignments.value };
   const from = before[course.course_key] ?? null;
@@ -384,7 +396,20 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
     from: from ?? "暫不安排",
     to: target ?? "暫不安排",
     credits,
+    saves,
     async approve() {
+      if (!saves || !original) {
+        if (
+          plan.value !== snapshot ||
+          loading.value ||
+          JSON.stringify(assignments.value) !== JSON.stringify(before)
+        )
+          throw new Error("計畫已改變，請重新提出調整並確認。");
+        assignments.value = after;
+        dirty.value = true;
+        moved.value = true;
+        return;
+      }
       if (
         saved.value?.id !== original.id ||
         saved.value.revision !== original.revision ||
@@ -430,10 +455,48 @@ planSaveTarget.value = {
     await savePlan();
     return !error.value && !!saved.value && !dirty.value;
   },
+  view: () =>
+    plan.value && !editingSetup.value
+      ? {
+          saved: !!saved.value && !dirty.value,
+          maxCredits: plan.value.max_credits,
+          terms: arrangedTerms.value.map((term) => ({
+            term: term.term,
+            credits: term.total_credits,
+          })),
+          courses: candidates.value.map((course) => ({
+            title: course.title,
+            credits: course.credits,
+            term: assignments.value[course.course_key] ?? null,
+            semesters: course.eligible_semesters,
+            officialTerm: course.curriculum_term,
+            reason: unarrangedCourses.value.find((item) => item.course_key === course.course_key)
+              ?.reason,
+          })),
+        }
+      : null,
+  async setMaxCredits(credits) {
+    if (!plan.value || loading.value) return false;
+    const before = maxCredits.value;
+    maxCredits.value = credits;
+    editingSetup.value = true;
+    await createPlan(true);
+    if (error.value) {
+      maxCredits.value = before;
+      editingSetup.value = false;
+      return false;
+    }
+    return true;
+  },
+  download() {
+    if (!saved.value || dirty.value) return false;
+    downloadPlan();
+    return true;
+  },
 };
 onUnmounted(() => (planSaveTarget.value = null));
 watch(
-  () => [saved.value?.id, saved.value?.revision],
+  () => [saved.value?.id, saved.value?.revision, newPlanId.value],
   () => registerPlanEditor(proposeAgentEdit),
 );
 onUnmounted(() => registerPlanEditor(null));
@@ -504,6 +567,9 @@ function openSaved(value: SavedSemesterPlan) {
     ...Object.fromEntries(value.snapshot.unscheduled.map((course) => [course.course_key, null])),
     ...value.assignments,
   };
+  moved.value = value.snapshot.terms.some((term) =>
+    term.courses.some((course) => assignments.value[course.course_key] !== term.term),
+  );
   dirty.value = false;
   deletePending.value = false;
   syncPlanUrl(value.id);
@@ -565,7 +631,7 @@ async function savePlan() {
       { id, title, revision, updated_at, stale },
       ...savedPlans.value.filter((item) => item.id !== id),
     ];
-    notice.value = "已保存到這台電腦。沒有送出選課，也沒有傳送至 Gemini。";
+    notice.value = "已保存到這台電腦。沒有送出選課，課程內容也沒有傳送至 Gemini。";
     loading.value = false;
     try {
       await refreshSaved();
@@ -642,8 +708,9 @@ function handlePlanAction(action: string) {
 const initialized = ref(false);
 watch([initialized, () => props.previewRequest], ([ready, request]) => {
   if (!ready || !request || !selectedPlanCourses.value.length) return;
-  if (loading.value || dirty.value || requestedPlanId.value || requestedTaskId.value) {
-    error.value = "已保留目前的安排。請確認帶入的課程，再按更新候選。";
+  // The rebuild keeps every valid placement and becomes a new candidate, so a saved plan is safe.
+  if (loading.value || requestedTaskId.value) {
+    notice.value = "已帶入這門課，目前的安排沒有變動。確認帶入的課程後，按「更新候選」。";
     return;
   }
   // A course the Agent was asked to schedule goes in first, then the graduation requirements.
@@ -696,15 +763,21 @@ async function loadTask(id: string) {
   }
 }
 
-async function createPlan() {
+async function createPlan(keepWithoutAsking = false) {
   if (loading.value || maxCredits.value === null || termCount.value === null) return;
-  if (dirty.value && !selectedPlanCourses.value.length && !(await allowDiscard("建立新候選")))
+  if (
+    dirty.value &&
+    !keepWithoutAsking &&
+    !selectedPlanCourses.value.length &&
+    !(await allowDiscard("建立新候選"))
+  )
     return;
+  const hadSaved = !!saved.value;
   const previousTitle = planTitle.value;
   const previousAssignments = { ...assignments.value };
   const rebuildingSettings = editingSetup.value && !!plan.value;
   const preserveMoves =
-    !!plan.value && (selectedPlanCourses.value.length > 0 || rebuildingSettings);
+    !!plan.value && (selectedPlanCourses.value.length > 0 || (rebuildingSettings && moved.value));
   loading.value = true;
   error.value = "";
   try {
@@ -731,10 +804,12 @@ async function createPlan() {
     saved.value = null;
     syncPlanUrl(null);
     newPlanId.value = crypto.randomUUID();
-    planTitle.value = rebuildingSettings
-      ? `${previousTitle}（更新）`.slice(0, 100)
-      : preserveMoves
-        ? `${previousTitle}（加入探索課程）`.slice(0, 100)
+    // Only a copy of a saved plan needs another name; an unsaved preview keeps its own.
+    planTitle.value =
+      rebuildingSettings || preserveMoves
+        ? hadSaved
+          ? `${previousTitle}（${rebuildingSettings ? "更新" : "加入探索課程"}）`.slice(0, 100)
+          : previousTitle || "我的修課計畫"
         : "我的修課計畫";
     assignments.value = {
       ...Object.fromEntries(
@@ -784,7 +859,10 @@ async function createPlan() {
     reviewingSaved.value = false;
     dirty.value = true;
     deletePending.value = false;
-    if (!preserveMoves) notice.value = "";
+    if (!preserveMoves) {
+      moved.value = false;
+      notice.value = "";
+    }
   } catch (caught) {
     error.value = caught instanceof Error ? caught.message : "候選計畫暫時無法建立。";
   } finally {
@@ -831,6 +909,7 @@ async function useComparedCopy() {
   planTitle.value = `${saved.value.title}（更新）`.slice(0, 100);
   plan.value = result.preview;
   assignments.value = { ...result.assignments };
+  moved.value = true;
   extraIds.value = [...(result.preview.selected_course_ids ?? [])];
   completedIds.value = [...result.original.options.completed_course_ids];
   selectedOptionPresent.value = result.original.options.selected_course_ids !== undefined;
@@ -974,7 +1053,7 @@ defineExpose({
       v-if="stage === 'setup'"
       ref="plannerOptions"
       class="planner-options"
-      @submit.prevent="createPlan"
+      @submit.prevent="createPlan()"
     >
       <Field class="planner-field">
         <FieldLabel>每學期學分上限</FieldLabel>
@@ -1026,7 +1105,7 @@ defineExpose({
       </p>
     </form>
     <p v-if="error" class="planner-error" role="alert" data-slot="alert" data-variant="destructive">
-      {{ error }} 請確認本機服務後重試。
+      {{ errorText }}
     </p>
     <p v-else-if="loading" role="status">
       <span data-slot="spinner" data-size="sm" aria-hidden="true"
@@ -1512,6 +1591,7 @@ defineExpose({
                 (value) => {
                   assignments[course.course_key] = value || null;
                   dirty = true;
+                  moved = true;
                   notice = `${course.title}：${assignments[course.course_key] ? `已安排到 ${assignments[course.course_key]} 學期` : '暫不安排'}。學分小計已更新，請確認後保存。`;
                 }
               "

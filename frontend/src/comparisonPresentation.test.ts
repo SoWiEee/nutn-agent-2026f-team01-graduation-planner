@@ -16,7 +16,7 @@ test("practical comparison cites explicit evidence and admits insufficient cover
     ],
   } as unknown as CourseComparisonResponse;
   expect(practicalComparisonSummary(data)).toContain("課程甲 有較明確");
-  expect(practicalComparisonSummary(data)).toContain("https://example.test/a");
+  expect(practicalComparisonSummary(data)).not.toContain("https://");
   expect(practicalComparisonSummary(data)).toContain("課程乙：目前未找到");
   data.courses[1].evidence = [
     {

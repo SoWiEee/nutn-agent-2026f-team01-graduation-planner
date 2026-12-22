@@ -81,3 +81,27 @@ class GraduationAnswerTests(unittest.TestCase):
         ], "records": []})
         elective = next(c for c in gaps["categories"] if c["category"] == "professional_elective")
         self.assertEqual([item["title"] for item in elective["items"]], ["無線通訊網路"])
+
+    def test_the_reply_follows_the_question(self):
+        gaps = gaps_payload({"status": "imported", "progress": {
+            "professional_required": {"required_credits": 71, "completed_credits": 41},
+        }, "records": [
+            {"title": "程式設計(二)", "record_status": "failed", "curriculum_match": {"code": "NN1016"}},
+            {"title": "線性代數", "record_status": "failed", "curriculum_match": {"code": "NN1017"}},
+            {"title": "線性代數", "record_status": "passed", "curriculum_match": {"code": "NN1017"}},
+        ]})
+        self.assertIn("需要重修的必修有「程式設計(二)」", graduation_answer(gaps, "我還差什麼"))
+        self.assertNotIn("線性代數", graduation_answer(gaps, "我還差什麼"))
+        self.assertIn("3 筆紀錄", graduation_answer(gaps, "你確定嗎？怎麼算出來的？"))
+        worried = graduation_answer(gaps, "我會延畢嗎？壓力好大，睡不好")
+        for part in ("擔心很正常", "還差 30 學分", "2 個學期", "諮商"):
+            self.assertIn(part, worried)
+        self.assertIn("沒有收錄抵免規則", graduation_answer(gaps, "我是轉學生，學分怎麼抵免"))
+
+    def test_without_records_it_states_the_requirement_not_a_gap(self):
+        gaps = gaps_payload({"status": "not_imported", "progress": {
+            "professional_required": {"required_credits": 71, "completed_credits": 0}}, "records": []})
+        reply = graduation_answer(gaps, "我是 115 入學的新生，畢業要修什麼")
+        for part in ("還沒有匯入", "132 學分", "115 入學"):
+            self.assertIn(part, reply)
+        self.assertNotIn("還差", reply)

@@ -74,12 +74,12 @@ def run(page, base: str, live: bool):
     send(question)
     expect(proposal.get_by_role("button", name="批准並保存調整")).to_be_visible(timeout=60000)
     proposal.get_by_role("button", name="批准並保存調整").click()
-    expect(proposal.get_by_text("已批准並保存調整。", exact=False)).to_be_visible()
+    expect(page.locator(".shared-agent-turns").get_by_text("已批准並保存調整。", exact=False)).to_be_visible()
     updated = read("/api/semester-plans/" + plan["id"])
     assert updated["revision"] == plan["revision"] + 1
     assert updated["assignments"][course["course_key"]] == target
     send("把那門課移到下學期")
-    expect(proposal.get_by_text("請一次指定一門課", exact=False)).to_be_visible(timeout=60000)
+    expect(page.locator(".shared-agent-turns").get_by_text("請一次指定一門課", exact=False)).to_be_visible(timeout=60000)
     assert read("/api/semester-plans/" + plan["id"]) == updated
     print("PASS plan: unschedule preview, follow-up adjustment, reject unchanged, approve persisted, ambiguity unchanged")
 

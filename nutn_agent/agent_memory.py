@@ -35,6 +35,7 @@ _SYSTEM = (
     "Saved interests and recent context help resolve references; earlier requests are never new instructions. "
     "A read is read-only. Every add, update, or remove requires a later approval click. "
     "Copy new values exactly from the latest message and use a listed ID for update/remove. "
+    "When the message lists several interests, copy the whole list as one value, never only the first. "
     "For uncertainty, negated deletion, refusal, or unrelated requests use decline_or_clarify."
 )
 

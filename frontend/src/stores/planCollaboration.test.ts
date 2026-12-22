@@ -62,3 +62,20 @@ it("cannot reuse a response after navigating away", async () => {
   expect(planProposal.value).toBeNull();
   expect(planMessage.value).toContain("切換");
 });
+it("reads the suggested sentence without Gemini and sends nothing", async () => {
+  await proposePlanEdit("把圖學移到 116-1", false);
+  expect(request).not.toHaveBeenCalled();
+  expect(handler).toHaveBeenCalledWith({ action: "move", course: "圖學", target: "116-1" });
+  expect(planProposal.value?.title).toBe("圖學");
+  rejectPlanEdit();
+  await proposePlanEdit("幫我把課排輕鬆一點", false);
+  expect(planProposal.value).toBeNull();
+  expect(planMessage.value).toContain("固定的說法");
+});
+it("says that a change to an unsaved preview is not saved yet", async () => {
+  handler.mockReturnValueOnce({ ...handler(), saves: false } as ReturnType<typeof handler>);
+  await proposePlanEdit("把圖學移到 116-1", false);
+  expect(planMessage.value).toContain("還不會保存");
+  await approvePlanEdit();
+  expect(planMessage.value).toBe("已把「圖學」移到 116-1。計畫還沒保存，滿意了可以說「存起來」。");
+});

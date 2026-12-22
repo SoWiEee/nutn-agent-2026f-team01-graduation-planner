@@ -231,7 +231,7 @@
     align-self: flex-end;
     margin-bottom: 8px;
   }
-  .workspace-chat .shared-agent-hide {
+  .workspace-chat .shared-agent-hide:not(#v) {
     display: none;
   }
   .workspace-chat-content {

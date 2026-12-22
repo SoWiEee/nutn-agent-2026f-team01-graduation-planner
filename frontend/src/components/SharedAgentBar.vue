@@ -2,7 +2,7 @@
 import { advisorGoalDraft as recentGoal } from "../stores/planSelection";
 import { hasRun, inspectedRun } from "../executionTrace";
 import { icons } from "../icons";
-import { isDistress } from "../distress";
+import { isDistress, isStrained } from "../distress";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
 import AgentMemoryProposal from "./AgentMemoryProposal.vue";
@@ -21,7 +21,17 @@ import { createInputController } from "@ui-sdk/vue/input";
 import { Textarea } from "@ui-sdk/vue/textarea";
 import { Switch } from "@ui-sdk/vue/switch";
 import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
-import { practicalComparisonSummary } from "../comparisonPresentation";
+import { assessmentComparisonSummary, practicalComparisonSummary } from "../comparisonPresentation";
+import {
+  coursePlacement,
+  CREDIT_LIMITS,
+  creditLimitReply,
+  namedPlanCourse,
+  planReply,
+  requestedCreditLimit,
+} from "../planReply";
+import { asksToRemember } from "../stores/planSelection";
+import { asksToDownloadPlan, asksToSavePlan, planSaveTarget } from "../stores/planSave";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { useCatalogStore } from "../stores/catalog";
@@ -49,6 +59,8 @@ const emit = defineEmits<{
       course?: string;
       courses?: string[];
       team?: CentralAgentResponse;
+      /** The advisor's reply is already in the chat; the page only adds detail. */
+      answered?: boolean;
     },
   ];
 }>();
@@ -60,9 +72,10 @@ const hasStarted = ref(false);
 const notebook = ref<InstanceType<typeof AgentNotebook> | null>(null);
 const memory = ref<InstanceType<typeof AgentMemoryProposal> | null>(null);
 const planSave = ref<InstanceType<typeof AgentPlanSave> | null>(null);
-function addAgentTurn(text: string) {
-  turns.value = [...turns.value, { role: "agent" as const, text }].slice(-MAX_TURNS);
+function addTurn(role: "user" | "agent", text: string) {
+  turns.value = [...turns.value, { role, text }].slice(-MAX_TURNS);
 }
+const addAgentTurn = (text: string) => addTurn("agent", text);
 const pendingQuestion = ref("");
 const followed = ref(false);
 const result = ref<AgentRouteResponse | null>(null);
@@ -95,6 +108,8 @@ const geminiEnabled = computed({
 });
 const sessionId = ref<string>();
 const loading = ref(false);
+/** A request handled on this device; it has no cancel button, only a status line. */
+const working = ref(false);
 const error = ref("");
 const turns = ref<{ role: "user" | "agent"; text: string }[]>([]);
 const elapsedSeconds = ref(0);
@@ -115,6 +130,16 @@ watch(
     panel.scrollTop += latest.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
   },
 );
+// A change to approve comes after the turn that asked for it; bring its buttons into view too.
+watch(planProposal, async (proposal) => {
+  if (!proposal) return;
+  await nextTick();
+  const panel = conversation.value;
+  const card = panel?.querySelector(".agent-plan-edit");
+  if (!panel || !card) return;
+  const hidden = card.getBoundingClientRect().bottom - panel.getBoundingClientRect().bottom;
+  if (hidden > 0) panel.scrollTop += hidden + 8;
+});
 onUnmounted(() => {
   clearInterval(waitingTimer);
   pendingRequest?.abort();
@@ -161,6 +186,7 @@ const tracedRunId = computed(() => teamResult.value?.run_id || result.value?.run
 function newChat() {
   if (
     loading.value ||
+    working.value ||
     planBusy.value ||
     planProposal.value ||
     notebook.value?.busy ||
@@ -195,9 +221,56 @@ function ask(text: string) {
   void submit();
 }
 
+/**
+ * Requests the chat settles with the plan, notebook or memory on this device.
+ * It decides at once and returns the work to run, or null when the router should answer.
+ */
+function handleHere(text: string): (() => void | Promise<void>) | null {
+  const onPlanPage = props.page === "plan";
+  const gemini = geminiEnabled.value;
+  const target = planSaveTarget.value;
+  if (memory.value && asksToRemember(text))
+    return async () => {
+      addAgentTurn(await memory.value!.remember(text, gemini));
+    };
+  if (planSave.value && asksToSavePlan(text, onPlanPage))
+    return async () => void (await planSave.value!.handle(text, gemini));
+  if (asksToDownloadPlan(text, onPlanPage))
+    return () =>
+      addAgentTurn(
+        target?.download?.()
+          ? "已下載這份計畫。列印或其他格式，在計畫右上角的選單。"
+          : "下載的是保存過的版本，畫面上這份還沒保存。先說「存起來」，保存後就能下載。",
+      );
+  if (isPlanEdit(text))
+    return async () => {
+      await proposePlanEdit(text, gemini);
+      // A proposal shows its own card; anything else is an answer in the thread.
+      if (planProposal.value || !planMessage.value) return;
+      addAgentTurn(planMessage.value);
+      planMessage.value = "";
+    };
+  if (!onPlanPage) return null;
+  const credits = requestedCreditLimit(text);
+  if (credits !== null && target?.setMaxCredits && target.view?.())
+    return async () => {
+      const applied = await target.setMaxCredits!(
+        Math.min(CREDIT_LIMITS.max, Math.max(CREDIT_LIMITS.min, credits)),
+      );
+      const view = target.view!();
+      addAgentTurn(
+        applied && view
+          ? creditLimitReply(credits, view)
+          : "學分上限沒有改成功，原本的安排保留；原因寫在修課計畫頁上。",
+      );
+    };
+  const reply = planReply(text, target?.view?.() ?? null);
+  return reply ? () => addAgentTurn(reply) : null;
+}
+
 async function submit() {
   const text = question.value.trim();
-  if (!text || loading.value || planBusy.value) return;
+  if (!text || loading.value || working.value || planBusy.value) return;
   // Someone in distress gets the local support reply at once, before any choice about Gemini.
   const distress = isDistress(text);
   if (!distress && !geminiEnabled.value && !offlineChosen.value && !displayMode.developerMode) {
@@ -205,24 +278,20 @@ async function submit() {
     return;
   }
   hasStarted.value = true;
-  if (!distress && notebook.value?.handle(text)) {
+  if (!distress && !asksToRemember(text) && notebook.value?.handle(text)) {
     question.value = "";
     return;
   }
-  if (
-    !distress &&
-    planSave.value &&
-    /保存|儲存|存起來|存下來|存檔|存一下/.test(text) &&
-    text.includes("計畫")
-  ) {
+  const work = distress || isStrained(text) ? null : handleHere(text);
+  if (work) {
     question.value = "";
-    turns.value = [...turns.value, { role: "user" as const, text }].slice(-MAX_TURNS);
-    await planSave.value.handle(text, geminiEnabled.value);
-    return;
-  }
-  if (!distress && isPlanEdit(text)) {
-    question.value = "";
-    await proposePlanEdit(text, geminiEnabled.value);
+    addTurn("user", text);
+    working.value = true;
+    try {
+      await work();
+    } finally {
+      working.value = false;
+    }
     return;
   }
   // A stated preference is offered for saving alongside the answer; it waits for approval.
@@ -278,17 +347,20 @@ async function submit() {
         : await routeAgentRequest(routedText, context, options);
     const route = "route" in response ? response.route : response;
     let comparisonAnswer = "";
-    if (
-      refersToSelection &&
-      /實作|實驗|專題|動手/.test(text) &&
+    const comparing =
       route.status === "routed" &&
       route.choice?.intent === "course_compare" &&
-      (route.courses?.length ?? 0) >= 2
-    ) {
+      (route.courses?.length ?? 0) >= 2;
+    const practical = /實作|實驗|專題|動手/.test(text);
+    if (comparing && /你(?:比較|最)?(?:喜歡|推薦|會選)/.test(text)) {
+      comparisonAnswer =
+        "我沒有自己的偏好，不過可以幫你對照。你比較在意哪一點：有沒有實作、怎麼評量，還是跟你想做的東西近不近？";
+    } else if (comparing && (practical || /涼|甜|好過|輕鬆|硬|評量|評分|考試/.test(text))) {
       try {
-        comparisonAnswer = practicalComparisonSummary(
-          await compareCourses(route.courses!.map((course) => course.course_id)),
-        );
+        const comparison = await compareCourses(route.courses!.map((course) => course.course_id));
+        comparisonAnswer = practical
+          ? practicalComparisonSummary(comparison)
+          : assessmentComparisonSummary(comparison);
       } catch {
         comparisonAnswer = "暫時無法取得課綱比較資料，請到比較頁重試。";
       }
@@ -307,6 +379,16 @@ async function submit() {
       recent.value = (response.matches ?? []).filter((match) => !match.past_terms);
       blocked.value = response.excluded ?? [];
       recentGoal.value = response.goal?.trim() || "";
+    }
+    if (!displayMode.developerMode && route.choice?.intent === "semester_plan") {
+      // Already in the plan on screen: say where it is instead of previewing it again.
+      const view = planSaveTarget.value?.view?.() ?? null;
+      const placed = view && namedPlanCourse(route.course?.title ?? text, view);
+      const reply = planReply(text, view) ?? (placed ? coursePlacement(placed, view) : null);
+      if (reply) {
+        addAgentTurn(reply);
+        return;
+      }
     }
     const scheduled = route.choice?.intent === "semester_plan" ? route.course : null;
     if (scheduled) {
@@ -420,6 +502,7 @@ function follow(choice: AgentRouteChoice) {
     question: result.value?.handoff_question ?? pendingQuestion.value,
     course: result.value?.course?.course_id,
     courses: result.value?.courses?.map((course) => course.course_id),
+    answered: teamResult.value !== null && teamResult.value.status !== "handoff",
     // An answered exploration is reused on the advisor page instead of being sent again.
     team:
       teamResult.value &&
@@ -510,6 +593,7 @@ function toggleComparison(courseId: string, checked: boolean) {
               aria-label="新對話"
               :disabled="
                 loading ||
+                working ||
                 planBusy ||
                 !!planProposal ||
                 notebook?.busy ||
@@ -537,7 +621,10 @@ function toggleComparison(courseId: string, checked: boolean) {
         </div>
       </div>
       <div id="shared-agent-conversation" ref="conversation" class="shared-agent-conversation">
-        <div v-if="comparisonTitles.length || comparisonGoal" class="shared-agent-context">
+        <div
+          v-if="(!page || page === 'courses') && (comparisonTitles.length || comparisonGoal)"
+          class="shared-agent-context"
+        >
           <strong>正在比較</strong>
           <p v-if="comparisonTitles.length">已選：{{ comparisonTitles.join("、") }}</p>
           <p v-if="comparisonGoal">目標：{{ comparisonGoal }}</p>
@@ -557,7 +644,7 @@ function toggleComparison(courseId: string, checked: boolean) {
               <Button
                 data-variant="quiet"
                 type="button"
-                :disabled="loading || planBusy"
+                :disabled="loading || working || planBusy"
                 @click="ask(starter.text)"
                 ><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="starter.icon" /></svg
                 >{{ starter.label }}</Button
@@ -577,7 +664,14 @@ function toggleComparison(courseId: string, checked: boolean) {
             <p>{{ turn.text }}</p>
           </li>
         </ol>
-        <div v-if="teamResult && teamResult.status !== 'handoff'" class="shared-agent-team">
+        <div
+          v-if="
+            teamResult &&
+            teamResult.status !== 'handoff' &&
+            (displayMode.developerMode || teamResult.status === 'partial' || courseMatches.length)
+          "
+          class="shared-agent-team"
+        >
           <h2 v-if="displayMode.developerMode">協調結果</h2>
           <p
             v-if="displayMode.developerMode || teamResult.status === 'partial'"
@@ -646,7 +740,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                     v-if="!displayMode.developerMode"
                     type="button"
                     data-variant="secondary"
-                    :disabled="loading || planBusy"
+                    :disabled="loading || working || planBusy"
                     @click="previewCourse(match)"
                     >試排{{ match.title }}</Button
                   >
@@ -791,10 +885,15 @@ function toggleComparison(courseId: string, checked: boolean) {
             >在執行紀錄查看</Button
           >
         </UiDisclosure>
-        <AgentPlanEdit />
+        <AgentPlanEdit @reply="addAgentTurn" />
         <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
         <!-- Next-step cards are part of the thread, so the panel has one scroll. -->
-        <slot v-if="!loading && !planBusy" />
+        <p v-if="working && !planBusy" class="shared-agent-working" role="status">
+          <span data-slot="spinner" data-size="sm" aria-hidden="true"
+            ><span data-slot="spinner-ring"></span></span
+          >處理中…
+        </p>
+        <slot v-if="!loading && !working && !planBusy" />
       </div>
       <div class="shared-agent-composer">
         <!-- A pending approval stays above the input: scrolled away, it would block new chats unseen. -->
@@ -806,7 +905,7 @@ function toggleComparison(courseId: string, checked: boolean) {
         >
           <p role="status">
             {{ needsConsent ? "送出前請選擇。" : "" }}Gemini
-            會收到提問、課綱、已批准興趣，以及相關課程的修課狀態。
+            會收到這段對話、正在看的課名、課綱、已批准興趣，以及相關課程與系上專業選修的修課狀態。
           </p>
           <Button data-variant="primary" type="button" @click="chooseMode(true)">{{
             needsConsent ? "啟用 Gemini 並送出" : "啟用 Gemini 顧問"
@@ -841,7 +940,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                     : '問課程、學分，或聊聊最近'
               "
               required
-              :disabled="loading || planBusy"
+              :disabled="loading || working || planBusy"
             />
             <div class="shared-agent-compose-actions">
               <div class="shared-agent-options">
@@ -858,7 +957,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                   :text="
                     geminiEnabled
                       ? '關閉 Gemini'
-                      : '開啟 Gemini：需求、公開課綱與相關課程的修課狀態會送至 Google Cloud'
+                      : '開啟 Gemini：這段對話、正在看的課名、公開課綱、已批准興趣、相關課程與系上專業選修的修課狀態會送至 Google Cloud'
                   "
                 >
                   <Switch
@@ -868,7 +967,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                     class="gemini-switch"
                     aria-label="使用 Gemini"
                     aria-describedby="shared-agent-send-scope"
-                    :disabled="loading || planBusy"
+                    :disabled="loading || working || planBusy"
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.sparkle" /></svg>
                   </Switch>
@@ -902,7 +1001,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                   type="submit"
                   class="compose-send"
                   aria-label="送出需求"
-                  :disabled="loading || planBusy"
+                  :disabled="loading || working || planBusy"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.arrowUp" /></svg>
                 </Button>
@@ -913,7 +1012,7 @@ function toggleComparison(courseId: string, checked: boolean) {
           <p id="shared-agent-send-scope" class="sr-only">
             {{
               geminiEnabled
-                ? "本次與上一則需求、公開課綱、已批准興趣與相關課程的修課狀態可能送至 Gemini；計畫不送出。"
+                ? "這段對話、正在看的課名、公開課綱、已批准興趣、相關課程與系上專業選修的修課狀態可能送至 Gemini；計畫裡的課程不送出，請我保存時只送計畫名稱與學期數、課程數。"
                 : "開啟 Gemini 可討論目標與試排課程。關閉時只提供本機導覽。"
             }}
           </p>
@@ -1201,6 +1300,16 @@ function toggleComparison(courseId: string, checked: boolean) {
   display: inline-block;
   margin-top: 4px;
 }
+.shared-agent-working {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+  color: var(--ink-muted);
+}
+.shared-agent-matches li > button {
+  margin: 8px 12px 0 0;
+}
 .shared-agent-matches .ui-disclosure {
   margin-top: 6px;
 }
@@ -1333,7 +1442,8 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .shared-agent-input-surface:focus-within {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  /* Inside the edge: the phone drawer clips anything drawn outside the box. */
+  outline-offset: -1px;
 }
 .shared-agent-anchor #shared-agent-question {
   display: block;

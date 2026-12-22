@@ -277,7 +277,7 @@ test("a routed practical comparison displays local syllabus evidence and hands o
     submit(host, "這兩門課哪門偏實作");
     await vi.waitFor(() => expect(host.textContent).toContain("課程甲 有較明確"));
     expect(compareCourses).toHaveBeenCalledWith(["a", "b"]);
-    expect(host.textContent).toContain("https://example.test/a");
+    expect(host.textContent).toContain("來源連結在比較頁");
     expect(handoff).toHaveBeenCalledOnce();
   } finally {
     dispose();
@@ -334,13 +334,13 @@ test("Gemini switch describes what would be sent without a visible footer", asyn
     // The hint renders hidden from the start and is tied to the switch it describes.
     expect(
       [...document.querySelectorAll('[role="tooltip"]')].some((tip) =>
-        tip.textContent?.includes("相關課程的修課狀態"),
+        tip.textContent?.includes("相關課程與系上專業選修的修課狀態"),
       ),
     ).toBe(true);
     gemini.click();
     await nextTick();
-    expect(scope.textContent).toContain("本次與上一則需求");
-    expect(scope.textContent).toContain("計畫不送出");
+    expect(scope.textContent).toContain("這段對話");
+    expect(scope.textContent).toContain("計畫裡的課程不送出");
     expect(host.querySelector("details")).toBeNull();
   } finally {
     dispose();

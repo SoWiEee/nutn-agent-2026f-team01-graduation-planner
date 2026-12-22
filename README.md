@@ -23,12 +23,12 @@
 
 | 系統畫面（點圖放大） | 學生可以怎麼做 |
 | --- | --- |
-| [![第一次開啟我的首頁](assets/demo-overview.png)](assets/demo-overview.png) | **1. 從一個問題開始**<br>想知道圖學和資料探勘哪門更適合自己？點左側「比較兩門課」，直接進入課程比較區。 |
+| [![我的首頁：學分進度與下一步建議](assets/demo-overview.png)](assets/demo-overview.png) | **1. 從一個問題開始**<br>想知道圖學和資料探勘哪門更適合自己？點左側「比較兩門課」，直接進入課程比較區。 |
 | [![計算機圖學與資料探勘的課綱比較](assets/demo-course-comparison.png)](assets/demo-course-comparison.png) | **2. 對照兩門課**<br>並排閱讀課綱、評量方式和來源。可下載比較結果，或在顧問欄按「試排計算機圖學」。 |
-| [![候選學期與待確認事項](assets/demo-plan-detail.png)](assets/demo-plan-detail.png) | **3. 檢查候選計畫**<br>設定學期數和學分上限，按「用目前設定試排」，檢查安排後按「去確認並命名」。預覽不會自動保存，也不代表學校一定開課。 |
+| [![候選學期與待確認事項](assets/demo-plan-detail.png)](assets/demo-plan-detail.png) | **3. 檢查候選計畫**<br>設定學期數和學分上限，按「用目前設定試排」。必修課會依 112 課程架構表排在對應的上、下學期。檢查安排後按「去確認並命名」。預覽不會自動保存，也不代表學校一定開課。 |
 | [![已保存計畫與下載按鈕](assets/demo-plan-management.jpg)](assets/demo-plan-management.jpg) | **4. 保存並帶走**<br>為計畫命名並按「保存計畫」。之後能從「我的首頁」重新開啟，或按「下載計畫」取得 Markdown 檔，帶去和導師討論。 |
 
-畫面使用空白帳戶與合成修課資料，示範本機操作。
+畫面使用獨立的示範帳戶與合成修課資料，不含真實學生紀錄。
 
 ### 📚 GitHub 閱讀入口
 
@@ -131,9 +131,9 @@
 | 示範 | 可以核對的內容 |
 | --- | --- |
 | [課程問答](assets/demo-dev-tools.png) | Manual 節點、RAG 覆蓋率與本次 Run ID |
-| [工具與安全](assets/demo-dev-safety.png) | Host 讀取課程、參數檢查、個資遮蔽、回覆審查與證據不足。Host 呼叫不代表 Gemini 自主選用工具。 |
+| [工具與安全](assets/demo-dev-safety.png) | Host 讀取課程、參數檢查、個資遮蔽與證據檢查。Host 呼叫不代表 Gemini 自主選用工具。 |
 | [中央分工](assets/demo-dev-team.png) | 各專家的狀態、耗時、模型請求次數和興趣讀取結果 |
-| [記憶時間軸](assets/demo-dev-memory.png) | 從讀取、提案到人工批准後的版本變更 |
+| [記憶時間軸](assets/demo-dev-memory.png) | 從讀取、提案到人工批准後的版本變更。在紀錄裡展開「記憶時間軸」查看。 |
 | [規劃流程](assets/demo-dev-workflow.png) | LangGraph 節點與停止原因。續跑時以流程編號串接不同請求。 |
 
 **課程顧問**　啟用 Gemini 後，說說想做的作品。顧問會整理學習目標並查課綱；Gemini 會知道候選課程中哪些你已修過，改推其他課，本機再核對一次修課紀錄。系上歷年開過、但本學期沒有課綱的選修課（如平行計算），也會列出曾開課的學期。可以說「試排剛剛推薦的那門」查看預覽，或先記下行動，之後從「我的學習任務」接著聊。試排不會保存。

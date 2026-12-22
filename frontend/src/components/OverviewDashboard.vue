@@ -577,7 +577,7 @@ const emit = defineEmits<{ focusAgent: [] }>();
   .dashboard-start li {
     grid-template-columns: 2rem minmax(0, 1fr);
   }
-  .dashboard-start li > a {
+  .dashboard-start li > :is(a, button) {
     grid-column: 2;
     justify-self: start;
   }

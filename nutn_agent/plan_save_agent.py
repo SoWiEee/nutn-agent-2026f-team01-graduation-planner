@@ -25,16 +25,19 @@ _TOOLS = (
 _SYSTEM = (
     "Classify only the student's latest message. Choose exactly one provided function. "
     "Call save_semester_plan only when the message asks to save or keep the current semester plan. "
+    "The plan is on the student's screen, so a bare request such as 存起來 or save it means that plan. "
     "Use the student's own name for the plan if they gave one; otherwise keep current_title. "
     "The title is at most 100 characters and contains no personal data. "
     "You cannot save anything yourself: the student approves the proposal with a button."
 )
-SAVE_REQUEST = re.compile(r"(?:保存|儲存|存起來|存下來|存檔|存一下)")
+SAVE_REQUEST = re.compile(r"保存|儲存|存起來|存下來|存檔|存一下|\bsave\b", re.IGNORECASE)
+_OTHER_SAVE = re.compile(r"偏好|興趣|喜歡|筆記|紀錄")
 _NAMED = re.compile(r"(?:叫做|叫|命名為|名稱為|名字是|取名為?)[「『\"]?([^」』\"。！!，,]{1,100})")
 
 
 def asks_to_save(message: str) -> bool:
-    return bool(SAVE_REQUEST.search(message)) and "計畫" in message
+    """The chat only asks this while a plan is on screen, so the word 計畫 may be left out."""
+    return bool(SAVE_REQUEST.search(message)) and ("計畫" in message or not _OTHER_SAVE.search(message))
 
 
 def _declarations(types: Any) -> Any:

@@ -61,7 +61,31 @@ function reset() {
   note.value = "";
 }
 
-defineExpose({ consider, reset, busy, proposal });
+/** The message is only about remembering, so say in the chat what became of it. */
+async function remember(text: string, gemini: boolean): Promise<string> {
+  if (proposal.value)
+    return "下面這張還在等你決定。按「批准並記住」或「不要記住」之後，再告訴我要改成什麼。";
+  if (!gemini) return "要從對話記住偏好，需要先開啟 Gemini 來判讀；現在沒有寫入任何內容。";
+  note.value = "";
+  busy.value = true;
+  try {
+    const result = await proposeAgentMemory(text, sessionId, true);
+    sessionId = result.session_id;
+    if (result.status === "pending_approval" && result.proposal_id) {
+      proposal.value = result;
+      return "要記住的內容列在下面，按「批准並記住」才會寫入。";
+    }
+    if (result.status === "unchanged") return "這項偏好之前就記住了，不用再批准一次。";
+    return `${result.message}想記住的話，直接說「記住我喜歡…」就可以。`;
+  } catch {
+    sessionId = undefined;
+    return "偏好記憶暫時無法判讀，沒有寫入任何內容；請再說一次。";
+  } finally {
+    busy.value = false;
+  }
+}
+
+defineExpose({ consider, remember, reset, busy, proposal });
 </script>
 
 <template>

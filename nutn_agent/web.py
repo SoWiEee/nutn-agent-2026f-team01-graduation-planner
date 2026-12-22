@@ -867,16 +867,16 @@ async def post_agent_route(request: Request):
         raise ValueError("請提供需求文字與可選的本輪對話脈絡。")
     route = await run_in_threadpool(route_request, data["question"], data.get("context", ""),
                                     data.get("current_course"))
-    answer = await _graduation_answer(route)
+    answer = await _graduation_answer(route, data["question"])
     return {**route, "answer": answer} if answer else route
 
 
-async def _graduation_answer(route: dict) -> str | None:
+async def _graduation_answer(route: dict, question: str) -> str | None:
     """Answer a progress question from local records; Gemini never sees them."""
     if route.get("status") != "routed" or route.get("choice", {}).get("intent") != "graduation_progress":
         return None
     entry_year = (await run_in_threadpool(preferences.get_preferences))["entry_year"]
-    return graduation_answer(await run_in_threadpool(gaps_payload, await _records(), entry_year))
+    return graduation_answer(await run_in_threadpool(gaps_payload, await _records(), entry_year), question)
 
 
 @app.post("/api/agent/plan-edit")
@@ -956,7 +956,7 @@ async def post_agent_team(request: Request):
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
-    answer = await _graduation_answer(result.get("route") or {})
+    answer = await _graduation_answer(result.get("route") or {}, data["message"])
     if answer:
         return {**result, "answer": answer}
     return _personalize_advice(result, await _records()) if result.get("matches") else result

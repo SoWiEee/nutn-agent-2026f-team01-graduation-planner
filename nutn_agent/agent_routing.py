@@ -8,6 +8,7 @@ import re
 from uuid import uuid4
 
 from .chat_replies import fixed_reply, replied_route
+from .course_facts import unlisted_required_course
 
 
 MAX_QUESTION_LENGTH = 500
@@ -17,6 +18,7 @@ FOLLOW_UP = re.compile(
     r"那|它|這門|這些|剛才|前面|上一|接著|另外|也|then|that|it\b",
     re.IGNORECASE,
 )
+PROGRESS_TERMS = ("畢業", "已修", "剩餘學分", "延畢", "還差", "抵免", "graduation", "requirement", "transfer credit")
 BRANCHES = {
     "course_question": {
         "destination": "/courses",
@@ -62,6 +64,22 @@ PAGE_COURSE_HINT = re.compile(
 )
 
 
+# What students call these courses in chat.
+_SHORT_NAMES = (
+    (re.compile(r"(?<!計算機)圖學"), "計算機圖學"),
+    (re.compile(r"資結"), "資料結構"),
+    (re.compile(r"計概"), "計算機概論"),
+    (re.compile(r"計組"), "計算機組織"),
+    (re.compile(r"離散(?!數學|餘弦|傅立葉)"), "離散數學"),
+)
+
+
+def full_course_names(text: str) -> str:
+    for pattern, title in _SHORT_NAMES:
+        text = pattern.sub(title, text)
+    return text
+
+
 def _page_course(course_id: object) -> dict | None:
     if course_id is None:
         return None
@@ -79,6 +97,7 @@ def _page_course(course_id: object) -> dict | None:
 
 
 def _course_matches(question: str) -> list[dict]:
+    question = full_course_names(question)
     matches = []
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     for source in registry["sources"]:
@@ -113,6 +132,7 @@ def subject_course(question: str) -> dict | None:
     A name in 「」 wins; otherwise the course named last, which is where the question usually is.
     """
     from .past_offerings import past_elective_candidates
+    question = full_course_names(question)
     registry = json.loads((ROOT / "data/source_registry.json").read_text(encoding="utf-8"))
     named = [{"course_id": source["course_id"], "title": source["course_title"]}
              for source in registry["sources"]]
@@ -146,7 +166,7 @@ def request_context(question: object, context: object = "", current_course: obje
     follow_up = bool(context.strip() and FOLLOW_UP.search(text))
     effective_text = f"{context.strip()}\n{question}" if follow_up else question
     matches = _course_matches(effective_text)
-    if past_course(question) and not _course_matches(question):
+    if (past_course(question) or unlisted_required_course(question)) and not _course_matches(question):
         # The question names a course with no syllabus this term: never answer for an earlier course.
         matches = []
     elif not matches and page_course and PAGE_COURSE_HINT.search(question):
@@ -170,7 +190,7 @@ def route_request(question: object, context: object = "", current_course: object
         return replied_route(*fixed)
     text = question.casefold()
     intents = set()
-    if any(term in text for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
+    if any(term in text for term in PROGRESS_TERMS):
         intents.add("graduation_progress")
     if any(term in text for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
         intents.add("semester_plan")
@@ -191,7 +211,7 @@ def route_request(question: object, context: object = "", current_course: object
         intents.add("course_question")
     if not intents and follow_up:
         previous = context.casefold()
-        if any(term in previous for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
+        if any(term in previous for term in PROGRESS_TERMS):
             intents.add("graduation_progress")
         elif any(term in previous for term in ("規劃", "安排", "修課計畫", "排課", "semester plan", "plan")):
             intents.add("semester_plan")

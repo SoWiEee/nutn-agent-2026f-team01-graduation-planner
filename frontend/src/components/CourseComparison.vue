@@ -616,6 +616,7 @@ defineExpose({ result, goalDraft, loading });
 .course-comparison th:first-child {
   width: 170px;
   min-width: 170px;
+  white-space: normal;
 }
 .course-comparison p {
   margin: 8px 0 0;

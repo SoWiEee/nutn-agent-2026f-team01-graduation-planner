@@ -15,7 +15,7 @@ from nutn_agent import agent_collaboration, gemini_gateway, web
 from nutn_agent.advisor_chat import AdvisorChat
 from nutn_agent.agent_collaboration import HELD_BACK, REVIEW_FAILED, discuss_task, plan_edit
 from nutn_agent.agent_memory import MemoryAgent
-from nutn_agent.chat_replies import CRISIS, CRISIS_REPLY, FALLBACK_TALK, is_crisis, small_talk
+from nutn_agent.chat_replies import CRISIS, CRISIS_REPLY, FALLBACK_TALK, STRAINED, is_crisis, small_talk
 from nutn_agent.grounding import GAP_NOTE, claims_with_citations, settle_gaps
 from nutn_agent.plan_save_agent import propose
 from nutn_agent.privacy import redact
@@ -205,6 +205,7 @@ class CallSiteTests(SafetyCase):
     def test_the_chat_bar_uses_the_same_distress_pattern(self):
         source = (Path(__file__).parents[1] / "frontend/src/distress.ts").read_text(encoding="utf-8")
         self.assertIn(f"/{CRISIS.pattern}/;", source)
+        self.assertIn(f"/{STRAINED.pattern}/;", source)
 
     def test_distress_never_reaches_gemini_from_any_entry(self):
         opened = patch("nutn_agent.gemini_gateway.open_client", side_effect=AssertionError("sent to Gemini"))
