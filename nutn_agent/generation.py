@@ -8,7 +8,7 @@ from time import perf_counter, sleep
 from types import SimpleNamespace
 
 from . import gemini_gateway, safety_audit
-from .grounding import SupportError, claims_with_citations, verify_exact_support, verify_support
+from .grounding import SupportError, claims_with_citations, settle_gaps, verify_exact_support, verify_support
 from .semantic_rewrite import rewrite_course_question
 
 
@@ -60,17 +60,19 @@ def _claims_by_aspect(
 def _answer_coverage(
     answer: str, claims_by_aspect: dict[str, list[tuple[str, str]]]
 ) -> set[str]:
+    # (text without citations, text with them): a citation before the full stop is still a match.
     normalized_lines = [
-        re.sub(r"\s+", "", line).casefold() for line in answer.splitlines()
+        (re.sub(r"\s+|\[[a-zA-Z0-9_-]+\]", "", line).casefold(), re.sub(r"\s+", "", line))
+        for line in answer.splitlines()
     ]
     return {
         aspect
         for aspect, claims in claims_by_aspect.items()
         if any(
-            re.sub(r"\s+", "", claim).casefold() in line
-            and f"[{chunk_id}]" in line
+            re.sub(r"\s+", "", claim).casefold().rstrip("。.") in text
+            and f"[{chunk_id}]" in cited
             for claim, chunk_id in claims
-            for line in normalized_lines
+            for text, cited in normalized_lines
         )
     }
 
@@ -159,7 +161,7 @@ def _gemini_agent_platform(
     try:
         client = gemini_gateway.open_client(project, location)
         response = call_stage("generation", lambda: client.models.generate_content(model=model, contents=prompt))
-        answer = response.text or ""
+        answer = settle_gaps(response.text or "")
         if not answer.strip():
             raise GenerationError("Gemini Enterprise 沒有回傳文字答案。", request_sent=True,
                                   category="format_invalid")
@@ -264,7 +266,7 @@ def _build_prompt(result: dict, corpus: dict) -> str:
         "並附上對應引用 ID；不要省略必要事實或改變其意思。"
         "直接寫答案，不要開場白或獨立標題；每個事實句句尾以方括號加上 evidence 的 chunk_id 標示引用，格式為 [chunk_id]。"
         "required_facts 每項都必須出現在回答，並保留其 [chunk_id]。不得使用外部知識或推測；"
-        "來源未載明的部分請直接說未載明。\n\n"
+        "來源未載明的部分請單獨寫成一句「課綱未載明○○。」。\n\n"
         + json.dumps(data, ensure_ascii=False)
     )
 

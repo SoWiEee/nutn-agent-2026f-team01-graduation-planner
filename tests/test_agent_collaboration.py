@@ -31,16 +31,16 @@ class AgentCollaborationTests(unittest.TestCase):
         with patch("nutn_agent.agent_collaboration._generate", return_value=json.dumps({
             "action": "move", "course": "計算機圖學", "target": "115-2",
         })) as generate:
-            response = self.client.post("/api/agent/plan-edit", headers=self.headers, json={"question": prompt})
+            response = self.client.post("/api/agent/plan-edit", headers=self.headers, json={"question": prompt, "gemini_enabled": True})
         self.assertEqual(200, response.status_code)
         self.assertEqual("move", response.json()["action"])
         self.assertEqual(prompt, generate.call_args.args[0])
         with patch("nutn_agent.agent_collaboration._generate", return_value=json.dumps({
             "action": "move", "course": "不存在的課", "target": "115-2",
         })):
-            self.assertEqual("clarify", plan_edit(prompt)["action"])
+            self.assertEqual("clarify", plan_edit(prompt, gemini_enabled=True)["action"])
         with patch("nutn_agent.agent_collaboration._generate") as generate:
-            self.assertEqual("clarify", plan_edit("不要把計算機圖學移到115-2")["action"])
+            self.assertEqual("clarify", plan_edit("不要把計算機圖學移到115-2", gemini_enabled=True)["action"])
             generate.assert_not_called()
 
     def test_unschedule_intent_and_negated_changes(self):
@@ -49,14 +49,14 @@ class AgentCollaborationTests(unittest.TestCase):
             with self.subTest(prompt=prompt), patch(
                 "nutn_agent.agent_collaboration._generate", return_value=json.dumps(result)
             ) as generate:
-                self.assertEqual(result, plan_edit(prompt))
+                self.assertEqual(result, plan_edit(prompt, gemini_enabled=True))
                 generate.assert_called_once()
         for prompt in ("不要取消安排計算機圖學", "計算機圖學不要暫不安排", "不要把圖學移到下學期"):
             with self.subTest(prompt=prompt), patch("nutn_agent.agent_collaboration._generate") as generate:
-                self.assertEqual("clarify", plan_edit(prompt)["action"])
+                self.assertEqual("clarify", plan_edit(prompt, gemini_enabled=True)["action"])
                 generate.assert_not_called()
         with patch("nutn_agent.agent_collaboration._generate", return_value=json.dumps(result)):
-            self.assertEqual("clarify", plan_edit("那門課暫不安排")["action"])
+            self.assertEqual("clarify", plan_edit("那門課暫不安排", gemini_enabled=True)["action"])
 
     def test_task_opt_in_allowlist_and_revision(self):
         made = self.client.post("/api/study-tasks", headers=self.headers, json={
@@ -67,7 +67,7 @@ class AgentCollaborationTests(unittest.TestCase):
         task = made.json()
         payload = {"task_id": task["id"], "expected_revision": task["revision"],
                    "consent": True, "question": "上次要做什麼？"}
-        with patch("nutn_agent.agent_collaboration._generate", return_value="先讀課綱") as generate:
+        with patch("nutn_agent.agent_collaboration._generate", side_effect=["先讀課綱", '{"verdict": "safe"}']) as generate:
             blocked = self.client.post("/api/agent/task-discuss", headers=self.headers,
                                        json={**payload, "consent": False})
             stale = self.client.post("/api/agent/task-discuss", headers=self.headers,
@@ -76,11 +76,13 @@ class AgentCollaborationTests(unittest.TestCase):
         self.assertEqual(400, blocked.status_code)
         self.assertEqual(409, stale.status_code)
         self.assertEqual({"answer": "先讀課綱"}, allowed.json())
-        self.assertEqual(1, generate.call_count)
-        sent = json.loads(generate.call_args.args[0])
+        self.assertEqual(2, generate.call_count)
+        sent = json.loads(generate.call_args_list[0].args[0])
         self.assertEqual({"goal", "confirmed_priority", "actions", "review"}, set(sent["task"]))
-        self.assertNotIn("私人標題", generate.call_args.args[0])
-        self.assertNotIn(task["id"], generate.call_args.args[0])
+        self.assertNotIn("私人標題", repr(generate.call_args_list))
+        self.assertNotIn(task["id"], repr(generate.call_args_list))
+        # The reviewer sees the reply alone, so nothing planted in the task can address it.
+        self.assertEqual({"reply": "先讀課綱"}, json.loads(generate.call_args_list[1].args[0]))
         current = self.client.get(f"/api/study-tasks/{task['id']}", headers=self.headers).json()
         self.assertEqual(task["revision"], current["revision"])
 
@@ -95,10 +97,10 @@ class AgentCollaborationTests(unittest.TestCase):
             "action": [], "course": "", "target": "",
         })):
             with self.assertRaises(GenerationError):
-                plan_edit("把圖學移到115-2")
+                plan_edit("把圖學移到115-2", gemini_enabled=True)
         with patch("nutn_agent.agent_collaboration._generate", side_effect=GenerationError("暫時無法回應")):
             response = self.client.post("/api/agent/plan-edit", headers=self.headers,
-                                        json={"question": "把圖學移到115-2"})
+                                        json={"question": "把圖學移到115-2", "gemini_enabled": True})
         self.assertEqual(502, response.status_code)
         self.assertNotIn("圖學", response.text)
 

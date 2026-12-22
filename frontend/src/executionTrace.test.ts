@@ -1,5 +1,6 @@
 import { it, expect, afterEach } from "vite-plus/test";
 import { beginTrace, runs, clearRuns, enableTracing } from "./executionTrace";
+import { presentStatus, share, traceLine } from "./runPresentation";
 afterEach(() => enableTracing(false));
 it("only captures opt-in requests and discards late results after clearing", () => {
   enableTracing(false);
@@ -104,4 +105,40 @@ it("records who proposed a plan save and that the proposal itself writes nothing
     "等待你按「保存」；提案本身不寫入",
   ]);
   expect(JSON.stringify(runs.value)).not.toContain("secret");
+});
+it("keeps each agent's time as a step and labels the run in plain words", () => {
+  enableTracing(true);
+  beginTrace("/api/agent/team")?.finish(new Response(), {
+    status: "integrated",
+    run_id: "run-t",
+    trace: { orchestration: "centralized_parallel" },
+    assignments: [
+      {
+        agent_id: "learning_advisor",
+        label: "方向顧問",
+        status: "completed",
+        model_requests: 2,
+        elapsed_ms: 8000,
+      },
+      {
+        agent_id: "course_evidence",
+        label: "課綱證據",
+        status: "failed",
+        model_requests: 0,
+        elapsed_ms: 4,
+      },
+    ],
+  });
+  const run = runs.value[0]!;
+  expect(run.sections["Multi-Agent"]).toContain("模型請求：2 次");
+  expect(run.steps?.map((step) => [step.id, step.status, step.ms])).toEqual([
+    ["learning_advisor", "completed", 8000],
+    ["course_evidence", "failed", 4],
+  ]);
+  expect(share(8000, run.steps!)).toBe("100%");
+  expect(share(4, run.steps!)).toBe("1%");
+  expect(presentStatus(run.status)).toMatchObject({ label: "已整合回覆", tone: "ok" });
+  expect(presentStatus("completed", 500).tone).toBe("fail");
+  expect(presentStatus("new_code").label).toBe("new_code");
+  expect(traceLine("送至 Gemini：是")).toEqual({ kind: "pair", term: "送至 Gemini", value: "是" });
 });

@@ -11,6 +11,8 @@ import re
 from typing import Any, Callable
 
 from . import gemini_gateway, safety_audit
+from .chat_replies import CRISIS_REPLY, is_crisis
+from .privacy import has_placeholder
 
 SAVE_TOOL = "save_semester_plan"
 _TOOLS = (
@@ -66,10 +68,15 @@ def propose(message: str, plan: dict, *, gemini_enabled: bool,
             or type(plan["term_count"]) is not int or not 0 < plan["term_count"] <= 12
             or type(plan["course_count"]) is not int or not 0 <= plan["course_count"] <= 200):
         raise ValueError("計畫摘要欄位不正確。")
+    if is_crisis(message):
+        return {"status": "declined", "model_requests": 0, "message": CRISIS_REPLY,
+                "tool_call": {"name": "decline", "fields": [], "source": "local_rule"}}
     message = safety_audit.redacted("plan_save", message.strip())
 
     def proposal(name: str, args: dict, source: str, requests: int) -> dict:
         proposed = _valid_title(args.get("title"))
+        if proposed is not None and has_placeholder(proposed):
+            proposed = title  # Gemini saw a redacted name; the student's own title stays as it was.
         if name != SAVE_TOOL or proposed is None:
             return {"status": "declined", "model_requests": requests,
                     "tool_call": {"name": name, "fields": sorted(args), "source": source},
@@ -100,7 +107,7 @@ def propose(message: str, plan: dict, *, gemini_enabled: bool,
         result = client.models.generate_content(
             model=gemini_gateway.settings().model,
             contents=[types.Content(role="user", parts=[types.Part.from_text(text=json.dumps({
-                "latest_message": message, "current_title": title,
+                "latest_message": message, "current_title": safety_audit.redacted("plan_save", title),
                 "term_count": plan["term_count"], "course_count": plan["course_count"]},
                 ensure_ascii=False))])],
             config=types.GenerateContentConfig(

@@ -21,6 +21,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from .generation import GenerationError, generate, rewrite_question
 from .agent_memory import MemoryAgent
 from .advisor_chat import AdvisorChat
+from .chat_replies import CRISIS_REPLY, is_crisis
 from .central_agent import coordinate as coordinate_agents
 from .agent_collaboration import plan_edit, discuss_task
 from .agent_routing import route_request
@@ -182,6 +183,9 @@ def answer_question(question: str, mode: str = "offline", course_id: str = "comp
         raise ValueError("不支援的執行器。")
     if not isinstance(course_id, str) or not course_id:
         raise ValueError("course_id 必須是非空文字。")
+    if is_crisis(question):
+        return {"status": "unsupported", "reason": CRISIS_REPLY, "answer": None,
+                "retrieval": None, "generation": None, "tool_use": None}
     if mode == "gemini_enterprise":
         question = safety_audit.redacted("course_qa", question)
 
@@ -879,9 +883,10 @@ async def _graduation_answer(route: dict) -> str | None:
 async def post_agent_plan_edit(request: Request):
     _private_plan_request(request)
     payload = await _read_plan_json(request, 2048)
-    if set(payload) != {"question"}:
+    if set(payload) - {"gemini_enabled"} != {"question"}:
         raise ValueError("調整需求欄位無效。")
-    return await run_in_threadpool(plan_edit, payload["question"])
+    gemini_enabled = _gemini_consent(payload)  # plan_edit records its own consent block.
+    return await run_in_threadpool(lambda: plan_edit(payload["question"], gemini_enabled=gemini_enabled))
 
 
 @app.post("/api/agent/task-discuss")
@@ -980,7 +985,7 @@ async def post_interest_matches(request: Request):
         raise ValueError("請提供探索內容。")
     mode = data.get("mode", "offline")
     requested = mode == "gemini_enterprise"
-    if not _gemini_consent(data, "interest_matches" if requested else None) and requested:
+    if not _gemini_consent(data, "interest_matches" if requested else None) and requested or is_crisis(data["query"]):
         mode = "offline"
     return await run_in_threadpool(interest_matches, data["query"], mode)
 

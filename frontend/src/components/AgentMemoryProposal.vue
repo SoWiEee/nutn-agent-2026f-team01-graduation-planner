@@ -1,25 +1,28 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { icons } from "../icons";
 import { ref } from "vue";
 import { decideAgentMemoryProposal, proposeAgentMemory } from "../api";
+import { chatMemoryChanges, STATED_PREFERENCE } from "../stores/planSelection";
 import type { AgentMemoryResult } from "../types";
 
 const emit = defineEmits<{ decided: [reply: string] }>();
 const proposal = ref<AgentMemoryResult | null>(null);
+const note = ref("");
 const busy = ref(false);
 let sessionId: string | undefined;
 
-// Only a message that states, corrects or withdraws a preference is sent for interpretation.
-const PREFERENCE = /偏好|喜歡|有興趣|感興趣|沒興趣|不感興趣|撤回/;
-
 /** Ask Gemini whether this chat message changes a saved interest; nothing is saved here. */
 async function consider(text: string, gemini: boolean) {
-  if (!gemini || busy.value || proposal.value || !PREFERENCE.test(text)) return;
+  note.value = "";
+  if (!gemini || busy.value || proposal.value || !STATED_PREFERENCE.test(text)) return;
   busy.value = true;
   try {
     const result = await proposeAgentMemory(text, sessionId, true);
     sessionId = result.session_id;
     if (result.status === "pending_approval" && result.proposal_id) proposal.value = result;
+    else if (result.status === "unchanged" && result.action === "add")
+      note.value = "這項偏好之前就記住了，不用再批准一次。";
   } catch {
     // An expired memory session starts over next time; the chat answer is unaffected.
     sessionId = undefined;
@@ -34,6 +37,7 @@ async function decide(approved: boolean) {
   busy.value = true;
   try {
     await decideAgentMemoryProposal(current.proposal_id, approved);
+    if (approved) chatMemoryChanges.value++;
     const after = current.candidate_interests?.map((item) => item.value).join("、") ?? "";
     emit(
       "decided",
@@ -54,6 +58,7 @@ async function decide(approved: boolean) {
 function reset() {
   sessionId = undefined;
   proposal.value = null;
+  note.value = "";
 }
 
 defineExpose({ consider, reset, busy, proposal });
@@ -61,7 +66,10 @@ defineExpose({ consider, reset, busy, proposal });
 
 <template>
   <section v-if="proposal" class="agent-memory-proposal" aria-label="偏好記憶提案">
-    <p class="agent-memory-status">要記住這個偏好嗎？批准前不會寫入。</p>
+    <p class="agent-memory-status">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.brain" /></svg>
+      <span>要記住這個偏好嗎？批准前不會寫入。</span>
+    </p>
     <dl>
       <div>
         <dt>目前</dt>
@@ -81,16 +89,28 @@ defineExpose({ consider, reset, busy, proposal });
       >不要記住</Button
     >
   </section>
+  <p v-else-if="note" class="agent-memory-note" role="status">{{ note }}</p>
 </template>
 
 <style scoped>
 .agent-memory-proposal {
-  padding: 12px 0;
+  padding: 12px 8px;
   border-top: 1px solid var(--rule);
 }
+.agent-memory-note {
+  margin: 0;
+  padding: 8px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 .agent-memory-status {
+  display: flex;
+  gap: 8px;
   margin: 0 0 8px;
   font-weight: 600;
+}
+.agent-memory-status svg {
+  color: var(--accent);
 }
 .agent-memory-proposal dl {
   margin: 0 0 8px;

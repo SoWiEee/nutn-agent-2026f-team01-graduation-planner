@@ -381,5 +381,16 @@ class Week4RagTests(unittest.TestCase):
         self.assertEqual("not_called_evidence_gate", response["provider_call_state"])
 
 
+
+class AnswerCoverageTests(unittest.TestCase):
+    def test_a_citation_before_the_full_stop_does_not_repeat_the_fact(self):
+        from nutn_agent.generation import _answer_coverage
+
+        claims = {"assessment": [("成績評量：作業撰寫 50%、出席狀況 10%。", "robot-1")]}
+        self.assertEqual({"assessment"}, _answer_coverage("成績評量：作業撰寫 50%、出席狀況 10% [robot-1]。", claims))
+        self.assertEqual(set(), _answer_coverage("成績評量：作業撰寫 50%、出席狀況 10%。", claims))
+        self.assertEqual(set(), _answer_coverage("成績評量：作業撰寫 50% [robot-1]。", claims))
+
+
 if __name__ == "__main__":
     unittest.main()

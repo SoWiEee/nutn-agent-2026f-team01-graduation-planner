@@ -12,11 +12,13 @@ from uuid import uuid4
 from typing import Any
 
 from . import gemini_gateway, safety_audit
+from .chat_replies import CRISIS_REPLY, is_crisis
 from .course_recommendation import interest_matches
 from .grounding import SupportError
 from .past_offerings import past_elective_candidates
 from .past_corpus import past_syllabus
 from .preferences import read_interest
+from .safety_review import reply_problem
 
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/nutn-study-advisor"
@@ -27,6 +29,8 @@ COURSE_TOPIC = re.compile(r"課程|課綱|選課|修課|學分|先修|開課|比
 COURSE_REQUEST = re.compile(r"課程|課綱|選課|修課|學分|先修|開課|比較|推薦|排課|哪些課|有什麼課|找課")
 CORRECTION = re.compile(r"不喜歡|沒興趣|不感興趣|不想(?:學|走|做|選|修)|不要(?:再)?(?:學|選|修|看|走)|改成|改看|改學|更正")
 FOLLOW_UP = re.compile(r"那門|這門|第二門|剛才|前面|上一|那些|這些|它")
+# Source IDs belong in course_notes; one copied into the reply means nothing to a student.
+CITED_ID = re.compile(r"\s*[\[［](?:(?:past:|course)[\w:-]+[,，、\s]*)+[\]］]", re.IGNORECASE)
 FALLBACK = "Gemini 暫時無法回應；這輪沒有取得顧問建議。可先查看本機課綱搜尋，或稍後重試。"
 GROUNDING_FALLBACK = "這次顧問回覆未通過資料核對，未顯示模型內容。可稍後重試，或先查看可核對的公開課綱。"
 
@@ -36,6 +40,9 @@ def _guidance(message: str) -> str:
     if COURSE_TOPIC.search(message):
         files.append(SKILL / "references/learning-choices.md")
     return "\n\n".join(path.read_text(encoding="utf-8") for path in files)
+
+
+HAS_COURSE = {"已回報通過": "依你的紀錄，「{}」你已經修過了。", "正在修習": "依你的紀錄，「{}」你這學期正在修。"}
 
 
 def _evidence(matches: list[dict]) -> tuple[list[dict], dict[str, tuple[str, str]]]:
@@ -206,6 +213,9 @@ class AdvisorChat:
             client = None
             model_requests = 0
             try:
+                if is_crisis(message):
+                    return {**result, "intent": "explore", "answer": CRISIS_REPLY, "fallback_reason": "crisis",
+                            "matches": {**fallback_matches, "matches": []}}
                 if not gemini_gateway.gate(gemini_enabled, "advisor", message):
                     return {**result, "fallback_reason": "gemini_disabled"}
                 if self.client_factory is not None:
@@ -265,7 +275,9 @@ class AdvisorChat:
                           "上限 120 字，不加個資或校方事實。還在訪談或只要求推薦課程時填空字串。"
                           "最近更正優先；已確認興趣僅供參考，不覆蓋當次否定。"
                           "學生問方向、下一步或要學什麼，而最新訊息沒有提出別的方向時，"
-                          "從 approved_interests 接話，例如「你之前說喜歡量子運算」，再問一個能縮小範圍的問題。")
+                          "從 approved_interests 接話，例如「你之前說喜歡量子運算」，再問一個能縮小範圍的問題。"
+                          "學生說的是心情、自我懷疑或擔心時，先回應他說的事，不要提 approved_interests。"
+                          "用「你」不用「您」，不用驚嘆號，answer 不寫任何資料 ID。")
                 required_fields = ("intent", "answer", "course_ids", "course_notes")
                 schema = {"type": "object", "required": [*required_fields, "goal", "action"],
                           "additionalProperties": False, "properties": {
@@ -306,13 +318,19 @@ class AdvisorChat:
                     if not isinstance(payload, dict) or set(payload) - {"goal", "action"} != set(required_fields):
                         raise ValueError("顧問回覆格式無效。")
                     intent, answer, ids, notes = (payload[key] for key in required_fields)
+                    if type(answer) is str:
+                        answer = CITED_ID.sub("", answer)
                     if isinstance(ids, list) and isinstance(notes, list):
+                        # Earlier-term electives have no evidence IDs, so a note about one is dropped.
+                        notes = [note for note in notes if not (
+                            isinstance(note, dict) and str(note.get("course_id")).startswith("past:"))]
                         # A course the student already took is dropped, not treated as a broken reply.
                         ids = [value for value in ids if value not in taken]
                         notes = [note for note in notes
                                  if not (isinstance(note, dict) and note.get("course_id") in taken)]
                     if (type(answer) is not str or not 0 < len(answer.strip()) <= 1200
                             or re.search(r"\[[a-zA-Z0-9_-]+\]", answer)
+                            or reply_problem(answer)
                             or re.search(r"已(?:保存|提案|批准|寫入|修改|刪除|加入計畫)", answer)
                             or re.search(r"(?:未提供|沒有|無法)[^。，]{0,6}(?:記憶|記住|保存)", answer)
                             or intent not in {"explore", "courses"}
@@ -336,10 +354,17 @@ class AdvisorChat:
                     action = payload.get("action", "")
                     if not isinstance(action, str) or len(action) > 120:
                         action = ""
-                    return intent, answer, ids, notes, goal.strip(), action.strip()
+                    # goal and action are offered as text to save, so they face the same rules.
+                    goal, action = ("" if reply_problem(text) else text.strip() for text in (goal, action))
+                    return intent, answer, ids, notes, goal, action
 
                 for attempt in range(2):
-                    intent, answer, ids, notes, goal, action = draft(repair=bool(attempt))
+                    try:
+                        intent, answer, ids, notes, goal, action = draft(repair=bool(attempt))
+                    except (ValueError, TypeError, KeyError):
+                        if attempt:
+                            raise
+                        continue  # One malformed draft gets the same single repair as an unsupported one.
                     model_requests += 1
                     try:
                         _verify_reply(client, model, answer, notes, history, message, interests, public, goal, action)
@@ -347,6 +372,12 @@ class AdvisorChat:
                     except SupportError as failure:
                         if attempt or failure.code == "format_invalid":
                             raise
+                # Naming a course the student already has reads as a new suggestion unless the reply says so.
+                for row in public:
+                    status = row.get("student_status")
+                    if status in HAS_COURSE and row["title"] in answer and "修過" not in answer and "正在修" not in answer:
+                        answer = f"{answer.strip()}\n{HAS_COURSE[status].format(row['title'])}"
+                        break
                 by_note = {note["course_id"]: note for note in notes}
                 ranked = []
                 for course_id in ids:

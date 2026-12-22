@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from "@ui-sdk/vue/button";
+import { icons } from "../icons";
 import { ref } from "vue";
 import { proposePlanSave } from "../api";
 import { planSaveTarget } from "../stores/planSave";
@@ -69,9 +70,12 @@ defineExpose({ handle, reset, busy, proposal });
 <template>
   <section v-if="proposal" class="agent-plan-save" aria-label="保存計畫提案">
     <p class="agent-plan-save-status">
-      {{
-        proposal.update ? "要保存這份計畫的修改嗎？" : "要保存這份計畫嗎？"
-      }}按「保存」前不會寫入。
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.save" /></svg>
+      <span
+        >{{
+          proposal.update ? "要保存這份計畫的修改嗎？" : "要保存這份計畫嗎？"
+        }}按「保存」前不會寫入。</span
+      >
     </p>
     <dl>
       <div>
@@ -94,12 +98,17 @@ defineExpose({ handle, reset, busy, proposal });
 
 <style scoped>
 .agent-plan-save {
-  padding: 12px 0;
+  padding: 12px 8px;
   border-top: 1px solid var(--rule);
 }
 .agent-plan-save-status {
+  display: flex;
+  gap: 8px;
   margin: 0 0 8px;
   font-weight: 600;
+}
+.agent-plan-save-status svg {
+  color: var(--accent);
 }
 .agent-plan-save dl {
   margin: 0 0 8px;

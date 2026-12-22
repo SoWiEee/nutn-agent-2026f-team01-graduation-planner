@@ -143,7 +143,7 @@ const BUTTON_RESTYLE_BASELINE: Record<string, number> = {
   "../components/PlanningAssistant.vue": 2,
   "../components/RecordManager.vue": 4,
   "../components/SemesterPlanner.vue": 4,
-  "../components/SharedAgentBar.vue": 7,
+  "../components/SharedAgentBar.vue": 5,
   "../components/StudyTaskBoard.vue": 1,
   "../components/UserPreferences.vue": 1,
 };

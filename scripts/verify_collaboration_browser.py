@@ -157,6 +157,8 @@ def main():
         stack.enter_context(patch.dict(os.environ, {"NUTN_PRIVATE_DIR": directory}))
         if not args.live:
             def fake_generate(contents, instruction, schema=None):
+                if schema and "verdict" in schema["properties"]:
+                    return json.dumps({"verdict": "safe"})
                 if schema:
                     if "暫不安排" in contents:
                         return json.dumps({"action": "unschedule", "course": "計算機圖學", "target": ""})

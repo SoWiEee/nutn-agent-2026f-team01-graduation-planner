@@ -53,10 +53,11 @@ class ConsentTests(SafetyCase):
         with app(self.env, calls) as client:
             for path, body in CONSENT_SURFACES:
                 with self.subTest(path=path):
-                    self.assertEqual(200, client.post(path, json=body, headers=HEADERS).status_code)
+                    self.assertEqual(200, client.post(
+                        path, json={**body, "gemini_enabled": False}, headers=HEADERS).status_code)
         self.assertEqual([], calls)
         rows = self.audit_rows()
-        self.assertEqual(4, [row["reason_code"] for row in rows].count("gemini_consent_required"))
+        self.assertEqual(len(CONSENT_SURFACES), [row["reason_code"] for row in rows].count("gemini_consent_required"))
         self.assertNotIn("圖學", self.env.audit.read_text(encoding="utf-8"))
 
     def test_with_flag_each_surface_calls_the_model(self):
@@ -66,7 +67,8 @@ class ConsentTests(SafetyCase):
                 with self.subTest(path=path):
                     before = len(calls)
                     response = client.post(path, json={**body, "gemini_enabled": True}, headers=HEADERS)
-                    self.assertEqual(200, response.status_code, response.text)
+                    # The stub answers "{}", which the plan-edit route refuses after calling the model.
+                    self.assertEqual(502 if path.endswith("plan-edit") else 200, response.status_code, response.text)
                     self.assertGreater(len(calls), before)
 
     def test_non_boolean_flag_is_rejected_before_any_model_call(self):
@@ -298,7 +300,7 @@ class PrivacyTests(SafetyCase):
         text, findings = redact(f"我是 {PII}")
         for value in PII.split():
             self.assertNotIn(value, text)
-        self.assertEqual(sorted(["[學號]", "[學號]", "[email]", "[手機]", "[密碼]"]), sorted(findings))
+        self.assertEqual(sorted(["[學號]"] * 4 + ["[email]", "[手機]", "[密碼]", "[身分證]"]), sorted(findings))
         for clean in ("我喜歡 OpenGL 和 3D 圖學，116-1 想修 3 學分", "日期 20261208 與課號 CS1234",
                       "+886 912 345 678 聯絡"):
             with self.subTest(clean=clean):

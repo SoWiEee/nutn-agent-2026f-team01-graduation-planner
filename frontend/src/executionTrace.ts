@@ -1,4 +1,4 @@
-import { shallowRef } from "vue";
+import { ref, shallowRef } from "vue";
 import type {
   AskResponse,
   CentralAgentResponse,
@@ -25,7 +25,9 @@ const paths = new Map(
     "/api/agent/plan-save": "保存提案",
   }),
 );
-type Run = {
+/** One agent or workflow node; drawn as a duration bar so the slow one stands out. */
+export type Step = { id: string; label?: string; status: string; ms: number; requests?: number };
+export type Run = {
   id: string;
   time: string;
   name: string;
@@ -33,8 +35,12 @@ type Run = {
   http: number;
   status: string;
   sections: Record<string, string[]>;
+  steps?: Step[];
 };
 export const runs = shallowRef<Run[]>([]);
+/** The run the inspector should open on, set by a "view this run" button elsewhere. */
+export const inspectedRun = ref("");
+export const hasRun = (id?: string) => runs.value.some((run) => run.id === id);
 let active = false;
 let epoch = 0;
 export function clearRuns() {
@@ -80,18 +86,20 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
         r = data.retrieval;
       if (o)
         sections.Orchestration = [
-          o.executor + " · " + o.run_id,
-          o.stop_reason + " · 模型請求 " + o.model_requests + " · 重試 " + (o.retries ?? 0),
-          ...o.nodes.map((n) => n.name + " · " + n.status + " · " + n.elapsed_ms + " ms"),
+          "執行器：" + o.executor,
+          "停止原因：" + o.stop_reason,
+          "模型請求：" + o.model_requests + " 次，重試 " + (o.retries ?? 0) + " 次",
         ];
+      if (o) run.steps = o.nodes.map((n) => ({ id: n.name, status: n.status, ms: n.elapsed_ms }));
       if (r)
         sections.RAG = [
-          (r.index_version ?? "索引未提供") + " · Top-" + r.top_k,
-          "證據覆蓋 " + r.covered + " / " + r.total,
+          "索引：" + (r.index_version ?? "未提供"),
+          "取回：Top-" + r.top_k,
+          "證據覆蓋：" + r.covered + " / " + r.total,
           ...Object.entries(r.aspect_evidence ?? {}).map(
-            ([key, ids]) => key + " · " + (ids.join(", ") || "缺證據"),
+            ([key, ids]) => key + "：" + (ids.join(", ") || "缺證據"),
           ),
-          ...(r.missing_aspects ?? []).map((a) => "缺少 " + a),
+          ...(r.missing_aspects ?? []).map((a) => "缺少證據：" + a),
         ];
       const proposedSave = input === "/api/agent/plan-save" ? (body as PlanSaveProposal) : null;
       if (proposedSave?.tool_call)
@@ -128,7 +136,7 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
               : "讀取";
         sections.Memory = [
           decision + " · " + (data.action ?? "—") + " · " + run.status,
-          "版本 " + (data.version ?? "—"),
+          "版本：" + (data.version ?? "—"),
         ];
         const proposed = (body as AgentMemoryResult | null)?.tool_call;
         if (proposed)
@@ -145,23 +153,19 @@ export function beginTrace(input: RequestInfo | URL, init?: RequestInit) {
       }
       if (Array.isArray(data.assignments) && input === "/api/agent/team") {
         sections["Multi-Agent"] = [
-          (data.trace?.orchestration ?? "中央分工") + " · " + data.run_id,
-          ...data.assignments.map(
-            (a) =>
-              "↳ " +
-              a.agent_id +
-              " · " +
-              a.status +
-              " · " +
-              a.elapsed_ms +
-              " ms · 模型 " +
-              a.model_requests +
-              " 次",
-          ),
+          "分工方式：" + (data.trace?.orchestration ?? "中央分工"),
+          "模型請求：" + data.assignments.reduce((n, a) => n + a.model_requests, 0) + " 次",
         ];
+        run.steps = data.assignments.map((a) => ({
+          id: a.agent_id,
+          label: a.label,
+          status: a.status,
+          ms: a.elapsed_ms,
+          requests: a.model_requests,
+        }));
         if (data.trace?.approved_interests_read)
           sections.Memory = [
-            "讀取已批准興趣 · " + (data.trace.approved_interest_count ?? "—") + " 筆",
+            "讀取已批准興趣：" + (data.trace.approved_interest_count ?? "—") + " 筆",
             "送至 Gemini：" + (data.trace.approved_interests_sent_to_gemini ? "是" : "否"),
           ];
       }

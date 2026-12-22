@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 from uuid import uuid4
 
+from .chat_replies import fixed_reply, replied_route
+
 
 MAX_QUESTION_LENGTH = 500
 MAX_CONTEXT_LENGTH = 500
@@ -152,9 +154,20 @@ def request_context(question: object, context: object = "", current_course: obje
     return matches, follow_up
 
 
+def course_handoff(question: str, with_context: str, course: dict | None) -> str:
+    """The course is passed separately, so the last request's topics must not need evidence too.
+
+    Very short follow-ups (「那期末呢」) still carry the earlier request to make sense.
+    """
+    return question if course and len(question.strip()) >= 8 else with_context
+
+
 def route_request(question: object, context: object = "", current_course: object = None) -> dict:
     matches, follow_up = request_context(question, context, current_course)
     assert isinstance(question, str) and isinstance(context, str)
+    fixed = fixed_reply(question)
+    if fixed:
+        return replied_route(*fixed)
     text = question.casefold()
     intents = set()
     if any(term in text for term in ("畢業", "已修", "剩餘學分", "graduation", "requirement")):
@@ -237,6 +250,7 @@ def route_request(question: object, context: object = "", current_course: object
     course = matches[0] if choice["intent"] == "course_question" and len(matches) == 1 else None
     if choice["intent"] == "course_question":
         course = subject_course(question) or course
+        handoff_question = course_handoff(question, handoff_question, course)
     elif choice["intent"] == "semester_plan":
         course = subject_course(question)
     return {

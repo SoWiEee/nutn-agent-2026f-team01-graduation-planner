@@ -55,7 +55,7 @@ export async function proposePlanEdit(text: string, enabled: boolean) {
     const intent = await request<PlanIntent>("/api/agent/plan-edit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: text }),
+      body: JSON.stringify({ question: text, gemini_enabled: enabled }),
     });
     if (version !== generation || !handler) throw new Error("目前計畫已切換，請重新提出調整。 ");
     if (intent.action !== "move" && intent.action !== "unschedule")

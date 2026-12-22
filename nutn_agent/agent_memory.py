@@ -11,6 +11,7 @@ from typing import Any, Callable
 from uuid import uuid4
 
 from . import gemini_gateway, safety_audit
+from .chat_replies import CRISIS_REPLY, is_crisis
 from .preferences import MAX_INTERESTS, change_interest, read_interest
 from .privacy import has_placeholder
 from .record_manager import RecordConflict
@@ -290,6 +291,8 @@ class MemoryAgent:
                 raise ValueError("Invalid expected version.")
             if expected_version != version:
                 raise RecordConflict("Preference version changed.")
+        if is_crisis(message):
+            return result("declined", "declined", CRISIS_REPLY)  # Not remembered, so never replayed either.
         if not gemini_gateway.gate(gemini_enabled, "memory", message):
             # No remember(): history is replayed to Gemini on later consented turns.
             return result("failed", "failed", "Gemini 未啟用，未判讀偏好，也未儲存任何變更。")

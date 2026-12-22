@@ -91,6 +91,16 @@ class AdvisorChatTests(unittest.TestCase):
         sent = client.calls[0]["config"].system_instruction
         self.assertIn('"student_status": "已回報通過"', sent)
 
+    def test_naming_a_course_in_progress_says_so(self):
+        title, credits = "計算機圖學", 3
+        for answer, added in (("系上選修的計算機圖學會教 OpenGL。", True), ("你正在修計算機圖學，可以從期末專題開始。", False)):
+            client = FakeClient(response("explore", answer), verdict())
+            chat = AdvisorChat(client_factory=lambda: client, records_reader=lambda: {(title, credits): "正在修習"},
+                               memory_reader=lambda: {"interests": [], "interest": None})
+            result = chat.reply("我想學計算機圖學，做遊戲畫面")
+            self.assertEqual("answered", result["status"])
+            self.assertEqual(added, "依你的紀錄，「計算機圖學」你這學期正在修。" in result["answer"])
+
     def test_past_offering_elective_cannot_carry_a_course_note(self):
         client = FakeClient(response("courses", "可以看看平行計算。", ["past:NN1185"],
                                      [{"course_id": "past:NN1185", "fact": "教 CUDA", "evidence_id": "course1_1"}]),
@@ -240,7 +250,7 @@ class AdvisorChatTests(unittest.TestCase):
             (FakeClient(response("courses", "可以比較課綱。", [course_id], [note]), verdict("unsupported"),
                         response("courses", "可先比較課綱。", [course_id], [note]), verdict("unsupported")),
              "unsupported_course_fact"),
-            (FakeClient(response(answer="已保存你的興趣。")), "invalid_response"),
+            (FakeClient(response(answer="已保存你的興趣。"), response(answer="已保存你的興趣。")), "invalid_response"),
         ):
             with self.subTest(reason=reason):
                 chat = AdvisorChat(client_factory=lambda: client,
@@ -250,6 +260,16 @@ class AdvisorChatTests(unittest.TestCase):
                 self.assertEqual(result["fallback_reason"], reason)
                 self.assertEqual(result["answer"], GROUNDING_FALLBACK if reason == "unsupported_course_fact"
                                  else FALLBACK)
+
+    def test_a_malformed_draft_is_repaired_once_and_source_ids_never_reach_the_student(self):
+        client = FakeClient(response(answer="已保存你的興趣。"),
+                            response(answer="系上開過智慧型機器人 [past:NN1193]，也有作業系統 [course2_1, course5_1]。"),
+                            verdict("supported"))
+        chat = AdvisorChat(client_factory=lambda: client,
+                           memory_reader=lambda: {"interests": [], "interest": None})
+        result = chat.reply("我想知道機器人怎麼運作")
+        self.assertEqual("answered", result["status"])
+        self.assertEqual("系上開過智慧型機器人，也有作業系統。", result["answer"])
 
     def test_free_answer_external_guarantee_is_checked_even_without_notes(self):
         from nutn_agent.course_recommendation import interest_matches
@@ -276,7 +296,7 @@ class AdvisorChatTests(unittest.TestCase):
         course_id = interest_matches("想學 OpenGL 課程")["matches"][0]["course_id"]
         note = {"course_id": course_id, "fact": "課綱列有 OpenGL。", "evidence_id": "course1_1"}
         client = FakeClient(
-            response("courses", "這門課是 3 學分，保證下學期開課。", [course_id], [note]),
+            response("courses", "這門課是 3 學分，下學期一定會開課。", [course_id], [note]),
             verdict("unsupported"),
             response("courses", "你想先核對課綱內容，還是先談自己的學習目標？", [course_id], [note]),
             verdict("supported"))
@@ -286,7 +306,7 @@ class AdvisorChatTests(unittest.TestCase):
         self.assertEqual(result["status"], "answered")
         self.assertEqual(result["matches"]["model_requests"], 4)
         self.assertEqual(result["matches"]["matches"][0]["course_id"], course_id)
-        self.assertNotIn("保證", result["answer"])
+        self.assertNotIn("3 學分", result["answer"])
         self.assertIn("Host 修正請求", client.calls[2]["config"].system_instruction)
         self.assertEqual(chat._sessions[result["session_id"]]["history"][-1]["text"], result["answer"])
 

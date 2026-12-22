@@ -641,3 +641,75 @@ test("asking chat to save the plan proposes it, and only the save button writes"
     dispose();
   }
 });
+
+test("a reply that ends in the chat shows no menu, and distress skips Gemini and the consent step", async () => {
+  const replied: AgentRouteResponse = {
+    ...route,
+    status: "replied",
+    message: "請打安心專線 1925。",
+  };
+  vi.mocked(routeAgentRequest).mockResolvedValue(replied);
+  const host = document.createElement("div");
+  document.body.append(host);
+  // No choice about Gemini has been made yet: the consent prompt must not stand in the way.
+  const app = createApp(SharedAgentBar, { primary: true }).use(createPinia());
+  app.mount(host);
+  try {
+    submit(host, "我不想活了");
+    await vi.waitFor(() => expect(host.textContent).toContain("安心專線 1925"));
+    expect(coordinateAgentTeam).not.toHaveBeenCalled();
+    expect(proposeAgentMemory).not.toHaveBeenCalled();
+    expect(host.querySelector(".shared-agent-choices")).toBeNull();
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});
+
+test("a course answer still lands after the student has sent another message", async () => {
+  const course: AgentRouteResponse = {
+    ...route,
+    status: "routed",
+    message: "可以前往「課程問答」",
+    course: { course_id: "past:robot", title: "智慧型機器人" },
+    choice: {
+      intent: "course_question",
+      destination: "/courses",
+      label: "課程問答",
+      description: "",
+    },
+  };
+  vi.mocked(routeAgentRequest).mockResolvedValue(course);
+  const deliver: ((answer: string) => void)[] = [];
+  type AnswerTarget = (request: string) => (answer: string) => void;
+  const target = ref<{ answerTarget: AnswerTarget } | null>(null);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const app = createApp(() =>
+    h(SharedAgentBar, {
+      ref: target,
+      primary: true,
+      onRouteAgent: (handoff: { question: string }) =>
+        deliver.push(target.value!.answerTarget(handoff.question)),
+    }),
+  ).use(createPinia());
+  app.mount(host);
+  host.querySelector<HTMLButtonElement>(".choose-offline")?.click();
+  try {
+    submit(host, "期末怎麼給分？");
+    await vi.waitFor(() => expect(host.textContent).toContain("正在查「智慧型機器人」的課綱"));
+    await vi.waitFor(() => expect(deliver).toHaveLength(1));
+    submit(host, "會用到 Unity 嗎？");
+    await vi.waitFor(() => expect(deliver).toHaveLength(2));
+    deliver[0]!("期末專題 40%");
+    await nextTick();
+    const turns = [...host.querySelectorAll(".shared-agent-turns > li")];
+    expect(turns[1]!.textContent).toContain("期末專題 40%");
+    expect(turns[3]!.textContent).toContain("正在查");
+  } finally {
+    app.unmount();
+    host.remove();
+    vi.clearAllMocks();
+  }
+});

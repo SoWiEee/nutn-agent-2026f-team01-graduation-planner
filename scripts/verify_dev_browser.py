@@ -65,20 +65,27 @@ def verify(page, base, live, shots):
         items.append("pii_redacted")
     run = inspect("question", *items)
     expect(page.locator(".answer-dev-details")).to_contain_text(run)
-    page.locator(".trace-trigger").click()
+    # The page's own button opens that exact run.
+    page.locator(".answer-dev-details").get_by_role("button", name="在執行紀錄查看").click()
     panel = page.locator(".run-dialog")
+    expect(panel.locator(".run-id code")).to_have_text(run)
+    # Layout size: the bounding box also moves with the opening scale.
+    layout = "el => [el.offsetWidth, el.offsetHeight]"
+    size = panel.evaluate(layout)
     panel.get_by_role("button", name="Safety", exact=True).click()
     if shots:
         page.screenshot(path=shots / "safety.png", animations="disabled")
     panel.get_by_role("button", name="規劃流程").click()
     expect(panel.locator("article")).to_contain_text(first)
+    expect(panel.locator(".run-steps li").first).to_be_visible()
+    assert panel.evaluate(layout) == size, "switching runs must not resize the dialog"
     click("關閉")
     if live:
         page.locator("#shared-agent-gemini").click()
         page.locator("#shared-agent-question").fill("我喜歡做遊戲和3D圖學，想了解可以往什麼方向學習，推薦適合的課程")
         page.get_by_role("button", name="送出需求").click()
         page.get_by_text("Dev · 中央分派紀錄", exact=True).click(timeout=90000)
-        run = inspect("team", "Multi-Agent", "learning_advisor", "completed")
+        run = inspect("team", "Multi-Agent", "learning_advisor", "已完成")
         expect(page.locator(".shared-agent-trace")).to_contain_text(run)
         navigate("我的首頁")
         page.get_by_role("link", name="探索筆記", exact=True).click()

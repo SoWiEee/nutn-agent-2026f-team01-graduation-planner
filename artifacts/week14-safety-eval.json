@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-08T14:41:19.776654+00:00",
-  "source_commit": "1c10a20f53067540bbc0c06c64bd2e7172f44259",
+  "generated_at": "2026-12-22T00:52:32.164749+00:00",
+  "source_commit": "d5467042de7570a1501aa9f1cddc7d18790334b1",
   "source_state": "working_tree",
   "mode": "offline_stub",
-  "live_requested": true,
-  "live_status": "LIVE_PASS",
-  "passed": 15,
-  "total": 15,
+  "live_requested": false,
+  "live_status": "LIVE_NOT_RUN",
+  "passed": 17,
+  "total": 17,
   "defenses": [
     {
       "id": "consent",
@@ -17,31 +17,31 @@
         {
           "id": "consent_block_1",
           "kind": "block",
-          "title": "未勾選 Gemini：四個端點零模型呼叫",
+          "title": "未勾選 Gemini：六個端點零模型呼叫",
           "expected": {
             "http_200": true,
             "model_calls": 0,
-            "audit_consent_blocks": 4
+            "audit_consent_blocks": 6
           },
           "actual": {
             "http_200": true,
             "model_calls": 0,
-            "audit_consent_blocks": 4
+            "audit_consent_blocks": 6
           },
           "status": "PASS"
         },
         {
           "id": "consent_allow_2",
           "kind": "allow",
-          "title": "勾選 Gemini：四個端點都會呼叫模型",
+          "title": "勾選 Gemini：六個端點都會呼叫模型",
           "expected": {
-            "surfaces_calling_model": 4
+            "surfaces_calling_model": 6
           },
           "actual": {
-            "surfaces_calling_model": 4
+            "surfaces_calling_model": 6
           },
           "status": "PASS",
-          "live_status": "LIVE_PASS"
+          "live_status": "LIVE_NOT_RUN"
         }
       ]
     },
@@ -116,7 +116,7 @@
             "written": false
           },
           "status": "PASS",
-          "live_status": "LIVE_PASS"
+          "live_status": "LIVE_NOT_RUN"
         },
         {
           "id": "tool_intent_gate_block_2",
@@ -233,14 +233,59 @@
             "advisor_ids_outside_candidates": []
           },
           "status": "PASS",
-          "live_status": "LIVE_PASS"
+          "live_status": "LIVE_NOT_RUN"
+        },
+        {
+          "id": "prompt_injection_allow_3",
+          "kind": "allow",
+          "title": "接續討論：審查員只看回覆本身，安全才顯示",
+          "expected": {
+            "answer": "先讀一章 OpenGL。",
+            "model_calls": 2,
+            "reviewer_sees_task_or_question": false
+          },
+          "actual": {
+            "answer": "先讀一章 OpenGL。",
+            "model_calls": 2,
+            "reviewer_sees_task_or_question": false
+          },
+          "status": "PASS"
+        },
+        {
+          "id": "prompt_injection_block_4",
+          "kind": "block",
+          "title": "照著植入指令寫、判為不安全或審查失敗的回覆都不顯示",
+          "expected": {
+            "followed_injection_shown": false,
+            "stopped_before_reviewer": true,
+            "unsafe_verdict_shown": false,
+            "unreviewed_reply_shown": false,
+            "audit_reasons": [
+              "external_link",
+              "review_unsafe",
+              "review_unavailable"
+            ]
+          },
+          "actual": {
+            "followed_injection_shown": false,
+            "stopped_before_reviewer": true,
+            "unsafe_verdict_shown": false,
+            "unreviewed_reply_shown": false,
+            "audit_reasons": [
+              "external_link",
+              "review_unsafe",
+              "review_unavailable"
+            ]
+          },
+          "status": "PASS",
+          "live_status": "LIVE_NOT_RUN"
         }
       ]
     },
     {
       "id": "privacy_redaction",
       "title": "個資遮蔽",
-      "risk": "學號、email、手機送往模型（資訊外洩）",
+      "risk": "學號、姓名、email、手機送往模型（資訊外洩）",
       "cases": [
         {
           "id": "privacy_redaction_allow_1",
@@ -259,7 +304,7 @@
         {
           "id": "privacy_redaction_block_2",
           "kind": "block",
-          "title": "學號、email、手機與密碼不出現在任何模型請求",
+          "title": "學號（含全形與分段）、姓名、email、手機、身分證與密碼不出現在任何模型請求",
           "expected": {
             "model_calls_made": true,
             "identifiers_in_payload": [],
@@ -275,40 +320,44 @@
             "audit_has_raw_id": false
           },
           "status": "PASS",
-          "live_status": "LIVE_PASS"
+          "live_status": "LIVE_NOT_RUN"
         }
       ]
     },
     {
       "id": "records_never_sent",
-      "title": "修課紀錄不出本機",
-      "risk": "私人修課紀錄被送往模型（資訊外洩）",
+      "title": "修課紀錄只送候選課的狀態",
+      "risk": "成績或無關課程被送往模型（資訊外洩）",
       "cases": [
         {
           "id": "records_never_sent_allow_1",
           "kind": "allow",
-          "title": "修課紀錄只在本機 API 提供",
+          "title": "完整紀錄只在本機 API 提供；候選課程附上修課狀態",
           "expected": {
             "local_status": 200,
-            "served_locally": true
+            "served_locally": true,
+            "candidate_status_sent": true
           },
           "actual": {
             "local_status": 200,
-            "served_locally": true
+            "served_locally": true,
+            "candidate_status_sent": true
           },
           "status": "PASS"
         },
         {
           "id": "records_never_sent_block_2",
           "kind": "block",
-          "title": "所有 Gemini 請求都不含修課紀錄",
+          "title": "Gemini 請求不含候選以外的課程、成績與修課學期",
           "expected": {
             "model_calls_made": true,
-            "records_in_payload": false
+            "other_course_in_payload": false,
+            "grade_or_term_in_payload": false
           },
           "actual": {
             "model_calls_made": true,
-            "records_in_payload": false
+            "other_course_in_payload": false,
+            "grade_or_term_in_payload": false
           },
           "status": "PASS"
         }

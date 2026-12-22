@@ -49,6 +49,39 @@ def settings() -> Settings:
                     _load_setting("GEMINI_MODEL", DEFAULT_GEMINI_MODEL))
 
 
+def _clean(value):
+    """The same request value with personal identifiers replaced, whatever SDK shape carries it."""
+    from pydantic import BaseModel
+
+    if isinstance(value, str):
+        return safety_audit.redacted("gateway", value)
+    if isinstance(value, dict):
+        return {key: _clean(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(_clean(item) for item in value)
+    if isinstance(value, BaseModel):
+        return value.model_copy(update={name: _clean(getattr(value, name)) for name in value.model_fields_set})
+    return value
+
+
+class RedactingClient:
+    """Last stop before the network: a call site that forgot to redact still sends no identifier."""
+
+    def __init__(self, client):
+        self._client, self.models = client, self
+
+    def generate_content(self, *, contents, config=None, **request):
+        if isinstance(config, dict):
+            if "system_instruction" in config:
+                config = {**config, "system_instruction": _clean(config["system_instruction"])}
+        elif getattr(config, "system_instruction", None) is not None:
+            config = config.model_copy(update={"system_instruction": _clean(config.system_instruction)})
+        return self._client.models.generate_content(contents=_clean(contents), config=config, **request)
+
+    def close(self):
+        self._client.close()
+
+
 def open_client(project: str, location: str, *, timeout_ms: int = 30000):
     try:
         from google import genai
@@ -58,9 +91,9 @@ def open_client(project: str, location: str, *, timeout_ms: int = 30000):
             "尚未安裝 Google Gen AI SDK，請在專案根目錄執行 `uv sync`。"
         ) from None
     from google.genai import types
-    return genai.Client(enterprise=True, project=project, location=location,
-                        http_options=types.HttpOptions(timeout=timeout_ms,
-                            retry_options=types.HttpRetryOptions(attempts=1)))
+    return RedactingClient(genai.Client(
+        enterprise=True, project=project, location=location,
+        http_options=types.HttpOptions(timeout=timeout_ms, retry_options=types.HttpRetryOptions(attempts=1))))
 
 
 def gate(enabled: object, surface: str, value: object = "") -> bool:

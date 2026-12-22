@@ -351,3 +351,9 @@ html:lang(zh-Hant) {
     display: none;
   }
 }
+/* Dev Mode adds the run log to a phone's one-row top bar; the mark alone keeps the brand. */
+@media (max-width: 480px) {
+  .workspace-topbar:has(.trace-trigger) .workspace-brand > :not(.brand-mark) {
+    display: none;
+  }
+}

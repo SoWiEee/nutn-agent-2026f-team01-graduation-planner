@@ -258,6 +258,7 @@ export interface AdvisorChatResponse {
     | "gemini_disabled"
     | "model_error"
     | "invalid_response"
+    | "crisis"
     | "unsupported_course_fact";
 }
 
@@ -486,7 +487,8 @@ export interface AgentRouteChoice {
 }
 
 export interface AgentRouteResponse {
-  status: "routed" | "needs_clarification";
+  /** "replied" ends in the chat: a greeting, a limit or a support message. */
+  status: "routed" | "needs_clarification" | "replied";
   run_id?: string;
   choice?: AgentRouteChoice;
   choices?: AgentRouteChoice[];

@@ -54,6 +54,12 @@ class AgentRoutingTests(unittest.TestCase):
         self.assertEqual("智慧型機器人", route["course"]["title"])
         self.assertTrue(route["course"]["course_id"].startswith("past:"))
 
+    def test_a_question_about_a_known_course_does_not_drag_the_last_topic_along(self):
+        question = "那我想知道「智慧型機器人」這門課的評分標準是什麼，期末怎麼給分？"
+        route = route_request(question, "我想知道機器人怎麼運作的，有什麼課程推薦嗎？")
+        self.assertEqual("智慧型機器人", route["course"]["title"])
+        self.assertEqual(question, route["handoff_question"])
+
     def test_open_course_answers_this_course_questions_only(self):
         routed = route_request("這門課會學到什麼？", "", "computer-graphics")
         self.assertEqual(routed["status"], "routed")

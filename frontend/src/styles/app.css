@@ -101,7 +101,7 @@ select {
     background: var(--action-hover);
   }
 }
-:is([data-variant="secondary"], .comparison-toggle, .comparison-add, .shared-agent-choice):not(#v) {
+:is([data-variant="secondary"], .comparison-toggle, .comparison-add):not(#v) {
   border-color: var(--pencil-soft);
   background: transparent;
   color: var(--ink);
@@ -125,6 +125,31 @@ select {
   [data-variant="quiet"]:not(#v):not(:disabled):hover {
     text-decoration: underline;
     text-underline-offset: 4px;
+  }
+}
+/* A selectable row in a list: the pressed one carries the soft accent. */
+[data-variant="row"]:not(#v) {
+  height: auto;
+  padding: 8px 12px;
+  align-items: center;
+  justify-content: stretch;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+[data-variant="row"][aria-pressed="true"]:not(#v) {
+  background: var(--accent-soft);
+}
+[data-variant="row"]:not(#v):focus-visible {
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-variant="row"][aria-pressed="false"]:not(#v):hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
 [data-variant="icon"]:not(#v) {

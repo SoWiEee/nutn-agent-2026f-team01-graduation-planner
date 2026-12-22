@@ -30,7 +30,12 @@ import StudyTaskBoard from "./StudyTaskBoard.vue";
 const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.vue"));
 const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
-import { advisorGoalDraft as handoffGoal, setExplorationGoal } from "../stores/planSelection";
+import {
+  advisorGoalDraft as handoffGoal,
+  chatMemoryChanges,
+  STATED_PREFERENCE,
+  setExplorationGoal,
+} from "../stores/planSelection";
 import UiDisclosure from "./UiDisclosure.vue";
 import UiMeter from "./UiMeter.vue";
 const evaluationOpened = ref(false);
@@ -296,6 +301,7 @@ watch(
     if (page === "advisor") void refreshAgentMemory();
   },
 );
+watch(chatMemoryChanges, () => void refreshAgentMemory());
 watch([topic, explorationText], () => {
   memoryActionError.value = "";
   memoryActionNotice.value = "";
@@ -380,7 +386,9 @@ async function summarizeExploration(team?: CentralAgentResponse) {
     explorationElapsed.value = Math.floor((performance.now() - started) / 1000);
   }, 1000);
   explorationRequest = new AbortController();
+  // In user mode the request came from the chat, which already offers a stated preference there.
   const manageMemory =
+    !(props.autoRun && STATED_PREFERENCE.test(message)) &&
     geminiInterestEnabled.value &&
     (topic.value === "interest" || !topic.value) &&
     !memoryInterpretLoading.value &&
@@ -741,9 +749,11 @@ async function decideMemoryProposal(approved: boolean) {
             </p>
             <UiDisclosure class="advisor-privacy" summary="資料如何使用？">
               <p>
-                開啟 Gemini 並送出後，問題、已確認興趣與公開課綱片段會送至
+                開啟 Gemini
+                並送出後，問題、已確認興趣、公開課綱片段，以及候選課程的修課狀態（已通過、修課中或待確認）會送至
                 Gemini；興趣記憶判讀也會使用已保存興趣與最多六則近期對話。短期對話只留在本機服務記憶體，15
-                分鐘後到期；修課紀錄與成績不會附帶。記憶變更須另行批准。
+                分鐘後到期；完整修課紀錄與成績不會附帶。學號、姓名、電話、email
+                等個資會先遮蔽。記憶變更須另行批准。
               </p>
             </UiDisclosure>
           </form>
@@ -959,6 +969,7 @@ async function decideMemoryProposal(approved: boolean) {
               explorationMatches &&
               !explorationMatches.matches.length &&
               !initialTeam?.excluded?.length &&
+              !initialTeam?.matches?.length &&
               advisorResponse?.intent !== 'explore'
             "
           >

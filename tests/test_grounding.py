@@ -29,7 +29,7 @@ class GroundingTests(unittest.TestCase):
         self.assertEqual(cited, [set(), {"cg-topics"}])
 
     def test_uncited_sentence_that_only_names_a_gap_is_not_a_claim(self):
-        claims, cited = claims_with_citations("評量為作業 50%。[a] 期末具體如何給分，來源未載明。")
+        claims, cited = claims_with_citations("評量為作業 50%。[a] 來源未載明期末具體如何給分。")
         self.assertEqual(["評量為作業 50%。[a]"], claims)
         self.assertEqual([{"a"}], cited)
 

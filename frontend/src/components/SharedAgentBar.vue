@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { advisorGoalDraft as recentGoal } from "../stores/planSelection";
+import { hasRun, inspectedRun } from "../executionTrace";
 import { icons } from "../icons";
+import { isDistress } from "../distress";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
 import AgentMemoryProposal from "./AgentMemoryProposal.vue";
@@ -140,12 +142,22 @@ function resolveRecommended(text: string) {
   return /剛剛|剛才|那門|這門|推薦的|那堂|這堂|試排|排進|排入/.test(text) ? recent.value : [];
 }
 
+
 const starters = [
-  { label: "我還不確定方向", text: "我還不確定要往哪個方向" },
-  { label: "還差哪些畢業要求？", text: "我還差哪些畢業要求？" },
-  { label: "比較兩門課", text: "比較計算機圖學和資料結構" },
-  { label: "排下學期的課", text: "幫我排下學期的修課計畫" },
+  { icon: icons.compass, label: "我還不確定方向", text: "我還不確定要往哪個方向" },
+  { icon: icons.graduationCap, label: "還差哪些畢業要求？", text: "我還差哪些畢業要求？" },
+  { icon: icons.columns, label: "比較兩門課", text: "比較計算機圖學和資料結構" },
+  { icon: icons.calendar, label: "排下學期的課", text: "幫我排下學期的修課計畫" },
 ] as const;
+// The same mark stands for the same destination in the top navigation.
+const intentIcons: Record<string, string> = {
+  course_question: icons.bookOpen,
+  course_compare: icons.columns,
+  graduation_progress: icons.graduationCap,
+  semester_plan: icons.calendar,
+  interest_exploration: icons.compass,
+};
+const tracedRunId = computed(() => teamResult.value?.run_id || result.value?.run_id || "");
 
 function newChat() {
   if (
@@ -187,28 +199,35 @@ function ask(text: string) {
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || planBusy.value) return;
-  if (!geminiEnabled.value && !offlineChosen.value && !displayMode.developerMode) {
+  // Someone in distress gets the local support reply at once, before any choice about Gemini.
+  const distress = isDistress(text);
+  if (!distress && !geminiEnabled.value && !offlineChosen.value && !displayMode.developerMode) {
     needsConsent.value = true;
     return;
   }
   hasStarted.value = true;
-  if (notebook.value?.handle(text)) {
+  if (!distress && notebook.value?.handle(text)) {
     question.value = "";
     return;
   }
-  if (planSave.value && /保存|儲存|存起來|存下來|存檔|存一下/.test(text) && text.includes("計畫")) {
+  if (
+    !distress &&
+    planSave.value &&
+    /保存|儲存|存起來|存下來|存檔|存一下/.test(text) &&
+    text.includes("計畫")
+  ) {
     question.value = "";
     turns.value = [...turns.value, { role: "user" as const, text }].slice(-MAX_TURNS);
     await planSave.value.handle(text, geminiEnabled.value);
     return;
   }
-  if (isPlanEdit(text)) {
+  if (!distress && isPlanEdit(text)) {
     question.value = "";
     await proposePlanEdit(text, geminiEnabled.value);
     return;
   }
   // A stated preference is offered for saving alongside the answer; it waits for approval.
-  void memory.value?.consider(text, geminiEnabled.value);
+  if (!distress) void memory.value?.consider(text, geminiEnabled.value);
   loading.value = true;
   followed.value = false;
   error.value = "";
@@ -248,15 +267,16 @@ async function submit() {
   // The disabled input drops focus; hand it to the cancel button so the keyboard stays here.
   void nextTick(() => bar.value?.querySelector<HTMLButtonElement>(".shared-agent-cancel")?.focus());
   try {
-    const response = geminiEnabled.value
-      ? await coordinateAgentTeam(
-          routedText,
-          sessionId.value,
-          context,
-          geminiEnabled.value,
-          options,
-        )
-      : await routeAgentRequest(routedText, context, options);
+    const response =
+      geminiEnabled.value && !distress
+        ? await coordinateAgentTeam(
+            routedText,
+            sessionId.value,
+            context,
+            geminiEnabled.value,
+            options,
+          )
+        : await routeAgentRequest(routedText, context, options);
     const route = "route" in response ? response.route : response;
     let comparisonAnswer = "";
     if (
@@ -333,7 +353,11 @@ async function submit() {
       ...turns.value,
       {
         role: "agent",
-        text: comparisonAnswer || ("answer" in response && response.answer) || route.message,
+        text:
+          comparisonAnswer ||
+          ("answer" in response && response.answer) ||
+          (displayMode.developerMode ? "" : arrivalText(route)) ||
+          route.message,
       } as const,
     ].slice(-MAX_TURNS);
     // One clear destination needs no extra click; Dev keeps the confirmation step visible.
@@ -367,6 +391,23 @@ async function submit() {
         questionController.focus();
       });
   }
+}
+
+/** The page opens by itself in user mode, so say what happens there instead of offering to go. */
+function arrivalText(route: AgentRouteResponse) {
+  if (route.status !== "routed") return "";
+  if (route.choice?.intent === "course_question")
+    return route.course
+      ? `正在查「${route.course.title}」的課綱，找到答案會寫在這裡。`
+      : "想問哪一門課？在課程頁選好後，我就依課綱回答。";
+  if (route.choice?.intent === "course_compare")
+    return (route.courses?.length ?? 0) >= 2
+      ? `課程頁會並排「${route.courses!.map((course) => course.title).join("」「")}」的課綱。`
+      : "在課程頁選 2–4 門課，就能並排比較。";
+  if (route.choice?.intent === "semester_plan") return "已開啟修課計畫，還缺的條件會在頁面上問你。";
+  if (route.choice?.intent === "interest_exploration")
+    return "正在用課綱找相關課程，結果會列在頁面上。";
+  return "";
 }
 
 function cancelRequest() {
@@ -422,8 +463,8 @@ defineExpose({
         turn?.role !== "agent" ||
         user?.role !== "user" ||
         (user.text !== request && result.value?.handoff_question !== request) ||
-        turns.value[index] !== turn ||
-        turns.value.length !== index + 1
+        // Later turns may follow; only a new chat drops the answer.
+        turns.value[index] !== turn
       )
         return;
       turns.value[index] = { role: "agent", text: answer };
@@ -519,7 +560,7 @@ function toggleComparison(courseId: string, checked: boolean) {
                 type="button"
                 :disabled="loading || planBusy"
                 @click="ask(starter.text)"
-                ><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="icons.arrowRight" /></svg
+                ><svg aria-hidden="true" viewBox="0 0 24 24"><path :d="starter.icon" /></svg
                 >{{ starter.label }}</Button
               >
             </li>
@@ -545,7 +586,9 @@ function toggleComparison(courseId: string, checked: boolean) {
           >
             {{
               teamResult.status === "partial"
-                ? "部分專家未完成，請核對結果與來源。"
+                ? courseMatches.length
+                  ? "顧問這次沒有完成回覆，下面只是課綱裡字面相近的課，不一定符合你要的。"
+                  : "顧問這次沒有完成回覆，請再問一次。"
                 : courseIntent
                   ? teamResult.notice || "已合併顧問與公開課綱證據。"
                   : "這輪先整理方向，未提供課程候選。"
@@ -557,11 +600,18 @@ function toggleComparison(courseId: string, checked: boolean) {
             aria-label="專家執行狀態"
           >
             <li v-for="assignment in teamResult.assignments" :key="assignment.agent_id">
-              {{ assignment.label }} · {{ assignment.status === "completed" ? "已完成" : "未完成" }}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  :d="assignment.status === 'completed' ? icons.circleCheck : icons.circleX"
+                /></svg
+              >{{ assignment.label }} ·
+              {{ assignment.status === "completed" ? "已完成" : "未完成" }}
             </li>
           </ul>
           <div v-if="courseMatches.length" class="shared-agent-matches">
-            <p role="status">找到 {{ courseMatches.length }} 門相關課程</p>
+            <p v-if="teamResult.status !== 'partial'" role="status">
+              找到 {{ courseMatches.length }} 門相關課程
+            </p>
 
             <ul>
               <li v-for="match in courseMatches" :key="match.course_id">
@@ -627,7 +677,12 @@ function toggleComparison(courseId: string, checked: boolean) {
           </div>
         </div>
         <p
-          v-if="teamResult?.status === 'handoff' && !followed"
+          v-if="
+            teamResult?.status === 'handoff' &&
+            !followed &&
+            result?.status !== 'replied' &&
+            displayMode.developerMode
+          "
           class="shared-agent-scope"
           role="status"
         >
@@ -635,22 +690,29 @@ function toggleComparison(courseId: string, checked: boolean) {
             result?.status === "needs_clarification"
               ? "請先選擇較符合需求的方向，再繼續。"
               : `已選好下一步；請確認後前往對應頁面。${
-                  !displayMode.developerMode
-                    ? ""
-                    : teamResult.trace.model_requests > 0
-                      ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
-                      : "本次沒有送出模型請求。"
+                  teamResult.trace.model_requests > 0
+                    ? `本次共送出 ${teamResult.trace.model_requests} 次 Gemini 請求。`
+                    : "本次沒有送出模型請求。"
                 }`
           }}
         </p>
-        <div v-if="result && !followed" class="shared-agent-choices" aria-label="確認下一步">
+        <div
+          v-if="result && result.status !== 'replied' && !followed"
+          class="shared-agent-choices"
+          role="group"
+          aria-label="確認下一步"
+        >
           <Button
             v-for="choice in result.status === 'routed' ? [result.choice!] : result.choices"
             :key="choice.intent"
             class="shared-agent-choice"
+            data-variant="secondary"
             type="button"
             @click="follow(choice)"
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path :d="intentIcons[choice.intent] ?? icons.arrowRight" />
+            </svg>
             <strong>{{ choice.label }}</strong>
             <span>{{ choice.description }}</span>
             <span v-if="displayMode.developerMode && choice.specialist_label"
@@ -663,53 +725,82 @@ function toggleComparison(courseId: string, checked: boolean) {
           class="shared-agent-trace"
           summary="Dev · 中央分派紀錄"
         >
-          <p v-if="result.trace.routing_diagnostic">
-            分流診斷：{{ result.trace.routing_diagnostic.category }} ·
-            {{
-              result.trace.routing_diagnostic.reason ||
-              result.trace.routing_diagnostic.error_type ||
-              "—"
-            }}
-            · Provider {{ result.trace.routing_diagnostic.provider_code ?? "—" }}
-          </p>
-          <p>
-            Run {{ teamResult?.run_id || result.run_id || "—" }} ·
-            {{ result.trace.source || "local_rule_router" }} ·
-            {{ result.trace.assignment_status || "等待使用者確認" }} · 專家：{{
-              result.trace.assigned_specialists?.join("、") || "—"
-            }}
-            · 模型請求 {{ teamResult?.trace.model_requests ?? result.trace.model_requests }} 次
-          </p>
-          <p v-if="teamResult">
-            已批准興趣：{{
-              teamResult.trace.approved_interest_count === 0
-                ? "查無已批准興趣"
-                : teamResult.trace.approved_interests_read
-                  ? teamResult.trace.approved_interests_sent_to_gemini
-                    ? "已讀取並送 Gemini"
-                    : "已讀取，未送 Gemini"
-                  : "未讀取"
-            }}
-            · 修課紀錄：{{ teamResult.trace.student_records_read ? "已讀取" : "未讀取" }} ·
-            已保存計畫：{{ teamResult.trace.saved_plans_read ? "已讀取" : "未讀取" }}
-          </p>
-          <p v-else>已批准興趣、修課紀錄與已保存計畫均未讀取。</p>
-          <p v-if="teamResult?.assignments.length">
-            {{
-              teamResult.assignments
-                .map((item) => `${item.label}：${item.status}，${item.model_requests} 次模型請求`)
-                .join("；")
-            }}
-          </p>
+          <dl>
+            <div v-if="result.trace.routing_diagnostic">
+              <dt>分流診斷</dt>
+              <dd>
+                {{ result.trace.routing_diagnostic.category }} ·
+                {{
+                  result.trace.routing_diagnostic.reason ||
+                  result.trace.routing_diagnostic.error_type ||
+                  "—"
+                }}
+                · Provider {{ result.trace.routing_diagnostic.provider_code ?? "—" }}
+              </dd>
+            </div>
+            <div>
+              <dt>Run</dt>
+              <dd>{{ tracedRunId || "—" }}</dd>
+            </div>
+            <div>
+              <dt>分流來源</dt>
+              <dd>{{ result.trace.source || "local_rule_router" }}</dd>
+            </div>
+            <div>
+              <dt>分派狀態</dt>
+              <dd>{{ result.trace.assignment_status || "等待使用者確認" }}</dd>
+            </div>
+            <div>
+              <dt>專家</dt>
+              <dd>{{ result.trace.assigned_specialists?.join("、") || "—" }}</dd>
+            </div>
+            <div>
+              <dt>模型請求</dt>
+              <dd>{{ teamResult?.trace.model_requests ?? result.trace.model_requests }} 次</dd>
+            </div>
+            <div>
+              <dt>已批准興趣</dt>
+              <dd>
+                {{
+                  !teamResult
+                    ? "未讀取"
+                    : teamResult.trace.approved_interest_count === 0
+                      ? "查無已批准興趣"
+                      : teamResult.trace.approved_interests_read
+                        ? teamResult.trace.approved_interests_sent_to_gemini
+                          ? "已讀取並送 Gemini"
+                          : "已讀取，未送 Gemini"
+                        : "未讀取"
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>修課紀錄</dt>
+              <dd>{{ teamResult?.trace.student_records_read ? "已讀取" : "未讀取" }}</dd>
+            </div>
+            <div>
+              <dt>已保存計畫</dt>
+              <dd>{{ teamResult?.trace.saved_plans_read ? "已讀取" : "未讀取" }}</dd>
+            </div>
+          </dl>
+          <Button
+            v-if="hasRun(tracedRunId)"
+            data-variant="secondary"
+            type="button"
+            @click="inspectedRun = tracedRunId"
+            ><svg viewBox="0 0 24 24" aria-hidden="true"><path :d="icons.history" /></svg
+            >在執行紀錄查看</Button
+          >
         </UiDisclosure>
         <AgentPlanEdit />
         <AgentNotebook ref="notebook" :gemini-enabled="geminiEnabled" />
-        <AgentMemoryProposal ref="memory" @decided="addAgentTurn" />
-        <AgentPlanSave ref="planSave" @reply="addAgentTurn" />
         <!-- Next-step cards are part of the thread, so the panel has one scroll. -->
         <slot v-if="!loading && !planBusy" />
       </div>
       <div class="shared-agent-composer">
+        <!-- A pending approval stays above the input: scrolled away, it would block new chats unseen. -->
+        <AgentMemoryProposal ref="memory" @decided="addAgentTurn" />
+        <AgentPlanSave ref="planSave" @reply="addAgentTurn" />
         <div
           v-if="!geminiEnabled && !offlineChosen && !displayMode.developerMode"
           class="advisor-consent"
@@ -747,8 +838,8 @@ function toggleComparison(courseId: string, checked: boolean) {
                 page === 'plan'
                   ? '例如：把計算機圖學移到 116-1'
                   : page === 'courses'
-                    ? '想比較哪兩門課？'
-                    : '說說你想學什麼，或選上面的問題…'
+                    ? '想了解哪一門課？'
+                    : '問課程、學分，或聊聊最近'
               "
               required
               :disabled="loading || planBusy"
@@ -932,11 +1023,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-actions {
   flex-shrink: 0;
 }
-.shared-agent-choice {
-  padding: var(--control-padding-block) var(--control-padding-inline);
-  border: 1px solid var(--pencil-soft);
-  border-radius: var(--radius-sketch);
-}
 .shared-agent-conversation {
   padding: 0 20px 18px;
   border-top: 1px solid var(--rule);
@@ -1089,9 +1175,19 @@ function toggleComparison(courseId: string, checked: boolean) {
 .shared-agent-assignments {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
-  padding-left: 20px;
+  gap: 6px 16px;
+  padding: 0;
   margin: 8px 0;
+  list-style: none;
+}
+.shared-agent-assignments li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shared-agent-assignments svg {
+  width: 16px;
+  height: 16px;
 }
 .shared-agent-matches > ul {
   list-style: none;
@@ -1140,24 +1236,26 @@ function toggleComparison(courseId: string, checked: boolean) {
   cursor: not-allowed;
 }
 .shared-agent-choices {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   gap: 8px;
   margin: 12px 0;
 }
-.shared-agent-choice {
+/* Equal rows in the thread; the look comes from the secondary variant. */
+.shared-agent-choice:not(#v) {
   display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  justify-items: start;
   /* Two lines (label + description): the shared 40px button height would clip them. */
   height: auto;
-  gap: 2px;
+  gap: 4px 10px;
+  padding: 8px 12px;
   text-align: left;
-  min-width: 150px;
-  border-radius: var(--radius-sm);
 }
-@media (hover: hover) and (pointer: fine) {
-  .shared-agent-choice:hover {
-    background: var(--accent-soft);
-  }
+.shared-agent-choice svg {
+  color: var(--accent);
+}
+.shared-agent-choice span {
+  grid-column: 2;
 }
 .shared-agent-choice span {
   font-size: var(--text-xs);
@@ -1186,8 +1284,19 @@ function toggleComparison(courseId: string, checked: boolean) {
   cursor: pointer;
   font-weight: 700;
 }
-.shared-agent-trace p {
-  margin-top: 6px;
+.shared-agent-trace dl {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+.shared-agent-trace dl > div {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 8px;
+}
+.shared-agent-trace dd {
+  margin: 0;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 @media (max-width: 680px) {
@@ -1356,6 +1465,10 @@ function toggleComparison(courseId: string, checked: boolean) {
   padding: 0 8px 8px;
   border-top: 0;
 }
+/* Once there is a thread it scrolls under the title row; a hairline marks where it is cut. */
+.workspace-chat .shared-agent-conversation:has(.shared-agent-turns) {
+  border-top: 1px solid var(--rule);
+}
 /* Starters sit under the heading, where a conversation would begin, instead of floating mid-column. */
 .workspace-chat .shared-agent-starters {
   margin-block: 0 auto;
@@ -1450,7 +1563,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 }
 .workspace-chat .shared-agent-starters svg {
   width: 16px;
-  transform: rotate(-45deg);
 }
 .workspace-chat .shared-agent-starters #shared-agent-starters-label:not(.sr-only) {
   font-size: 1.45rem;

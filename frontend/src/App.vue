@@ -40,6 +40,7 @@ import { lazyBlock } from "./lazyBlock";
 import { useFavoritesStore } from "./stores/favorites";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import ExecutionInspector from "./components/ExecutionInspector.vue";
+import { hasRun, inspectedRun } from "./executionTrace";
 import SettingsMenu from "./components/SettingsMenu.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
 import GeminiModeSwitch from "./components/GeminiModeSwitch.vue";
@@ -276,7 +277,7 @@ async function followAgentRoute(handoff: {
   await nextTick();
   // Without a named course the question waits for the student to pick one.
   if (autoRun && choice.intent === "course_question" && handoff.course)
-    void submitQuestion(deliverAnswer);
+    void submitAfterCurrent(handoff.course, routedQuestion, deliverAnswer);
   const focusTarget =
     choice.intent === "course_question"
       ? autoRun
@@ -722,6 +723,26 @@ async function focusAgent(text?: string) {
   }
   if (text) await agentBar.value?.openWith(text);
   else await agentBar.value?.focus();
+}
+
+/** A follow-up sent while the last course question is still running waits its turn. */
+async function submitAfterCurrent(
+  course: string,
+  text: string,
+  deliverAnswer?: (answer: string) => void,
+) {
+  if (asking.value) {
+    await new Promise<void>((resolve) => {
+      const stop = watch(asking, (busy) => {
+        if (busy) return;
+        stop();
+        resolve();
+      });
+    });
+    catalog.select(course);
+    question.value = text;
+  }
+  await submitQuestion(deliverAnswer);
 }
 
 async function submitQuestion(deliverAnswer?: (answer: string) => void) {
@@ -1763,6 +1784,15 @@ onUnmounted(() => {
                     class="answer-dev-details"
                     summary="Dev · 本次問答執行與模型診斷"
                   >
+                    <Button
+                      v-if="hasRun(answerData?.orchestration?.run_id)"
+                      data-variant="secondary"
+                      type="button"
+                      @click="inspectedRun = answerData.orchestration!.run_id"
+                      ><svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path :d="icons.history" /></svg
+                      >在執行紀錄查看</Button
+                    >
                     <OrchestrationPanel
                       v-model="executor"
                       :disabled="true"
