@@ -134,7 +134,7 @@ ui-sdk 提供行為、焦點和 ARIA。`app.css` 以 `data-slot` 與 `data-varia
 
 ### uispace finish
 
-`uispace.css` 將 @uispace/theme 的亮邊、陰影與彈簧動畫映射到本站配色。未分層的樣式優先。snappy 360ms，gentle 473ms，減少動態時歸零。開發選項放在設定選單。
+`uispace.css` 將 @uispace/theme 的亮邊、陰影與彈簧動畫映射到本站配色。未分層的樣式優先。snappy 360ms，gentle 473ms，減少動態時歸零，載入圈改為透明度脈動。常用操作不彈跳：分頁與分段指示條 200ms、進度條 240ms、勾選與圓點 160ms，都用 `--ease-out`；鍵盤焦點框直接出現。開發選項放在設定選單。
 
 ## Do's and Don'ts
 

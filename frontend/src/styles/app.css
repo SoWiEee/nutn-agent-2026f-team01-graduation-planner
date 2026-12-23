@@ -294,11 +294,6 @@ button {
   flex: none;
   color: var(--accent);
 }
-@media (prefers-reduced-motion: reduce) {
-  [data-slot="spinner-ring"] {
-    animation-duration: 2.4s;
-  }
-}
 /* Empty states: the uispace dashed empty box, one size everywhere. :not(#_) outranks the
    per-component paddings and borders the old empty lines carried. */
 [data-slot="empty"]:not(.qa-header):not(#_) {
@@ -535,7 +530,7 @@ h3 {
   background: var(--notebook-underline) left center / 100% 100% no-repeat;
   pointer-events: none;
   clip-path: inset(0 0 0 0);
-  transition: clip-path 240ms var(--ease-out) 60ms;
+  transition: clip-path var(--dur-fast) var(--ease-out);
 }
 @starting-style {
   .navigation a[aria-current="page"]::after {
@@ -1954,6 +1949,10 @@ td .ui-disclosure p {
 ::view-transition-new(root) {
   animation: none;
 }
+/* The browser's 250ms default would keep the page covered after the new one has settled. */
+::view-transition-group(*) {
+  animation-duration: var(--dur-fast);
+}
 ::view-transition-old(page) {
   animation: page-out 100ms var(--ease-out) both;
 }
@@ -1982,6 +1981,7 @@ td .ui-disclosure p {
   }
   /* Loading stays visible as an opacity pulse instead of a spin. */
   .skeleton,
+  .cancel-ring,
   .tool-call-status[data-state="running"]::before {
     animation: pulse 1.5s ease-in-out infinite !important;
   }

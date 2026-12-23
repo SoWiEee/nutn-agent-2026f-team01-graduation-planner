@@ -153,10 +153,10 @@ onUnmounted(() => controller.abort());
   height: 16px;
   fill: none;
   stroke: currentColor;
-  transition: transform 180ms var(--ease-out);
+  transition: rotate 180ms var(--ease-out);
 }
 .safety-defenses :deep([data-slot="accordion-trigger"][data-open]) svg {
-  transform: rotate(90deg);
+  rotate: 90deg;
 }
 .safety-badge {
   color: var(--query-success);

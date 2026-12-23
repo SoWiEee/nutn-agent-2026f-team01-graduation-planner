@@ -559,10 +559,10 @@ defineExpose({ result, goalDraft, loading });
   flex: none;
   fill: none;
   stroke: currentColor;
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: rotate var(--dur-fast) var(--ease-out);
 }
 .comparison-toggle[aria-expanded="true"] svg {
-  transform: rotate(180deg);
+  rotate: 180deg;
 }
 .comparison-picker {
   height: var(--collapsible-panel-height);

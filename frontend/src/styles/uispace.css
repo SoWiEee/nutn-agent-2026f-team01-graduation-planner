@@ -60,14 +60,55 @@
 }
 
 /* Motion tuned for a crisp planner (unlayered, so these beat @layer uispace):
-   - segmented pill glides in 200ms with no overshoot: it is switched tens of times a day;
+   - segmented and tab pills glide in 200ms with no overshoot: they are switched tens of times a day;
+   - focus rings and field halos appear at once: Tab is pressed far too often to animate;
+   - checks and radio dots land in 160ms, meters settle in 240ms without a bounce;
+   - dialogs close on ease-out, and a select's chevron turns in step with its list;
    - tooltips grow from 0.96 and skip their animation when ui-sdk opens one instantly in a group;
    - collapsible panels ease their height in 240ms, like the course comparison picker, instead of
      a spring whose overshoot jiggles the content below;
    - alerts are system responses, so they land in 180ms. */
-[data-slot="segmented-control-indicator"] {
+[data-slot="segmented-control-indicator"],
+[data-slot="tabs-indicator"] {
   transition-duration: 200ms;
   transition-timing-function: var(--ease-out);
+}
+:where(:focus-visible) {
+  animation: none;
+}
+[data-slot="meter-indicator"] {
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-out);
+}
+[data-slot="checkbox-indicator"]:is([data-checked], [data-indeterminate])::before,
+[data-slot="checkbox-indicator"]:is([data-checked], [data-indeterminate]) > svg {
+  animation-duration: 160ms;
+  animation-delay: 0s;
+  animation-timing-function: var(--ease-out);
+}
+[data-slot="radio-indicator"][data-checked] {
+  animation: radio-dot 160ms var(--ease-out);
+}
+@keyframes radio-dot {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"])[data-ending-style] {
+  transition-timing-function: var(--ease-out);
+}
+[data-slot="select-trigger"] > svg:last-child {
+  transition: rotate 180ms var(--ease-out);
+}
+/* Loading keeps pulsing under reduced motion. uispace cuts every animation to 1ms with a layered
+   !important, and only an earlier layer can outrank that. */
+@layer uispace-helpers {
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="spinner-ring"] {
+      animation: pulse 1.5s ease-in-out infinite !important;
+    }
+  }
 }
 [data-slot="tooltip-content"] {
   transition:
@@ -145,6 +186,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   [data-slot="segmented-control-indicator"],
+  [data-slot="tabs-indicator"],
+  [data-slot="meter-indicator"],
+  [data-slot="select-trigger"] > svg:last-child,
   [data-slot="tooltip-content"],
   [data-slot="collapsible-panel"] {
     transition: none;
