@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp check && tsc -b tsconfig.node.json && pnpm --filter @nutn/vue-typecheck run check && vp build",
+    "build": "vp check && tsc -b tsconfig.node.json && tsrs --runExternalCode --noEmit -p tsconfig.vue.json && vp build",
     "preview": "vp preview"
   },
   "dependencies": {
@@ -19,8 +19,10 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/content-mapper": "4.0.0-alpha.16",
     "@vue/tsconfig": "^0.9.1",
     "happy-dom": "^21.0.4",
+    "tsrs": "7.1.0",
     "typescript": "7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"

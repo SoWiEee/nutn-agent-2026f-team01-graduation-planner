@@ -26,9 +26,11 @@ FastAPI 由 Uvicorn 啟動，正式靜態入口由同一個服務提供 `fronten
 ```powershell
 vp check
 vp test --run
-vp exec vue-tsc -b
+vp exec tsrs --runExternalCode --noEmit -p tsconfig.vue.json
 vp build
 ```
+
+第三行檢查 `.vue` 檔的型別：tsrs 透過 Vue 官方的 `@vue/content-mapper` 讀取單檔元件（設定在 `tsconfig.vue.json`）；`vp check` 只檢查 `.ts` 檔的型別。這個套件仍是 alpha，所以鎖定確切版本。`vp run build` 會依序執行型別檢查與建置。
 
 ## 使用者介面與開發展示
 

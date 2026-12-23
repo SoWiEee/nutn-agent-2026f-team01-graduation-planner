@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.app.json",
+  // Apart from tsconfig.app.json, because vp check rejects a config whose mapper it may not run.
+  "contentMappers": [{ "package": "@vue/content-mapper", "extensions": [".vue"] }]
+}

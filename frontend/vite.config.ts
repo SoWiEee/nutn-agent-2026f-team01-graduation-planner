@@ -12,7 +12,8 @@ export default defineConfig({
   fmt: {},
   lint: {
     plugins: ["typescript", "unicorn", "oxc", "vitest", "vue"],
-    // tsrs type-checks .ts files here; .vue files are checked by vue-tsc in `vp run build`.
+    // tsrs type-checks .ts files here; .vue files are checked by a second tsrs run in `vp run build`
+    // (tsconfig.vue.json), since lint does not type-check them.
     options: { typeAware: true, typeCheck: true },
     rules: {
       "eslint/no-restricted-globals": [
