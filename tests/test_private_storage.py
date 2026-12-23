@@ -2,6 +2,8 @@
 
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,7 +12,9 @@ from unittest.mock import patch
 from nutn_agent import safety_audit, web
 from nutn_agent.plan_store import PlanStore
 from nutn_agent.preferences import save_preferences
-from nutn_agent.private_storage import private_path, private_root
+from nutn_agent.private_storage import PrivateSizeError, atomic_json, locked, private_path, private_root, read_json
+from nutn_agent.study_tasks import StudyTaskStore
+from nutn_agent.tool_use import draft_path, load_tool_host
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFS = {"entry_year": 112, "interest": "3D 圖學", "max_credits": 18, "term_count": 4, "start_term": None}
@@ -82,6 +86,13 @@ class PrivateRootTests(unittest.TestCase):
         safety_audit.record("test", "allowed", "redirect_check", "x")
         self.assertIn("redirect_check", (root / "safety-audit.jsonl").read_text("utf-8"))
 
+    def test_plan_drafts_follow_the_redirect_and_otherwise_keep_their_old_place(self):
+        root = self.temp() / "private"
+        self.use(root)
+        self.assertEqual(root / "plan_drafts.json", load_tool_host().store_path)
+        self.use(None)
+        self.assertEqual(ROOT / ".local" / "plan_drafts.json", draft_path())
+
     def test_symlinked_private_root_still_refused(self):
         base = self.temp()
         (base / "real").mkdir()
@@ -97,6 +108,67 @@ class PrivateRootTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "cannot be a symlink"):
             save_preferences(PREFS, expected_version=0)
         self.assertEqual([], list((base / "real").iterdir()))
+
+
+HOLD = """
+import sys, time
+from pathlib import Path
+from nutn_agent.private_storage import locked
+storage = Path(sys.argv[1])
+with locked(storage):
+    print("held", flush=True)
+    time.sleep(0.6)
+    storage.with_name("released").touch()
+"""
+
+
+class PrivateFileTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "private" / "data.json"
+
+    def test_a_missing_file_reads_as_none_and_a_write_round_trips(self):
+        self.assertIsNone(read_json(self.path))
+        atomic_json(self.path, {"版本": 1})
+        self.assertEqual({"版本": 1}, read_json(self.path))
+        self.assertEqual(["data.json"], [item.name for item in self.path.parent.iterdir()])
+
+    def test_a_file_holding_null_is_refused_like_any_other_damaged_file(self):
+        self.path.parent.mkdir()
+        self.path.write_text("null", encoding="utf-8")
+        for read in (lambda: read_json(self.path), lambda: PlanStore(self.path).list({}),
+                     lambda: StudyTaskStore(self.path).list()):
+            with self.assertRaises(ValueError):
+                read()
+        self.assertEqual("null", self.path.read_text("utf-8"))
+
+    def test_a_refused_write_keeps_the_old_file(self):
+        atomic_json(self.path, {"a": 1})
+        with self.assertRaises(PrivateSizeError):
+            atomic_json(self.path, {"a": "x" * 50}, limit=20)
+        with self.assertRaises(FileExistsError):
+            atomic_json(self.path, {"a": 2}, replace=False)
+        with self.assertRaises(PrivateSizeError):
+            read_json(self.path, limit=3)
+        self.assertEqual({"a": 1}, read_json(self.path))
+        self.assertEqual(["data.json"], [item.name for item in self.path.parent.iterdir()])
+
+    def test_plans_and_tasks_wait_for_another_process(self):
+        for store in (lambda: PlanStore(self.path).list({}), lambda: StudyTaskStore(self.path).list()):
+            released = self.path.with_name("released")
+            released.unlink(missing_ok=True)
+            other = subprocess.Popen([sys.executable, "-c", HOLD, str(self.path)], cwd=ROOT,
+                                     stdout=subprocess.PIPE, text=True)
+            try:
+                assert other.stdout is not None
+                self.assertEqual("held", other.stdout.readline().strip())
+                self.assertEqual([], store())
+                self.assertTrue(released.exists())
+                with locked(self.path):
+                    pass
+            finally:
+                other.communicate(timeout=10)
 
 
 if __name__ == "__main__":

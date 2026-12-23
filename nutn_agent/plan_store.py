@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import json
 import math
-import os
 import re
-import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import RLock
 from uuid import UUID
 from urllib.parse import urlsplit
 from typing import List, cast
@@ -18,13 +15,13 @@ from .semester_planner import (
     DEFAULT_PRIORITY_POLICY, TERM, _next_term, apply_plan_assignments, build_semester_plan,
     season_of, validate_priority_policy, verify_semester_plan,
 )
-from .private_storage import clean_text, json_bytes, private_path, read_limited
+from .private_storage import (PrivatePathError, PrivateSizeError, atomic_json, clean_text, locked, private_path,
+                              read_json)
 from .tool_use import COURSE_IDS, READ_COURSE_IDS
 
 
 MAX_BYTES = 262_144
 MAX_PLANS = 20
-_LOCK = RLock()
 
 
 class PlanConflict(ValueError):
@@ -285,16 +282,19 @@ class PlanStore:
     def storage(self) -> Path:
         return private_path("semester_plans.json") if self._storage is None else self._storage
 
-    def _safe_path(self) -> None:
-        if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
-            raise ValueError("私有規劃資料位置無效。")
+    @contextmanager
+    def _locked(self):
+        try:
+            with locked(self.storage):
+                yield
+        except PrivatePathError:
+            raise ValueError("私有規劃資料位置無效。") from None
 
     def _read(self) -> List[dict]:
-        self._safe_path()
-        if not self.storage.exists():
-            return []
         try:
-            data = json_bytes(read_limited(self.storage))
+            data = read_json(self.storage, limit=MAX_BYTES)
+            if data is None:
+                return []
             if not isinstance(data, dict) or set(data) != {"version", "plans"} or data["version"] != 1:
                 raise ValueError
             plans = data["plans"]
@@ -327,7 +327,6 @@ class PlanStore:
             raise ValueError("私有規劃資料無法讀取；未覆寫原檔。") from exc
 
     def _write(self, plans: List[dict]) -> None:
-        self._safe_path()
         if len(plans) > MAX_PLANS:
             raise ValueError("最多可儲存 20 份規劃。")
         try:
@@ -336,24 +335,12 @@ class PlanStore:
         except (ValueError, TypeError, KeyError, OverflowError):
             # One plan that cannot be read back would lock every saved plan.
             raise ValueError("這份計畫沒有通過保存前檢查，未寫入任何內容。請回到設定重新產生候選計畫再試。") from None
-        data = json.dumps({"version": 1, "plans": plans}, ensure_ascii=False, allow_nan=False,
-                          separators=(",", ":")).encode("utf-8")
-        if len(data) > MAX_BYTES:
-            raise ValueError("私有規劃總大小超過 256 KiB，請先刪除舊規劃。")
-        self.storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self._safe_path()
-        temporary = None
         try:
-            with tempfile.NamedTemporaryFile(mode="wb", dir=self.storage.parent, prefix=".semester-plans-", delete=False) as stream:
-                temporary = Path(stream.name)
-                os.chmod(temporary, 0o600)
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.storage)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+            atomic_json(self.storage, {"version": 1, "plans": plans}, limit=MAX_BYTES)
+        except PrivatePathError:
+            raise ValueError("私有規劃資料位置無效。") from None
+        except PrivateSizeError:
+            raise ValueError("私有規劃總大小超過 256 KiB，請先刪除舊規劃。") from None
 
     @staticmethod
     def _preview(options: dict, records: dict) -> dict:
@@ -384,7 +371,7 @@ class PlanStore:
         options = _options(payload["options"])
         assignments = _assignments(payload["assignments"])
         basis_version = _basis_version(payload["basis_version"])
-        with _LOCK:
+        with self._locked():
             plans = self._read()
             existing = next((item for item in plans if item["id"] == plan_id), None)
             if existing:
@@ -412,12 +399,13 @@ class PlanStore:
             return self._present(item, records)
 
     def list(self, records: dict) -> List[dict]:
-        with _LOCK:
-            return [self._present(item, records, metadata=True) for item in self._read()]
+        with self._locked():
+            plans = self._read()
+        return [self._present(item, records, metadata=True) for item in plans]
 
     def get(self, plan_id: str, records: dict) -> dict:
         _id(plan_id)
-        with _LOCK:
+        with self._locked():
             item = next((item for item in self._read() if item["id"] == plan_id), None)
             if item is None:
                 raise PlanNotFound("找不到這份計畫。")
@@ -426,7 +414,7 @@ class PlanStore:
     def diff(self, plan_id: str, records: dict) -> dict:
         """Compare a saved snapshot with fresh sources without changing the saved plan."""
         _id(plan_id)
-        with _LOCK:
+        with self._locked():
             item = next((row for row in self._read() if row["id"] == plan_id), None)
             if item is None:
                 raise PlanNotFound("找不到這份計畫。")
@@ -513,7 +501,7 @@ class PlanStore:
         basis_version = _basis_version(payload["basis_version"])
         if "learning_goal" in payload:
             _learning_goal(payload["learning_goal"])
-        with _LOCK:
+        with self._locked():
             plans = self._read()
             item = next((item for item in plans if item["id"] == plan_id), None)
             if item is None:
@@ -543,7 +531,7 @@ class PlanStore:
 
     def delete(self, plan_id: str) -> None:
         _id(plan_id)
-        with _LOCK:
+        with self._locked():
             plans = self._read()
             kept = [item for item in plans if item["id"] != plan_id]
             if len(kept) == len(plans):

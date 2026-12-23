@@ -2,6 +2,7 @@
 import { createApp, nextTick } from "vue";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import AgentNotebook from "./AgentNotebook.vue";
+import { notebookCommand, type NotebookCommand } from "../chatTurn";
 import {
   createStudyTask,
   getStudyTask,
@@ -52,7 +53,18 @@ function mount() {
   const root = document.createElement("div");
   document.body.append(root);
   const app = createApp(AgentNotebook, { geminiEnabled: true });
-  const vm = app.mount(root) as unknown as { handle(text: string): boolean };
+  const notebook = app.mount(root) as unknown as {
+    run(command: NotebookCommand): void;
+    taskOpen: boolean;
+  };
+  /** Say something in the chat; false when it is not for the notebook. */
+  const vm = {
+    handle(text: string) {
+      const command = notebookCommand(text, notebook.taskOpen);
+      if (command) notebook.run(command);
+      return !!command;
+    },
+  };
   cleanup.push(() => {
     app.unmount();
     root.remove();

@@ -9,7 +9,7 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/vue/t
 
 import { defineAsyncComponent, computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { decideAgentMemoryProposal, getAgentMemory } from "../api";
+import { getAgentMemory } from "../api";
 import type {
   AgentMemoryResult,
   AdvisorChatResponse,
@@ -31,12 +31,16 @@ import StudyTaskBoard from "./StudyTaskBoard.vue";
 const StudentBenchmark = defineAsyncComponent(() => import("./StudentBenchmark.vue"));
 const SafetyEval = defineAsyncComponent(() => import("./SafetyEval.vue"));
 import { useDisplayModeStore } from "../stores/displayMode";
+import { advisorGoalDraft as handoffGoal, setExplorationGoal } from "../stores/planSelection";
 import {
-  advisorGoalDraft as handoffGoal,
-  chatMemoryChanges,
+  decideMemoryChange,
+  memoryDecisions,
+  memoryProposal,
+  memoryWork,
+  readMemoryChange,
+  startMemoryConversation,
   STATED_PREFERENCE,
-  setExplorationGoal,
-} from "../stores/planSelection";
+} from "../stores/memoryProposal";
 import UiDisclosure from "./UiDisclosure.vue";
 import UiMeter from "./UiMeter.vue";
 const evaluationOpened = ref(false);
@@ -153,11 +157,9 @@ const memoryActionNotice = ref("");
 const agentMemory = ref<AgentMemoryResult | null>(null);
 const agentMemoryError = ref("");
 const agentMemoryLoading = ref(false);
-const memoryDecisionLoading = ref(false);
-const pendingMemoryProposal = ref<AgentMemoryResult | null>(null);
-const memorySessionId = ref<string>();
+const memoryReading = computed(() => memoryWork.value === "reading");
+const memoryDeciding = computed(() => memoryWork.value === "deciding");
 const chatSessionId = ref<string>();
-const memoryInterpretLoading = ref(false);
 const advisorTurns = ref<{ role: string; text: string }[]>([]);
 function rememberTurn(role: string, text: string) {
   advisorTurns.value = [...advisorTurns.value, { role, text }].slice(-6);
@@ -165,12 +167,12 @@ function rememberTurn(role: string, text: string) {
 function startNewConversation() {
   if (
     explorationLoading.value ||
-    memoryInterpretLoading.value ||
-    pendingMemoryProposal.value ||
-    memoryDecisionLoading.value
+    memoryReading.value ||
+    memoryProposal.value ||
+    memoryDeciding.value
   )
     return;
-  memorySessionId.value = undefined;
+  startMemoryConversation();
   chatSessionId.value = undefined;
   advisorTurns.value = [];
   comparisonSelection.value = [];
@@ -302,7 +304,7 @@ watch(
     if (page === "advisor") void refreshAgentMemory();
   },
 );
-watch(chatMemoryChanges, () => void refreshAgentMemory());
+watch(memoryDecisions, () => void refreshAgentMemory());
 watch([topic, explorationText], () => {
   memoryActionError.value = "";
   memoryActionNotice.value = "";
@@ -344,7 +346,6 @@ function teamAsAdvisorReply(team: CentralAgentResponse): AdvisorChatResponse {
 
 function applyExploration(value: string) {
   chatSessionId.value = undefined;
-  memorySessionId.value = undefined;
   advisorTurns.value = [];
   needsArea.value = false;
   topic.value = "";
@@ -391,10 +392,7 @@ async function summarizeExploration(team?: CentralAgentResponse) {
   const manageMemory =
     !(props.autoRun && STATED_PREFERENCE.test(message)) &&
     geminiInterestEnabled.value &&
-    (topic.value === "interest" || !topic.value) &&
-    !memoryInterpretLoading.value &&
-    !pendingMemoryProposal.value;
-  if (manageMemory) memoryInterpretLoading.value = true;
+    (topic.value === "interest" || !topic.value);
   explorationError.value = "";
   memoryActionError.value = "";
   memoryActionNotice.value = "";
@@ -406,28 +404,13 @@ async function summarizeExploration(team?: CentralAgentResponse) {
   sortMode.value = "relevance";
   handoffGoal.value = team ? team.goal?.trim() || "" : message;
   rememberTurn("你", message);
+  // Independent of the search: a pending decision must not hide course results.
+  if (manageMemory) void readMemory(message);
   await runAdvisorTurn(
     message,
     geminiInterestEnabled.value,
-    manageMemory,
-    memorySessionId.value,
     chatSessionId.value,
     {
-      memory(result) {
-        agentMemory.value = result;
-        memorySessionId.value = result.session_id;
-        memoryInterpretLoading.value = false;
-        if (result.status === "pending_approval" && result.proposal_id) {
-          pendingMemoryProposal.value = result;
-        } else {
-          memoryActionNotice.value = result.message || "這次未變更記憶，課程探索照常進行。";
-        }
-      },
-      memoryError(cause) {
-        memoryInterpretLoading.value = false;
-        memoryActionError.value =
-          cause instanceof Error ? cause.message : "記憶判讀暫時無法使用，課程探索照常進行。";
-      },
       chat(result: AdvisorChatResponse) {
         advisorResponse.value = result;
         if (result.goal) handoffGoal.value = result.goal;
@@ -470,31 +453,35 @@ async function summarizeExploration(team?: CentralAgentResponse) {
   );
 }
 
+async function readMemory(message: string) {
+  try {
+    const result = await readMemoryChange(message);
+    if (!result) return;
+    agentMemory.value = result;
+    if (!memoryProposal.value)
+      memoryActionNotice.value = result.message || "這次未變更記憶，課程探索照常進行。";
+  } catch (cause) {
+    memoryActionError.value =
+      cause instanceof Error ? cause.message : "記憶判讀暫時無法使用，課程探索照常進行。";
+  }
+}
+
 async function decideMemoryProposal(approved: boolean) {
-  const proposal = pendingMemoryProposal.value;
-  if (!proposal?.proposal_id || memoryDecisionLoading.value) return;
-  memoryDecisionLoading.value = true;
+  const action = memoryProposal.value?.action;
   memoryActionError.value = "";
   try {
-    const result = await decideAgentMemoryProposal(proposal.proposal_id, approved);
-    agentMemory.value = result;
-    if (result.session_id) memorySessionId.value = result.session_id;
-    pendingMemoryProposal.value = null;
+    const result = await decideMemoryChange(approved);
+    if (!result) return;
     memoryActionNotice.value = approved
-      ? proposal.action === "revoke"
+      ? action === "revoke"
         ? "已批准撤回；新一輪 Agent 對話將讀不到這項興趣。"
-        : proposal.action === "update"
+        : action === "update"
           ? "已批准更正；新一輪 Agent 對話會使用更新後的興趣。"
           : "已批准新增；新一輪 Agent 對話會使用這項興趣。"
       : "已拒絕提案，偏好記憶沒有變更。";
-    if (!approved) void refreshAgentMemory();
   } catch (cause) {
-    pendingMemoryProposal.value = null;
     memoryActionError.value =
       cause instanceof Error ? cause.message : "偏好記憶未更新。請重新讀取後再試。";
-    void refreshAgentMemory();
-  } finally {
-    memoryDecisionLoading.value = false;
   }
 }
 </script>
@@ -634,12 +621,7 @@ async function decideMemoryProposal(approved: boolean) {
           <Button
             data-variant="secondary"
             type="button"
-            :disabled="
-              explorationLoading ||
-              memoryInterpretLoading ||
-              !!pendingMemoryProposal ||
-              memoryDecisionLoading
-            "
+            :disabled="explorationLoading || memoryReading || !!memoryProposal || memoryDeciding"
             @click="startNewConversation"
           >
             新對話
@@ -718,9 +700,7 @@ async function decideMemoryProposal(approved: boolean) {
               <div class="exploration-mode">
                 <GeminiModeSwitch
                   :enabled="geminiInterestEnabled"
-                  :disabled="
-                    explorationLoading || memoryInterpretLoading || !!pendingMemoryProposal
-                  "
+                  :disabled="explorationLoading || memoryReading || !!memoryProposal"
                   @toggle="geminiInterestEnabled = !geminiInterestEnabled"
                 />
                 <p id="mode-help" class="field-hint">
@@ -745,7 +725,7 @@ async function decideMemoryProposal(approved: boolean) {
                 }}
               </Button>
             </div>
-            <p v-if="memoryInterpretLoading || pendingMemoryProposal" class="field-hint">
+            <p v-if="memoryReading || memoryProposal" class="field-hint">
               記憶仍在處理或等待決定，你可以繼續找課；這段期間不會另外新增記憶提案。
             </p>
             <UiDisclosure detail class="advisor-privacy" summary="資料如何使用？">
@@ -847,7 +827,7 @@ async function decideMemoryProposal(approved: boolean) {
             重試
           </Button>
         </div>
-        <p v-if="pendingMemoryProposal" role="status">
+        <p v-if="memoryProposal" role="status">
           Agent 提出了記憶變更。<a href="#memory-proposal-heading">檢視提案並決定</a>
         </p>
         <div v-if="explorationSummary" class="preview-complete">
@@ -1041,7 +1021,7 @@ async function decideMemoryProposal(approved: boolean) {
             </Button>
           </div>
         </div>
-        <p v-else-if="!explorationLoading && !explorationError && !pendingMemoryProposal">
+        <p v-else-if="!explorationLoading && !explorationError && !memoryProposal">
           {{
             autoRun
               ? "說說想學什麼，符合的課程與課綱證據會列在這裡。"
@@ -1058,7 +1038,7 @@ async function decideMemoryProposal(approved: boolean) {
           <Button
             data-variant="secondary"
             type="button"
-            :disabled="agentMemoryLoading || memoryDecisionLoading"
+            :disabled="agentMemoryLoading || memoryDeciding"
             @click="refreshAgentMemory"
           >
             {{ agentMemoryLoading ? "正在讀取…" : "重新讀取" }}
@@ -1076,9 +1056,7 @@ async function decideMemoryProposal(approved: boolean) {
         >
           {{ agentMemoryError }}
         </p>
-        <p v-if="memoryInterpretLoading" role="status">
-          Agent 正在判讀記憶意圖；課程探索會獨立完成。
-        </p>
+        <p v-if="memoryReading" role="status">Agent 正在判讀記憶意圖；課程探索會獨立完成。</p>
         <p v-if="memoryActionNotice" role="status" class="memory-notice">
           {{ memoryActionNotice }}
         </p>
@@ -1125,7 +1103,7 @@ async function decideMemoryProposal(approved: boolean) {
 
         <Transition name="memory-decision">
           <div
-            v-if="pendingMemoryProposal"
+            v-if="memoryProposal"
             class="memory-proposal"
             role="group"
             aria-labelledby="memory-proposal-heading"
@@ -1133,60 +1111,58 @@ async function decideMemoryProposal(approved: boolean) {
             <p class="proposal-status">等待你的決定 · 批准前不會更動記憶</p>
             <h4 id="memory-proposal-heading" tabindex="-1">
               {{
-                pendingMemoryProposal.action === "revoke"
+                memoryProposal.action === "revoke"
                   ? "撤回偏好提案"
-                  : pendingMemoryProposal.action === "update"
+                  : memoryProposal.action === "update"
                     ? "更正偏好提案"
                     : "新增偏好提案"
               }}
             </h4>
-            <p>{{ pendingMemoryProposal.message }}</p>
-            <p v-if="pendingMemoryProposal.target_id">
+            <p>{{ memoryProposal.message }}</p>
+            <p v-if="memoryProposal.target_id">
               本次針對：{{
-                pendingMemoryProposal.interests?.find(
-                  (item) => item.id === pendingMemoryProposal?.target_id,
-                )?.value || "既有興趣"
+                memoryProposal.interests?.find((item) => item.id === memoryProposal?.target_id)
+                  ?.value || "既有興趣"
               }}
             </p>
             <dl class="advisor-memory-record">
               <div>
                 <dt>變更前</dt>
-                <dd>{{ pendingMemoryProposal.interest || "尚無偏好" }}</dd>
+                <dd>{{ memoryProposal.interest || "尚無偏好" }}</dd>
               </div>
               <div>
                 <dt>批准後</dt>
                 <dd>
                   {{
-                    pendingMemoryProposal.candidate_interests
-                      ? pendingMemoryProposal.candidate_interests
-                          .map((item) => item.value)
-                          .join("、") || "沒有已保存興趣"
-                      : pendingMemoryProposal.candidate_interest || "沒有已保存興趣"
+                    memoryProposal.candidate_interests
+                      ? memoryProposal.candidate_interests.map((item) => item.value).join("、") ||
+                        "沒有已保存興趣"
+                      : memoryProposal.candidate_interest || "沒有已保存興趣"
                   }}
                 </dd>
               </div>
-              <div v-if="pendingMemoryProposal.expires_at">
+              <div v-if="memoryProposal.expires_at">
                 <dt>提案期限</dt>
-                <dd>{{ formatProposalExpiry(pendingMemoryProposal.expires_at) }}</dd>
+                <dd>{{ formatProposalExpiry(memoryProposal.expires_at) }}</dd>
               </div>
               <div v-if="displayMode.developerMode">
                 <dt>Dev · 基準版本與動作</dt>
-                <dd>v{{ pendingMemoryProposal.version }} · {{ pendingMemoryProposal.action }}</dd>
+                <dd>v{{ memoryProposal.version }} · {{ memoryProposal.action }}</dd>
               </div>
             </dl>
             <div class="memory-proposal-actions">
               <Button
                 data-variant="primary"
                 type="button"
-                :disabled="memoryDecisionLoading"
+                :disabled="memoryDeciding"
                 @click="decideMemoryProposal(true)"
               >
                 {{
-                  memoryDecisionLoading
+                  memoryDeciding
                     ? "處理中…"
-                    : pendingMemoryProposal.action === "revoke"
+                    : memoryProposal.action === "revoke"
                       ? "批准並刪除記憶"
-                      : pendingMemoryProposal.action === "update"
+                      : memoryProposal.action === "update"
                         ? "批准並更新記憶"
                         : "批准並新增記憶"
                 }}
@@ -1194,7 +1170,7 @@ async function decideMemoryProposal(approved: boolean) {
               <Button
                 data-variant="secondary"
                 type="button"
-                :disabled="memoryDecisionLoading"
+                :disabled="memoryDeciding"
                 @click="decideMemoryProposal(false)"
               >
                 拒絕提案
@@ -1820,6 +1796,9 @@ async function decideMemoryProposal(approved: boolean) {
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 16px;
+}
+.planning-preview .memory-proposal-actions [data-variant="secondary"] {
+  margin-top: 0;
 }
 .memory-proposal-actions button,
 .advisor-memory-header button {

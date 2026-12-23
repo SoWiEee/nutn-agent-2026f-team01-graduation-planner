@@ -41,6 +41,7 @@ import { lazyBlock } from "./lazyBlock";
 import { useFavoritesStore } from "./stores/favorites";
 const PlanningAssistant = defineAsyncComponent(() => import("./components/PlanningAssistant.vue"));
 import ExecutionInspector from "./components/ExecutionInspector.vue";
+import { destinations, type Arrival } from "./destinations";
 import { hasRun, inspectedRun } from "./executionTrace";
 import SettingsMenu from "./components/SettingsMenu.vue";
 import ExpandableTextarea from "./components/ExpandableTextarea.vue";
@@ -208,53 +209,31 @@ async function followAgentRoute(handoff: {
   answered?: boolean;
 }) {
   const { choice, question: routedQuestion } = handoff;
-  // On a phone the chat covers the page, so it closes only when the result is on the page.
-  const answeredInChat =
-    choice.intent === "graduation_progress" ||
-    (choice.intent === "course_question" && !!handoff.course) ||
-    (choice.intent === "interest_exploration" && !!handoff.answered);
-  const staysInChat = isMobile.value && !developerMode.value && answeredInChat;
-  if (isMobile.value && !staysInChat) closeMobileAgent(false);
-  const deliverAnswer = agentBar.value?.answerTarget(routedQuestion);
+  const destination = destinations[choice.intent];
   // User mode answers through the top Agent; Dev keeps the old fill-then-submit flow for comparisons.
   const autoRun = !developerMode.value;
+  const reader = autoRun ? "user" : "dev";
+  const arrival = (): Arrival => ({
+    course: !!handoff.course,
+    selected: selectedCourse.value?.title,
+    compared: handoff.courses?.length ?? 0,
+    comparable: canAutoCompare(handoff.courses ?? []),
+    answered: !!handoff.answered,
+    found: handoff.team && (handoff.team.matches?.length ?? 0),
+  });
+  // On a phone the chat covers the page, so it closes only when the result is on the page.
+  const staysInChat = isMobile.value && autoRun && destination.resultInChat(arrival());
+  if (isMobile.value && !staysInChat) closeMobileAgent(false);
+  const deliverAnswer = agentBar.value?.answerTarget(routedQuestion);
   agentPlanningQuestion.value = "";
   agentExplorationQuestion.value = "";
   agentExplorationTeam.value = handoff.team;
   setAgentComparisonCourseIds([]);
   await nextTick();
-  const continuation = autoRun
-    ? choice.intent === "course_question"
-      ? handoff.course
-        ? "正在依課綱回答。"
-        : selectedCourse.value
-          ? `確認要用「${selectedCourse.value.title}」回答後，按下方按鈕。`
-          : "請選擇一門課，再按「回答剛才的問題」。"
-      : choice.intent === "semester_plan"
-        ? "正在查詢；需要條件時會在下方詢問。"
-        : choice.intent === "interest_exploration"
-          ? handoff.team && !handoff.team.matches?.length
-            ? "這輪先整理方向，還沒有列出課程。"
-            : "候選課程會列在下方。"
-          : choice.intent === "course_compare"
-            ? handoff.courses?.length
-              ? canAutoCompare(handoff.courses)
-                ? "比較結果在下方。"
-                : "已預選需求中提到的課程，請確認比較清單。"
-              : "請選擇要比較的課程。"
-            : "可在此查看本機修課紀錄與已整理規則的對照。"
-    : choice.intent === "course_question"
-      ? "問題已帶入課程問題欄，檢查課程與內容後再送出。"
-      : choice.intent === "semester_plan"
-        ? "問題已帶入規劃欄，檢查內容後再查詢。"
-        : choice.intent === "interest_exploration"
-          ? "問題已帶入探索欄，檢查內容後再搜尋。"
-          : choice.intent === "course_compare"
-            ? handoff.courses?.length
-              ? "已預選需求中提到的課程，請確認後按「建立課程比較」。"
-              : "請選擇要比較的課程。"
-            : "可在此查看本機修課紀錄與已整理規則的對照。";
-  setAgentHandoff(`已前往「${choice.label}」。${continuation}`, choice.destination.slice(1));
+  setAgentHandoff(
+    `已前往「${choice.label}」。${destination.next[reader](arrival())}`,
+    choice.destination.slice(1),
+  );
   if (choice.intent === "course_question") {
     if (handoff.course) catalog.select(handoff.course);
     question.value = routedQuestion;
@@ -274,19 +253,9 @@ async function followAgentRoute(handoff: {
   } else if (choice.intent === "interest_exploration") {
     agentExplorationQuestion.value = routedQuestion;
   }
-  if (choice.intent === "semester_plan") {
-    await Promise.all([
-      import("./components/SemesterPlanner.vue"),
-      import("./components/PlanningAssistant.vue"),
-    ]);
-  } else if (choice.intent === "course_compare") {
-    await import("./components/CourseComparison.vue");
-  }
+  await destination.load?.();
   keepAgentOpen = staysInChat;
-  await router.push({
-    path: choice.destination,
-    hash: choice.intent === "course_compare" ? "#course-comparison-heading" : "",
-  });
+  await router.push({ path: choice.destination, hash: destination.hash ?? "" });
   await nextTick();
   keepAgentOpen = false;
   if (choice.intent === "semester_plan") planningHelpOpen.value = true;
@@ -294,27 +263,12 @@ async function followAgentRoute(handoff: {
   // Without a named course the question waits for the student to pick one.
   if (autoRun && choice.intent === "course_question" && handoff.course)
     void submitAfterCurrent(handoff.course, routedQuestion, deliverAnswer);
-  const focusTarget =
-    choice.intent === "course_question"
-      ? autoRun
-        ? "#qa-heading"
-        : "#question"
-      : choice.intent === "course_compare"
-        ? "#course-comparison-heading"
-        : choice.intent === "semester_plan"
-          ? autoRun
-            ? "#planning-assistant-heading"
-            : "#planning-question"
-          : choice.intent === "interest_exploration"
-            ? autoRun
-              ? document.getElementById("advisor-areas-heading")
-                ? "#advisor-areas-heading"
-                : "#advisor-result-heading"
-              : "#exploration-text"
-            : "#graduation-heading";
   if (staysInChat) return;
-  document.querySelector<HTMLElement>(focusTarget)?.focus({ preventScroll: true });
-  document.querySelector<HTMLElement>(focusTarget)?.scrollIntoView({ block: "start" });
+  const target = destination.focus[reader]
+    .map((selector) => document.querySelector<HTMLElement>(selector))
+    .find((element) => element);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "start" });
 }
 function recordsChanged() {
   bumpStudentDataRevision();

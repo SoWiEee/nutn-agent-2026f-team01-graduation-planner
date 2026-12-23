@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from threading import Lock
 from time import monotonic
-from uuid import uuid4
 from typing import Any
 
 from . import advisor_prompt, course_dossier, gemini_gateway, safety_audit
@@ -21,6 +19,7 @@ from .past_corpus import exam_free, grading_text, homework_free
 from .agent_routing import course_titles, named_courses
 from .course_facts import full_course_names
 from .preferences import read_interest
+from .short_lived import Full, ShortLived
 
 
 SESSION_TTL_SECONDS = 900
@@ -127,46 +126,38 @@ class AdvisorChat:
         self.records_reader = records_reader or (lambda: {})
         self.memory_reader = memory_reader
         self.matcher = matcher
-        self.clock = clock
-        self._sessions: dict[str, dict] = {}
-        self._lock = Lock()
+        self.sessions: ShortLived[dict] = ShortLived(ttl=SESSION_TTL_SECONDS, cap=MAX_SESSIONS, clock=clock,
+                                                     in_use=lambda session: session["busy"])
 
     def note(self, message: str, answer: str, session_id: str | None = None) -> str | None:
         """Record a turn the host answered itself; returns the session the advisor continues from."""
         rows = [{"role": "user", "text": safety_audit.redacted("advisor", message.strip())},
                 {"role": "model", "text": answer.strip()}]
-        with self._lock:
-            now = self.clock()
-            session = self._sessions.get(session_id or "")
-            if session is None or session["deadline"] <= now:
+        with self.sessions.lock:
+            session = self.sessions.get(session_id or "")
+            if session is None:
                 try:
-                    session_id = self._open(now)
+                    session_id, session = self._open()
                 except ValueError:
                     return session_id  # Every conversation is busy: the reply matters more than the note.
-                session = self._sessions[session_id]
-            if not session["busy"]:
+            if session_id and not session["busy"]:
                 session["history"] = (session["history"] + rows)[-HISTORY_ENTRIES:]
-                session["deadline"] = now + SESSION_TTL_SECONDS
+                self.sessions.touch(session_id)
             return session_id
 
     def explains(self, message: str, session_id: str | None) -> bool:
         """Whether the message asks why this conversation's last suggestion was made."""
-        with self._lock:
-            session = self._sessions.get(session_id or "")
-            suggestion = session["suggested"] if session and session["deadline"] > self.clock() else {}
+        with self.sessions.lock:
+            session = self.sessions.get(session_id or "")
+            suggestion = session["suggested"] if session else {}
         return _asks_about(message, suggestion)
 
-    def _open(self, now: float) -> str:
-        """A new empty session; the caller holds the lock."""
-        if len(self._sessions) >= MAX_SESSIONS:
-            idle = [key for key, value in self._sessions.items() if not value["busy"]]
-            if not idle:
-                raise ValueError("目前對話數已滿，請稍後重試。")
-            del self._sessions[min(idle, key=lambda key: self._sessions[key]["deadline"])]
-        session_id = uuid4().hex
-        self._sessions[session_id] = {"history": [], "matches": [], "suggested": {},
-                                      "deadline": now + SESSION_TTL_SECONDS, "busy": False}
-        return session_id
+    def _open(self) -> tuple[str, dict]:
+        session = {"history": [], "matches": [], "suggested": {}, "busy": False}
+        try:
+            return self.sessions.add(session), session
+        except Full:
+            raise ValueError("目前對話數已滿，請稍後重試。") from None
 
     def reply(self, message: str, session_id: str | None = None, *, gemini_enabled: bool = True,
               brief: CourseBrief | None = None) -> dict:
@@ -177,13 +168,11 @@ class AdvisorChat:
             raise ValueError("對話識別碼無效；請開始新對話。")
         # History keeps the redacted text, so later turns cannot resend the original identifiers.
         message = safety_audit.redacted("advisor", message.strip())
-        with self._lock:
-            now = self.clock()
-            self._sessions = {key: value for key, value in self._sessions.items()
-                              if value["deadline"] > now or value["busy"]}
+        with self.sessions.lock:
             if session_id is None:
-                session_id = self._open(now)
-            session = self._sessions.get(session_id)
+                session_id, session = self._open()
+            else:
+                session = self.sessions.get(session_id)
             if session is None:
                 raise ValueError("對話已過期；請開始新對話。")
             if session["busy"]:
@@ -258,7 +247,7 @@ class AdvisorChat:
                         "matches": {**lexical, "matches": found[1]}} if found else {}
 
             def remember(answer: str, courses: list[dict]) -> None:
-                with self._lock:
+                with self.sessions.lock:
                     session["history"] = (history + [{"role": "user", "text": message},
                                                     {"role": "model", "text": answer.strip()}])[-HISTORY_ENTRIES:]
                     session["matches"] = lexical["matches"]
@@ -424,6 +413,6 @@ class AdvisorChat:
                     except Exception:
                         pass
         finally:
-            with self._lock:
+            with self.sessions.lock:
                 session["busy"] = False
-                session["deadline"] = self.clock() + SESSION_TTL_SECONDS
+                self.sessions.touch(session_id)

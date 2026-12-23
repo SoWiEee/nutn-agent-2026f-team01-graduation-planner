@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import json
 from uuid import uuid4
 from contextlib import asynccontextmanager
@@ -10,7 +9,6 @@ from importlib import import_module
 from ipaddress import ip_address
 import mimetypes
 from pathlib import Path
-from time import perf_counter
 from threading import Thread
 from typing import Any
 from urllib.parse import urlsplit
@@ -39,11 +37,12 @@ from .plan_store import PlanConflict, PlanNotFound, PlanStore
 from .benchmark_report import BenchmarkUnavailable, load_gemini_report, load_report, load_safety_report
 from .study_tasks import StudyTaskStore, TaskConflict, TaskNotFound
 from .plan_comparison import compare_stored_plans, comparison_ids
-from .semester_planner import build_semester_plan_from_request, record_reasons, taken_reason
+from .semester_planner import build_semester_plan_from_request, record_reasons
 from .service import run_query
 from .student_records import sources_payload, student_records_payload
 from . import istu_import, record_manager, preferences
-from .graduation_gaps import gaps_payload, graduation_answer
+from .finished_answer import finish_advice, finish_route, finish_team
+from .graduation_gaps import gaps_payload
 from .tool_use import ToolError, load_tool_host
 from . import gemini_gateway, safety_audit
 from . import plan_save_agent
@@ -881,27 +880,7 @@ async def post_agent_route(request: Request):
     route = await run_in_threadpool(route_request, data["question"], data.get("context", ""),
                                     data.get("current_course"))
     record_refusal("agent_route", route, data["question"])
-    await _mark_taken(route)
-    answer = await _graduation_answer(route, data["question"])
-    return {**route, "answer": answer} if answer else route
-
-
-async def _mark_taken(route: dict) -> None:
-    """Say on this machine whether the course asked about or to schedule was already taken; Gemini never sees it."""
-    course = route.get("course")
-    if course and (route.get("choice") or {}).get("intent") in {"course_question", "semester_plan"}:
-        reason = await run_in_threadpool(taken_reason, await _records(), course["course_id"])
-        route["trace"]["private_data_read"] = True
-        if reason:
-            course["taken"] = reason
-
-
-async def _graduation_answer(route: dict, question: str) -> str | None:
-    """Answer a progress question from local records; Gemini never sees them."""
-    if route.get("status") != "routed" or route.get("choice", {}).get("intent") != "graduation_progress":
-        return None
-    entry_year = (await run_in_threadpool(preferences.get_preferences))["entry_year"]
-    return graduation_answer(await run_in_threadpool(gaps_payload, await _records(), entry_year), question)
+    return await run_in_threadpool(finish_route, route, data["question"], student_records_payload)
 
 
 @app.post("/api/agent/plan-edit")
@@ -928,42 +907,6 @@ async def post_agent_task_discuss(request: Request):
     return await run_in_threadpool(discuss_task, payload["question"], task)
 
 
-def _personalize_advice(result: dict, records: dict) -> dict:
-    """Check eligibility locally after generation: course cards never offer a course already taken."""
-    container = result if isinstance(result.get("matches"), list) else result.get("matches") or {}
-    if not container.get("matches"):
-        return result
-    if "trace" in result:
-        result["trace"]["student_records_read"] = True
-    reasons = record_reasons(records)
-    available, excluded = [], []
-    for course in container["matches"]:
-        reason = reasons.get((course["title"], course["credits"]))
-        if reason:
-            excluded.append({"title": course["title"], "reason": reason})
-        else:
-            available.append(course)
-    container["matches"] = available
-    if excluded:
-        result["excluded"] = excluded
-        summary = "、".join(f"「{item['title']}」{item['reason']}" for item in excluded)
-        container["notice"] = "已在本機核對修課紀錄，課程卡片略過 " + summary + "。"
-    if excluded and not result.get("records_shared"):
-        # Gemini did not know the statuses: drop only the clauses that point at a course already taken.
-        # Clauses end at 。！？ or ；, so a taken course drops only its own clause.
-        clauses = re.findall(r"[^。！？!?；;\n]+[。！？!?；;]?\n?", result.get("answer") or "")
-        kept = "".join(part for part in clauses
-                       if not any(item["title"] in part for item in excluded)).strip()
-        kept = re.sub(r"[；;]$", "。", kept)
-        if not kept or kept != (result.get("answer") or "").strip():
-            said = {"已回報通過": "你已經修過", "正在修習": "你這學期正在修", "修課狀態待確認": "你的修課狀態還待確認："}
-            taken = "；".join(f"{said.get(item['reason'], item['reason'])}「{item['title']}」" for item in excluded)
-            result["answer"] = kept or (f"{taken}，"
-                                        + ("下面還有其他相關課程可以參考。" if available else
-                                           "要不要換個角度說說你想做到什麼？我再幫你找。"))
-    return result
-
-
 @app.post("/api/agent/team")
 async def post_agent_team(request: Request):
     _validate_post_origin(request)
@@ -981,20 +924,7 @@ async def post_agent_team(request: Request):
             current_course=data.get("current_course"), gemini_enabled=data.get("gemini_enabled", False), advisor=advisor_chat,
         )
     )
-    route = result.get("route") or {}
-    await _mark_taken(route)
-    if "trace" in result and route["trace"]["private_data_read"]:
-        result["trace"]["student_records_read"] = True
-    started = perf_counter()
-    answer = await _graduation_answer(route, data["message"])
-    if answer:
-        checked = {"agent_id": "degree_progress", "label": "畢業進度專家", "status": "completed",
-                   "model_requests": 0, "elapsed_ms": round((perf_counter() - started) * 1000, 2)}
-        assignments = [*result["assignments"], checked]
-        trace = {**result["trace"], "assignments": assignments, "student_records_read": True,
-                 "elapsed_ms": round(result["trace"]["elapsed_ms"] + checked["elapsed_ms"], 2)}
-        return {**result, "answer": answer, "assignments": assignments, "trace": trace}
-    return _personalize_advice(result, await _records()) if result.get("matches") else result
+    return await run_in_threadpool(finish_team, result, data["message"], student_records_payload)
 
 
 @app.post("/api/advisor/chat")
@@ -1007,7 +937,7 @@ async def post_advisor_chat(request: Request):
     gemini_enabled = _gemini_consent(data)  # AdvisorChat records its own consent block.
     result = await run_in_threadpool(lambda: advisor_chat.reply(data["message"], data.get("session_id"),
                                                               gemini_enabled=gemini_enabled))
-    return _personalize_advice(result, await _records()) if result.get("matches", {}).get("matches") else result
+    return await run_in_threadpool(finish_advice, result, student_records_payload)
 
 
 @app.post("/api/interest-matches")

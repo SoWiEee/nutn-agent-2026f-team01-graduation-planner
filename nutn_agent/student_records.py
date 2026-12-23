@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import json
-import os
-import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, cast
 
-from .private_storage import MAX_BYTES, json_bytes, locked, private_path, read_limited
+from .private_storage import MAX_BYTES, atomic_json, json_bytes, locked, private_path, read_limited
 from .record_manager import editor_payload, legacy_changed, managed_snapshot
 from .record_snapshots import (ISTU_SOURCE, SOURCE, read_import_snapshot, read_istu_snapshot,
                                validate_istu_records, validate_records)
@@ -19,29 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _write_private(payload: dict, storage: Path, *, replace: bool) -> None:
-    if storage.parent.parent.is_symlink() or storage.parent.is_symlink() or storage.is_symlink():
-        raise ValueError("Private storage cannot be a symlink.")
-    storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     if storage.exists() and not replace:
         raise FileExistsError("A private import already exists; use --replace to overwrite it.")
-    serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    if len(serialized) > MAX_BYTES:
-        raise ValueError("Normalized records are too large.")
-    temporary = None
-    try:
-        with tempfile.NamedTemporaryFile(mode="wb", dir=storage.parent, prefix=".student-records-", delete=False) as stream:
-            temporary = Path(stream.name)
-            os.chmod(temporary, 0o600)
-            stream.write(serialized)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if replace:
-            os.replace(temporary, storage)
-        else:
-            os.link(temporary, storage)
-    finally:
-        if temporary is not None:
-            temporary.unlink(missing_ok=True)
+    atomic_json(storage, payload, limit=MAX_BYTES, replace=replace)
 
 
 def import_records(input_path: Path, *, replace: bool = False, storage: Path | None = None) -> int:

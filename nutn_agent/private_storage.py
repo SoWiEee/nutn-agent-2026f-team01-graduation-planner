@@ -16,6 +16,14 @@ MAX_STORED_BYTES = 524_288
 LOCAL_LOCK = RLock()
 
 
+class PrivatePathError(ValueError):
+    """The file, or a folder above it, is a symlink."""
+
+
+class PrivateSizeError(ValueError):
+    """The content is larger than its file may be."""
+
+
 def private_root() -> Path:
     """Read at call time so tests and scripts can redirect storage after import."""
     value = os.environ.get("NUTN_PRIVATE_DIR")
@@ -39,7 +47,7 @@ def private_path(name: str) -> Path:
 
 def refuse_symlinks(path: Path) -> None:
     if any(part.is_symlink() for part in (path, *path.parents)):
-        raise ValueError("Private storage cannot be a symlink.")
+        raise PrivatePathError("Private storage cannot be a symlink.")
 
 
 @contextmanager
@@ -81,11 +89,24 @@ def _file_locked(storage: Path):
                 fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
 
 
-def atomic_json(path: Path, data: dict, *, limit: int = MAX_STORED_BYTES) -> None:
+def read_json(path: Path, *, limit: int = MAX_BYTES) -> object:
+    """The stored JSON, or None when there is no file; call it inside locked() to change what it returns."""
+    refuse_symlinks(path)
+    if not path.exists():
+        return None
+    data = json_bytes(read_limited(path, limit))
+    if data is None:
+        raise ValueError("JSON file holds no data.")  # None means "no file": callers would write over this one
+    return data
+
+
+def atomic_json(path: Path, data: dict, *, limit: int = MAX_STORED_BYTES, replace: bool = True) -> None:
+    """Write the whole file or leave the old one; replace=False refuses to overwrite."""
     refuse_symlinks(path)
     serialized = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
     if len(serialized) > limit:
-        raise ValueError("Private data is too large.")
+        raise PrivateSizeError("Private data is too large.")
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(mode="wb", dir=path.parent, prefix=".planner-", delete=False) as stream:
@@ -95,7 +116,10 @@ def atomic_json(path: Path, data: dict, *, limit: int = MAX_STORED_BYTES) -> Non
             stream.flush()
             os.fsync(stream.fileno())
         refuse_symlinks(path)
-        os.replace(temporary, path)
+        if replace:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
@@ -124,9 +148,9 @@ def clean_text(value: object, limit: int) -> bool:
     )
 
 
-def read_limited(path: Path) -> bytes:
+def read_limited(path: Path, limit: int = MAX_BYTES) -> bytes:
     with path.open("rb") as stream:
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("JSON file is too large.")
+        data = stream.read(limit + 1)
+    if len(data) > limit:
+        raise PrivateSizeError("JSON file is too large.")
     return data

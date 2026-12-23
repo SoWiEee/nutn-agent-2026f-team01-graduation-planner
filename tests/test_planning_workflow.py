@@ -12,18 +12,19 @@ from nutn_agent.tool_use import ToolHost
 
 class PlanningWorkflowTests(unittest.TestCase):
     def test_resume_keeps_expiry_and_accumulates_processing_time(self):
-        with patch.object(workflow, "monotonic", return_value=100):
+        with patch.object(workflow.SESSIONS, "clock", return_value=100):
             first = planning_workflow({"question": "規劃候選課程", "executor": "langgraph"})
-        with patch.object(workflow, "monotonic", return_value=200):
+        with patch.object(workflow.SESSIONS, "clock", return_value=200):
             second = planning_workflow({"session_id": first["session_id"], "supplements": {"entry_year": 112}})
-        self.assertEqual(workflow._SESSIONS[first["session_id"]]["expires_at"], 100 + workflow.TTL_SECONDS)
+        with patch.object(workflow.SESSIONS, "clock", return_value=100 + workflow.TTL_SECONDS):
+            self.assertIsNone(workflow.SESSIONS.get(first["session_id"]))
         self.assertGreaterEqual(second["orchestration"]["elapsed_ms"], first["orchestration"]["elapsed_ms"])
 
     def test_failed_graph_run_releases_checkpoint(self):
         with patch.object(workflow, "_build_result", side_effect=RuntimeError("fixture failure")):
             with self.assertRaises(RuntimeError):
                 planning_workflow({"question": "資料結構課綱", "executor": "langgraph"})
-        self.assertEqual(workflow._SESSIONS, {})
+        self.assertEqual(0, len(workflow.SESSIONS))
         assert workflow._SAVER is not None
         self.assertFalse(list(workflow._SAVER.list(None)))
 
@@ -34,9 +35,8 @@ class PlanningWorkflowTests(unittest.TestCase):
         records = patch.object(workflow, "student_records_payload", return_value={"requirement_checklist": []})
         records.start()
         self.addCleanup(records.stop)
-        with workflow._LOCK:
-            for session_id in list(workflow._SESSIONS):
-                workflow._delete_session(session_id)
+        with patch.object(workflow.SESSIONS, "clock", return_value=float("inf")):
+            self.assertEqual(0, len(workflow.SESSIONS))
 
     def test_three_intents_and_equivalent_results(self):
         for question, intent in (
@@ -90,7 +90,7 @@ class PlanningWorkflowTests(unittest.TestCase):
         self.assertEqual(first["orchestration"]["run_id"], final["orchestration"]["run_id"])
         self.assertEqual(["plan", "collect_inputs", "collect_inputs", "collect_inputs", "execute", "verify"], [node["name"] for node in final["orchestration"]["nodes"]])
         self.assertEqual(2, len(first["orchestration"]["nodes"]))
-        self.assertNotIn(session_id, workflow._SESSIONS)
+        self.assertIsNone(workflow.SESSIONS.get(session_id))
         assert workflow._SAVER is not None
         self.assertNotIn(session_id, workflow._SAVER.storage)
 
@@ -126,7 +126,7 @@ class PlanningWorkflowTests(unittest.TestCase):
     def test_validation_precedes_mutation_and_rejects_restart_fields(self):
         first = planning_workflow({"question": "規劃"})
         session_id = first["session_id"]
-        original = json.dumps(workflow._SESSIONS[session_id], ensure_ascii=False, sort_keys=True)
+        original = json.dumps(workflow.SESSIONS.get(session_id), ensure_ascii=False, sort_keys=True)
         bad = (
             {"session_id": session_id, "supplements": {"entry_year": True}},
             {"session_id": session_id, "supplements": {"completed_course_ids": ["data-mining", "data-mining"]}},
@@ -138,10 +138,10 @@ class PlanningWorkflowTests(unittest.TestCase):
         for payload in bad:
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 planning_workflow(payload)
-            self.assertEqual(original, json.dumps(workflow._SESSIONS[session_id], ensure_ascii=False, sort_keys=True))
+            self.assertEqual(original, json.dumps(workflow.SESSIONS.get(session_id), ensure_ascii=False, sort_keys=True))
         with self.assertRaises(ValueError):
             planning_workflow({"question": "x", "executor": "other"})
-        self.assertEqual(1, len(workflow._SESSIONS))
+        self.assertEqual(1, len(workflow.SESSIONS))
 
     def test_unsupported_year_and_source_failure(self):
         self.assertEqual("unsupported", planning_workflow({"question": "你好"})["status"])
@@ -160,12 +160,12 @@ class PlanningWorkflowTests(unittest.TestCase):
             self.assertEqual("source_unavailable", response["status"])
 
     def test_ttl_capacity_resume_limit_and_no_writes(self):
-        with patch.object(workflow, "monotonic", return_value=100):
+        with patch.object(workflow.SESSIONS, "clock", return_value=100):
             first = planning_workflow({"question": "規劃"})
-        with patch.object(workflow, "monotonic", return_value=100 + workflow.TTL_SECONDS):
+        with patch.object(workflow.SESSIONS, "clock", return_value=100 + workflow.TTL_SECONDS):
             with self.assertRaisesRegex(ValueError, "已過期或不存在"):
                 planning_workflow({"session_id": first["session_id"], "supplements": {}})
-        with patch.object(workflow, "MAX_SESSIONS", 1):
+        with patch.object(workflow.SESSIONS, "cap", 1):
             first = planning_workflow({"question": "規劃"})
             with self.assertRaisesRegex(ValueError, "已滿"):
                 planning_workflow({"question": "規劃"})
@@ -248,8 +248,9 @@ class PlanningWorkflowTests(unittest.TestCase):
                 for supplements in ({"max_credits": 3}, {}, {"course_id": "data-structures", "max_credits": 3}):
                     with self.assertRaisesRegex(ValueError, "目前詢問的欄位"):
                         planning_workflow({"session_id": session_id, "supplements": supplements})
-                    self.assertEqual(0, workflow._SESSIONS[session_id]["resume_count"])
-                    self.assertEqual({}, workflow._SESSIONS[session_id]["inputs"])
+                    session = workflow.SESSIONS.get(session_id)
+                    assert session is not None
+                    self.assertEqual((0, {}), (session["resume_count"], session["inputs"]))
                 final = planning_workflow({"session_id": session_id, "supplements": {"course_id": "data-structures"}})
                 self.assertEqual("completed", final["status"])
                 self.assertEqual(1, final["orchestration"]["resume_count"])

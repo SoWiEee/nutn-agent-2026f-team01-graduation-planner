@@ -1,20 +1,15 @@
 <script setup lang="ts">
 import { advisorGoalDraft as recentGoal } from "../stores/planSelection";
+import { destinations } from "../destinations";
 import { hasRun, inspectedRun } from "../executionTrace";
 import { icons } from "../icons";
-import { isDistress, isStrained } from "../distress";
+import { decideTurn, type ChatTurn } from "../chatTurn";
 import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import AgentNotebook from "./AgentNotebook.vue";
 import AgentMemoryProposal from "./AgentMemoryProposal.vue";
 import AgentPlanSave from "./AgentPlanSave.vue";
 import AgentPlanEdit from "./AgentPlanEdit.vue";
-import {
-  isPlanEdit,
-  planBusy,
-  planMessage,
-  planProposal,
-  proposePlanEdit,
-} from "../stores/planCollaboration";
+import { planBusy, planMessage, planProposal, proposePlanEdit } from "../stores/planCollaboration";
 import { Button } from "@ui-sdk/vue/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/vue/checkbox";
 import { createInputController } from "@ui-sdk/vue/input";
@@ -22,7 +17,7 @@ import { Textarea } from "@ui-sdk/vue/textarea";
 import { Switch } from "@ui-sdk/vue/switch";
 import { compareCourses, coordinateAgentTeam, routeAgentRequest } from "../api";
 import { assessmentComparisonSummary, practicalComparisonSummary } from "../comparisonPresentation";
-import { CREDIT_LIMITS, creditLimitReply, planReply, requestedCreditLimit } from "../planReply";
+import { CREDIT_LIMITS, creditLimitReply } from "../planReply";
 import {
   decideSchedule,
   recommendedIn,
@@ -30,8 +25,8 @@ import {
   type Schedulable,
   type ScheduleDecision,
 } from "../scheduleRequest";
-import { asksToRemember } from "../stores/planSelection";
-import { asksToDownloadPlan, asksToSavePlan, planSaveTarget } from "../stores/planSave";
+import { memoryProposal } from "../stores/memoryProposal";
+import { planSaveTarget } from "../stores/planSave";
 import type { AgentRouteChoice, AgentRouteResponse, CentralAgentResponse } from "../types";
 import { useDisplayModeStore } from "../stores/displayMode";
 import { useCatalogStore } from "../stores/catalog";
@@ -171,29 +166,23 @@ const starters = [
   { icon: icons.columns, label: "比較兩門課", text: "比較計算機圖學和資料結構" },
   { icon: icons.calendar, label: "排下學期的課", text: "幫我排下學期的修課計畫" },
 ] as const;
-// The same mark stands for the same destination in the top navigation.
-const intentIcons: Record<string, string> = {
-  course_question: icons.bookOpen,
-  course_compare: icons.columns,
-  graduation_progress: icons.graduationCap,
-  semester_plan: icons.calendar,
-  interest_exploration: icons.compass,
-};
 const tracedRunId = computed(() => teamResult.value?.run_id || result.value?.run_id || "");
 
-function newChat() {
-  if (
+/** Work or a proposal the student still has to decide on; a new chat would drop it unseen. */
+const undecided = computed(
+  () =>
     loading.value ||
     working.value ||
     planBusy.value ||
-    planProposal.value ||
-    notebook.value?.busy ||
-    notebook.value?.proposal ||
-    memory.value?.proposal ||
-    planSave.value?.busy ||
-    planSave.value?.proposal
-  )
-    return;
+    !!planProposal.value ||
+    !!notebook.value?.busy ||
+    !!notebook.value?.proposal ||
+    !!memoryProposal.value ||
+    !!planSave.value?.busy ||
+    !!planSave.value?.proposal,
+);
+function newChat() {
+  if (undecided.value) return;
   turns.value = [];
   recent.value = [];
   blocked.value = [];
@@ -222,51 +211,35 @@ function ask(text: string) {
   void submit();
 }
 
-/**
- * Requests the chat settles with the plan, notebook or memory on this device.
- * It decides at once and returns the work to run, or null when the router should answer.
- */
-function handleHere(text: string): (() => void | Promise<void>) | null {
-  const onPlanPage = props.page === "plan";
+/** Requests the plan or the memory card on this device settles, without the router. */
+async function handleHere(turn: ChatTurn, text: string) {
   const gemini = geminiEnabled.value;
   const target = planSaveTarget.value;
-  if (memory.value && asksToRemember(text))
-    return async () => {
-      addAgentTurn(await memory.value!.remember(text, gemini));
-    };
-  if (planSave.value && asksToSavePlan(text, onPlanPage))
-    return async () => void (await planSave.value!.handle(text, gemini));
-  if (asksToDownloadPlan(text, onPlanPage))
-    return () =>
-      addAgentTurn(
-        target?.download?.()
-          ? "已下載這份計畫。列印或其他格式，在計畫右上角的選單。"
-          : "下載的是保存過的版本，畫面上這份還沒保存。先說「存起來」，保存後就能下載。",
-      );
-  if (isPlanEdit(text))
-    return async () => {
-      await proposePlanEdit(text, gemini);
-      // A proposal shows its own card; anything else is an answer in the thread.
-      if (planProposal.value || !planMessage.value) return;
-      addAgentTurn(planMessage.value);
-      planMessage.value = "";
-    };
-  if (!onPlanPage) return null;
-  const credits = requestedCreditLimit(text);
-  if (credits !== null && target?.setMaxCredits && target.view?.())
-    return async () => {
-      const applied = await target.setMaxCredits!(
-        Math.min(CREDIT_LIMITS.max, Math.max(CREDIT_LIMITS.min, credits)),
-      );
-      const view = target.view!();
-      addAgentTurn(
-        applied && view
-          ? creditLimitReply(credits, view)
-          : "學分上限沒有改成功，原本的安排保留；原因寫在修課計畫頁上。",
-      );
-    };
-  const reply = planReply(text, target?.view?.() ?? null);
-  return reply ? () => addAgentTurn(reply) : null;
+  if (turn.by === "memory") addAgentTurn(await memory.value!.remember(text, gemini));
+  else if (turn.by === "plan-save") await planSave.value!.handle(text, gemini);
+  else if (turn.by === "plan-download")
+    addAgentTurn(
+      target?.download?.()
+        ? "已下載這份計畫。列印或其他格式，在計畫右上角的選單。"
+        : "下載的是保存過的版本，畫面上這份還沒保存。先說「存起來」，保存後就能下載。",
+    );
+  else if (turn.by === "plan-edit") {
+    await proposePlanEdit(text, gemini);
+    // A proposal shows its own card; anything else is an answer in the thread.
+    if (planProposal.value || !planMessage.value) return;
+    addAgentTurn(planMessage.value);
+    planMessage.value = "";
+  } else if (turn.by === "credit-limit") {
+    const applied = await target?.setMaxCredits?.(
+      Math.min(CREDIT_LIMITS.max, Math.max(CREDIT_LIMITS.min, turn.credits)),
+    );
+    const view = target?.view?.();
+    addAgentTurn(
+      applied && view
+        ? creditLimitReply(turn.credits, view)
+        : "學分上限沒有改成功，原本的安排保留；原因寫在修課計畫頁上。",
+    );
+  } else if (turn.by === "plan-answer") addAgentTurn(turn.reply);
 }
 
 /** The chat's own words about a comparison; empty when the comparison page says it all. */
@@ -288,24 +261,29 @@ async function comparisonReply(text: string, courseIds: string[]) {
 async function submit() {
   const text = question.value.trim();
   if (!text || loading.value || working.value || planBusy.value) return;
-  // Someone in distress gets the local support reply at once, before any choice about Gemini.
-  const distress = isDistress(text);
-  if (!distress && !geminiEnabled.value && !offlineChosen.value && !displayMode.developerMode) {
+  const turn = decideTurn(text, {
+    choiceMade: geminiEnabled.value || offlineChosen.value || displayMode.developerMode,
+    onPlanPage: props.page === "plan",
+    taskOpen: notebook.value?.taskOpen ?? false,
+    planView: () => planSaveTarget.value?.view?.() ?? null,
+  });
+  if (turn.by === "consent") {
     needsConsent.value = true;
     return;
   }
   hasStarted.value = true;
-  if (!distress && !asksToRemember(text) && notebook.value?.handle(text)) {
+  if (turn.by === "notebook") {
+    notebook.value?.run(turn.command);
     question.value = "";
     return;
   }
-  const work = distress || isStrained(text) ? null : handleHere(text);
-  if (work) {
+  const distress = turn.by === "support";
+  if (!distress && turn.by !== "router") {
     question.value = "";
     addTurn("user", text);
     working.value = true;
     try {
-      await work();
+      await handleHere(turn, text);
     } finally {
       working.value = false;
     }
@@ -461,19 +439,9 @@ async function submit() {
 
 /** The page opens by itself in user mode, so say what happens there instead of offering to go. */
 function arrivalText(route: AgentRouteResponse) {
-  if (route.status !== "routed") return "";
-  if (route.choice?.intent === "course_question")
-    return route.course
-      ? `正在查「${route.course.title}」的課綱，找到答案會寫在這裡。`
-      : "想問哪一門課？在課程頁選好後，我就依課綱回答。";
-  if (route.choice?.intent === "course_compare")
-    return (route.courses?.length ?? 0) >= 2
-      ? `課程頁會並排「${route.courses!.map((course) => course.title).join("」「")}」的課綱。`
-      : "在課程頁選 2–4 門課，就能並排比較。";
-  if (route.choice?.intent === "semester_plan") return "已開啟修課計畫，還缺的條件會在頁面上問你。";
-  if (route.choice?.intent === "interest_exploration")
-    return "正在用課綱找相關課程，結果會列在頁面上。";
-  return "";
+  return route.status === "routed" && route.choice
+    ? destinations[route.choice.intent].opening(route)
+    : "";
 }
 
 function cancelRequest() {
@@ -576,17 +544,7 @@ function toggleComparison(courseId: string, checked: boolean) {
               type="button"
               data-variant="icon"
               aria-label="新對話"
-              :disabled="
-                loading ||
-                working ||
-                planBusy ||
-                !!planProposal ||
-                notebook?.busy ||
-                !!notebook?.proposal ||
-                !!memory?.proposal ||
-                planSave?.busy ||
-                !!planSave?.proposal
-              "
+              :disabled="undecided"
               @click="newChat"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -805,7 +763,7 @@ function toggleComparison(courseId: string, checked: boolean) {
             @click="follow(choice)"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path :d="intentIcons[choice.intent] ?? icons.arrowRight" />
+              <path :d="destinations[choice.intent].icon" />
             </svg>
             <strong>{{ choice.label }}</strong>
             <span>{{ choice.description }}</span>
@@ -1195,11 +1153,6 @@ function toggleComparison(courseId: string, checked: boolean) {
 @keyframes cancel-ring-spin {
   to {
     rotate: 1turn;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cancel-ring {
-    animation-duration: 2.4s;
   }
 }
 .shared-agent-shell {

@@ -40,6 +40,17 @@ import {
 import { usePreferencesStore } from "../stores/preferences";
 import { planSaveTarget } from "../stores/planSave";
 import { useDisplayModeStore } from "../stores/displayMode";
+import {
+  arrangementError,
+  arrangeTerms,
+  keepPlacements,
+  moveBlock,
+  moveByName,
+  offeredIn,
+  planCandidates,
+  suggestedAssignments,
+  type Assignments,
+} from "../planArrangement";
 import { countCandidatesWithoutRecords } from "./semesterPlanStatus";
 import PlanComparison from "./PlanComparison.vue";
 import { categoryLabel, planFileName, planMarkdown, planPrintHtml } from "./planExport";
@@ -126,7 +137,7 @@ const libraryLoading = ref(true);
 const libraryError = ref("");
 const planTitle = ref("");
 const planGoal = ref("");
-const assignments = ref<Record<string, string | null>>({});
+const assignments = ref<Assignments>({});
 const newPlanId = ref("");
 const notice = ref("");
 const deletePending = ref(false);
@@ -159,11 +170,7 @@ const assignmentDetails = ref<InstanceType<typeof UiDisclosure> | null>(null);
 const plannerOptions = ref<HTMLFormElement | null>(null);
 const planEditorHeading = ref<HTMLElement | null>(null);
 
-const candidates = computed(() =>
-  plan.value
-    ? [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled]
-    : [],
-);
+const candidates = computed(() => (plan.value ? planCandidates(plan.value) : []));
 const noMatchingRecordCount = computed(() => countCandidatesWithoutRecords(candidates.value));
 const noImportedRecords = computed(
   () => plan.value?.warnings.some((warning) => warning.includes("目前沒有已匯入修課紀錄")) ?? false,
@@ -186,18 +193,8 @@ const unknownConditions = computed(
           )[check.name] ?? check.message,
       ) ?? [],
 );
-const arrangedTerms = computed(
-  () =>
-    plan.value?.terms.map((term) => {
-      const courses = candidates.value.filter(
-        (course) => assignments.value[course.course_key] === term.term,
-      );
-      return {
-        ...term,
-        courses,
-        total_credits: courses.reduce((total, course) => total + course.credits, 0),
-      };
-    }) ?? [],
+const arrangedTerms = computed(() =>
+  plan.value ? arrangeTerms(plan.value, assignments.value) : [],
 );
 const draggedKey = ref("");
 const hoverTerm = ref("");
@@ -209,12 +206,14 @@ const dragged = computed(() => candidates.value.find((c) => c.course_key === dra
 function blockedReason(term: string) {
   const course = dragged.value;
   if (!course || !plan.value || !canDrag.value) return "目前無法移動";
-  if (assignments.value[course.course_key] === term) return "原學期";
-  if (!course.eligible_semesters.includes(term.split("-")[1]!)) return "缺少開課依據";
-  const target = arrangedTerms.value.find((item) => item.term === term);
-  if (!target || target.total_credits + course.credits > plan.value.max_credits)
-    return "超出學分上限";
-  return "";
+  const block = moveBlock(plan.value, assignments.value, course, term);
+  if (!block) return "";
+  return {
+    unknown_term: "目前無法移動",
+    same_place: "原學期",
+    not_offered: "缺少開課依據",
+    over_limit: "超出學分上限",
+  }[block];
 }
 function beginMove(event: DragEvent, key: string) {
   if (!event.dataTransfer || !canDrag.value) {
@@ -298,7 +297,7 @@ const selectedCourseOutcomes = computed(() =>
       term: term || null,
       later:
         term && term !== plan.value?.start_term && plan.value
-          ? !candidate?.eligible_semesters.includes(plan.value.start_term.split("-")[1]!)
+          ? !(candidate && offeredIn(candidate, plan.value.start_term))
             ? `${plan.value.start_term} 缺少這門課的歷年開課依據，暫列 ${term}。請再核對正式課表。`
             : `目前安排在 ${term}，可檢查學分上限或調整學期。`
           : "",
@@ -310,20 +309,9 @@ const selectedCourseOutcomes = computed(() =>
 const selectedNeedsSettings = computed(() =>
   selectedCourseOutcomes.value.some((outcome) => outcome.canAdjust),
 );
-const editError = computed(() => {
-  if (!plan.value) return "";
-  if (arrangedTerms.value.some((term) => term.total_credits > plan.value!.max_credits))
-    return "有學期超過學分上限，請調整後再保存。";
-  if (
-    candidates.value.some(
-      (course) =>
-        assignments.value[course.course_key] &&
-        !course.eligible_semesters.includes(assignments.value[course.course_key]!.split("-")[1]!),
-    )
-  )
-    return "有課程放在沒有開課的上或下學期，請調整後再保存。";
-  return "";
-});
+const editError = computed(() =>
+  plan.value ? arrangementError(plan.value, assignments.value) : "",
+);
 
 // The planner never does this itself, but a manual move or an older saved plan can.
 const orderNotice = computed(() => {
@@ -350,52 +338,18 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
   if (original?.stale) throw new Error("這份計畫的資料已更新，請先比較資料變動，再調整課程。");
   // An unsaved preview, or edits still pending on a saved plan, only change on screen.
   const saves = !!original && !dirty.value;
-  const matches = candidates.value.filter(
-    (course) => course.title === intent.course || course.title.includes(intent.course),
-  );
-  const exact = matches.filter((course) => course.title === intent.course);
-  if (exact.length === 1) matches.splice(0, matches.length, ...exact);
-  if (!matches.length)
-    throw new Error(`這份計畫裡沒有「${intent.course}」，可能已經修過、正在修，或還沒加進來。`);
-  if (matches.length !== 1)
-    throw new Error(
-      `有好幾門課都像「${intent.course}」：${matches.map((course) => course.title).join("、")}。你要調整哪一門？`,
-    );
-  const course = matches[0]!;
   const before = { ...assignments.value };
-  const from = before[course.course_key] ?? null;
-  let target: string | null = intent.action === "unschedule" ? null : intent.target;
-  if (target === "下學期") {
-    const index = snapshot.terms.findIndex((term) => term.term === from);
-    target = index >= 0 ? (snapshot.terms[index + 1]?.term ?? "") : "";
-  }
-  if (target !== null && !snapshot.terms.some((term) => term.term === target))
-    throw new Error("目標學期不在目前計畫內，請指定計畫中的學期。");
-  if (target === from) throw new Error("這門課已在該位置，沒有需要保存的調整。");
-  if (target && !course.eligible_semesters.includes(target.split("-")[1]!))
-    throw new Error("該學期缺少這門課的歷年開課依據，請改選其他學期。");
-  const after = { ...before, [course.course_key]: target };
-  const credits = snapshot.terms
-    .map((term) => {
-      const total = (values: Record<string, string | null>) =>
-        candidates.value.reduce(
-          (sum, item) => sum + (values[item.course_key] === term.term ? item.credits : 0),
-          0,
-        );
-      const oldTotal = total(before);
-      const newTotal = total(after);
-      if (newTotal > snapshot.max_credits)
-        throw new Error(`${term.term} 將超過 ${snapshot.max_credits} 學分，請先調整其他課程。`);
-      return oldTotal !== newTotal ? `${term.term} 從 ${oldTotal} 改為 ${newTotal} 學分` : "";
-    })
-    .filter(Boolean);
+  const move = moveByName(snapshot, before, {
+    course: intent.course,
+    target: intent.action === "unschedule" ? null : intent.target,
+  });
   return {
-    courseKey: course.course_key,
-    courseCredits: course.credits,
-    title: course.title,
-    from: from ?? "暫不安排",
-    to: target ?? "暫不安排",
-    credits,
+    courseKey: move.course.course_key,
+    courseCredits: move.course.credits,
+    title: move.course.title,
+    from: move.from ?? "暫不安排",
+    to: move.to ?? "暫不安排",
+    credits: move.credits,
     saves,
     async approve() {
       if (!saves || !original) {
@@ -405,7 +359,7 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
           JSON.stringify(assignments.value) !== JSON.stringify(before)
         )
           throw new Error("計畫已改變，請重新提出調整並確認。");
-        assignments.value = after;
+        assignments.value = move.assignments;
         dirty.value = true;
         moved.value = true;
         return;
@@ -421,14 +375,13 @@ function proposeAgentEdit(intent: PlanIntent): PlanProposal {
         throw new Error("計畫已改變，請重新提出調整並確認。");
       loading.value = true;
       try {
-        const updated = await updateSemesterPlan(original.id, {
-          expected_revision: original.revision,
-          basis_version: original.basis_version,
-          title: original.title,
-          learning_goal: original.learning_goal ?? "",
-          assignments: after,
-        });
-        openSaved(updated);
+        openSaved(
+          await updateSaved(original, {
+            title: original.title,
+            learning_goal: original.learning_goal ?? "",
+            assignments: move.assignments,
+          }),
+        );
         void refreshSaved().catch(() => {
           libraryError.value = "清單更新失敗，調整已保存。";
         });
@@ -559,12 +512,7 @@ function openSaved(value: SavedSemesterPlan) {
   planTitle.value = value.title;
   planGoal.value = value.learning_goal ?? "";
   assignments.value = {
-    ...Object.fromEntries(
-      value.snapshot.terms.flatMap((term) =>
-        term.courses.map((course) => [course.course_key, term.term]),
-      ),
-    ),
-    ...Object.fromEntries(value.snapshot.unscheduled.map((course) => [course.course_key, null])),
+    ...suggestedAssignments(value.snapshot),
     ...value.assignments,
   };
   moved.value = value.snapshot.terms.some((term) =>
@@ -593,25 +541,32 @@ async function loadPlan(id: string, fromRoute = false) {
   }
 }
 
+type PlanEdits = { title: string; learning_goal: string; assignments: Assignments };
+/** Every change to a saved plan names the version it was made from, so a newer one is never lost. */
+function updateSaved(original: SavedSemesterPlan, edits: PlanEdits) {
+  return updateSemesterPlan(original.id, {
+    ...edits,
+    basis_version: original.basis_version,
+    expected_revision: original.revision,
+  });
+}
+
 async function savePlan() {
   if (!plan.value || !planTitle.value.trim() || editError.value || saved.value?.stale) return;
   loading.value = true;
   error.value = "";
   notice.value = "";
   try {
-    const common = {
+    const edits: PlanEdits = {
       title: planTitle.value.trim(),
       learning_goal: planGoal.value.trim(),
       assignments: { ...assignments.value },
-      basis_version: saved.value?.basis_version ?? plan.value.basis_version,
     };
     const value = saved.value
-      ? await updateSemesterPlan(saved.value.id, {
-          ...common,
-          expected_revision: saved.value.revision,
-        })
+      ? await updateSaved(saved.value, edits)
       : await createSemesterPlan({
-          ...common,
+          ...edits,
+          basis_version: plan.value.basis_version,
           id: newPlanId.value,
           options: {
             max_credits: plan.value.max_credits,
@@ -811,49 +766,11 @@ async function createPlan(keepWithoutAsking = false) {
           ? `${previousTitle}（${rebuildingSettings ? "更新" : "加入探索課程"}）`.slice(0, 100)
           : previousTitle || "我的修課計畫"
         : "我的修課計畫";
-    assignments.value = {
-      ...Object.fromEntries(
-        plan.value.terms.flatMap((term) =>
-          term.courses.map((course) => [course.course_key, term.term]),
-        ),
-      ),
-      ...Object.fromEntries(plan.value.unscheduled.map((course) => [course.course_key, null])),
-    };
+    assignments.value = suggestedAssignments(plan.value);
     if (preserveMoves) {
-      const totals: Record<string, number> = Object.fromEntries(
-        plan.value.terms.map((term) => [term.term, 0]),
-      );
-      const preserved: Record<string, string | null> = {};
-      const all = [...plan.value.terms.flatMap((term) => term.courses), ...plan.value.unscheduled];
-      let conflicts = 0;
-      // Reserve still-valid manual placements before placing new candidates.
-      for (const course of all.filter((item) => item.course_key in previousAssignments)) {
-        const term = previousAssignments[course.course_key] ?? null;
-        if (term === null) {
-          preserved[course.course_key] = null;
-          continue;
-        }
-        if (
-          term in totals &&
-          course.eligible_semesters.includes(term.split("-")[1]!) &&
-          totals[term]! + course.credits <= plan.value.max_credits
-        ) {
-          preserved[course.course_key] = term;
-          totals[term] = totals[term]! + course.credits;
-        } else {
-          preserved[course.course_key] = null;
-          conflicts += 1;
-        }
-      }
-      for (const course of all.filter((item) => !(item.course_key in preserved))) {
-        const term = assignments.value[course.course_key];
-        if (term && totals[term]! + course.credits <= plan.value.max_credits) {
-          preserved[course.course_key] = term;
-          totals[term] = totals[term]! + course.credits;
-        } else preserved[course.course_key] = null;
-      }
-      assignments.value = preserved;
-      notice.value = `${rebuildingSettings ? "已依新設定重建候選" : "已加入探索課程"}並沿用有效安排。${conflicts ? `${conflicts} 項安排需重新確認。` : ""}請確認後保存為新計畫。`;
+      const kept = keepPlacements(plan.value, previousAssignments);
+      assignments.value = kept.assignments;
+      notice.value = `${rebuildingSettings ? "已依新設定重建候選" : "已加入探索課程"}並沿用有效安排。${kept.conflicts ? `${kept.conflicts} 項安排需重新確認。` : ""}請確認後保存為新計畫。`;
     }
     editingSetup.value = false;
     reviewingSaved.value = false;
@@ -1585,7 +1502,7 @@ defineExpose({
                 ...plan.terms.map((term) => ({
                   value: term.term,
                   label: `${term.term} 學期`,
-                  disabled: !course.eligible_semesters.includes(term.term.split('-')[1]!),
+                  disabled: !offeredIn(course, term.term),
                 })),
               ]"
               :disabled="loading || saved?.stale"

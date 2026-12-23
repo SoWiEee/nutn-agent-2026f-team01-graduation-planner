@@ -3,24 +3,21 @@
 from __future__ import annotations
 
 import builtins
-import json
-import os
-import tempfile
+from contextlib import contextmanager
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
-from threading import RLock
 from typing import cast
 from uuid import UUID, uuid4
 
-from .private_storage import clean_text, json_bytes, private_path, read_limited
+from .private_storage import (PrivatePathError, PrivateSizeError, atomic_json, clean_text, locked, private_path,
+                              read_json)
 from .tool_use import READ_COURSE_IDS
 from .semester_planner import validate_priority_policy
 
 
 MAX_TASKS = 30
 MAX_BYTES = 131_072
-_LOCK = RLock()
 
 
 class TaskConflict(ValueError):
@@ -70,16 +67,19 @@ class StudyTaskStore:
     def storage(self) -> Path:
         return private_path("study_tasks.json") if self._storage is None else self._storage
 
-    def _safe_path(self) -> None:
-        if any(part.is_symlink() for part in (self.storage, *self.storage.parents)):
-            raise ValueError("私有任務資料位置無效。")
+    @contextmanager
+    def _locked(self):
+        try:
+            with locked(self.storage):
+                yield
+        except PrivatePathError:
+            raise ValueError("私有任務資料位置無效。") from None
 
     def _read(self) -> builtins.list[dict]:
-        self._safe_path()
-        if not self.storage.exists():
-            return []
         try:
-            data = json_bytes(read_limited(self.storage))
+            data = read_json(self.storage)
+            if data is None:
+                return []
             if not isinstance(data, dict) or set(data) != {"version", "tasks"} or data["version"] != 1:
                 raise ValueError
             tasks = data["tasks"]
@@ -119,34 +119,21 @@ class StudyTaskStore:
             raise ValueError("私有學習任務無法讀取；未覆寫原檔。") from exc
 
     def _write(self, tasks: builtins.list[dict]) -> None:
-        self._safe_path()
-        data = json.dumps({"version": 1, "tasks": tasks}, ensure_ascii=False, allow_nan=False,
-                          separators=(",", ":")).encode("utf-8")
-        if len(tasks) > MAX_TASKS or len(data) > MAX_BYTES:
-            raise ValueError("學習任務儲存空間已滿，請先刪除不再需要的任務。")
-        self.storage.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self._safe_path()
-        temporary = None
+        full = "學習任務儲存空間已滿，請先刪除不再需要的任務。"
+        if len(tasks) > MAX_TASKS:
+            raise ValueError(full)
         try:
-            with tempfile.NamedTemporaryFile(mode="wb", dir=self.storage.parent,
-                                             prefix=".study-tasks-", delete=False) as stream:
-                temporary = Path(stream.name)
-                os.chmod(temporary, 0o600)
-                stream.write(data)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, self.storage)
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
+            atomic_json(self.storage, {"version": 1, "tasks": tasks}, limit=MAX_BYTES)
+        except PrivateSizeError:
+            raise ValueError(full) from None
 
     def list(self) -> builtins.list[dict]:
-        with _LOCK:
+        with self._locked():
             return deepcopy(self._read())
 
     def get(self, task_id: str) -> dict:
         _id(task_id)
-        with _LOCK:
+        with self._locked():
             item = next((task for task in self._read() if task["id"] == task_id), None)
             if item is None:
                 raise TaskNotFound("找不到學習任務。")
@@ -170,7 +157,7 @@ class StudyTaskStore:
                 "selected_course_ids": ids, "proposed_priority": priority,
                 "confirmed_priority": None, "confirmed_at": None, "actions": [], "review": None,
                 "revision": 1, "created_at": now, "updated_at": now}
-        with _LOCK:
+        with self._locked():
             tasks = self._read()
             tasks.append(item)
             self._write(tasks)
@@ -179,7 +166,7 @@ class StudyTaskStore:
     def delete(self, task_id: str, expected_revision: object) -> None:
         _id(task_id)
         expected = _revision(expected_revision)
-        with _LOCK:
+        with self._locked():
             tasks = self._read()
             for index, item in enumerate(tasks):
                 if item["id"] == task_id:
@@ -205,7 +192,7 @@ class StudyTaskStore:
         if type(operation) is not str or operation not in fields or set(payload) != fields[operation]:
             raise ValueError("任務更新欄位無效。")
         value = _text_field(payload["text"], operation, 500 if operation == "review" else 300) if operation != "confirm" else None
-        with _LOCK:
+        with self._locked():
             tasks = self._read()
             item = next((task for task in tasks if task["id"] == task_id), None)
             if item is None:

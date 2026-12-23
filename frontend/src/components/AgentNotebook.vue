@@ -10,6 +10,7 @@ import {
   request,
   transitionStudyTask,
 } from "../api";
+import type { NotebookCommand } from "../chatTurn";
 import type { StudyTask } from "../types";
 
 const props = defineProps<{ geminiEnabled: boolean }>();
@@ -93,50 +94,30 @@ async function resume(text: string) {
   }
 }
 
-function handle(text: string): boolean {
-  const note = text.match(
-    /^(?:請|幫我|請幫我)?(?:記下|記住|記錄(?!回顧)|保存筆記|儲存筆記|探索筆記)[：:，、\s]*(.+)$/s,
-  );
-  const action = text.match(
-    /^(?:請|幫我|請幫我)?(?:加入行動|保存行動|下一步行動)[：:，、\s]*(.+)$/s,
-  );
-  const review = text.match(/^(?:請|幫我|請幫我)?(?:保存回顧|記錄回顧|我的回顧)[：:，、\s]*(.+)$/s);
-  const resumeRequest = /(?:接續|繼續|回到).*(?:探索|任務|上次)|(?:上次|之前).*(?:探索|任務)/.test(
-    text,
-  );
-  const followup = selected.value && /^(?:接著|繼續|下一步|依照|根據|幫我想)/.test(text);
-  if (!note && !action && !review && !resumeRequest && !followup) return false;
+function run(command: NotebookCommand) {
   opened.value = true;
   if (busy.value) {
     notice.value = "正在處理，請等這次完成後再送出。";
-    return true;
+    return;
   }
   error.value = "";
   notice.value = "";
   discussion.value = "";
   answer.value = "";
   proposal.value = null;
-  if (note || action || review) {
-    const content = (note?.[1] ?? action?.[1] ?? review?.[1] ?? "").trim();
-    if (content.length > (action ? 300 : 500)) {
-      error.value = "內容太長，請分成較短的筆記或行動。";
-      return true;
-    }
-    if ((action || review) && !selected.value) {
-      notice.value = "請先選擇要加入行動或回顧的探索，再送出一次。";
-      return true;
-    }
+  if ("text" in command) {
+    if (command.kind === "resume") void resume(command.text);
+    else discussion.value = command.text;
+  } else if (command.content.length > (command.kind === "add_action" ? 300 : 500))
+    error.value = "內容太長，請分成較短的筆記或行動。";
+  else if (command.kind !== "create" && !selected.value)
+    notice.value = "請先選擇要加入行動或回顧的探索，再送出一次。";
+  else
     proposal.value = {
-      text: content,
-      operation: note ? "create" : action ? "add_action" : "review",
-      task: note ? null : selected.value,
+      text: command.content,
+      operation: command.kind,
+      task: command.kind === "create" ? null : selected.value,
     };
-  } else if (resumeRequest) {
-    void resume(text);
-  } else {
-    discussion.value = text;
-  }
-  return true;
 }
 
 async function approve() {
@@ -223,7 +204,8 @@ async function discuss() {
   }
 }
 defineExpose({
-  handle,
+  run,
+  taskOpen: computed(() => selected.value !== null),
   busy,
   proposal,
   close: () => {

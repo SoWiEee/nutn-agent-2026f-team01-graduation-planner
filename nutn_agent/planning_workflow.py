@@ -6,11 +6,11 @@ import json
 import re
 from importlib.metadata import version
 from pathlib import Path
-from threading import RLock
-from time import monotonic, perf_counter
+from time import perf_counter
 from typing import TypedDict, cast
 from uuid import UUID, uuid4
 
+from .short_lived import Full, ShortLived
 from .tool_use import COURSE_IDS, ToolError, load_tool_host
 from .student_records import student_records_payload
 from .preferences import get_saved_preferences
@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 TTL_SECONDS = 15 * 60
 MAX_SESSIONS = 64
 MAX_RESUMES = 3
-_LOCK = RLock()
 _SAVER = None
 
 
@@ -43,12 +42,18 @@ class PlanningSession(TypedDict):
     state: PlanningState
     pause_count: int
     resume_count: int
-    expires_at: float
     pending_fields: tuple[str, ...]
     elapsed_ms: float
 
 
-_SESSIONS: dict[str, PlanningSession] = {}
+def _forget_checkpoint(session_id: str) -> None:
+    if _SAVER is not None:
+        _SAVER.delete_thread(session_id)
+
+
+# One request runs at a time: the whole step holds SESSIONS.lock, and the time limit counts from the start.
+SESSIONS: ShortLived[PlanningSession] = ShortLived(ttl=TTL_SECONDS, cap=MAX_SESSIONS, drop_oldest=False,
+                                                   on_drop=_forget_checkpoint)
 
 
 def _source(source: dict, locator: str | None = None) -> dict:
@@ -348,16 +353,44 @@ def _graph_instance(trace: list[dict]):
     return graph.compile(checkpointer=_SAVER)
 
 
-def _delete_session(session_id: str) -> None:
-    _SESSIONS.pop(session_id, None)
-    if _SAVER is not None:
-        _SAVER.delete_thread(session_id)
+def _advance(session_id: str, session: PlanningSession, question: str | None) -> tuple[PlanningState, bool]:
+    """Run until the workflow finishes or needs an answer; question is None when resuming."""
+    trace = session["trace"]
+    if session["executor"] == "manual":
+        def measured(name, action, state):
+            tick = perf_counter()
+            update = action(state)
+            trace.append({"name": name, "status": update.get("status", "passed"), "elapsed_ms": round((perf_counter() - tick) * 1000, 3)})
+            return update
 
+        state = session["state"]
+        if question is not None:
+            state.update(measured("plan", _route, state))
+        if not state.get("status"):
+            state["inputs"].update(session["inputs"])
+            update = measured("collect_inputs", _collect_inputs, state)
+            state.update(update)
+            if update["questions"]:
+                trace[-1]["status"] = "paused"
+            else:
+                state.update(measured("execute", _execute, state))
+                if not state.get("status"):
+                    state.update(measured("verify", _verify_result, state))
+        return state, bool(state.get("questions")) and not state.get("status")
 
-def _cleanup(now: float) -> None:
-    for session_id, session in list(_SESSIONS.items()):
-        if session["expires_at"] <= now:
-            _delete_session(session_id)
+    from langgraph.types import Command
+    from langsmith import tracing_context
+
+    graph = _graph_instance(trace)
+    config = {"configurable": {"thread_id": session_id}}
+    command = {"question": question, "inputs": {}} if question is not None else Command(resume=session["inputs"].copy())
+    with tracing_context(enabled=False):
+        output = graph.invoke(command, config)
+        snapshot = graph.get_state(config)
+    if output.get("__interrupt__"):
+        questions = output["__interrupt__"][0].value["questions"]
+        return cast(PlanningState, {**snapshot.values, "questions": questions}), True
+    return cast(PlanningState, output), False
 
 
 def planning_workflow(payload: dict) -> dict:
@@ -388,81 +421,43 @@ def planning_workflow(payload: dict) -> dict:
             raise ValueError("executor 請選擇 manual 或 langgraph。")
 
     started = perf_counter()
-    with _LOCK:
-        now = monotonic()
-        _cleanup(now)
+    with SESSIONS.lock:
         if resume:
-            session = _SESSIONS.get(session_id)
+            session = SESSIONS.get(session_id)
             if session is None:
                 raise ValueError("規劃工作階段已過期或不存在，請重新開始規劃。")
             if not supplements or not set(supplements) <= set(session["pending_fields"]):
                 raise ValueError("請只補充目前詢問的欄位，且至少填寫一項。")
             if session["resume_count"] >= MAX_RESUMES:
-                _delete_session(session_id)
+                SESSIONS.pop(session_id)
                 raise ValueError("補充資料次數已達三次上限，請重新開始規劃。")
             executor = session["executor"]
             session["inputs"].update(supplements)
             session["resume_count"] += 1
         else:
-            if len(_SESSIONS) >= MAX_SESSIONS:
-                raise ValueError("目前進行中的規劃工作階段已滿，請稍後再試。")
             session_id = str(uuid4())
-            session: PlanningSession = {"executor": executor, "run_id": str(uuid4()), "trace": [], "inputs": {}, "state": {"question": question.strip(), "inputs": {}}, "pause_count": 0, "resume_count": 0, "expires_at": now + TTL_SECONDS, "pending_fields": (), "elapsed_ms": 0.0}
-        trace = session["trace"]
-
-        def measured(name, action, state):
-            tick = perf_counter()
-            update = action(state)
-            trace.append({"name": name, "status": update.get("status", "passed"), "elapsed_ms": round((perf_counter() - tick) * 1000, 3)})
-            return update
-
-        if executor == "manual":
-            state = session["state"]
-            if not resume:
-                state.update(measured("plan", _route, state))
-            if not state.get("status"):
-                state["inputs"].update(session["inputs"])
-                update = measured("collect_inputs", _collect_inputs, state)
-                state.update(update)
-                if update["questions"]:
-                    trace[-1]["status"] = "paused"
-                else:
-                    state.update(measured("execute", _execute, state))
-                    if not state.get("status"):
-                        state.update(measured("verify", _verify_result, state))
-            session["state"] = state
-            paused = bool(state.get("questions")) and not state.get("status")
-        else:
-            from langgraph.types import Command
-            from langsmith import tracing_context
-
-            graph = _graph_instance(trace)
-            config = {"configurable": {"thread_id": session_id}}
-            command = {"question": question.strip(), "inputs": {}} if not resume else Command(resume=session["inputs"].copy())
+            session: PlanningSession = {"executor": executor, "run_id": str(uuid4()), "trace": [], "inputs": {}, "state": {"question": question.strip(), "inputs": {}}, "pause_count": 0, "resume_count": 0, "pending_fields": (), "elapsed_ms": 0.0}
             try:
-                with tracing_context(enabled=False):
-                    output = graph.invoke(command, config)
-                    snapshot = graph.get_state(config)
-            except Exception:
-                _delete_session(session_id)
-                raise
-            paused = bool(output.get("__interrupt__"))
-            if paused:
-                questions = output["__interrupt__"][0].value["questions"]
-                state = cast(PlanningState, {**snapshot.values, "questions": questions})
-            else:
-                state = cast(PlanningState, output)
+                SESSIONS.add(session, session_id)
+            except Full:
+                raise ValueError("目前進行中的規劃工作階段已滿，請稍後再試。") from None
+        try:
+            state, paused = _advance(session_id, session, None if resume else question.strip())
+        except Exception:
+            # A failed graph run cannot be resumed; a hand-written step may be tried again.
+            if executor == "langgraph" or not resume:
+                SESSIONS.pop(session_id)
+            raise
         if paused and session["resume_count"] >= MAX_RESUMES:
             status = "unsupported"
             message = "補充次數已達上限，請重新開始。"
             questions = []
             result = None
-            _delete_session(session_id)
+            SESSIONS.pop(session_id)
             session_id = None
         elif paused:
             session["pause_count"] += 1
             session["pending_fields"] = tuple(question["field"] for question in state["questions"])
-            _SESSIONS[session_id] = session
             status = "needs_input"
             message = "請補充以下資料後繼續。"
             questions = state["questions"]
@@ -472,7 +467,7 @@ def planning_workflow(payload: dict) -> dict:
             message = state["message"]
             questions = []
             result = state.get("result")
-            _delete_session(session_id)
+            SESSIONS.pop(session_id)
             session_id = None
         session["elapsed_ms"] = round(session.get("elapsed_ms", 0) + (perf_counter() - started) * 1000, 3)
         return {
@@ -480,7 +475,7 @@ def planning_workflow(payload: dict) -> dict:
             "message": message, "questions": questions, "result": result,
             "orchestration": {
                 "executor": executor, "run_id": session["run_id"], "framework_version": version("langgraph") if executor == "langgraph" else None,
-                "elapsed_ms": session["elapsed_ms"], "nodes": [node.copy() for node in trace],
+                "elapsed_ms": session["elapsed_ms"], "nodes": [node.copy() for node in session["trace"]],
                 "stop_reason": status, "model_requests": 0, "retries": 0,
                 "pause_count": session["pause_count"], "resume_count": session["resume_count"],
             },

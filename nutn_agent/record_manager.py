@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .private_storage import (LOCAL_LOCK, MAX_BYTES, MAX_STORED_BYTES, atomic_json, json_bytes, locked,
-                              private_path, refuse_symlinks)
+                              private_path, read_json, refuse_symlinks)
 from .record_snapshots import (ISTU_SOURCE, SOURCE, STATUSES, read_import_snapshot, read_istu_snapshot,
                                validate_istu_records, validate_records)
 
@@ -45,14 +45,9 @@ def _document(source: str, rows: list[dict], version: int, captured_at: str) -> 
 
 
 def _read_control(storage: Path) -> dict | None:
-    refuse_symlinks(storage)
-    if not storage.exists():
+    data = read_json(storage, limit=MAX_STORED_BYTES)
+    if data is None:
         return None
-    with storage.open("rb") as stream:
-        raw = stream.read(MAX_STORED_BYTES + 1)
-    if len(raw) > MAX_STORED_BYTES:
-        raise ValueError("Private data is too large.")
-    data = json_bytes(raw)
     base = {"version", "state", "source", "captured_at", "records", "corrections"}
     if not isinstance(data, dict) or set(data) not in (base, base | {"categories"}):
         raise ValueError("Invalid managed records.")

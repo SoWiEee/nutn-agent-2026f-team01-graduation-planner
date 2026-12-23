@@ -4,17 +4,27 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from .private_storage import atomic_json, locked
+from .private_storage import MAX_STORED_BYTES, atomic_json, locked, private_path, read_json
 from . import safety_audit
 
 
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$")
-DEFAULT_STORE_PATH = Path(__file__).resolve().parents[1] / ".local" / "plan_drafts.json"
+_ROOT = Path(__file__).resolve().parents[1]
+
+
+def draft_path() -> Path:
+    """Drafts predate the private folder, so they keep their old place unless the private data is redirected."""
+    if os.environ.get("NUTN_PRIVATE_DIR"):
+        return private_path("plan_drafts.json")
+    return _ROOT / ".local" / "plan_drafts.json"
+
+
 COURSE_IDS = tuple(
     source["course_id"]
     for source in json.loads((Path(__file__).resolve().parents[1] / "data/source_registry.json").read_text(encoding="utf-8"))["sources"]
@@ -190,11 +200,11 @@ class ToolHost:
         corpus: dict[str, Any],
         registry: dict[str, Any],
         *,
-        store_path: Path | str = DEFAULT_STORE_PATH,
+        store_path: Path | str | None = None,
     ) -> None:
         self.corpus = corpus
         self.registry = registry
-        self.store_path = Path(store_path)
+        self.store_path = draft_path() if store_path is None else Path(store_path)
 
     def list_tools(self, names: tuple[str, ...] | None = None) -> list[dict[str, Any]]:
         allowed = set(names) if names is not None else None
@@ -363,16 +373,16 @@ class ToolHost:
         return {"tool": "get_plan_draft_status", "request_id": request_id, **_json_copy(record["result"])}
 
     def _load_records(self) -> dict[str, Any]:
-        if not self.store_path.is_file():
-            return {}
         try:
-            value = json.loads(self.store_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            value = read_json(self.store_path, limit=MAX_STORED_BYTES)
+        except (OSError, ValueError) as exc:
             raise ToolError(
                 "WRITE_STORE_UNAVAILABLE",
                 "could not read local plan-draft state",
                 result_unknown=True,
             ) from exc
+        if value is None:
+            return {}
         if not isinstance(value, dict):
             raise ToolError("WRITE_STORE_UNAVAILABLE", "local plan-draft state is invalid", result_unknown=True)
         return value
@@ -388,7 +398,7 @@ class ToolHost:
             ) from exc
 
 
-def load_tool_host(root: Path | None = None, *, store_path: Path | str = DEFAULT_STORE_PATH) -> ToolHost:
+def load_tool_host(root: Path | None = None, *, store_path: Path | str | None = None) -> ToolHost:
     root = root or Path(__file__).resolve().parents[1]
     corpus = json.loads((root / "data/corpus.json").read_text(encoding="utf-8"))
     registry = json.loads((root / "data/source_registry.json").read_text(encoding="utf-8"))

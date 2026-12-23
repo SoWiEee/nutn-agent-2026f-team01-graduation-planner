@@ -12,7 +12,8 @@ from nutn_agent.advisor_chat import AdvisorChat
 from nutn_agent.course_dossier import CourseBrief
 from nutn_agent.central_agent import ROUTER_FEW_SHOTS, _gemini_route, _route_instruction, coordinate
 from nutn_agent.agent_routing import route_request
-from nutn_agent.web import _personalize_advice, app
+from nutn_agent.finished_answer import finish_advice
+from nutn_agent.web import app
 from scripts.compare_week11_router_prompts import grade_route
 from typing import Any
 
@@ -144,7 +145,7 @@ class CentralAgentTests(unittest.TestCase):
     def test_personalized_advice_only_filters_matching_titles_and_credits_locally(self):
         other = {**self.graphics, "credits": 2, "course_id": "other"}
         raw = {"matches": [self.graphics, other], "answer": "先選計算機圖學", "trace": {}}
-        result = _personalize_advice(raw, {"records": [
+        result = finish_advice(raw, lambda: {"records": [
             {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
         self.assertEqual(result["matches"], [other])
         self.assertEqual(result["excluded"], [{"title": "計算機圖學", "reason": "已回報通過"}])
@@ -154,7 +155,7 @@ class CentralAgentTests(unittest.TestCase):
     def test_personalized_advice_keeps_the_rest_of_the_agent_answer(self):
         raw = {"matches": [self.graphics], "trace": {},
                "answer": "想讓程式跑更快，可以先從效能分析開始。計算機圖學會用到 GPU。你想先做哪種小作品？"}
-        result = _personalize_advice(raw, {"records": [
+        result = finish_advice(raw, lambda: {"records": [
             {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
         self.assertEqual(result["answer"], "想讓程式跑更快，可以先從效能分析開始。你想先做哪種小作品？")
         self.assertNotIn("不重複排課", result["answer"])
@@ -162,14 +163,14 @@ class CentralAgentTests(unittest.TestCase):
     def test_personalized_advice_keeps_other_clauses_in_the_same_sentence(self):
         raw = {"matches": [self.graphics], "trace": {},
                "answer": "本學期有「計算機圖學」可以參考；歷年也開過「平行計算」。你想先試哪個方向？"}
-        result = _personalize_advice(raw, {"records": [
+        result = finish_advice(raw, lambda: {"records": [
             {"title": "計算機圖學", "credits": 3, "record_status": "passed"}]})
         self.assertEqual(result["answer"], "歷年也開過「平行計算」。你想先試哪個方向？")
 
     def test_advisor_does_not_offer_pending_or_in_progress_as_ready(self):
         for status in ("awaiting_confirmation", "in_progress"):
             response = {"matches": {"matches": [self.graphics]}}
-            result = _personalize_advice(response, {"requirement_checklist": [
+            result = finish_advice(response, lambda: {"requirement_checklist": [
                 {"title": "計算機圖學", "credits": 3, "status": status}]})
             self.assertEqual(result["matches"]["matches"], [])
             self.assertNotIn("已回報通過", result["answer"])
@@ -410,7 +411,7 @@ class CentralAgentTests(unittest.TestCase):
     def test_a_progress_answer_reports_the_local_rules_step(self):
         headers = {"Origin": "http://127.0.0.1:8765", "Sec-Fetch-Site": "same-origin"}
         with patch("nutn_agent.web.student_records_payload", return_value={"status": "imported", "records": []}), \
-                patch("nutn_agent.web.graduation_answer", return_value="還差 34 學分"), \
+                patch("nutn_agent.finished_answer.graduation_answer", return_value="還差 34 學分"), \
                 TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 55000)) as local:
             result = local.post("/api/agent/team", json={"message": "我還差多少學分才能畢業？"}, headers=headers).json()
         self.assertEqual("還差 34 學分", result["answer"])

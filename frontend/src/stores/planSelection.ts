@@ -6,23 +6,6 @@ export const MAX_GOAL_LENGTH = 500;
 // Session-only choices and cross-page handoff; a saved plan persists its own selected catalog IDs.
 // State is private; consumers read the computed views and change it only through the operations.
 const courseIds = ref<string[]>([]);
-/** A message that states, corrects or withdraws a preference; the chat offers to save it. */
-export const STATED_PREFERENCE = /偏好|喜歡|有興趣|感興趣|沒興趣|不感興趣|撤回|興趣(?:改|換|更新)/;
-/** A message that only asks to remember or correct a preference; the answer is the proposal itself. */
-export function asksToRemember(text: string) {
-  if (
-    /\bremember\b.{0,20}\b(?:i|my)\b.{0,20}\b(?:like|love|enjoy|prefer|interest\w*)\b/i.test(text)
-  )
-    return true;
-  return (
-    !/推薦|有哪些課|有什麼課|排課|排進/.test(text) &&
-    /(?:記住|記得|記一下|記下來|別忘了).{0,20}(?:喜歡|興趣|偏好)|(?:喜歡|興趣|偏好).{0,30}(?:記住|記得|記一下|記下來)|(?:興趣|偏好).{0,4}(?:改成|改為|換成|更新)|怎麼只記/.test(
-      text,
-    )
-  );
-}
-/** Counts preference changes decided in chat, so the advisor page re-reads its list. */
-export const chatMemoryChanges = ref(0);
 export const advisorGoalDraft = ref("");
 const goal = ref<string | null>(null);
 const handoffMessageState = ref("");

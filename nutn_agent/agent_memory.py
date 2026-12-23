@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 import json
 from pathlib import Path
-from threading import Lock
 from time import monotonic, time
 from typing import Any, Callable
 from uuid import uuid4
@@ -15,6 +14,7 @@ from .chat_replies import CRISIS_REPLY, is_crisis
 from .preferences import MAX_INTERESTS, change_interest, read_interest
 from .privacy import has_placeholder
 from .record_manager import RecordConflict
+from .short_lived import ShortLived
 
 
 PROPOSAL_TTL_SECONDS = 300
@@ -197,13 +197,13 @@ _GATE_REPLIES = {
 
 class MemoryAgent:
     def __init__(self, *, storage: Path | None = None, model: str | None = None,
-                 client_factory: Callable[[], Any] | None = None):
+                 client_factory: Callable[[], Any] | None = None,
+                 clock: Callable[[], float] = monotonic):
         self.storage = storage  # None: preferences resolves the private path on each call
         self.model = model
         self.client_factory = client_factory
-        self._pending: dict[str, dict] = {}
-        self._pending_lock = Lock()
-        self._sessions: dict[str, dict] = {}
+        self.proposals: ShortLived[dict] = ShortLived(ttl=PROPOSAL_TTL_SECONDS, cap=MAX_PENDING, clock=clock)
+        self.sessions: ShortLived[dict] = ShortLived(ttl=SESSION_TTL_SECONDS, cap=MAX_SESSIONS, clock=clock)
 
     def read(self) -> dict:
         saved = read_interest(storage=self.storage)
@@ -257,23 +257,14 @@ class MemoryAgent:
             raise ValueError("請提供有效的偏好訊息。")
         # Host checks below compare against this same redacted text, so placeholders cannot be saved.
         message = safety_audit.redacted("memory", message)
-        with self._pending_lock:
-            now = monotonic()
-            self._sessions = {key: value for key, value in self._sessions.items()
-                              if value["deadline"] > now}
-            if session_id is not None:
-                if (type(session_id) is not str or not re.fullmatch(r"[0-9a-f]{32}", session_id)
-                        or session_id not in self._sessions):
-                    raise ValueError("Session is missing or expired; start a new conversation.")
-            else:
-                if len(self._sessions) >= MAX_SESSIONS:
-                    oldest = min(self._sessions, key=lambda key: self._sessions[key]["deadline"])
-                    del self._sessions[oldest]
-                session_id = uuid4().hex
-                self._sessions[session_id] = {"deadline": now + SESSION_TTL_SECONDS,
-                                              "history": [], "last_confirmed_id": None}
-            session = self._sessions[session_id]
-            session["deadline"] = now + SESSION_TTL_SECONDS
+        with self.sessions.lock:
+            if session_id is None:
+                session_id = self.sessions.add({"history": [], "last_confirmed_id": None})
+            session = (self.sessions.get(session_id)
+                       if type(session_id) is str and re.fullmatch(r"[0-9a-f]{32}", session_id) else None)
+            if session is None:
+                raise ValueError("Session is missing or expired; start a new conversation.")
+            self.sessions.touch(session_id)
             history = list(session["history"][-6:])
         current = self.read()
         version, interest, interests = current["version"], current["interest"], current["interests"]
@@ -281,12 +272,9 @@ class MemoryAgent:
             return _status(status, action=action, version=version, interest=interest,
                            interests=interests, session_id=session_id, message=text)
         def remember(text: str) -> None:
-            with self._pending_lock:
-                if session_id in self._sessions:
-                    entries = self._sessions[session_id]["history"]
-                    entries.extend([{"role": "user", "text": message},
-                                    {"role": "host", "text": text}])
-                    del entries[:-6]
+            with self.sessions.lock:
+                session["history"] = (session["history"] + [{"role": "user", "text": message},
+                                                            {"role": "host", "text": text}])[-6:]
         if expected_version is not None:
             if type(expected_version) is not int or expected_version < 0:
                 raise ValueError("Invalid expected version.")
@@ -324,10 +312,12 @@ class MemoryAgent:
         # The run log shows which tool Gemini proposed and its field names, never the values.
         tool_call = {"name": name, "fields": sorted(args)}
         if reason == "legacy_add":
-            return {**self._propose_legacy_add(args["interest"], version, interest, interests,
-                                               session_id, remember), "tool_call": tool_call}
-        operation = reason
-        target_id = interests[0]["id"] if name in ("set_saved_interest", "revoke_saved_interest") else args.get("id")
+            operation, shown_action = "add", "update"  # Old set callers expect their own verb back.
+        else:
+            operation = reason
+            shown_action = "revoke" if operation == "remove" else operation
+        target_id = (interests[0]["id"] if interests and name in ("set_saved_interest", "revoke_saved_interest")
+                     else args.get("id"))
         candidate = args.get("value", args.get("interest"))
         candidate_items = [dict(item) for item in interests]
         if operation == "add":
@@ -345,73 +335,37 @@ class MemoryAgent:
             safety_audit.record("memory", "clarify", "aggregate_too_long", message)
             remember("Interest aggregate exceeds limit.")
             return result("needs_clarification", "clarify", "儲存的興趣文字過長。")
-        proposal_id = uuid4().hex
-        expires = monotonic() + PROPOSAL_TTL_SECONDS
-        with self._pending_lock:
-            self._pending = {key: value for key, value in self._pending.items()
-                             if value["deadline"] > monotonic()}
-            if len(self._pending) >= MAX_PENDING:
-                oldest = min(self._pending, key=lambda key: self._pending[key]["deadline"])
-                del self._pending[oldest]
-            self._pending[proposal_id] = {"version": version, "interest": interest,
-                                          "interests": interests, "candidate": candidate,
-                                          "candidate_items": candidate_items, "target_id": target_id,
-                                          "operation": operation, "session_id": session_id,
-                                          "new_id": candidate_items[-1]["id"] if operation == "add" else None,
-                                          "deadline": expires}
+        with self.sessions.lock:
+            proposal_id = self.proposals.add({
+                "version": version, "interest": interest, "interests": interests, "candidate": candidate,
+                "candidate_items": candidate_items, "target_id": target_id, "operation": operation,
+                "session_id": session_id,
+                "new_id": candidate_items[-1]["id"] if operation == "add" else None})
             session["last_confirmed_id"] = None
         remember("Awaiting user approval; no change saved.")
-        return {"status": "pending_approval", "action": "revoke" if operation == "remove" else operation,
+        return {"status": "pending_approval", "action": shown_action,
                 "version": version, "interest": interest, "interests": interests,
                 "candidate_interest": candidate_interest, "candidate_interests": candidate_items,
                 "target_id": target_id, "session_id": session_id,
                 "proposal_id": proposal_id, "expires_at": int(time() + PROPOSAL_TTL_SECONDS),
                 "message": "請確認畫面上顯示的目前興趣與變更內容。", "tool_call": tool_call}
 
-    def _propose_legacy_add(self, value: str, version: int, interest: str | None,
-                            interests: list[dict], session_id: str,
-                            remember: Callable[[str], None]) -> dict:
-        # Old set callers can propose a first add through the same approval path; write_gate checked it.
-        proposal_id = uuid4().hex
-        candidate_items = [{"id": uuid4().hex, "value": value, "type": "interest",
-                            "source": "agent_confirmed", "owner": "local_user",
-                            "version": version + 1, "expires_at": None}]
-        with self._pending_lock:
-            self._pending = {key: entry for key, entry in self._pending.items()
-                             if entry["deadline"] > monotonic()}
-            if len(self._pending) >= MAX_PENDING:
-                oldest = min(self._pending, key=lambda key: self._pending[key]["deadline"])
-                del self._pending[oldest]
-            self._pending[proposal_id] = {"version": version, "interest": interest,
-                                          "interests": interests, "candidate": value,
-                                          "candidate_items": candidate_items, "target_id": None,
-                                          "operation": "add", "session_id": session_id,
-                                          "new_id": candidate_items[0]["id"],
-                                          "deadline": monotonic() + PROPOSAL_TTL_SECONDS}
-            self._sessions[session_id]["last_confirmed_id"] = None
-        remember("Awaiting user approval; no change saved.")
-        return {"status": "pending_approval", "action": "update", "version": version,
-                "interest": interest, "interests": interests, "candidate_interest": value,
-                "candidate_interests": candidate_items, "target_id": None, "session_id": session_id,
-                "proposal_id": proposal_id, "expires_at": int(time() + PROPOSAL_TTL_SECONDS),
-                "message": "請確認畫面上顯示的目前興趣與變更內容。"}
-
     def decide(self, proposal_id: str, *, approved: bool) -> dict:
         if type(proposal_id) is not str or not re.fullmatch(r"[0-9a-f]{32}", proposal_id):
             raise ValueError("Invalid proposal ID.")
         if type(approved) is not bool:
             raise ValueError("Approval must be boolean.")
-        with self._pending_lock:
-            pending = self._pending.pop(proposal_id, None)
-        if pending is None or pending["deadline"] <= monotonic():
+        pending = self.proposals.pop(proposal_id)
+        if pending is None:
             raise ValueError("Proposal is missing or expired.")
         session_id = pending["session_id"]
         action = "revoke" if pending["operation"] == "remove" else pending["operation"]
         if not approved:
-            with self._pending_lock:
-                if session_id in self._sessions:
-                    self._sessions[session_id]["last_confirmed_id"] = None
-                    self._sessions[session_id]["history"].append(
+            with self.sessions.lock:
+                session = self.sessions.get(session_id)
+                if session is not None:
+                    session["last_confirmed_id"] = None
+                    session["history"].append(
                         {"role": "host", "text": "User rejected proposed memory change."})
             return _status("dismissed", action=action, version=pending["version"],
                            interest=pending["interest"], interests=pending["interests"],
@@ -419,9 +373,9 @@ class MemoryAgent:
         result = change_interest(pending["operation"], target_id=pending["target_id"],
                                  value=pending["candidate"], expected_version=pending["version"],
                                  storage=self.storage, new_id=pending["new_id"])
-        with self._pending_lock:
-            if session_id in self._sessions:
-                session = self._sessions[session_id]
+        with self.sessions.lock:
+            session = self.sessions.get(session_id)
+            if session is not None:
                 session["last_confirmed_id"] = (result["interests"][-1]["id"] if
                     pending["operation"] == "add" else pending["target_id"] if
                     pending["operation"] == "update" else None)

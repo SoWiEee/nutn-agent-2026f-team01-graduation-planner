@@ -19,6 +19,12 @@ def response(intent="explore", answer="你想先談哪段實際經驗？", ids=N
                                            ensure_ascii=False), function_calls=[])
 
 
+def history(chat: AdvisorChat, session_id: str) -> list[dict]:
+    session = chat.sessions.get(session_id)
+    assert session is not None
+    return session["history"]
+
+
 def verdict(value="supported") -> SimpleNamespace:
     return SimpleNamespace(text=json.dumps({"verdict": value}), function_calls=[])
 
@@ -338,7 +344,7 @@ class AdvisorChatTests(unittest.TestCase):
         self.assertEqual(result["fallback_reason"], "unsupported_course_fact")
         self.assertEqual(result["answer"], GROUNDING_FALLBACK)
         self.assertEqual(result["matches"]["model_requests"], 4)
-        self.assertEqual(chat._sessions[result["session_id"]]["history"], [])
+        self.assertEqual(history(chat, result["session_id"]), [])
         self.assertEqual(json.loads(client.calls[1]["contents"])["answer"],
                          "這門課下學期一定開課，也保證就業。")
 
@@ -360,7 +366,7 @@ class AdvisorChatTests(unittest.TestCase):
         self.assertEqual(result["matches"]["matches"][0]["course_id"], course_id)
         self.assertNotIn("3 學分", result["answer"])
         self.assertIn("Host 修正請求", client.calls[2]["config"].system_instruction)
-        self.assertEqual(chat._sessions[result["session_id"]]["history"][-1]["text"], result["answer"])
+        self.assertEqual(history(chat, result["session_id"])[-1]["text"], result["answer"])
 
     def test_correction_fallback_never_shows_negated_course(self):
         chat = AdvisorChat(client_factory=lambda: FakeClient(TimeoutError("provider")),
@@ -396,7 +402,7 @@ class AdvisorChatTests(unittest.TestCase):
                 result = chat.reply("我還不知道方向")
                 self.assertEqual(result["status"], "offline_fallback")
                 self.assertEqual(result["fallback_reason"], reason)
-                self.assertEqual(chat._sessions[result["session_id"]]["history"], [])
+                self.assertEqual(history(chat, result["session_id"]), [])
 
     def test_fallback_keeps_courses_named_without_the_word_course(self):
         chat = AdvisorChat(client_factory=lambda: FakeClient(TimeoutError("provider")),
@@ -417,7 +423,7 @@ class AdvisorChatTests(unittest.TestCase):
         self.assertIsNone(failed["provider_error_code"])
         retried = chat.reply("先談經驗", failed["session_id"])
         self.assertEqual(retried["status"], "answered")
-        self.assertEqual(len(chat._sessions[failed["session_id"]]["history"]), 2)
+        self.assertEqual(len(history(chat, failed["session_id"])), 2)
 
     def test_followup_reuses_public_candidates_without_old_topic_after_correction(self):
         from nutn_agent.course_recommendation import interest_matches
@@ -589,9 +595,9 @@ class AdvisorChatTests(unittest.TestCase):
             chat.reply("第二輪", first["session_id"])
         for _ in range(MAX_SESSIONS):
             chat.reply("新對話")
-        self.assertEqual(len(chat._sessions), MAX_SESSIONS)
+        self.assertEqual(len(chat.sessions), MAX_SESSIONS)
         chat.reply("再開一輪")
-        self.assertEqual(len(chat._sessions), MAX_SESSIONS)
+        self.assertEqual(len(chat.sessions), MAX_SESSIONS)
 
 
 if __name__ == "__main__":

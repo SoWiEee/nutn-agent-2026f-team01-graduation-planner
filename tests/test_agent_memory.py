@@ -225,8 +225,7 @@ class AgentMemoryTests(unittest.TestCase):
         self.assertEqual(replay["status"], "needs_clarification")
         with self.assertRaises(ValueError):
             agent.propose("我喜歡資料分析", session_id="0" * 32)
-        with patch("nutn_agent.agent_memory.monotonic",
-                   return_value=agent._sessions[pending["session_id"]]["deadline"] + 1):
+        with patch.object(agent.sessions, "clock", return_value=float("inf")):
             with self.assertRaises(ValueError):
                 agent.propose("我喜歡資料分析", session_id=pending["session_id"])
         self.assertIsNone(agent.read()["interest"])
@@ -281,9 +280,9 @@ class AgentMemoryTests(unittest.TestCase):
         assert prefs is not None
         self.assertEqual(prefs["interest"], "3D 圖學")
 
-        with patch("nutn_agent.agent_memory.monotonic", return_value=100):
+        with patch.object(agent.proposals, "clock", return_value=100):
             expired = agent.propose("我對 3D 圖學沒興趣了")
-        with patch("nutn_agent.agent_memory.monotonic", return_value=401):
+        with patch.object(agent.proposals, "clock", return_value=401):
             with self.assertRaises(ValueError):
                 agent.decide(expired["proposal_id"], approved=True)
         prefs = get_saved_preferences(storage=self.storage)

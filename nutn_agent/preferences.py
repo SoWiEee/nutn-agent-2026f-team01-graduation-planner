@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from uuid import uuid4
 
-from .private_storage import atomic_json, json_bytes, locked, private_path, refuse_symlinks
+from .private_storage import atomic_json, locked, private_path, read_json
 from .record_manager import RecordConflict
 from .record_snapshots import TERM
 
@@ -81,14 +81,9 @@ def _validated(value: object) -> dict:
 
 
 def _read(storage: Path) -> dict | None:
-    refuse_symlinks(storage)
-    if not storage.exists():
+    parsed = read_json(storage, limit=MAX_BYTES)
+    if parsed is None:
         return None
-    with storage.open("rb") as stream:
-        data = stream.read(MAX_BYTES + 1)
-    if len(data) > MAX_BYTES:
-        raise ValueError("Preferences are too large.")
-    parsed = json_bytes(data)
     if (not isinstance(parsed, dict) or not {"version", "preferences"} <= set(parsed)
             or not set(parsed) <= {"version", "preferences", "interest_memory", "interest_items"}
             or type(parsed["version"]) is not int or parsed["version"] < 1):

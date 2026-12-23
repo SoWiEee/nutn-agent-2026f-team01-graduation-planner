@@ -107,9 +107,23 @@ flowchart TB
 - 公開課程、112 規則、課程對照及歷史開課：`data/`；官方來源與缺口分開保留。
 - 私人修課快照／標準化匯入：Git 忽略的 `.local/private/`；只有本機同源讀取；除候選課程的修課狀態外不送模型，也不寫入公開 trace。
 - 整份多學期計畫：Git 忽略的 `.local/private/semester_plans.json`；保存學生手動安排、規劃選項與依據版本，來源改變後標示需重新核對。
-- 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與整份多學期計畫分開。
-- 工作階段：記憶體內短期有效；LangGraph checkpoint 不代表耐久儲存或 Week 7 Memory CRUD 已完成。
+- 單門課草稿：`.local/plan_drafts.json`，由 ToolHost 保存；與整份多學期計畫分開。設定 `NUTN_PRIVATE_DIR` 時（例如測試後端），草稿也改存到該資料夾。
+- 工作階段：記憶體內短期有效，到期、數量上限與「只能用一次」由 `short_lived.ShortLived` 統一處理；LangGraph checkpoint 不代表耐久儲存或 Week 7 Memory CRUD 已完成。
 - 偏好／進度記憶政策、自助修課資料管理與完整學生效益評估仍待後續工作；登入／多人隔離也未接上。詳見 [資料準備（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/data-readiness.md) 與 [保留待辦（歷史版本）](https://github.com/SoWiEee/nutn-agent-2026f-team01-graduation-planner/blob/8349347086511f5eaa866dc8776a9647e7bde878/docs/next-weeks-backlog.md)。
+
+### 共用規則寫在哪裡
+
+每項規則只有一份，畫面與 API 都呼叫同一個模組；要改規則先改這裡，並從旁邊的測試開始。
+
+| 規則 | 模組 | 測試 |
+| --- | --- | --- |
+| 一則對話由誰處理（求助最先，其次是 Gemini 選擇，再來是筆記、記憶、計畫、分流） | `frontend/src/chatTurn.ts` | `chatTurn.test.ts` |
+| 課程能不能移到某學期、重新試排時保留哪些安排 | `frontend/src/planArrangement.ts` | `planArrangement.test.ts` |
+| 從對話開啟各頁時的說明文字、對焦位置與載入 | `frontend/src/destinations.ts` | `destinations.test.ts` |
+| 等待批准的興趣變更（對話與探索筆記顯示同一個提案） | `frontend/src/stores/memoryProposal.ts` | `memoryProposal.test.ts` |
+| 依本機修課紀錄完成對話回答 | `nutn_agent/finished_answer.py` | `tests/test_finished_answer.py`、`tests/test_central_agent.py` |
+| 私人檔案的鎖定、大小上限與整檔寫入 | `nutn_agent/private_storage.py` | `tests/test_private_storage.py` |
+| 對話、提案與補資料的暫存期限 | `nutn_agent/short_lived.py` | `tests/test_short_lived.py` |
 
 ## 2. Week 3／4：從可重現 baseline 到 RAG
 
